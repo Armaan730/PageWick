@@ -1,0 +1,49 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+/// Writes log lines to a file on the device and keeps at most two files:
+/// `xpdf.log` and the older `xpdf.1.log`. Nothing is ever sent anywhere.
+///
+/// Never log document text or passwords (see PLAN.md, design rule 6).
+class AppLogger {
+  AppLogger(this.directory, {this.maxBytes = 512 * 1024});
+
+  final Directory directory;
+  final int maxBytes;
+
+  File get currentFile => File(p.join(directory.path, 'xpdf.log'));
+  File get previousFile => File(p.join(directory.path, 'xpdf.1.log'));
+
+  void info(String message) => _write('INFO', message);
+
+  void error(Object error, StackTrace? stack, {String? context}) {
+    final where = context == null ? '' : '[$context] ';
+    _write('ERROR', '$where$error\n${stack ?? ''}'.trimRight());
+  }
+
+  void _write(String level, String message) {
+    final line = '${DateTime.now().toIso8601String()} $level $message\n';
+    if (kDebugMode) debugPrint(line.trimRight());
+    // Synchronous on purpose: this runs inside crash handlers, where the app
+    // may be about to die before an async write would finish.
+    try {
+      directory.createSync(recursive: true);
+      final current = currentFile;
+      if (current.existsSync() && current.lengthSync() >= maxBytes) {
+        current.renameSync(previousFile.path); // replaces the old .1 file
+      }
+      current.writeAsStringSync(line, mode: FileMode.append, flush: true);
+    } on FileSystemException catch (e) {
+      // A failing logger must never crash the app it is protecting.
+      if (kDebugMode) debugPrint('AppLogger could not write: $e');
+    }
+  }
+}
+
+/// Created in `main()` and handed to Riverpod with `overrideWithValue`.
+final loggerProvider = Provider<AppLogger>(
+  (ref) => throw UnimplementedError('Overridden in main()'),
+);

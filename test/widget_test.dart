@@ -1,30 +1,55 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xpdf/app/app.dart';
+import 'package:xpdf/core/storage/settings_store.dart';
 
-import 'package:xpdf/main.dart';
+Future<SharedPreferences> pumpApp(
+  WidgetTester tester, {
+  Map<String, Object> prefsValues = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(prefsValues);
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
+      ],
+      child: const XPdfApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return prefs;
+}
+
+ThemeMode currentThemeMode(WidgetTester tester) =>
+    tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('launches to the empty home screen', (tester) async {
+    await pumpApp(tester);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Pagewick'), findsOneWidget);
+    expect(find.text('No PDFs yet'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('choosing Dark in settings applies and saves it', (tester) async {
+    final prefs = await pumpApp(tester);
+    expect(currentThemeMode(tester), ThemeMode.system);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(currentThemeMode(tester), ThemeMode.dark);
+    expect(prefs.getString('themeMode'), 'dark');
+  });
+
+  testWidgets('a saved theme is used on the next launch', (tester) async {
+    await pumpApp(tester, prefsValues: {'themeMode': 'light'});
+
+    expect(currentThemeMode(tester), ThemeMode.light);
   });
 }

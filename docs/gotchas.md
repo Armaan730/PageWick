@@ -13,6 +13,17 @@ Pitfalls hit so far, so they only cost time once.
 ## Flutter 3.50
 
 - **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Older tutorials use the old import.
+- **Localization delegates moved too.** Use `GlobalMaterialLocalizations.delegates` from `material_ui`, not the generated `AppLocalizations.localizationsDelegates` (which still points at the deprecated `flutter_localizations`). See `lib/app/app.dart`.
+- **After editing an `.arb` file or a drift table, regenerate:** `flutter pub get` regenerates the strings, and `dart run build_runner build` regenerates `database.g.dart`. CI fails if the committed generated code is out of date.
+
+## drift
+
+- **`isNull` clashes in tests.** Both drift and `flutter_test` export `isNull`/`isNotNull`. In test files, import `package:drift/drift.dart` with `hide isNull, isNotNull`, or don't import it at all if you only need `drift/native.dart`.
+
+## Emulator
+
+- **Black screenshots from the emulator?** Its screen went to sleep. Run `adb shell input keyevent KEYCODE_WAKEUP` and `adb shell svc power stayon true`.
+- **Reading the app's log file:** debug builds allow `adb shell run-as app.xpdf.xpdf cat files/logs/xpdf.log`.
 
 ## pdfrx
 

@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-11-30 — Phase 1 skeleton
+
+- **Only the packages Phase 1 uses were added:** Riverpod, drift (+ drift_flutter), shared_preferences, path_provider, path and the l10n packages. pdfrx, permission_handler, url_launcher, wakelock_plus and crypto come in the phase that first needs them, so each one's manifest and licence impact is checked on its own. Bonus: without pdfrx, `flutter test` still runs on this PC.
+- **Localization delegates come from `material_ui`.** gen-l10n still generates a `localizationsDelegates` list that points at the deprecated `flutter_localizations` classes, so `app.dart` builds its own list: `AppLocalizations.delegate` plus `GlobalMaterialLocalizations.delegates` from material_ui. The generated `lib/l10n/app_localizations*.dart` files are excluded from `flutter analyze` for the same reason. `flutter_localizations` stays a dependency only because the generated file imports it.
+- **The friendly error view replaces the red error screen in debug builds too,** so you see what users would see. The full error still prints to the console and goes to the log.
+- **Theme mode is stored with shared_preferences** (`SettingsStore`), not in the database. The database is for library data.
+- **The app bar says "Pagewick"** (one string in `app_en.arb`). The launcher label, package name and app ID stay `xpdf` until Phase 7.
+- **drift schema snapshots** are saved in `drift_schemas/` with `dart run drift_dev make-migrations` (set up in `build.yaml`). Phase 8 adds the first migration and can test the upgrade from v1 against this file.
+- **The single-row `app_state` table has no CHECK constraint on `id`.** drift's `check(id.equals(0))` trips the `recursive_getters` lint; the row is created once in `onCreate`, which is enough.
+
 ## 2026-11-30 — The app's name is Pagewick
 
 - **Pagewick** (*page* + *wick*, reading by candlelight) was chosen over Leafwick. "Page" says "documents" plainly, and "Leaf" is crowded with reader apps (Leaf e-Reader, LeafRead) and sounds close to Leafly.

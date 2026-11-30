@@ -1,0 +1,18 @@
+{
+  "@@locale": "en",
+  "appTitle": "Pagewick",
+  "settingsTitle": "Settings",
+  "settingsTooltip": "Settings",
+  "homeEmptyTitle": "No PDFs yet",
+  "homeEmptyBody": "Opening PDFs arrives in the next update.",
+  "themeLabel": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "errorTitle": "Something went wrong",
+  "errorBody": "This part of the app couldn't be shown. The problem has been saved to the app's log.",
+  "debugSectionTitle": "Developer (debug builds only)",
+  "debugThrowBuildError": "Show a build error",
+  "debugThrowAsyncError": "Throw an async error",
+  "debugAsyncErrorThrown": "Async error thrown. Check the log."
+}

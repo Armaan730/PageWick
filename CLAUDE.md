@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 0**. `lib/` still holds the `flutter create` template.
+Current state: **Phase 1** (app skeleton) is built and verified on the emulator; waiting on the user's phone check and the first CI run. Next is Phase 2 (file access and opening).
 
 ## Working rules
 
@@ -27,6 +27,8 @@ flutter pub get
 flutter analyze                      # must be clean at every checkpoint
 flutter test                         # see the Visual Studio caveat below
 flutter test test/widget_test.dart --plain-name "<test name>"   # single test
+dart run build_runner build          # after changing a drift table (commit the .g.dart)
+dart run drift_dev make-migrations   # after bumping schemaVersion (saves drift_schemas/)
 flutter build apk --debug
 flutter run -d emulator-5554         # emulator must be running
 
@@ -38,7 +40,7 @@ python tool/make_test_pdfs.py test_assets
 ```
 
 Environment caveats (details in `docs/gotchas.md`):
-- **`flutter test` can't run on this PC yet.** Once pdfrx is a dependency, `pdfium_dart` compiles PDFium for the host before any test runs, and that needs Visual Studio 2022 C++ tools (not installed). Keep pdfrx behind `PdfService` so screens can be tested with a fake.
+- **`flutter test` works now, but won't once pdfrx is added (Phase 2).** Once pdfrx is a dependency, `pdfium_dart` compiles PDFium for the host before any test runs, and that needs Visual Studio 2022 C++ tools (not installed). Keep pdfrx behind `PdfService` so screens can be tested with a fake.
 - **Google Maven (`dl.google.com`) is unreliable from this network.** Gradle failures like "Could not resolve…" or "plugin was not found" are usually this. Retry; each attempt caches more. That's why AGP 9.2.1, Kotlin 2.3.21 and Gradle 9.6.0-bin are pinned to versions already in the local Gradle cache. Don't bump them casually.
 - **In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb push/shell` with `/sdcard/...` paths**, otherwise they get rewritten to Windows paths.
 - Android Studio's SDK cmdline-tools aren't installed yet, so `flutter doctor --android-licenses` fails.

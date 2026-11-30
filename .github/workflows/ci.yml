@@ -1,0 +1,44 @@
+# Runs on every push to main and every pull request:
+# analyze, test, and build a debug APK. See PLAN.md, Phase 1.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Fails if someone changed a table or an .arb file without
+      # committing the regenerated code.
+      - name: Generated code is up to date
+        run: |
+          dart run build_runner build
+          git diff --exit-code -- lib/
+
+      - run: flutter analyze
+
+      - run: flutter test
+
+      - run: flutter build apk --debug

@@ -1,0 +1,45 @@
+import 'package:drift/drift.dart';
+
+enum SourceKind {
+  /// Opened in place by its real path.
+  path,
+
+  /// A share that had no real path, copied into `filesDir/imported/`.
+  imported,
+}
+
+enum ScrollMode { continuous, paged }
+
+/// One row per document the user has opened. The key is the SHA-256 of the
+/// file, so moving or renaming a file keeps its reading position
+/// (PLAN.md, design rule 2).
+class Documents extends Table {
+  TextColumn get hash => text()();
+  TextColumn get path => text()();
+  TextColumn get sourceKind => textEnum<SourceKind>()();
+  TextColumn get displayName => text()();
+  IntColumn get sizeBytes => integer()();
+  DateTimeColumn get mtime => dateTime()();
+  IntColumn get pageCount => integer().nullable()();
+  BoolColumn get hasTextLayer => boolean().nullable()();
+  BoolColumn get isEncrypted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get lastOpenedAt => dateTime().nullable()();
+  IntColumn get lastPage => integer().withDefault(const Constant(1))();
+  RealColumn get lastZoom => real().nullable()();
+  TextColumn get scrollMode => textEnum<ScrollMode>().nullable()();
+  TextColumn get thumbPath => text().nullable()();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {hash};
+}
+
+/// A single row (id 0) used to restore the reader after Android kills the app.
+class AppState extends Table {
+  IntColumn get id => integer()();
+  TextColumn get lastOpenDocHash => text().nullable()();
+  BoolColumn get wasReading => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
