@@ -16,6 +16,11 @@ Pitfalls hit so far, so they only cost time once.
 - **Localization delegates moved too.** Use `GlobalMaterialLocalizations.delegates` from `material_ui`, not the generated `AppLocalizations.localizationsDelegates` (which still points at the deprecated `flutter_localizations`). See `lib/app/app.dart`.
 - **After editing an `.arb` file or a drift table, regenerate:** `flutter pub get` regenerates the strings, and `dart run build_runner build` regenerates `database.g.dart`. CI fails if the committed generated code is out of date.
 
+## Widget tests
+
+- **Screens that read real files hang `pumpAndSettle`.** The test clock doesn't advance real I/O, and a spinner keeps animating. Use `pumpUntilFound` from `test/helpers.dart`, which alternates short real waits (`runAsync`) with frames.
+- **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
+
 ## drift
 
 - **`isNull` clashes in tests.** Both drift and `flutter_test` export `isNull`/`isNotNull`. In test files, import `package:drift/drift.dart` with `hide isNull, isNotNull`, or don't import it at all if you only need `drift/native.dart`.
@@ -27,6 +32,11 @@ Pitfalls hit so far, so they only cost time once.
 - **Revoking All files access kills the app.** Android does that on purpose, so the app restarting at the home screen afterwards is expected. Granting it doesn't kill the app; the resume re-check picks it up.
 - **App stuck on the splash screen after `pm clear` + `am start -W`?** The process record showed PID 0, meaning Android never started it. `am force-stop` and start again.
 - **`permission_handler_android` needs compileSdk 37.** The build fails at `checkDebugAarMetadata` otherwise.
+- **Testing "Open with" and Share from adb:**
+  - `adb shell am start -a android.intent.action.VIEW -d content://media/external/file/<id> -t application/pdf --grant-read-uri-permission -n app.xpdf.xpdf/.MainActivity`. Find ids with `adb shell content query --uri content://media/external/file --projection _id:_data`.
+  - For SEND, `--grant-read-uri-permission` does **not** cover `EXTRA_STREAM`: the grant only applies to the intent's data and ClipData, and real apps move the stream into ClipData for you, but `am start` doesn't. A SEND from adb without All files access therefore fails with "no access". Use VIEW to test imports.
+  - A new file pushed with `adb push`/`dd` needs `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/...` before MediaStore knows it.
+- **`uiautomator dump` doesn't show `SelectableText`.** Take a screenshot instead.
 - **Reading the app's log file:** debug builds allow `adb shell run-as app.xpdf.xpdf cat files/logs/xpdf.log`.
 
 ## pdfrx

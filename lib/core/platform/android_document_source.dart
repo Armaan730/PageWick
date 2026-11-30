@@ -1,9 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'document_source.dart';
 
+/// Talks to `FileBridge.kt` over platform channels. The channel names must
+/// match the ones in FileBridge.
 class AndroidDocumentSource implements DocumentSource {
+  static const _methods = MethodChannel('app.xpdf/file_bridge');
+  static const _incoming = EventChannel('app.xpdf/incoming_files');
+  static const _progress = EventChannel('app.xpdf/import_progress');
+
   @override
   Future<bool> hasAllFilesAccess() => Permission.manageExternalStorage.isGranted;
 
@@ -28,4 +35,62 @@ class AndroidDocumentSource implements DocumentSource {
           ),
     ];
   }
+
+  @override
+  Future<IncomingFile?> takeInitialFile() async {
+    final map = await _methods.invokeMapMethod<String, Object?>(
+      'takeInitialFile',
+    );
+    return map == null ? null : _incomingFrom(map);
+  }
+
+  @override
+  late final Stream<IncomingFile> incomingFiles = _incoming
+      .receiveBroadcastStream()
+      .map((event) => _incomingFrom((event as Map).cast<String, Object?>()));
+
+  @override
+  Future<String?> resolvePath(IncomingFile file) =>
+      _call<String?>('resolvePath', {'uri': file.uri});
+
+  @override
+  Future<String> importCopy(IncomingFile file) async =>
+      (await _call<String>('importCopy', {
+        'uri': file.uri,
+        'displayName': file.displayName,
+      }))!;
+
+  @override
+  late final Stream<ImportProgress> importProgress = _progress
+      .receiveBroadcastStream()
+      .map((event) {
+        final map = (event as Map).cast<String, Object?>();
+        return ImportProgress(
+          map['uri']! as String,
+          map['copied']! as int,
+          map['total']! as int,
+        );
+      });
+
+  /// Invokes a FileBridge method, turning its error codes into
+  /// [DocumentAccessException].
+  Future<T?> _call<T>(String method, Map<String, Object?> args) async {
+    try {
+      return await _methods.invokeMethod<T>(method, args);
+    } on PlatformException catch (e) {
+      throw DocumentAccessException(switch (e.code) {
+        'no_space' => DocumentAccessFailure.noSpace,
+        'not_found' => DocumentAccessFailure.notFound,
+        'permission' => DocumentAccessFailure.permission,
+        _ => DocumentAccessFailure.io,
+      }, e.message);
+    }
+  }
+
+  static IncomingFile _incomingFrom(Map<String, Object?> map) => IncomingFile(
+    uri: map['uri']! as String,
+    mimeType: map['mimeType'] as String?,
+    displayName: map['displayName'] as String?,
+    sizeBytes: map['sizeBytes'] as int?,
+  );
 }

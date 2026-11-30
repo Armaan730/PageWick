@@ -16,6 +16,24 @@ abstract interface class DocumentSource {
 
   /// Top-level places to browse: internal storage first, then SD cards.
   Future<List<StorageRoot>> storageRoots();
+
+  /// The file the app was started with ("Open with" or Share while Pagewick
+  /// wasn't running). Returns it only once, so it never opens twice.
+  Future<IncomingFile?> takeInitialFile();
+
+  /// Files that arrive while the app is running.
+  Stream<IncomingFile> get incomingFiles;
+
+  /// The real path behind [file], or null when there isn't one the app can
+  /// read. Null means the file has to be imported with [importCopy].
+  Future<String?> resolvePath(IncomingFile file);
+
+  /// Copies [file] into the app's own storage and returns the copy's path.
+  /// Progress is reported on [importProgress].
+  /// Throws [DocumentAccessException] on failure.
+  Future<String> importCopy(IncomingFile file);
+
+  Stream<ImportProgress> get importProgress;
 }
 
 enum StorageKind { internal, sdCard }
@@ -25,6 +43,46 @@ class StorageRoot {
 
   final String path;
   final StorageKind kind;
+}
+
+/// A file handed to Pagewick by another app.
+class IncomingFile {
+  const IncomingFile({
+    required this.uri,
+    this.mimeType,
+    this.displayName,
+    this.sizeBytes,
+  });
+
+  /// A `content://` or `file://` URI, as a string.
+  final String uri;
+  final String? mimeType;
+  final String? displayName;
+  final int? sizeBytes;
+}
+
+class ImportProgress {
+  const ImportProgress(this.uri, this.copiedBytes, this.totalBytes);
+
+  final String uri;
+  final int copiedBytes;
+
+  /// -1 when the sending app didn't say how big the file is.
+  final int totalBytes;
+
+  double? get fraction => totalBytes > 0 ? copiedBytes / totalBytes : null;
+}
+
+enum DocumentAccessFailure { noSpace, notFound, permission, io }
+
+class DocumentAccessException implements Exception {
+  const DocumentAccessException(this.failure, [this.detail]);
+
+  final DocumentAccessFailure failure;
+  final String? detail;
+
+  @override
+  String toString() => 'DocumentAccessException(${failure.name}: $detail)';
 }
 
 final documentSourceProvider = Provider<DocumentSource>(

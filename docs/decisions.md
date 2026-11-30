@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-11-30 — Phase 2, part B (files from other apps)
+
+- **Without All files access, shared files are always imported**, even when Android would let us read the real path. Since Android 11, holding the sender's temporary URI grant also unlocks the file's path, but the grant expires; a stored path would then fail to reopen from Recent (Phase 5). With access, files open in place.
+- **The `%PDF-` check happens in Dart** (`looksLikePdf`, first 1024 bytes), after the file has a path. Kotlin doesn't look inside files.
+- **Share (SEND) accepts `application/pdf` only.** "Open with" (VIEW) also accepts `application/octet-stream`, as PLAN.md says. Adding octet-stream to Share would put Pagewick in the share sheet for every unknown file.
+- **Re-sharing the same file reuses the earlier import** when a file with the same name and size is already in `filesDir/imported/`. Proper de-duplication by hash comes with the opening pipeline (part C).
+- **Copies go to a `.part` file first** and are renamed when complete, so a failed or interrupted copy never leaves a half file that looks real. At least 50 MB must stay free after a copy.
+- **The opening code lives in `lib/features/opening/`**, a folder PLAN.md's layout doesn't list. Part C adds the rest of the pipeline there.
+- **`IncomingFileScreen` is temporary.** It shows what arrived and how, so each source can be checked on the phone. Part C replaces it with the real pipeline and the reader.
+
 ## 2026-11-30 — Phase 2, part A (permission and folder browser)
 
 - **Phase 2 is built in three parts**, each checked on the phone: A = onboarding and folder browser, B = Kotlin `FileBridge` ("Open with" and shares), C = the opening pipeline, password dialog and error screens.

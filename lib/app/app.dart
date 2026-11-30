@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform/document_source.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
 import '../features/library/storage_access.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/opening/incoming_file_screen.dart';
 import '../features/settings/theme_mode_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
@@ -18,6 +22,8 @@ class XPdfApp extends ConsumerStatefulWidget {
 
 class _XPdfAppState extends ConsumerState<XPdfApp> {
   late final AppLifecycleListener _lifecycle;
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<IncomingFile>? _incomingSub;
 
   @override
   void initState() {
@@ -30,10 +36,32 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
         ref.invalidate(folderContentsProvider);
       },
     );
+    // After the first frame, so the navigator exists when a file arrives.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _listenForIncomingFiles(),
+    );
+  }
+
+  /// Files from "Open with" and Share. Subscribe first, then take the
+  /// start-up file, so nothing that arrives in between is missed.
+  Future<void> _listenForIncomingFiles() async {
+    final source = ref.read(documentSourceProvider);
+    _incomingSub = source.incomingFiles.listen(_showIncoming);
+    final initial = await source.takeInitialFile();
+    if (initial != null) _showIncoming(initial);
+  }
+
+  void _showIncoming(IncomingFile file) {
+    // Pushed on top of whatever is showing, including the onboarding screen:
+    // shared files work without All files access (PLAN.md, rule 1).
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => IncomingFileScreen(file: file)),
+    );
   }
 
   @override
   void dispose() {
+    _incomingSub?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -41,6 +69,7 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

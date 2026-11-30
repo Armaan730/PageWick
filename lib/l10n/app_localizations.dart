@@ -261,6 +261,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening PDFs arrives in the next update.'**
   String get openingComesNext;
+
+  /// No description provided for @incomingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming file'**
+  String get incomingTitle;
+
+  /// No description provided for @incomingFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the file…'**
+  String get incomingFinding;
+
+  /// No description provided for @incomingCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick… {percent}%'**
+  String incomingCopying(int percent);
+
+  /// No description provided for @incomingCopyingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick…'**
+  String get incomingCopyingUnknown;
+
+  /// No description provided for @incomingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get incomingName;
+
+  /// No description provided for @incomingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get incomingLocation;
+
+  /// No description provided for @incomingHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How it was opened'**
+  String get incomingHow;
+
+  /// No description provided for @incomingInPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'In place, from its folder'**
+  String get incomingInPlace;
+
+  /// No description provided for @incomingImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied into Pagewick'**
+  String get incomingImported;
+
+  /// No description provided for @incomingIsPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a PDF'**
+  String get incomingIsPdf;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough free space to copy this file. Free up some space and try again.'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t there any more. It may have been moved or deleted.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Pagewick isn\'t allowed to read this file. Try sharing it again from the other app.'**
+  String get errorPermission;
+
+  /// No description provided for @errorIo.
+  ///
+  /// In en, this message translates to:
+  /// **'This file couldn\'t be read.'**
+  String get errorIo;
 }
 
 class _AppLocalizationsDelegate

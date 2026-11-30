@@ -96,4 +96,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openingComesNext => 'Opening PDFs arrives in the next update.';
+
+  @override
+  String get incomingTitle => 'Incoming file';
+
+  @override
+  String get incomingFinding => 'Finding the file…';
+
+  @override
+  String incomingCopying(int percent) {
+    return 'Copying into Pagewick… $percent%';
+  }
+
+  @override
+  String get incomingCopyingUnknown => 'Copying into Pagewick…';
+
+  @override
+  String get incomingName => 'Name';
+
+  @override
+  String get incomingLocation => 'Location';
+
+  @override
+  String get incomingHow => 'How it was opened';
+
+  @override
+  String get incomingInPlace => 'In place, from its folder';
+
+  @override
+  String get incomingImported => 'Copied into Pagewick';
+
+  @override
+  String get incomingIsPdf => 'Looks like a PDF';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get no => 'No';
+
+  @override
+  String get errorNoSpace =>
+      'There isn\'t enough free space to copy this file. Free up some space and try again.';
+
+  @override
+  String get errorNotFound =>
+      'This file isn\'t there any more. It may have been moved or deleted.';
+
+  @override
+  String get errorPermission =>
+      'Pagewick isn\'t allowed to read this file. Try sharing it again from the other app.';
+
+  @override
+  String get errorIo => 'This file couldn\'t be read.';
 }

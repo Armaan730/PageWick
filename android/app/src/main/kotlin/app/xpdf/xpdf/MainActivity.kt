@@ -1,5 +1,58 @@
 package app.xpdf.xpdf
 
+import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    private var bridge: FileBridge? = null
+
+    /**
+     * True when the launch intent was already handled before this activity
+     * instance existed: after Android recreated the activity (saved state), or
+     * when the user reopens the app from Recents, which replays the old intent.
+     * Without this, an old share would open again (PLAN.md, design rule 7).
+     */
+    private var launchIntentConsumed = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        launchIntentConsumed =
+            savedInstanceState?.getBoolean(KEY_INTENT_CONSUMED) == true ||
+                (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        super.onCreate(savedInstanceState) // calls configureFlutterEngine
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        bridge = FileBridge(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+            if (launchIntentConsumed) null else intent,
+        )
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        bridge?.dispose()
+        bridge = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    // singleTop: a file opened while Pagewick is in front arrives here.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        bridge?.onNewIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(
+            KEY_INTENT_CONSUMED,
+            launchIntentConsumed || bridge?.initialFileTaken == true,
+        )
+    }
+
+    private companion object {
+        const val KEY_INTENT_CONSUMED = "xpdf.launchIntentConsumed"
+    }
+}

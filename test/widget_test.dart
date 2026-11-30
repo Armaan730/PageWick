@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:xpdf/core/platform/document_source.dart';
 
 import 'helpers.dart';
 
@@ -7,6 +8,8 @@ ThemeMode currentThemeMode(WidgetTester tester) =>
     tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
 void main() {
+  group('incoming files', incomingFileTests);
+
   group('theme', () {
     testWidgets('choosing Dark in settings applies and saves it', (
       tester,
@@ -115,5 +118,54 @@ void main() {
       expect(source.requests, 1);
       expect(find.text('book.pdf'), findsOneWidget);
     });
+  });
+}
+
+void incomingFileTests() {
+  const file = IncomingFile(
+    uri: 'content://gmail/attachment/1',
+    displayName: 'field-guide-120.pdf',
+  );
+
+  testWidgets('the file Pagewick was started with opens on top', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      source: FakeDocumentSource(
+        initialFile: file,
+        importError: const DocumentAccessException(
+          DocumentAccessFailure.noSpace,
+        ),
+      ),
+    );
+
+    expect(find.text('Incoming file'), findsOneWidget);
+    expect(find.textContaining("isn't enough free space"), findsOneWidget);
+  });
+
+  testWidgets('a file that arrives while running opens on top', (
+    tester,
+  ) async {
+    final source = FakeDocumentSource(
+      resolvedPath: 'test_assets/field-guide-120.pdf',
+    );
+    await pumpApp(tester, source: source);
+
+    source.incoming.add(file);
+    await pumpUntilFound(tester, find.text('In place, from its folder'));
+
+    expect(find.text('In place, from its folder'), findsOneWidget);
+    expect(find.text('test_assets/field-guide-120.pdf'), findsOneWidget);
+  });
+
+  testWidgets('a start-up file is shown only once', (tester) async {
+    final source = FakeDocumentSource(
+      initialFile: file,
+      importError: const DocumentAccessException(DocumentAccessFailure.io),
+    );
+    await pumpApp(tester, source: source);
+
+    expect(await source.takeInitialFile(), isNull);
   });
 }
