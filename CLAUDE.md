@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 1** (app skeleton) is built and verified on the emulator; waiting on the user's phone check and the first CI run. Next is Phase 2 (file access and opening).
+Current state: **Phase 2, part A** (permission screen and folder browser) is built and verified on the emulator; waiting on the user's phone check before part B (Kotlin `FileBridge`, "Open with" and shares) and part C (opening pipeline, passwords, error screens).
 
 ## Working rules
 

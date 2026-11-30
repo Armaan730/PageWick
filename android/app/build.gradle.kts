@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "app.xpdf.xpdf"
-    compileSdk = flutter.compileSdkVersion
+    // 37, not Flutter's default 36: permission_handler_android 14.1 requires it.
+    // Only the compile SDK changes; targetSdk (runtime behaviour) stays default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

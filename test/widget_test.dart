@@ -1,55 +1,119 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpdf/app/app.dart';
-import 'package:xpdf/core/storage/settings_store.dart';
 
-Future<SharedPreferences> pumpApp(
-  WidgetTester tester, {
-  Map<String, Object> prefsValues = const {},
-}) async {
-  SharedPreferences.setMockInitialValues(prefsValues);
-  final prefs = await SharedPreferences.getInstance();
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
-      ],
-      child: const XPdfApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return prefs;
-}
+import 'helpers.dart';
 
 ThemeMode currentThemeMode(WidgetTester tester) =>
     tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
 void main() {
-  testWidgets('launches to the empty home screen', (tester) async {
-    await pumpApp(tester);
+  group('theme', () {
+    testWidgets('choosing Dark in settings applies and saves it', (
+      tester,
+    ) async {
+      final prefs = await pumpApp(tester);
+      expect(currentThemeMode(tester), ThemeMode.system);
 
-    expect(find.text('Pagewick'), findsOneWidget);
-    expect(find.text('No PDFs yet'), findsOneWidget);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+
+      expect(currentThemeMode(tester), ThemeMode.dark);
+      expect(prefs.getString('themeMode'), 'dark');
+    });
+
+    testWidgets('a saved theme is used on the next launch', (tester) async {
+      await pumpApp(
+        tester,
+        prefsValues: {'onboardingDone': true, 'themeMode': 'light'},
+      );
+
+      expect(currentThemeMode(tester), ThemeMode.light);
+    });
   });
 
-  testWidgets('choosing Dark in settings applies and saves it', (tester) async {
-    final prefs = await pumpApp(tester);
-    expect(currentThemeMode(tester), ThemeMode.system);
+  group('onboarding', () {
+    testWidgets('first launch without access asks for it', (tester) async {
+      await pumpApp(
+        tester,
+        source: FakeDocumentSource(access: false),
+        prefsValues: {},
+      );
 
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark'));
-    await tester.pumpAndSettle();
+      expect(find.text('Let Pagewick find your PDFs'), findsOneWidget);
+    });
 
-    expect(currentThemeMode(tester), ThemeMode.dark);
-    expect(prefs.getString('themeMode'), 'dark');
+    testWidgets('"Not now" goes home and explains the missing access', (
+      tester,
+    ) async {
+      final prefs = await pumpApp(
+        tester,
+        source: FakeDocumentSource(access: false),
+        prefsValues: {},
+      );
+
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Pagewick can't see your folders"), findsOneWidget);
+      expect(prefs.getBool('onboardingDone'), isTrue);
+    });
+
+    testWidgets('"Allow access" goes home and lists the folder', (
+      tester,
+    ) async {
+      final source = FakeDocumentSource(access: false);
+      await pumpApp(tester, source: source, prefsValues: {});
+
+      await tester.tap(find.text('Allow access'));
+      await tester.pumpAndSettle();
+
+      expect(source.requests, 1);
+      expect(find.text('book.pdf'), findsOneWidget);
+    });
+
+    testWidgets('is skipped when access was already granted', (tester) async {
+      await pumpApp(tester, prefsValues: {});
+
+      expect(find.text('Let Pagewick find your PDFs'), findsNothing);
+      expect(find.text('book.pdf'), findsOneWidget);
+    });
   });
 
-  testWidgets('a saved theme is used on the next launch', (tester) async {
-    await pumpApp(tester, prefsValues: {'themeMode': 'light'});
+  group('folder browser', () {
+    testWidgets('lists folders first, then PDFs with size and date', (
+      tester,
+    ) async {
+      await pumpApp(tester);
 
-    expect(currentThemeMode(tester), ThemeMode.light);
+      expect(
+        tester.getTopLeft(find.text('Download')).dy,
+        lessThan(tester.getTopLeft(find.text('book.pdf')).dy),
+      );
+      expect(find.text('1.5 KB, Nov 30, 2026'), findsOneWidget);
+    });
+
+    testWidgets('opens a folder on its own screen', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.text('Download'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Download'), findsOneWidget);
+    });
+
+    testWidgets('"Allow access" on the no-access view requests it', (
+      tester,
+    ) async {
+      final source = FakeDocumentSource(access: false);
+      await pumpApp(tester, source: source);
+
+      await tester.tap(find.text('Allow access'));
+      await tester.pumpAndSettle();
+
+      expect(source.requests, 1);
+      expect(find.text('book.pdf'), findsOneWidget);
+    });
   });
 }

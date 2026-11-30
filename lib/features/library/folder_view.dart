@@ -1,0 +1,204 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/error_view.dart';
+import '../../app/theme/tokens.dart';
+import '../../core/platform/document_source.dart';
+import '../../l10n/app_localizations.dart';
+import 'folder_listing.dart';
+import 'storage_access.dart';
+
+/// A screen for one folder below the storage root.
+class FolderScreen extends StatelessWidget {
+  const FolderScreen({super.key, required this.path, required this.title});
+
+  final String path;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title), actions: const [SortButton()]),
+      body: FolderView(path: path),
+    );
+  }
+}
+
+/// The list of sub-folders and PDFs in [path], or an explanation when
+/// All files access is missing.
+class FolderView extends ConsumerWidget {
+  const FolderView({super.key, required this.path, this.otherRoots = const []});
+
+  final String path;
+
+  /// Extra storage volumes (SD cards), pinned at the top of the home list.
+  final List<StorageRoot> otherRoots;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hasAccess = ref.watch(storageAccessProvider).value;
+    if (hasAccess == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (!hasAccess) return const _NoAccessView();
+
+    return ref.watch(folderContentsProvider(path)).when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => ErrorView(message: l10n.folderReadError),
+      data: (entries) {
+        final sorted = sortEntries(entries, ref.watch(folderSortProvider));
+        final tiles = [
+          for (final root in otherRoots)
+            _FolderTile(path: root.path, title: l10n.sdCard, icon: Icons.sd_card_outlined),
+          for (final entry in sorted)
+            entry.isDirectory
+                ? _FolderTile(path: entry.path, title: entry.name)
+                : _PdfTile(entry: entry),
+        ];
+        return RefreshIndicator(
+          onRefresh: () => ref.refresh(folderContentsProvider(path).future),
+          child: tiles.isEmpty
+              // A scrollable child, so pull-to-refresh still works when empty.
+              ? ListView(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(Tokens.space8),
+                      child: Text(l10n.folderEmpty, textAlign: TextAlign.center),
+                    ),
+                  ],
+                )
+              : ListView(children: tiles),
+        );
+      },
+    );
+  }
+}
+
+class _FolderTile extends StatelessWidget {
+  const _FolderTile({
+    required this.path,
+    required this.title,
+    this.icon = Icons.folder_outlined,
+  });
+
+  final String path;
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FolderScreen(path: path, title: title),
+        ),
+      ),
+    );
+  }
+}
+
+class _PdfTile extends StatelessWidget {
+  const _PdfTile({required this.entry});
+
+  final FolderEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final date = DateFormat.yMMMd(locale).format(entry.modified);
+    return ListTile(
+      leading: const Icon(Icons.picture_as_pdf_outlined),
+      title: Text(entry.name),
+      subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
+      // Part C of Phase 2 replaces this with the opening pipeline.
+      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).openingComesNext),
+        ),
+      ),
+    );
+  }
+}
+
+class _NoAccessView extends ConsumerWidget {
+  const _NoAccessView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_off_outlined,
+              size: Tokens.iconHero,
+              color: theme.colorScheme.outline,
+            ),
+            const SizedBox(height: Tokens.space4),
+            Text(
+              l10n.noAccessTitle,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: Tokens.space2),
+            Text(l10n.noAccessBody, textAlign: TextAlign.center),
+            const SizedBox(height: Tokens.space6),
+            FilledButton(
+              onPressed: () =>
+                  ref.read(storageAccessProvider.notifier).request(),
+              child: Text(l10n.noAccessGrant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SortButton extends ConsumerWidget {
+  const SortButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.watch(folderSortProvider);
+    return PopupMenuButton<FolderSort>(
+      icon: const Icon(Icons.sort),
+      tooltip: l10n.sortTooltip,
+      onSelected: ref.read(folderSortProvider.notifier).set,
+      itemBuilder: (_) => [
+        CheckedPopupMenuItem(
+          value: FolderSort.name,
+          checked: current == FolderSort.name,
+          child: Text(l10n.sortByName),
+        ),
+        CheckedPopupMenuItem(
+          value: FolderSort.date,
+          checked: current == FolderSort.date,
+          child: Text(l10n.sortByDate),
+        ),
+      ],
+    );
+  }
+}
+
+/// 1536 → "1.5 KB". Units stay in English, like most file managers.
+String formatBytes(int bytes) {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  var size = bytes.toDouble();
+  var unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit++;
+  }
+  final digits = unit == 0 || size >= 10 ? 0 : 1;
+  return '${size.toStringAsFixed(digits)} ${units[unit]}';
+}

@@ -17,6 +17,14 @@ class SettingsStore {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _prefs.setString(_themeModeKey, mode.name);
+
+  static const _onboardingDoneKey = 'onboardingDone';
+
+  /// True once the user has answered the All files access screen,
+  /// whether they allowed it or chose "Not now".
+  bool get onboardingDone => _prefs.getBool(_onboardingDoneKey) ?? false;
+
+  Future<void> setOnboardingDone() => _prefs.setBool(_onboardingDoneKey, true);
 }
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.

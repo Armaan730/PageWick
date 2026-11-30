@@ -23,6 +23,10 @@ Pitfalls hit so far, so they only cost time once.
 ## Emulator
 
 - **Black screenshots from the emulator?** Its screen went to sleep. Run `adb shell input keyevent KEYCODE_WAKEUP` and `adb shell svc power stayon true`.
+- **Toggling All files access from adb needs `--uid`.** Granting it in Settings sets a UID-level app-op that overrides the package-level one. Use `adb shell appops set --uid app.xpdf.xpdf MANAGE_EXTERNAL_STORAGE allow|default`.
+- **Revoking All files access kills the app.** Android does that on purpose, so the app restarting at the home screen afterwards is expected. Granting it doesn't kill the app; the resume re-check picks it up.
+- **App stuck on the splash screen after `pm clear` + `am start -W`?** The process record showed PID 0, meaning Android never started it. `am force-stop` and start again.
+- **`permission_handler_android` needs compileSdk 37.** The build fails at `checkDebugAarMetadata` otherwise.
 - **Reading the app's log file:** debug builds allow `adb shell run-as app.xpdf.xpdf cat files/logs/xpdf.log`.
 
 ## pdfrx

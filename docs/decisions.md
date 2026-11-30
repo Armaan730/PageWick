@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-11-30 — Phase 2, part A (permission and folder browser)
+
+- **Phase 2 is built in three parts**, each checked on the phone: A = onboarding and folder browser, B = Kotlin `FileBridge` ("Open with" and shares), C = the opening pipeline, password dialog and error screens.
+- **`compileSdk = 37`** (Flutter's default is 36), because `permission_handler_android` 14.1 requires it. `targetSdk` stays at Flutter's default, so runtime behaviour doesn't change. The `android-37.0` platform was already installed.
+- **The home screen is the folder browser for now.** Recent and All PDFs arrive in Phase 5 (PLAN.md), so there are no tabs yet. Extra volumes (SD cards) are pinned at the top of the home list.
+- **Storage roots come from `getExternalStorageDirectories()`**, cut at `/Android/`. No Kotlin needed for that.
+- **The folder sort order is kept for the session only**, not saved. Revisit if it's annoying.
+- **Onboarding is shown once.** "Not now" and "Allow access" both finish it. After that, the folder browser itself explains missing access and offers the grant button.
+
 ## 2026-11-30 — Phase 1 skeleton
 
 - **Only the packages Phase 1 uses were added:** Riverpod, drift (+ drift_flutter), shared_preferences, path_provider, path and the l10n packages. pdfrx, permission_handler, url_launcher, wakelock_plus and crypto come in the phase that first needs them, so each one's manifest and licence impact is checked on its own. Bonus: without pdfrx, `flutter test` still runs on this PC.

@@ -112,18 +112,6 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settingsTooltip;
 
-  /// No description provided for @homeEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No PDFs yet'**
-  String get homeEmptyTitle;
-
-  /// No description provided for @homeEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening PDFs arrives in the next update.'**
-  String get homeEmptyBody;
-
   /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
@@ -183,6 +171,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Async error thrown. Check the log.'**
   String get debugAsyncErrorThrown;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Pagewick find your PDFs'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To show every PDF on your phone and open them where they are, Pagewick needs \"All files access\". It never connects to the internet, so your files stay on your phone.'**
+  String get onboardingBody;
+
+  /// No description provided for @onboardingWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this. PDFs you open from other apps, like Files, Gmail or WhatsApp, still work.'**
+  String get onboardingWithout;
+
+  /// No description provided for @onboardingAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get onboardingAllow;
+
+  /// No description provided for @onboardingNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get onboardingNotNow;
+
+  /// No description provided for @noAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pagewick can\'t see your folders'**
+  String get noAccessTitle;
+
+  /// No description provided for @noAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To browse folders, allow \"All files access\" in Android settings. You can still open PDFs from other apps.'**
+  String get noAccessBody;
+
+  /// No description provided for @noAccessGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get noAccessGrant;
+
+  /// No description provided for @sdCard.
+  ///
+  /// In en, this message translates to:
+  /// **'SD card'**
+  String get sdCard;
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs or folders here'**
+  String get folderEmpty;
+
+  /// No description provided for @folderReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder couldn\'t be read.'**
+  String get folderReadError;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortTooltip;
+
+  /// No description provided for @sortByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get sortByName;
+
+  /// No description provided for @sortByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date modified'**
+  String get sortByDate;
+
+  /// No description provided for @openingComesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening PDFs arrives in the next update.'**
+  String get openingComesNext;
 }
 
 class _AppLocalizationsDelegate
