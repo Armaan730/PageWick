@@ -1,0 +1,71 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+XPdf is a **public, open-source (MIT)** PDF reader built with Flutter + pdfrx (PDFium). It targets **Android first (minSdk 30 / Android 11)** and Windows later, from one codebase. Signed APKs go on GitHub Releases; there's no Play Store. The app's name is **Pagewick**. "XPdf" is the working name still used in code, folders and the app ID; the rename and the permanent app ID happen in Phase 7.
+
+Because the repo will be public: check every new dependency's license is MIT-compatible, never commit personal data (emails, private PDFs, secrets), and keep ML Kit features optional behind interfaces (PLAN.md rule 10).
+
+**`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
+
+Current state: **Phase 0**. `lib/` still holds the `flutter create` template.
+
+## Working rules
+
+- **Never `git commit`, `git push` or `gh repo create` until the user explicitly says so**, even though PLAN.md checkpoints say "commit, tag, push". Leave changes uncommitted and say what's ready.
+- When a decision deviates from PLAN.md, record it in `docs/decisions.md` (newest first). Add new pitfalls to `docs/gotchas.md`.
+- Before relying on a pdfrx API, check `docs/pdfrx-notes.md`. It lists which names really exist in 3.2.0. Some names in PLAN.md don't (e.g. `enableRenderAnnotations` → `annotationRenderingMode`).
+
+## Commands
+
+Flutter 3.50.1 is at `C:\Users\armaa\flutter\bin`. If a shell doesn't have it on PATH: `export PATH="/c/Users/armaa/flutter/bin:$PATH"`.
+
+```bash
+flutter pub get
+flutter analyze                      # must be clean at every checkpoint
+flutter test                         # see the Visual Studio caveat below
+flutter test test/widget_test.dart --plain-name "<test name>"   # single test
+flutter build apk --debug
+flutter run -d emulator-5554         # emulator must be running
+
+# Start the emulator (AVD with a Play image, API 37)
+"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd Medium_Phone_API_37.0
+
+# Regenerate the sample PDFs (needs reportlab + pypdf)
+python tool/make_test_pdfs.py test_assets
+```
+
+Environment caveats (details in `docs/gotchas.md`):
+- **`flutter test` can't run on this PC yet.** Once pdfrx is a dependency, `pdfium_dart` compiles PDFium for the host before any test runs, and that needs Visual Studio 2022 C++ tools (not installed). Keep pdfrx behind `PdfService` so screens can be tested with a fake.
+- **Google Maven (`dl.google.com`) is unreliable from this network.** Gradle failures like "Could not resolve…" or "plugin was not found" are usually this. Retry; each attempt caches more. That's why AGP 9.2.1, Kotlin 2.3.21 and Gradle 9.6.0-bin are pinned to versions already in the local Gradle cache. Don't bump them casually.
+- **In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb push/shell` with `/sdcard/...` paths**, otherwise they get rewritten to Windows paths.
+- Android Studio's SDK cmdline-tools aren't installed yet, so `flutter doctor --android-licenses` fails.
+
+## Flutter 3.50 specifics
+
+- **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Most tutorials and examples use the old import.
+- pdfrx must be initialised in `main()` with `await pdfrxFlutterInitialize();` after `WidgetsFlutterBinding.ensureInitialized()`.
+
+## Architecture (planned in PLAN.md; build it phase by phase)
+
+The big ideas that span many files:
+
+- **Platform seam: `DocumentSource` interface** (`lib/core/platform/`). Android implements it with a Kotlin `FileBridge` over MethodChannel/EventChannel. Windows (Phase 13) implements it with plain paths. Screens never call platform code directly.
+- **File access model:** All files access (`MANAGE_EXTERNAL_STORAGE`) and opening by **real path**.
+  - Only `content://` shares that can't be resolved to a path (Gmail, WhatsApp, Drive) are copied into `filesDir/imported/`, never the cache.
+  - The Kotlin side pulls the cold-start intent and pushes `onNewIntent` files. A consumed-intent flag prevents re-opening after the activity is recreated.
+- **Document identity = SHA-256 of the file**, computed in a background isolate. It's reused when path, size and mtime are unchanged. Library data (last page, bookmarks, annotations, OCR) is keyed by that hash in drift, and the rows move to the new hash whenever XPdf saves a file.
+- **`PdfService` wraps pdfrx** for everything except the viewer widget: open, metadata, outline, thumbnails, text-layer check, and later page ops and saving. Use one shared `PdfDocumentRef` per open file. Run thumbnails and OCR at low priority, because PDFium work likely runs on a single worker.
+- **State: Riverpod 3 `Notifier`/`AsyncNotifier`, no codegen; plain `Navigator`.**
+  - Never `watch` whole reader state in the widget that builds `PdfViewer`, because every `PdfViewer` rebuild forces a relayout. Use `select`, or isolate small changing widgets (page counter, bars).
+- **Annotations live in the database** and are drawn as an overlay in PDF page coordinates. Writing them into the PDF is a separate export (Phase 11).
+- **No network:** the INTERNET permission is removed from the merged manifest (`tools:node="remove"`). Re-check the merged release manifest after adding any dependency, because ML Kit tries to add it back. Links open externally via `url_launcher`, which needs `<queries>` entries.
+- **Safe writes (Phase 11+):** write a temp file next to the original, re-open it to verify, back up the original to `filesDir/backups/`, then rename over the original.
+
+## Repo layout notes
+
+- `docs/`: `pdfrx-notes.md` (verified pdfrx 3.2.0 API, emulator results from the Phase 0 spike), `decisions.md`, `gotchas.md`.
+- `test_assets/`: small synthetic PDFs (long with links, encrypted with password `xpdf123`, truncated, fake). See its README for what's still missing from the corpus. `test_assets/large/` and `test_assets/private/` are gitignored.
+- `.gitattributes` marks `*.pdf` and other binaries as binary. The user's `core.autocrlf=true` would otherwise corrupt PDFs on checkout.

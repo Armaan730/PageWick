@@ -1,0 +1,9 @@
+# Never let Git rewrite line endings inside binary files.
+# A PDF's xref table stores byte offsets, so CRLF conversion corrupts it.
+*.pdf   binary
+*.ttf   binary
+*.otf   binary
+*.png   binary
+*.jpg   binary
+*.jks   binary
+*.jar   binary

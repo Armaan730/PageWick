@@ -1,0 +1,28 @@
+# Decisions
+
+Newest first. Each entry says what was decided and why.
+
+## 2026-11-30 — The app's name is Pagewick
+
+- **Pagewick** (*page* + *wick*, reading by candlelight) was chosen over Leafwick. "Page" says "documents" plainly, and "Leaf" is crowded with reader apps (Leaf e-Reader, LeafRead) and sounds close to Leafly.
+- A quick web search found no app or brand named Pagewick. Other names checked and rejected: ArcPDF (two PDF products), FireflyPdf (Adobe Firefly), Leefly (sounds like Leafly), Folio and Folium (PDF readers), Pagio, Readmo, Wickly. Runner-ups if Pagewick fails the full check: Readwick, Mekuri.
+- The code, folder and app ID keep "XPdf" until Phase 7, which runs the full name check and then renames everything.
+
+## 2026-11-30 — The app goes public
+
+- **Public, open-source app instead of personal use.** The source will be on a public GitHub repo under the **MIT** license, and signed APKs will be published on **GitHub Releases**. PLAN.md was updated throughout; the changes are marked **(public)**.
+- **No Google Play.** Play restricts `MANAGE_EXTERNAL_STORAGE` and often refuses PDF readers, which would force a rework of the whole file-access model. Users sideload or use Obtainium. F-Droid stays possible later if the ML Kit parts can be left out of a build.
+- **"XPdf" is now a working name.** Xpdf is an established open-source PDF project. The final name and the permanent application ID are settled in Phase 7, before v1.0. Candidates: Arc Mekuri, Arc Page. (ArcPDF is taken by two PDF products.)
+- **The Phase 11 annotation writer now prefers PDFium over Syncfusion.** Syncfusion's license is proprietary, which sits badly with an MIT app; it stays as a fallback only if its terms allow open-source redistribution.
+- **CI on GitHub Actions** runs analyze, tests and a debug build. The Linux runners can build PDFium for `flutter test`, which this PC can't do yet (no Visual Studio).
+- **Release APKs are signed on this PC, not in CI,** so the keystore never leaves it.
+
+## 2026-11-29 — Phase 0 setup
+
+- **The "PDF scrolls and zooms on the phone" check moves to Phase 3.** PLAN.md's Phase 0 "Done when" asks for the spike PDF on the phone, but the spike branch was deleted before that ran. Only the `flutter create` demo app has run on the phone (Redmi K20 Pro, reports Android 17), which proves the device and build pipeline. The first PDF on the phone will be the real Phase 3 viewer.
+- **The viewer prototype became the Phase 0 spike.** A viewer was built in a parallel session before PLAN.md was adopted. It was kept on the branch `spike/pdfrx` (commit `38889f8`) as the pdfrx spike, and `main` was started fresh with `flutter create --org app.xpdf`. The branch was deleted on 2026-11-29 at the user's request; its findings are in `docs/pdfrx-notes.md`.
+- **Flutter lives in `C:\Users\armaa\flutter`**, not `C:\src\flutter` as PLAN.md says. The plan's reason was "no spaces in the path", and this path has none either. Flutter 3.50.1, Dart 3.14.0.
+- **Build tool versions are pinned to what's in the local Gradle cache:** AGP 9.2.1, Kotlin Gradle plugin 2.3.21, Gradle 9.6.0-bin. The template asks for AGP 9.3.1, Kotlin 2.4.20 and Gradle 9.5.0-all, but `dl.google.com` was unreliable from this network and builds kept failing mid-download. Revisit between phases when the network is stable (see "Dependencies" in PLAN.md).
+- **`minSdk = 30`** (Android 11), per PLAN.md.
+- **View rotation is possible in Phase 3.** The spike rotated pages in memory with `PdfPage.rotatedBy` and it worked on the emulator (see pdfrx-notes.md).
+- **Git:** `core.longPaths = true` for this repo, because Gradle's `build/` paths go over Windows' 260-character limit and `git clean` fails without it.

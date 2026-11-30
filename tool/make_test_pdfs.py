@@ -1,0 +1,60 @@
+"""Builds test PDFs for XPdf v1 into the directory given as argv[1]."""
+import sys
+from pathlib import Path
+
+from pypdf import PdfReader, PdfWriter
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.pdfgen import canvas
+
+out = Path(sys.argv[1])
+out.mkdir(parents=True, exist_ok=True)
+
+# 1) Long document: 120 pages, a contents page with links, a web link, one landscape page.
+long_pdf = out / "field-guide-120.pdf"
+c = canvas.Canvas(str(long_pdf), pagesize=A4)
+W, H = A4
+c.setTitle("Field guide (test)")
+for n in range(1, 121):
+    size = landscape(A4) if n == 7 else A4
+    c.setPageSize(size)
+    w, h = size
+    c.bookmarkPage(f"p{n}")
+    c.setFont("Helvetica-Bold", 28)
+    c.drawString(56, h - 90, f"Chapter page {n}")
+    c.setFont("Helvetica", 12)
+    if n == 1:
+        c.drawString(56, h - 130, "Contents (tap a line to jump):")
+        for i, target in enumerate([10, 42, 77, 120]):
+            y = h - 160 - i * 26
+            c.setFillColorRGB(0.1, 0.3, 0.7)
+            c.drawString(72, y, f"Go to page {target}")
+            c.linkAbsolute("", f"p{target}", (68, y - 6, 260, y + 16))
+        c.setFillColorRGB(0.1, 0.3, 0.7)
+        c.drawString(72, h - 290, "Visit example.com (web link)")
+        c.linkURL("https://example.com", (68, h - 296, 300, h - 274), relative=0)
+        c.setFillColorRGB(0, 0, 0)
+    if n == 7:
+        c.drawString(56, h - 130, "This page is landscape.")
+    for line in range(28):
+        c.drawString(56, h - 170 - line * 20 - (180 if n == 1 else 0), f"Line {line + 1} of sample text on page {n}." if h - 170 - line * 20 - (180 if n == 1 else 0) > 60 else "")
+    c.setFont("Helvetica", 10)
+    c.drawCentredString(w / 2, 30, f"{n}")
+    c.showPage()
+c.save()
+
+# 2) Password-protected copy (password: xpdf123)
+writer = PdfWriter()
+reader = PdfReader(str(long_pdf))
+for page in reader.pages[:5]:
+    writer.add_page(page)
+writer.encrypt(user_password="xpdf123", owner_password="owner456", algorithm="RC4-128")
+with open(out / "locked-xpdf123.pdf", "wb") as f:
+    writer.write(f)
+
+# 3) Damaged: a truncated PDF and a text file renamed to .pdf
+data = long_pdf.read_bytes()
+(out / "damaged.pdf").write_bytes(data[:2000])
+(out / "not-really-a.pdf").write_text("This is a plain text file pretending to be a PDF.\n")
+
+for p in sorted(out.iterdir()):
+    print(p.name, p.stat().st_size)
