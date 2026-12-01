@@ -747,6 +747,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That\'s a different file. Pick the same PDF, wherever it is now.'**
   String get locateWrongFile;
+
+  /// No description provided for @tabAllPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'All PDFs'**
+  String get tabAllPdfs;
+
+  /// No description provided for @allPdfsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search PDFs by name'**
+  String get allPdfsSearchHint;
+
+  /// No description provided for @allPdfsClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get allPdfsClearSearch;
+
+  /// No description provided for @allPdfsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs found on this phone.'**
+  String get allPdfsEmpty;
+
+  /// No description provided for @allPdfsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs match \"{query}\".'**
+  String allPdfsNoMatch(String query);
+
+  /// No description provided for @sortBySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get sortBySize;
 }
 
 class _AppLocalizationsDelegate

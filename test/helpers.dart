@@ -66,6 +66,12 @@ class FakeDocumentSource implements DocumentSource {
   @override
   Stream<ImportProgress> get importProgress => progress.stream;
 
+  /// What [allPdfs] returns; set by tests.
+  List<PdfFileInfo> pdfsOnDevice = const [];
+
+  @override
+  Future<List<PdfFileInfo>> allPdfs() async => pdfsOnDevice;
+
   @override
   Future<bool> hasAllFilesAccess() async => access;
 

@@ -90,7 +90,7 @@ class FolderView extends ConsumerWidget {
     if (hasAccess == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (!hasAccess) return const _NoAccessView();
+    if (!hasAccess) return const NoAccessView();
 
     return ref
         .watch(folderContentsProvider(path))
@@ -192,8 +192,10 @@ class _PdfTile extends StatelessWidget {
   }
 }
 
-class _NoAccessView extends ConsumerWidget {
-  const _NoAccessView();
+/// Explains that All files access is needed, with a button to grant it.
+/// Shared by the Folders and All PDFs tabs.
+class NoAccessView extends ConsumerWidget {
+  const NoAccessView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

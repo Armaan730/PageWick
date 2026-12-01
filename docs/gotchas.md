@@ -48,6 +48,7 @@ Pitfalls hit so far, so they only cost time once.
 - **A list tile's accessibility label can start with its progress value** (e.g. `6, field-guide-120.pdf …`, from the `LinearProgressIndicator`). Match on the file name, not the start of the label.
 - **`/sdcard/…` and `/storage/emulated/0/…` are the same file.** `/sdcard` is a symlink. Compare paths only after `File.resolveSymbolicLinks()`.
 - **Measuring performance:** `flutter test` has no profile mode (debug timings are meaningless), and `flutter drive --profile` hung on the Redmi without ever forwarding the VM service port. What works: build the test as an app (`flutter build apk --profile -t integration_test/perf_test.dart`), install it, start it with `am start`, and read the `PERF_RESULT` line from `adb logcat`. Android's `dumpsys gfxinfo` doesn't see Flutter's frames (they draw on their own surface); use `FrameTiming` instead.
+- **Lazy lists only build visible rows**, so `uiautomator dump` can't see items below the fold. Filter or scroll to an item before checking for it.
 - **`uiautomator dump` doesn't show `SelectableText`.** Take a screenshot instead.
 - **Reading the app's log file:** debug builds allow `adb shell run-as app.xpdf.xpdf cat files/logs/xpdf.log`.
 

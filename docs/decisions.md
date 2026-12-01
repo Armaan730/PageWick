@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 5, part B (All PDFs tab)
+
+- **All PDFs comes from Android's media index** (`MediaStore.Files`, all external volumes) through a new `FileBridge.queryAllPdfs`, matched by MIME type *or* a `.pdf` name, de-duplicated by path, skipping files that no longer exist (the index can lag behind deletions). It needs All files access to see other apps' files, so without it the tab shows the same "allow access" view as Folders (`NoAccessView`, now shared).
+- **Tabs are Recent | All PDFs | Folders.** All PDFs has its own search box (name contains, ignoring case) and sort menu: date (newest first, the default), name, size (biggest first). The sort is kept for the session only, like the folder sort.
+- **The top bar's folder sort button shows only on the Folders tab**, so each tab has exactly one sort control.
+- **Refreshing:** pull to refresh, and automatically when the app comes back to the front. A file that was just downloaded appears once Android has indexed it, which normally happens within seconds; files copied with `adb push` need a media scan (docs/gotchas.md).
+- `ListView.builder` keeps the list cheap with thousands of PDFs; the `DocumentSource` returns a plain `PdfFileInfo`, so the Windows version can list files its own way.
+
 ## 2026-12-02 — Phase 5, part A (Recent: thumbnails, times, remove, missing files)
 
 - **Phase 5 is built in four parts:** A = Recent upgrade, B = All PDFs tab, C = settings, imported-copies manager and About, D = backup/restore and the first database migration.

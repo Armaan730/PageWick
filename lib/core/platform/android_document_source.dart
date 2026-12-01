@@ -72,6 +72,22 @@ class AndroidDocumentSource implements DocumentSource {
         );
       });
 
+  @override
+  Future<List<PdfFileInfo>> allPdfs() async {
+    final rows = await _call<List<Object?>>('queryAllPdfs', {}) ?? const [];
+    return [
+      for (final row in rows.cast<Map<Object?, Object?>>())
+        PdfFileInfo(
+          path: row['path']! as String,
+          name: row['name']! as String,
+          sizeBytes: row['size']! as int,
+          modified: DateTime.fromMillisecondsSinceEpoch(
+            row['modified']! as int,
+          ),
+        ),
+    ];
+  }
+
   /// Invokes a FileBridge method, turning its error codes into
   /// [DocumentAccessException].
   Future<T?> _call<T>(String method, Map<String, Object?> args) async {

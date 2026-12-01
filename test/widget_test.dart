@@ -16,6 +16,7 @@ ThemeMode currentThemeMode(WidgetTester tester) =>
 void main() {
   group('opening', openingTests);
   group('recent', recentTests);
+  group('all pdfs', allPdfsTests);
 
   group('theme', () {
     testWidgets('choosing Dark in settings applies and saves it', (
@@ -375,5 +376,55 @@ void recentTests() {
     expect(find.textContaining("isn't there any more"), findsOneWidget);
     // ... and cleared the flag, so the next start won't try again.
     expect((await library.appState()).wasReading, isFalse);
+  });
+}
+
+void allPdfsTests() {
+  Future<void> openAllPdfs(
+    WidgetTester tester,
+    FakeDocumentSource source,
+  ) async {
+    await pumpApp(tester, source: source, startOnFolders: false);
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+  }
+
+  PdfFileInfo info(String name, int day) => PdfFileInfo(
+    path: '/storage/emulated/0/Download/$name',
+    name: name,
+    sizeBytes: 2048,
+    modified: DateTime(2026, 11, day),
+  );
+
+  testWidgets('lists every PDF, newest first, with its folder', (tester) async {
+    final source = FakeDocumentSource()
+      ..pdfsOnDevice = [info('old.pdf', 1), info('new.pdf', 20)];
+    await openAllPdfs(tester, source);
+
+    expect(
+      tester.getTopLeft(find.text('new.pdf')).dy,
+      lessThan(tester.getTopLeft(find.text('old.pdf')).dy),
+    );
+    expect(find.textContaining('Download, 2.0 KB'), findsNWidgets(2));
+  });
+
+  testWidgets('the search box filters by name', (tester) async {
+    final source = FakeDocumentSource()
+      ..pdfsOnDevice = [info('Invoice.pdf', 1), info('Novel.pdf', 2)];
+    await openAllPdfs(tester, source);
+
+    await tester.enterText(find.byType(TextField), 'nov');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Novel.pdf'), findsOneWidget);
+    expect(find.text('Invoice.pdf'), findsNothing);
+  });
+
+  testWidgets('without All files access it explains, like Folders', (
+    tester,
+  ) async {
+    await openAllPdfs(tester, FakeDocumentSource(access: false));
+
+    expect(find.text("Pagewick can't see your folders"), findsOneWidget);
   });
 }

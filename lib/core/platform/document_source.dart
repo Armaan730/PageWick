@@ -34,6 +34,25 @@ abstract interface class DocumentSource {
   Future<String> importCopy(IncomingFile file);
 
   Stream<ImportProgress> get importProgress;
+
+  /// Every PDF on the device's storage, from the system's media index.
+  /// Needs All files access to see files other apps created.
+  Future<List<PdfFileInfo>> allPdfs();
+}
+
+/// A PDF somewhere on the device, as listed by [DocumentSource.allPdfs].
+class PdfFileInfo {
+  const PdfFileInfo({
+    required this.path,
+    required this.name,
+    required this.sizeBytes,
+    required this.modified,
+  });
+
+  final String path;
+  final String name;
+  final int sizeBytes;
+  final DateTime modified;
 }
 
 enum StorageKind { internal, sdCard }

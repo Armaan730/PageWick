@@ -382,4 +382,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locateWrongFile =>
       'That\'s a different file. Pick the same PDF, wherever it is now.';
+
+  @override
+  String get tabAllPdfs => 'All PDFs';
+
+  @override
+  String get allPdfsSearchHint => 'Search PDFs by name';
+
+  @override
+  String get allPdfsClearSearch => 'Clear search';
+
+  @override
+  String get allPdfsEmpty => 'No PDFs found on this phone.';
+
+  @override
+  String allPdfsNoMatch(String query) {
+    return 'No PDFs match \"$query\".';
+  }
+
+  @override
+  String get sortBySize => 'Size';
 }

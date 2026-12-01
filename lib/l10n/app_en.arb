@@ -214,5 +214,18 @@
       }
     }
   },
-  "locateWrongFile": "That's a different file. Pick the same PDF, wherever it is now."
+  "locateWrongFile": "That's a different file. Pick the same PDF, wherever it is now.",
+  "tabAllPdfs": "All PDFs",
+  "allPdfsSearchHint": "Search PDFs by name",
+  "allPdfsClearSearch": "Clear search",
+  "allPdfsEmpty": "No PDFs found on this phone.",
+  "allPdfsNoMatch": "No PDFs match \"{query}\".",
+  "@allPdfsNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "sortBySize": "Size"
 }

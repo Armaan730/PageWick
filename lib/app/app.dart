@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/platform/document_source.dart';
+import '../features/library/all_pdfs.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
 import '../features/library/library_repository.dart';
@@ -36,6 +37,7 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
       onResume: () {
         ref.invalidate(storageAccessProvider);
         ref.invalidate(folderContentsProvider);
+        ref.invalidate(allPdfsProvider);
       },
     );
     // After the first frame, so the navigator exists when a file arrives.

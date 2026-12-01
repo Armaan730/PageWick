@@ -5,11 +5,14 @@ import '../../app/error_view.dart';
 import '../../core/platform/document_source.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
+import 'all_pdfs.dart';
 import 'folder_view.dart';
 import 'recent_list.dart';
 import 'storage_access.dart';
 
-/// Two tabs for now: Recent and Folders. All PDFs joins them in Phase 5.
+/// Three tabs: Recent, All PDFs and Folders (PLAN.md, Phase 5).
+const _foldersTab = 2;
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -17,12 +20,24 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.appTitle),
           actions: [
-            const SortButton(),
+            // The folder sort only applies to the Folders tab; All PDFs has
+            // its own beside its search box.
+            Builder(
+              builder: (context) {
+                final tabs = DefaultTabController.of(context);
+                return ListenableBuilder(
+                  listenable: tabs,
+                  builder: (context, _) => tabs.index == _foldersTab
+                      ? const SortButton()
+                      : const SizedBox.shrink(),
+                );
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.settings_outlined),
               tooltip: l10n.settingsTooltip,
@@ -34,6 +49,7 @@ class HomeScreen extends StatelessWidget {
           bottom: TabBar(
             tabs: [
               Tab(text: l10n.tabRecent),
+              Tab(text: l10n.tabAllPdfs),
               Tab(text: l10n.tabFolders),
             ],
           ),
@@ -44,9 +60,10 @@ class HomeScreen extends StatelessWidget {
             Builder(
               builder: (context) => RecentList(
                 onBrowseFolders: () =>
-                    DefaultTabController.of(context).animateTo(1),
+                    DefaultTabController.of(context).animateTo(_foldersTab),
               ),
             ),
+            const AllPdfsTab(),
             const _StorageFolders(),
           ],
         ),

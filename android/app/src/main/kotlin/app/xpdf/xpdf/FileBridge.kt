@@ -101,6 +101,7 @@ class FileBridge(
                     call.argument<String>("displayName"),
                 )
             }
+            "queryAllPdfs" -> runInBackground(result) { queryAllPdfs() }
             else -> result.notImplemented()
         }
     }
@@ -262,6 +263,48 @@ class FileBridge(
     private fun reportProgress(uri: Uri, copied: Long, total: Long?) {
         val event = mapOf("uri" to uri.toString(), "copied" to copied, "total" to (total ?: -1L))
         main.post { progressSink?.success(event) }
+    }
+
+    // ---- queryAllPdfs -------------------------------------------------------
+
+    /**
+     * Every PDF Android's media index knows about, on all storage volumes.
+     * Needs All files access to see other apps' files (without it, MediaStore
+     * only returns this app's own). Files that are gone are skipped: the
+     * index can lag behind deletions.
+     */
+    private fun queryAllPdfs(): List<Map<String, Any?>> {
+        val projection = arrayOf(
+            MediaStore.MediaColumns.DATA,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+        )
+        // By type, or by name for files indexed with a generic type.
+        val selection =
+            "${MediaStore.MediaColumns.MIME_TYPE} = ? OR ${MediaStore.MediaColumns.DATA} LIKE ?"
+        val args = arrayOf("application/pdf", "%.pdf")
+        val seen = HashSet<String>()
+        val found = mutableListOf<Map<String, Any?>>()
+        @Suppress("DEPRECATION")
+        context.contentResolver.query(
+            MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL),
+            projection, selection, args, null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val path = c.getString(0) ?: continue
+                if (!seen.add(path) || !File(path).isFile) continue
+                found.add(
+                    mapOf(
+                        "path" to path,
+                        "name" to (c.getString(1) ?: File(path).name),
+                        "size" to c.getLong(2),
+                        "modified" to c.getLong(3) * 1000, // seconds -> ms
+                    ),
+                )
+            }
+        }
+        return found
     }
 
     // ---- Helpers ------------------------------------------------------------
