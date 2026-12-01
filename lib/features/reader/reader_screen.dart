@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../library/library_repository.dart';
 import '../opening/open_document.dart';
 import '../outline/outline_sheet.dart';
+import '../search/reader_search_bar.dart';
 import '../settings/keep_screen_on_provider.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
@@ -67,6 +68,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The saved zoom, restored once by the first viewer.
   double? _zoomToRestore;
 
+  /// Search runs on the viewer's controller, so a new viewer (after a mode,
+  /// fit or rotation change) gets a new searcher; see [_onViewerChanged].
+  final _searcher = ValueNotifier<PdfTextSearcher?>(null);
+  String _query = '';
+
+  /// Starting a search is one jump: Back returns to where reading was.
+  bool _searchJumpRecorded = false;
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +92,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // the app, so save at once.
     _lifecycle = AppLifecycleListener(onHide: _saveNow);
     _quietly(_library.setReading(widget.document.hash));
+    _viewerController.addListener(_onViewerChanged);
   }
 
   @override
@@ -93,7 +103,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _quietly(_library.clearReading());
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _viewerController.removeListener(_onViewerChanged);
     _viewerController.dispose();
+    _searcher.value?.dispose();
+    _searcher.dispose();
     widget.document.pdf.document.dispose();
     super.dispose();
   }
@@ -162,6 +175,54 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
     if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
   }
+
+  void _onViewerChanged() {
+    final controller = _viewerController.value;
+    final old = _searcher.value;
+    _searcher.value = controller == null ? null : PdfTextSearcher(controller);
+    old?.dispose();
+    // Keep an ongoing search going on the new viewer, without jumping.
+    if (_query.isNotEmpty) _runSearch(goToFirstMatch: false);
+  }
+
+  void _openSearch() => _reader.setSearchOpen(true);
+
+  void _closeSearch() {
+    _query = '';
+    _searchJumpRecorded = false;
+    _searcher.value?.resetTextSearch(); // also clears the highlights
+    _reader.setSearchOpen(false);
+  }
+
+  void _onSearchQuery(String query) {
+    _query = query.trim();
+    if (_query.isEmpty) {
+      _searcher.value?.resetTextSearch();
+      return;
+    }
+    if (!_searchJumpRecorded) {
+      _searchJumpRecorded = true;
+      _jump((_) async {}); // remembers the reading place for Back
+    }
+    _runSearch(goToFirstMatch: true);
+  }
+
+  void _runSearch({required bool goToFirstMatch}) {
+    if (!widget.document.pdf.hasTextLayer) return;
+    _searcher.value?.startTextSearch(
+      _query,
+      caseInsensitive: true,
+      goToFirstMatch: goToFirstMatch,
+      // From where the reader is, wrapping round to the start.
+      startPageNumber: ref.read(readerProvider(widget.document)).pageNumber,
+      maxResults: maxSearchResults,
+    );
+  }
+
+  /// Draws the search highlights on each page (yellow; the current match
+  /// orange). The viewer calls this; the searcher may be replaced.
+  void _paintSearchMatches(Canvas canvas, Rect pageRect, PdfPage page) =>
+      _searcher.value?.pageTextMatchPaintCallback(canvas, pageRect, page);
 
   Future<void> _showThumbnails() async {
     final page = await showThumbnails(
@@ -251,6 +312,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return _BackStepsThroughJumps(
       document: widget.document,
       onBack: _goBack,
+      onCloseSearch: _closeSearch,
       child: Scaffold(
         body: Stack(
           children: [
@@ -262,6 +324,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onLinkTap: _onLinkTap,
                 onViewChanged: _scheduleSave,
                 takeZoomToRestore: _takeZoomToRestore,
+                paintSearchMatches: _paintSearchMatches,
               ),
             ),
             Positioned(
@@ -274,6 +337,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShowContents: _showContents,
                 onShowThumbnails: _showThumbnails,
                 onShowInfo: _showInfo,
+                onOpenSearch: _openSearch,
+                searchBar: ReaderSearchBar(
+                  searcher: _searcher,
+                  hasTextLayer: widget.document.pdf.hasTextLayer,
+                  onQuery: _onSearchQuery,
+                  onPrevious: () => _searcher.value?.goToPrevMatch(),
+                  onNext: () => _searcher.value?.goToNextMatch(),
+                  onClose: _closeSearch,
+                ),
               ),
             ),
           ],
@@ -283,30 +355,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-/// While there are jumps to undo, Back returns to where the reader was
-/// before the last one, instead of leaving the reader.
+/// Back first closes search, then returns through jumps (to where the
+/// reader was before each one), and only then leaves the reader.
 class _BackStepsThroughJumps extends ConsumerWidget {
   const _BackStepsThroughJumps({
     required this.document,
     required this.onBack,
+    required this.onCloseSearch,
     required this.child,
   });
 
   final OpenedDocument document;
   final VoidCallback onBack;
+  final VoidCallback onCloseSearch;
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final depth = ref.watch(
-      readerProvider(document).select((s) => s.historyDepth),
-    );
+    final provider = readerProvider(document);
+    final depth = ref.watch(provider.select((s) => s.historyDepth));
+    final searching = ref.watch(provider.select((s) => s.searchOpen));
     // [child] is the same widget each time, so this rebuild doesn't reach
     // the PdfViewer inside it.
     return PopScope(
-      canPop: depth == 0,
+      canPop: depth == 0 && !searching,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) onBack();
+        if (didPop) return;
+        searching ? onCloseSearch() : onBack();
       },
       child: child,
     );
@@ -322,6 +397,7 @@ class _Viewer extends ConsumerWidget {
     required this.onLinkTap,
     required this.onViewChanged,
     required this.takeZoomToRestore,
+    required this.paintSearchMatches,
   });
 
   final OpenedDocument document;
@@ -330,6 +406,7 @@ class _Viewer extends ConsumerWidget {
   final ValueChanged<PdfLink> onLinkTap;
   final VoidCallback onViewChanged;
   final double? Function() takeZoomToRestore;
+  final PdfViewerPagePaintCallback paintSearchMatches;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -350,6 +427,7 @@ class _Viewer extends ConsumerWidget {
       onLinkTap: onLinkTap,
       onViewChanged: onViewChanged,
       takeZoomToRestore: takeZoomToRestore,
+      paintSearchMatches: paintSearchMatches,
       mode: mode,
       fit: fit,
       initialPage: ref.read(provider).pageNumber,
@@ -366,6 +444,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.onLinkTap,
     required this.onViewChanged,
     required this.takeZoomToRestore,
+    required this.paintSearchMatches,
     required this.mode,
     required this.fit,
     required this.initialPage,
@@ -377,6 +456,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final ValueChanged<PdfLink> onLinkTap;
   final VoidCallback onViewChanged;
   final double? Function() takeZoomToRestore;
+  final PdfViewerPagePaintCallback paintSearchMatches;
   final ScrollMode mode;
   final ReaderFit fit;
   final int initialPage;
@@ -482,6 +562,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         },
         onGeneralTap: _onTap,
         onViewerReady: _onViewerReady,
+        pagePaintCallbacks: [widget.paintSearchMatches],
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(
@@ -504,6 +585,8 @@ class _TopBar extends ConsumerWidget {
     required this.onShowContents,
     required this.onShowThumbnails,
     required this.onShowInfo,
+    required this.onOpenSearch,
+    required this.searchBar,
   });
 
   final OpenedDocument document;
@@ -511,33 +594,52 @@ class _TopBar extends ConsumerWidget {
   final VoidCallback onShowContents;
   final VoidCallback onShowThumbnails;
   final VoidCallback onShowInfo;
+  final VoidCallback onOpenSearch;
+
+  /// Shown instead of the title and buttons while searching.
+  final Widget searchBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = readerProvider(document);
     final visible = ref.watch(provider.select((s) => s.barsVisible));
+    final searching = ref.watch(provider.select((s) => s.searchOpen));
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
         offset: visible ? Offset.zero : const Offset(0, -1),
         duration: const Duration(milliseconds: 200),
-        child: AppBar(
-          title: Text(document.displayName, overflow: TextOverflow.ellipsis),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.toc),
-              tooltip: AppLocalizations.of(context).contentsTooltip,
-              onPressed: onShowContents,
-            ),
-            IconButton(
-              icon: const Icon(Icons.grid_view),
-              tooltip: AppLocalizations.of(context).pagesTooltip,
-              onPressed: onShowThumbnails,
-            ),
-            _PageIndicator(document: document, onTap: onGoToPage),
-            _MoreButton(document: document, onShowInfo: onShowInfo),
-          ],
-        ),
+        child: searching
+            ? AppBar(
+                automaticallyImplyLeading: false,
+                titleSpacing: 0,
+                title: searchBar,
+              )
+            : AppBar(
+                title: Text(
+                  document.displayName,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.search),
+                    tooltip: AppLocalizations.of(context).searchTooltip,
+                    onPressed: onOpenSearch,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.toc),
+                    tooltip: AppLocalizations.of(context).contentsTooltip,
+                    onPressed: onShowContents,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.grid_view),
+                    tooltip: AppLocalizations.of(context).pagesTooltip,
+                    onPressed: onShowThumbnails,
+                  ),
+                  _PageIndicator(document: document, onTap: onGoToPage),
+                  _MoreButton(document: document, onShowInfo: onShowInfo),
+                ],
+              ),
       ),
     );
   }

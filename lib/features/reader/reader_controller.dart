@@ -23,6 +23,7 @@ class ReaderState {
     this.barsVisible = true,
     this.rotationTurns = 0,
     this.historyDepth = 0,
+    this.searchOpen = false,
   });
 
   final int pageCount;
@@ -38,6 +39,9 @@ class ReaderState {
   /// How many jumps Back can undo before it leaves the reader.
   final int historyDepth;
 
+  /// The top bar shows the search field instead of the title.
+  final bool searchOpen;
+
   /// Everything that changes where pages sit on screen. A saved scroll
   /// position is only valid for the layout it was saved in.
   ReaderLayout get layout => (mode, effectiveFit, rotationTurns);
@@ -52,6 +56,7 @@ class ReaderState {
     bool? barsVisible,
     int? rotationTurns,
     int? historyDepth,
+    bool? searchOpen,
   }) => ReaderState(
     pageCount: pageCount,
     pageNumber: pageNumber ?? this.pageNumber,
@@ -60,6 +65,7 @@ class ReaderState {
     barsVisible: barsVisible ?? this.barsVisible,
     rotationTurns: rotationTurns ?? this.rotationTurns,
     historyDepth: historyDepth ?? this.historyDepth,
+    searchOpen: searchOpen ?? this.searchOpen,
   );
 }
 
@@ -111,6 +117,9 @@ class ReaderController extends Notifier<ReaderState> {
 
   void toggleBars() => state = state.copyWith(barsVisible: !state.barsVisible);
 
+  void setSearchOpen(bool open) =>
+      state = state.copyWith(searchOpen: open, barsVisible: true);
+
   void rotateClockwise() =>
       state = state.copyWith(rotationTurns: (state.rotationTurns + 1) % 4);
 
@@ -133,6 +142,10 @@ class ReaderController extends Notifier<ReaderState> {
     return jump;
   }
 }
+
+/// Search stops after this many matches and shows "1000+" (PLAN.md:
+/// capped at maxResults).
+const maxSearchResults = 1000;
 
 /// Links Pagewick hands to another app. Anything else (javascript:, file:,
 /// intent: …) is ignored: a PDF is untrusted input (PLAN.md, rule 11).

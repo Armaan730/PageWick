@@ -603,6 +603,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No'**
   String get no;
+
+  /// No description provided for @searchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTooltip;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in document'**
+  String get searchHint;
+
+  /// No description provided for @searchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get searchClose;
+
+  /// No description provided for @searchPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get searchPrevious;
+
+  /// No description provided for @searchNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get searchNext;
+
+  /// No description provided for @searchCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String searchCounter(int current, int total);
+
+  /// No description provided for @searchCounterMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}+'**
+  String searchCounterMore(int current, int total);
+
+  /// No description provided for @searchRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get searchRunning;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get searchNoMatches;
+
+  /// No description provided for @searchScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like a scanned PDF, so it has no text to search.'**
+  String get searchScanned;
 }
 
 class _AppLocalizationsDelegate

@@ -75,6 +75,22 @@ data = long_pdf.read_bytes()
 (out / "damaged.pdf").write_bytes(data[:2000])
 (out / "not-really-a.pdf").write_text("This is a plain text file pretending to be a PDF.\n")
 
+# 4) "Scanned": pages that are only pictures of text, with no text layer, so
+#    search and copy have nothing to work with (the OCR case, Phase 12).
+from PIL import Image, ImageDraw
+from reportlab.lib.utils import ImageReader
+
+scanned = canvas.Canvas(str(out / "scanned-2.pdf"), pagesize=A4)
+for n in (1, 2):
+    img = Image.new("L", (1240, 1754), 245)  # A4 at 150 dpi, slightly grey paper
+    draw = ImageDraw.Draw(img)
+    draw.text((120, 120), f"Scanned page {n}", fill=20)
+    for line in range(40):
+        draw.text((120, 200 + line * 36), f"This line is part of a picture, not text ({n}.{line + 1}).", fill=40)
+    scanned.drawImage(ImageReader(img), 0, 0, width=W, height=H)
+    scanned.showPage()
+scanned.save()
+
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
 if "--large" in sys.argv:

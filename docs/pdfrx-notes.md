@@ -20,7 +20,7 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 | `loadStructuredText` | ❓ not checked | Look in `pdfrx_engine` `PdfPage` before Phase 4/9. |
 | `enableRenderAnnotations` | ❌ not a 3.2 name | Use `PdfViewerParams.annotationRenderingMode` (default `PdfAnnotationRenderingMode.annotationAndForms`). |
 | `releaseCachedImages` | ✅ `controller.releaseCachedImages({keepVisible = true})` | Also `releaseCachedResources(...)`, `forceRepaintAllPageImages()`. |
-| Search from current page | ❓ not checked | `PdfTextSearcher` is in `lib/src/widgets/pdf_text_searcher.dart`. |
+| Search from current page | ✅ `startTextSearch(pattern, caseInsensitive:, goToFirstMatch:, startPageNumber:, maxResults:)` | `PdfTextSearcher(controller)`: `matches`, `currentIndex`, `isSearching`, `isResultLimitReached`, `goToNextMatch()`/`goToPrevMatch()`, `resetTextSearch()` (clears highlights), `stopTextSearch()`. It's a `Listenable`; it repaints the viewer itself (`controller.invalidate()`). Highlights: `PdfViewerParams.pagePaintCallbacks: [searcher.pageTextMatchPaintCallback]` (yellow, current orange). Tied to one controller, so make a new searcher when the viewer is rebuilt. Checked on the emulator 2026-12-01. |
 
 ## Opening documents
 

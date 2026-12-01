@@ -284,4 +284,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get no => 'No';
+
+  @override
+  String get searchTooltip => 'Search';
+
+  @override
+  String get searchHint => 'Search in document';
+
+  @override
+  String get searchClose => 'Close search';
+
+  @override
+  String get searchPrevious => 'Previous match';
+
+  @override
+  String get searchNext => 'Next match';
+
+  @override
+  String searchCounter(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String searchCounterMore(int current, int total) {
+    return '$current / $total+';
+  }
+
+  @override
+  String get searchRunning => 'Searching…';
+
+  @override
+  String get searchNoMatches => 'No matches';
+
+  @override
+  String get searchScanned =>
+      'This looks like a scanned PDF, so it has no text to search.';
 }

@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 4, part A** (thumbnail grid, document info sheet, ⋮ menu) is built and verified on the emulator. Next: part B (search), then part C (select & copy, Hindi/Arabic check). Phases 2 and 3 are untagged until the user finishes the phone checks (Gmail/WhatsApp/Drive shares, double-tap and pinch zoom, zoom restore, keep screen on).
+Current state: **Phase 4, parts A and B** (thumbnail grid, document info, search with highlights) are built and verified on the emulator. Next: part C (select & copy, Hindi/Arabic check). Phases 2 and 3 are untagged until the user finishes the phone checks (Gmail/WhatsApp/Drive shares, double-tap and pinch zoom, zoom restore, keep screen on).
 
 ## Working rules
 

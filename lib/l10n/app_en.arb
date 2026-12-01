@@ -139,5 +139,35 @@
   "infoText": "Searchable text",
   "infoTextScanned": "No. This looks like a scanned PDF.",
   "yes": "Yes",
-  "no": "No"
+  "no": "No",
+  "searchTooltip": "Search",
+  "searchHint": "Search in document",
+  "searchClose": "Close search",
+  "searchPrevious": "Previous match",
+  "searchNext": "Next match",
+  "searchCounter": "{current} / {total}",
+  "@searchCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchCounterMore": "{current} / {total}+",
+  "@searchCounterMore": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchRunning": "Searching…",
+  "searchNoMatches": "No matches",
+  "searchScanned": "This looks like a scanned PDF, so it has no text to search."
 }

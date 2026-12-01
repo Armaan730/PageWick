@@ -14,11 +14,11 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `locked-xpdf123.pdf` | Encrypted (RC4-128). User password `xpdf123`, owner password `owner456`. 5 pages. |
 | `damaged.pdf` | The first 2000 bytes of a real PDF (truncated / corrupt). |
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
+| `scanned-2.pdf` | Two pages that are only pictures of text, with no text layer (like a scan): search shows the "scanned PDF" message. |
 
 ## Still missing (from PLAN.md Phase 0, step 8)
 
 - A small, ordinary text PDF from a real-world source
-- A scanned PDF (images only, no text layer)
 - Mixed page sizes beyond the one landscape page, Hindi, Arabic, forms
 - A 200 MB+ file → `test_assets/large/` (gitignored)
 - Your own PDFs → `test_assets/private/` (gitignored)

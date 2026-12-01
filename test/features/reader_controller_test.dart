@@ -108,6 +108,16 @@ void main() {
     });
   });
 
+  test('opening search shows the bars; closing keeps them', () {
+    controller().toggleBars(); // hidden
+    controller().setSearchOpen(true);
+    expect(state().searchOpen, isTrue);
+    expect(state().barsVisible, isTrue);
+
+    controller().setSearchOpen(false);
+    expect(state().searchOpen, isFalse);
+  });
+
   test('only web and mail links may leave the app', () {
     expect(isOpenableLink(Uri.parse('https://example.com')), isTrue);
     expect(isOpenableLink(Uri.parse('HTTP://example.com')), isTrue);

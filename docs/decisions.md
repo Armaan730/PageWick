@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 4, part B (search)
+
+- **Search replaces the top bar** (search icon): query box, `3 / 27` counter, previous/next, close. It ignores case, waits 400 ms after typing stops, and starts **from the current page** (wrapping round), so the counter can open at, say, `7 / 120`.
+- **Results stop at 1,000** (`maxSearchResults`) and then show as `1000+`.
+- **No progress percentage** while searching, just "Searching…": the scan starts mid-document and wraps, so a percentage would jump about. Matches appear as soon as they're found.
+- **Back closes search first.** Starting a search counts as one jump, so the next Back returns to where reading was; stepping through matches doesn't add jumps.
+- **Scanned PDFs** (no text layer) get "This looks like a scanned PDF, so it has no text to search." in the search box, with the buttons disabled. That's the hook for OCR (Phase 12).
+- **A new viewer (mode, fit, rotation) gets a new `PdfTextSearcher`** and a running search restarts on it, because a searcher is bound to one controller.
+- **The sample corpus has a scanned PDF now** (`scanned-2.pdf`, pictures of text, from `tool/make_test_pdfs.py`).
+- **The top bar is crowded** (search, contents, pages, counter, ⋮): on a phone the file name shrinks to a few letters. Phase 6 (design) should rethink it, e.g. a bottom bar.
+
 ## 2026-12-01 — Phase 4, part A (thumbnails and document info)
 
 - **Phase 4 is built in three parts:** A = thumbnails and document info, B = search, C = select & copy plus the Hindi/Arabic check.
