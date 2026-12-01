@@ -12,7 +12,8 @@ class AndroidDocumentSource implements DocumentSource {
   static const _progress = EventChannel('app.xpdf/import_progress');
 
   @override
-  Future<bool> hasAllFilesAccess() => Permission.manageExternalStorage.isGranted;
+  Future<bool> hasAllFilesAccess() =>
+      Permission.manageExternalStorage.isGranted;
 
   @override
   Future<bool> requestAllFilesAccess() async =>
@@ -54,11 +55,10 @@ class AndroidDocumentSource implements DocumentSource {
       _call<String?>('resolvePath', {'uri': file.uri});
 
   @override
-  Future<String> importCopy(IncomingFile file) async =>
-      (await _call<String>('importCopy', {
-        'uri': file.uri,
-        'displayName': file.displayName,
-      }))!;
+  Future<String> importCopy(IncomingFile file) async => (await _call<String>(
+    'importCopy',
+    {'uri': file.uri, 'displayName': file.displayName},
+  ))!;
 
   @override
   late final Stream<ImportProgress> importProgress = _progress

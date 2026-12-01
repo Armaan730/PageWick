@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 2, part B** (Kotlin `FileBridge`: "Open with" and Share, resolvePath, importCopy with progress) is built and verified on the emulator; waiting on the user's phone check (Files, Downloads, Gmail, WhatsApp, Drive) before part C (opening pipeline, passwords, error screens, basic reader). `IncomingFileScreen` is a temporary stand-in for part C.
+Current state: **Phase 2** (file access and opening) is built in three parts and verified on the emulator: A onboarding + folder browser, B Kotlin `FileBridge` (Open with, Share, import with progress), C opening pipeline (hash, database row, passwords, error screens) and a basic reader. Waiting on the user's phone checklist (Files, Downloads, Gmail, WhatsApp, Drive, access refused) before Phase 3.
 
 ## Working rules
 
@@ -25,22 +25,23 @@ Flutter 3.50.1 is at `C:\Users\armaa\flutter\bin`. If a shell doesn't have it on
 ```bash
 flutter pub get
 flutter analyze                      # must be clean at every checkpoint
-flutter test                         # see the Visual Studio caveat below
-flutter test test/widget_test.dart --plain-name "<test name>"   # single test
+flutter test integration_test/all_tests.dart -d emulator-5554   # all tests, on the emulator (see caveat)
+flutter test integration_test/all_tests.dart -d emulator-5554 --plain-name "<test name>"   # single test
 dart run build_runner build          # after changing a drift table (commit the .g.dart)
 dart run drift_dev make-migrations   # after bumping schemaVersion (saves drift_schemas/)
 flutter build apk --debug
 flutter run -d emulator-5554         # emulator must be running
 
 # Start the emulator (AVD with a Play image, API 37)
-"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd Medium_Phone_API_37.0
+"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd Medium_Phone_API_37.0 -gpu swiftshader_indirect
 
 # Regenerate the sample PDFs (needs reportlab + pypdf)
 python tool/make_test_pdfs.py test_assets
 ```
 
 Environment caveats (details in `docs/gotchas.md`):
-- **`flutter test` works now, but won't once pdfrx is added (Phase 2).** Once pdfrx is a dependency, `pdfium_dart` compiles PDFium for the host before any test runs, and that needs Visual Studio 2022 C++ tools (not installed). Keep pdfrx behind `PdfService` so screens can be tested with a fake.
+- **Plain `flutter test` can't run on this PC** (pdfrx's `pdfium_dart` compiles a C library for the host, which needs Visual Studio 2022 C++ tools, not installed; `-d <device>` doesn't avoid it). Run tests on the emulator through `integration_test/all_tests.dart`, and add each new test file to it. CI runs plain `flutter test` on Linux. Keep pdfrx behind `PdfService` so screens can be tested with `FakePdfService`.
+- **The emulator crashes with GPU rendering here.** Start it with `-gpu swiftshader_indirect`.
 - **Google Maven (`dl.google.com`) is unreliable from this network.** Gradle failures like "Could not resolve…" or "plugin was not found" are usually this. Retry; each attempt caches more. That's why AGP 9.2.1, Kotlin 2.3.21 and Gradle 9.6.0-bin are pinned to versions already in the local Gradle cache. Don't bump them casually.
 - **In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb push/shell` with `/sdcard/...` paths**, otherwise they get rewritten to Windows paths.
 - Android Studio's SDK cmdline-tools aren't installed yet, so `flutter doctor --android-licenses` fails.

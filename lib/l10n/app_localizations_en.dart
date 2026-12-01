@@ -95,47 +95,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortByDate => 'Date modified';
 
   @override
-  String get openingComesNext => 'Opening PDFs arrives in the next update.';
-
-  @override
-  String get incomingTitle => 'Incoming file';
-
-  @override
-  String get incomingFinding => 'Finding the file…';
-
-  @override
-  String incomingCopying(int percent) {
-    return 'Copying into Pagewick… $percent%';
-  }
-
-  @override
-  String get incomingCopyingUnknown => 'Copying into Pagewick…';
-
-  @override
-  String get incomingName => 'Name';
-
-  @override
-  String get incomingLocation => 'Location';
-
-  @override
-  String get incomingHow => 'How it was opened';
-
-  @override
-  String get incomingInPlace => 'In place, from its folder';
-
-  @override
-  String get incomingImported => 'Copied into Pagewick';
-
-  @override
-  String get incomingIsPdf => 'Looks like a PDF';
-
-  @override
-  String get yes => 'Yes';
-
-  @override
-  String get no => 'No';
-
-  @override
   String get errorNoSpace =>
       'There isn\'t enough free space to copy this file. Free up some space and try again.';
 
@@ -149,4 +108,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorIo => 'This file couldn\'t be read.';
+
+  @override
+  String openingCopying(int percent) {
+    return 'Copying into Pagewick… $percent%';
+  }
+
+  @override
+  String get openingCopyingUnknown => 'Copying into Pagewick…';
+
+  @override
+  String get openingInProgress => 'Opening…';
+
+  @override
+  String get errorCantOpenTitle => 'Can\'t open this file';
+
+  @override
+  String get errorNotPdf => 'This file isn\'t a PDF.';
+
+  @override
+  String get errorDamaged => 'This PDF is damaged, so it can\'t be opened.';
+
+  @override
+  String get passwordTitle => 'Password needed';
+
+  @override
+  String passwordBody(String name) {
+    return '\"$name\" is protected with a password.';
+  }
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get passwordWrong => 'That password isn\'t right. Try again.';
+
+  @override
+  String get passwordOpen => 'Open';
+
+  @override
+  String get cancel => 'Cancel';
 }

@@ -1,14 +1,20 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xpdf/app/app.dart';
+import 'package:xpdf/core/pdf/pdf_service.dart';
 import 'package:xpdf/core/platform/document_source.dart';
+import 'package:xpdf/core/storage/database.dart';
 import 'package:xpdf/core/storage/settings_store.dart';
 import 'package:xpdf/core/util/logger.dart';
 import 'package:xpdf/features/library/folder_listing.dart';
+import 'package:xpdf/features/library/library_repository.dart';
+import 'package:xpdf/features/opening/open_document.dart';
 
 /// Stands in for Android in tests: no platform channels, fully controllable.
 class FakeDocumentSource implements DocumentSource {
@@ -73,6 +79,48 @@ class FakeDocumentSource implements DocumentSource {
   ];
 }
 
+/// Stands in for pdfrx: no PDFium, just the password flow and outcomes.
+class FakePdfService implements PdfService {
+  FakePdfService({this.password, this.damaged = false});
+
+  /// When set, the file is "encrypted" and opens only with this password.
+  final String? password;
+  final bool damaged;
+  int opens = 0;
+
+  @override
+  Future<OpenedPdf> open(String path, PdfPasswordProvider askPassword) async {
+    opens++;
+    if (damaged) throw const PdfDamaged('fake damage');
+    if (password != null) {
+      while (true) {
+        final attempt = await askPassword();
+        if (attempt == null) throw const PasswordCancelled();
+        if (attempt == password) break;
+      }
+    }
+    return OpenedPdf(
+      FakePdfDocument(),
+      pageCount: 3,
+      isEncrypted: password != null,
+      hasTextLayer: true,
+    );
+  }
+}
+
+class FakePdfDocument extends Fake implements PdfDocument {
+  bool disposed = false;
+
+  @override
+  Future<void> dispose() async => disposed = true;
+}
+
+/// A small file that passes the %PDF- check, in a fresh temp folder.
+File tempPdf([String name = 'sample.pdf', String body = '']) {
+  final dir = Directory.systemTemp.createTempSync('xpdf_test');
+  return File('${dir.path}/$name')..writeAsStringSync('%PDF-1.4 $body');
+}
+
 final sampleEntries = [
   FolderEntry(
     path: '/storage/emulated/0/Download',
@@ -88,13 +136,13 @@ final sampleEntries = [
 ];
 
 /// For screens that read real files: the test clock doesn't advance real I/O,
-/// so alternate short real waits with frames until [finder] shows up.
-Future<void> pumpUntilFound(
+/// so alternate short real waits with frames until [condition] holds.
+Future<void> pumpUntil(
   WidgetTester tester,
-  Finder finder, {
+  bool Function() condition, {
   int attempts = 50,
 }) async {
-  for (var i = 0; i < attempts && finder.evaluate().isEmpty; i++) {
+  for (var i = 0; i < attempts && !condition(); i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
@@ -102,14 +150,25 @@ Future<void> pumpUntilFound(
   }
 }
 
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) =>
+    pumpUntil(tester, () => finder.evaluate().isNotEmpty);
+
+Future<void> pumpUntilGone(WidgetTester tester, Finder finder) =>
+    pumpUntil(tester, () => finder.evaluate().isEmpty);
+
 /// Starts the whole app with a fake platform and in-memory settings.
 Future<SharedPreferences> pumpApp(
   WidgetTester tester, {
   FakeDocumentSource? source,
+  FakePdfService? pdf,
+  AppDatabase? db,
   Map<String, Object> prefsValues = const {'onboardingDone': true},
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
+  final documentSource = source ?? FakeDocumentSource();
+  final database = db ?? AppDatabase(NativeDatabase.memory());
+  addTearDown(database.close);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -117,10 +176,17 @@ Future<SharedPreferences> pumpApp(
         loggerProvider.overrideWithValue(
           AppLogger(Directory.systemTemp.createTempSync('xpdf_test_log')),
         ),
-        documentSourceProvider.overrideWithValue(
-          source ?? FakeDocumentSource(),
-        ),
+        documentSourceProvider.overrideWithValue(documentSource),
         folderContentsProvider.overrideWith((ref, path) async => sampleEntries),
+        // A fake hash keeps the pipeline off background isolates in tests.
+        openDocumentProvider.overrideWithValue(
+          OpenDocumentUseCase(
+            source: documentSource,
+            pdf: pdf ?? FakePdfService(),
+            library: LibraryRepository(database),
+            hashFile: (path) async => 'hash-of-$path',
+          ),
+        ),
       ],
       child: const XPdfApp(),
     ),

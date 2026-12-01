@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   final supportDir = await getApplicationSupportDirectory();
   final logger = AppLogger(Directory(p.join(supportDir.path, 'logs')));
   installErrorHandlers(logger);
+  await pdfrxFlutterInitialize();
 
   final prefs = await SharedPreferences.getInstance();
 

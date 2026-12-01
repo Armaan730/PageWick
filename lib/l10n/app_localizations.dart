@@ -256,84 +256,6 @@ abstract class AppLocalizations {
   /// **'Date modified'**
   String get sortByDate;
 
-  /// No description provided for @openingComesNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening PDFs arrives in the next update.'**
-  String get openingComesNext;
-
-  /// No description provided for @incomingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Incoming file'**
-  String get incomingTitle;
-
-  /// No description provided for @incomingFinding.
-  ///
-  /// In en, this message translates to:
-  /// **'Finding the file…'**
-  String get incomingFinding;
-
-  /// No description provided for @incomingCopying.
-  ///
-  /// In en, this message translates to:
-  /// **'Copying into Pagewick… {percent}%'**
-  String incomingCopying(int percent);
-
-  /// No description provided for @incomingCopyingUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Copying into Pagewick…'**
-  String get incomingCopyingUnknown;
-
-  /// No description provided for @incomingName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get incomingName;
-
-  /// No description provided for @incomingLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Location'**
-  String get incomingLocation;
-
-  /// No description provided for @incomingHow.
-  ///
-  /// In en, this message translates to:
-  /// **'How it was opened'**
-  String get incomingHow;
-
-  /// No description provided for @incomingInPlace.
-  ///
-  /// In en, this message translates to:
-  /// **'In place, from its folder'**
-  String get incomingInPlace;
-
-  /// No description provided for @incomingImported.
-  ///
-  /// In en, this message translates to:
-  /// **'Copied into Pagewick'**
-  String get incomingImported;
-
-  /// No description provided for @incomingIsPdf.
-  ///
-  /// In en, this message translates to:
-  /// **'Looks like a PDF'**
-  String get incomingIsPdf;
-
-  /// No description provided for @yes.
-  ///
-  /// In en, this message translates to:
-  /// **'Yes'**
-  String get yes;
-
-  /// No description provided for @no.
-  ///
-  /// In en, this message translates to:
-  /// **'No'**
-  String get no;
-
   /// No description provided for @errorNoSpace.
   ///
   /// In en, this message translates to:
@@ -357,6 +279,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file couldn\'t be read.'**
   String get errorIo;
+
+  /// No description provided for @openingCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick… {percent}%'**
+  String openingCopying(int percent);
+
+  /// No description provided for @openingCopyingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick…'**
+  String get openingCopyingUnknown;
+
+  /// No description provided for @openingInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get openingInProgress;
+
+  /// No description provided for @errorCantOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open this file'**
+  String get errorCantOpenTitle;
+
+  /// No description provided for @errorNotPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a PDF.'**
+  String get errorNotPdf;
+
+  /// No description provided for @errorDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is damaged, so it can\'t be opened.'**
+  String get errorDamaged;
+
+  /// No description provided for @passwordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password needed'**
+  String get passwordTitle;
+
+  /// No description provided for @passwordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is protected with a password.'**
+  String passwordBody(String name);
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn\'t right. Try again.'**
+  String get passwordWrong;
+
+  /// No description provided for @passwordOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get passwordOpen;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _AppLocalizationsDelegate

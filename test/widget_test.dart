@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xpdf/core/platform/document_source.dart';
@@ -8,7 +10,7 @@ ThemeMode currentThemeMode(WidgetTester tester) =>
     tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
 void main() {
-  group('incoming files', incomingFileTests);
+  group('opening', openingTests);
 
   group('theme', () {
     testWidgets('choosing Dark in settings applies and saves it', (
@@ -121,47 +123,73 @@ void main() {
   });
 }
 
-void incomingFileTests() {
-  const file = IncomingFile(
-    uri: 'content://gmail/attachment/1',
-    displayName: 'field-guide-120.pdf',
-  );
-
-  testWidgets('the file Pagewick was started with opens on top', (
+void openingTests() {
+  testWidgets('a shared file that is not a PDF shows a clear error', (
     tester,
   ) async {
+    final dir = Directory.systemTemp.createTempSync('xpdf_test');
+    final text = File('${dir.path}/notes.pdf')..writeAsStringSync('hello');
+    final source = FakeDocumentSource(resolvedPath: text.path);
+    await pumpApp(tester, source: source);
+
+    source.incoming.add(const IncomingFile(uri: 'content://files/1'));
+    await pumpUntilFound(tester, find.text("This file isn't a PDF."));
+
+    expect(find.text("Can't open this file"), findsOneWidget);
+  });
+
+  testWidgets('no space for a shared file is explained', (tester) async {
     await pumpApp(
       tester,
       source: FakeDocumentSource(
-        initialFile: file,
+        initialFile: const IncomingFile(uri: 'content://gmail/1'),
         importError: const DocumentAccessException(
           DocumentAccessFailure.noSpace,
         ),
       ),
     );
+    await pumpUntilFound(
+      tester,
+      find.textContaining("isn't enough free space"),
+    );
 
-    expect(find.text('Incoming file'), findsOneWidget);
     expect(find.textContaining("isn't enough free space"), findsOneWidget);
   });
 
-  testWidgets('a file that arrives while running opens on top', (
-    tester,
-  ) async {
-    final source = FakeDocumentSource(
-      resolvedPath: 'test_assets/field-guide-120.pdf',
+  testWidgets('a wrong password asks again; Cancel goes back', (tester) async {
+    final source = FakeDocumentSource(resolvedPath: tempPdf('locked.pdf').path);
+    await pumpApp(
+      tester,
+      source: source,
+      pdf: FakePdfService(password: 'xpdf123'),
     );
-    await pumpApp(tester, source: source);
 
-    source.incoming.add(file);
-    await pumpUntilFound(tester, find.text('In place, from its folder'));
+    source.incoming.add(
+      const IncomingFile(uri: 'content://files/2', displayName: 'locked.pdf'),
+    );
+    await pumpUntilFound(tester, find.text('Password needed'));
+    expect(
+      find.text('"locked.pdf" is protected with a password.'),
+      findsOneWidget,
+    );
 
-    expect(find.text('In place, from its folder'), findsOneWidget);
-    expect(find.text('test_assets/field-guide-120.pdf'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'wrong');
+    await tester.tap(find.text('Open'));
+    await pumpUntilFound(
+      tester,
+      find.text("That password isn't right. Try again."),
+    );
+
+    await tester.tap(find.text('Cancel'));
+    await pumpUntilGone(tester, find.text('Password needed'));
+    await pumpUntilGone(tester, find.widgetWithText(AppBar, 'locked.pdf'));
+    expect(find.text('Password needed'), findsNothing);
+    expect(find.text('book.pdf'), findsOneWidget); // back on the home screen
   });
 
-  testWidgets('a start-up file is shown only once', (tester) async {
+  testWidgets('a start-up file is taken only once', (tester) async {
     final source = FakeDocumentSource(
-      initialFile: file,
+      initialFile: const IncomingFile(uri: 'content://gmail/1'),
       importError: const DocumentAccessException(DocumentAccessFailure.io),
     );
     await pumpApp(tester, source: source);

@@ -30,21 +30,25 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ref.watch(storageRootsProvider).when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const ErrorView(),
-        data: (roots) {
-          final internal = roots.where((r) => r.kind == StorageKind.internal);
-          if (internal.isEmpty) return const ErrorView();
-          return FolderView(
-            path: internal.first.path,
-            otherRoots: [
-              for (final r in roots)
-                if (r.kind == StorageKind.sdCard) r,
-            ],
-          );
-        },
-      ),
+      body: ref
+          .watch(storageRootsProvider)
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => const ErrorView(),
+            data: (roots) {
+              final internal = roots.where(
+                (r) => r.kind == StorageKind.internal,
+              );
+              if (internal.isEmpty) return const ErrorView();
+              return FolderView(
+                path: internal.first.path,
+                otherRoots: [
+                  for (final r in roots)
+                    if (r.kind == StorageKind.sdCard) r,
+                ],
+              );
+            },
+          ),
     );
   }
 }

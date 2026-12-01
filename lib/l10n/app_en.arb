@@ -27,28 +27,34 @@
   "sortTooltip": "Sort",
   "sortByName": "Name",
   "sortByDate": "Date modified",
-  "openingComesNext": "Opening PDFs arrives in the next update.",
-  "incomingTitle": "Incoming file",
-  "incomingFinding": "Finding the file…",
-  "incomingCopying": "Copying into Pagewick… {percent}%",
-  "@incomingCopying": {
+  "errorNoSpace": "There isn't enough free space to copy this file. Free up some space and try again.",
+  "errorNotFound": "This file isn't there any more. It may have been moved or deleted.",
+  "errorPermission": "Pagewick isn't allowed to read this file. Try sharing it again from the other app.",
+  "errorIo": "This file couldn't be read.",
+  "openingCopying": "Copying into Pagewick… {percent}%",
+  "@openingCopying": {
     "placeholders": {
       "percent": {
         "type": "int"
       }
     }
   },
-  "incomingCopyingUnknown": "Copying into Pagewick…",
-  "incomingName": "Name",
-  "incomingLocation": "Location",
-  "incomingHow": "How it was opened",
-  "incomingInPlace": "In place, from its folder",
-  "incomingImported": "Copied into Pagewick",
-  "incomingIsPdf": "Looks like a PDF",
-  "yes": "Yes",
-  "no": "No",
-  "errorNoSpace": "There isn't enough free space to copy this file. Free up some space and try again.",
-  "errorNotFound": "This file isn't there any more. It may have been moved or deleted.",
-  "errorPermission": "Pagewick isn't allowed to read this file. Try sharing it again from the other app.",
-  "errorIo": "This file couldn't be read."
+  "openingCopyingUnknown": "Copying into Pagewick…",
+  "openingInProgress": "Opening…",
+  "errorCantOpenTitle": "Can't open this file",
+  "errorNotPdf": "This file isn't a PDF.",
+  "errorDamaged": "This PDF is damaged, so it can't be opened.",
+  "passwordTitle": "Password needed",
+  "passwordBody": "\"{name}\" is protected with a password.",
+  "@passwordBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordLabel": "Password",
+  "passwordWrong": "That password isn't right. Try again.",
+  "passwordOpen": "Open",
+  "cancel": "Cancel"
 }

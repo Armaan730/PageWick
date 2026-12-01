@@ -30,8 +30,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: Tokens.space2),
           SegmentedButton<ThemeMode>(
             segments: [
-              ButtonSegment(value: ThemeMode.system, label: Text(l10n.themeSystem)),
-              ButtonSegment(value: ThemeMode.light, label: Text(l10n.themeLight)),
+              ButtonSegment(
+                value: ThemeMode.system,
+                label: Text(l10n.themeSystem),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                label: Text(l10n.themeLight),
+              ),
               ButtonSegment(value: ThemeMode.dark, label: Text(l10n.themeDark)),
             ],
             selected: {themeMode},
@@ -74,6 +80,5 @@ class _BrokenWidget extends StatelessWidget {
   const _BrokenWidget();
 
   @override
-  Widget build(BuildContext context) =>
-      throw StateError('Test build error');
+  Widget build(BuildContext context) => throw StateError('Test build error');
 }

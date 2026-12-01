@@ -11,10 +11,9 @@ void main() {
   setUp(() => root = Directory.systemTemp.createTempSync('xpdf_folder_test'));
   tearDown(() => root.deleteSync(recursive: true));
 
-  void file(String relative) =>
-      File(p.join(root.path, relative))
-        ..createSync(recursive: true)
-        ..writeAsStringSync('%PDF-1.4');
+  void file(String relative) => File(p.join(root.path, relative))
+    ..createSync(recursive: true)
+    ..writeAsStringSync('%PDF-1.4');
   void dir(String relative) =>
       Directory(p.join(root.path, relative)).createSync(recursive: true);
 
@@ -44,10 +43,26 @@ void main() {
 
   group('sortEntries', () {
     final entries = [
-      FolderEntry(path: '/b.pdf', isDirectory: false, modified: DateTime(2026, 3)),
-      FolderEntry(path: '/A.pdf', isDirectory: false, modified: DateTime(2026, 1)),
-      FolderEntry(path: '/zeta', isDirectory: true, modified: DateTime(2026, 2)),
-      FolderEntry(path: '/alpha', isDirectory: true, modified: DateTime(2026, 4)),
+      FolderEntry(
+        path: '/b.pdf',
+        isDirectory: false,
+        modified: DateTime(2026, 3),
+      ),
+      FolderEntry(
+        path: '/A.pdf',
+        isDirectory: false,
+        modified: DateTime(2026, 1),
+      ),
+      FolderEntry(
+        path: '/zeta',
+        isDirectory: true,
+        modified: DateTime(2026, 2),
+      ),
+      FolderEntry(
+        path: '/alpha',
+        isDirectory: true,
+        modified: DateTime(2026, 4),
+      ),
     ];
     List<String> names(FolderSort sort) =>
         sortEntries(entries, sort).map((e) => e.name).toList();

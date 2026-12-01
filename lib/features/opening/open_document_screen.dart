@@ -1,0 +1,146 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../../app/error_view.dart';
+import '../../app/theme/tokens.dart';
+import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/document_source.dart';
+import '../../core/util/logger.dart';
+import '../../l10n/app_localizations.dart';
+import '../reader/reader_screen.dart';
+import 'open_document.dart';
+import 'password_dialog.dart';
+
+/// Runs the opening pipeline for [request], then replaces itself with the
+/// reader. Shows copy progress for shared files, asks for passwords, and
+/// explains failures instead of crashing (PLAN.md, design rule 11).
+class OpenDocumentScreen extends ConsumerStatefulWidget {
+  const OpenDocumentScreen({super.key, required this.request});
+
+  final OpenRequest request;
+
+  @override
+  ConsumerState<OpenDocumentScreen> createState() => _OpenDocumentScreenState();
+}
+
+class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
+  OpenFailure? _failure;
+  ImportProgress? _progress;
+  StreamSubscription<ImportProgress>? _progressSub;
+  int _passwordAttempts = 0;
+
+  String get _fileName => switch (widget.request) {
+    OpenPath(:final path) => p.basename(path),
+    OpenIncoming(:final file) => file.displayName ?? '',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.request case OpenIncoming(:final file)) {
+      _progressSub = ref
+          .read(documentSourceProvider)
+          .importProgress
+          .where((progress) => progress.uri == file.uri)
+          .listen((progress) => setState(() => _progress = progress));
+    }
+    _open();
+  }
+
+  @override
+  void dispose() {
+    _progressSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final logger = ref.read(loggerProvider);
+    try {
+      final opened = await ref.read(openDocumentProvider)(
+        widget.request,
+        askPassword: _askPassword,
+      );
+      if (!mounted) {
+        await opened.pdf.document.dispose(); // nobody will show it
+        return;
+      }
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => ReaderScreen(document: opened)),
+      );
+    } on PasswordCancelled {
+      if (mounted) Navigator.of(context).pop();
+    } on OpenDocumentException catch (e, stack) {
+      logger.error(e, stack, context: 'open');
+      if (mounted) setState(() => _failure = e.failure);
+    } catch (e, stack) {
+      // Every PDF is untrusted input: anything unexpected is shown as an
+      // error screen, never a crash.
+      logger.error(e, stack, context: 'open');
+      if (mounted) setState(() => _failure = OpenFailure.io);
+    } finally {
+      await _progressSub?.cancel();
+    }
+  }
+
+  /// Called by PDFium for encrypted files: once at first, then again after
+  /// every wrong password.
+  Future<String?> _askPassword() async {
+    if (!mounted) return null;
+    return showPasswordDialog(
+      context,
+      fileName: _fileName,
+      wrongPassword: _passwordAttempts++ > 0,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(_fileName)),
+      body: _failure == null
+          ? _progressView(l10n)
+          : ErrorView(
+              title: l10n.errorCantOpenTitle,
+              message: openFailureMessage(l10n, _failure!),
+            ),
+    );
+  }
+
+  Widget _progressView(AppLocalizations l10n) {
+    final fraction = _progress?.fraction;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Tokens.space6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LinearProgressIndicator(value: fraction),
+            const SizedBox(height: Tokens.space4),
+            Text(
+              _progress == null
+                  ? l10n.openingInProgress
+                  : fraction == null
+                  ? l10n.openingCopyingUnknown
+                  : l10n.openingCopying((fraction * 100).round()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The user-facing explanation for each way opening can fail.
+String openFailureMessage(AppLocalizations l10n, OpenFailure failure) =>
+    switch (failure) {
+      OpenFailure.notPdf => l10n.errorNotPdf,
+      OpenFailure.damaged => l10n.errorDamaged,
+      OpenFailure.notFound => l10n.errorNotFound,
+      OpenFailure.permission => l10n.errorPermission,
+      OpenFailure.noSpace => l10n.errorNoSpace,
+      OpenFailure.io => l10n.errorIo,
+    };

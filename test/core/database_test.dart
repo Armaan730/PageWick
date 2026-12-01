@@ -18,20 +18,22 @@ void main() {
   });
 
   test('stores a document with its defaults', () async {
-    await db.into(db.documents).insert(
-      DocumentsCompanion.insert(
-        hash: 'abc123',
-        path: '/sdcard/Download/a.pdf',
-        sourceKind: SourceKind.path,
-        displayName: 'a.pdf',
-        sizeBytes: 1024,
-        mtime: DateTime(2026, 11, 30),
-      ),
-    );
+    await db
+        .into(db.documents)
+        .insert(
+          DocumentsCompanion.insert(
+            hash: 'abc123',
+            path: '/sdcard/Download/a.pdf',
+            sourceKind: SourceKind.path,
+            displayName: 'a.pdf',
+            sizeBytes: 1024,
+            mtime: DateTime(2026, 11, 30),
+          ),
+        );
 
-    final doc = await (db.select(db.documents)
-          ..where((d) => d.hash.equals('abc123')))
-        .getSingle();
+    final doc = await (db.select(
+      db.documents,
+    )..where((d) => d.hash.equals('abc123'))).getSingle();
     expect(doc.sourceKind, SourceKind.path);
     expect(doc.lastPage, 1);
     expect(doc.isFavorite, isFalse);

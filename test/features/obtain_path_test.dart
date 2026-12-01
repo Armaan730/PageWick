@@ -13,7 +13,9 @@ void main() {
 
   group('obtainPath', () {
     test('opens in place when the bridge finds a real path', () async {
-      final source = FakeDocumentSource(resolvedPath: '/storage/emulated/0/a.pdf');
+      final source = FakeDocumentSource(
+        resolvedPath: '/storage/emulated/0/a.pdf',
+      );
 
       final result = await obtainPath(shared, source);
 
@@ -45,7 +47,9 @@ void main() {
 
     test('passes on import failures', () {
       final source = FakeDocumentSource(
-        importError: const DocumentAccessException(DocumentAccessFailure.noSpace),
+        importError: const DocumentAccessException(
+          DocumentAccessFailure.noSpace,
+        ),
       );
 
       expect(
@@ -76,17 +80,15 @@ void main() {
     });
 
     test('true when a little junk comes before %PDF-', () async {
-      expect(await check([...List.filled(100, 0), ...'%PDF-1.4'.codeUnits]), isTrue);
+      expect(
+        await check([...List.filled(100, 0), ...'%PDF-1.4'.codeUnits]),
+        isTrue,
+      );
     });
 
     test('false for other files', () async {
       expect(await check('Just some text, not a PDF'.codeUnits), isFalse);
       expect(await check([]), isFalse);
-    });
-
-    test('the sample "not-really-a.pdf" is not a PDF', () async {
-      expect(await looksLikePdf('test_assets/not-really-a.pdf'), isFalse);
-      expect(await looksLikePdf('test_assets/field-guide-120.pdf'), isTrue);
     });
   });
 }

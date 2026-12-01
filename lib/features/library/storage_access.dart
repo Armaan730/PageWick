@@ -17,9 +17,10 @@ class StorageAccessNotifier extends AsyncNotifier<bool> {
   }
 }
 
-final storageAccessProvider = AsyncNotifierProvider<StorageAccessNotifier, bool>(
-  StorageAccessNotifier.new,
-);
+final storageAccessProvider =
+    AsyncNotifierProvider<StorageAccessNotifier, bool>(
+      StorageAccessNotifier.new,
+    );
 
 final storageRootsProvider = FutureProvider<List<StorageRoot>>(
   (ref) => ref.watch(documentSourceProvider).storageRoots(),

@@ -6,10 +6,14 @@ import 'theme/tokens.dart';
 /// The one error display used across the app. It also replaces Flutter's red
 /// error screen (see `ErrorWidget.builder` in main.dart).
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, this.message});
+  const ErrorView({super.key, this.title, this.message});
+
+  /// Replaces "Something went wrong" when the caller knows what failed,
+  /// for example "Can't open this file".
+  final String? title;
 
   /// Shown instead of the generic explanation when the caller knows more,
-  /// for example "This file is password protected".
+  /// for example "This file isn't a PDF".
   final String? message;
 
   @override
@@ -29,7 +33,7 @@ class ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: Tokens.space4),
             Text(
-              l10n.errorTitle,
+              title ?? l10n.errorTitle,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),

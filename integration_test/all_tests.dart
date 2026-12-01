@@ -1,0 +1,27 @@
+// Runs the unit and widget tests from test/ inside the Android app on a
+// device or emulator. Needed while this PC can't run `flutter test` (pdfrx's
+// native build needs Visual Studio; see docs/gotchas.md). CI still runs
+// `flutter test` normally.
+//
+//   flutter test integration_test/all_tests.dart -d emulator-5554
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+import '../test/core/database_test.dart' as database;
+import '../test/core/file_hash_test.dart' as file_hash;
+import '../test/core/logger_test.dart' as logger;
+import '../test/features/folder_listing_test.dart' as folder_listing;
+import '../test/features/obtain_path_test.dart' as obtain_path;
+import '../test/features/open_document_test.dart' as open_document;
+import '../test/widget_test.dart' as widgets;
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  group('database', database.main);
+  group('file_hash', file_hash.main);
+  group('logger', logger.main);
+  group('folder_listing', folder_listing.main);
+  group('obtain_path', obtain_path.main);
+  group('open_document', open_document.main);
+  group('widgets', widgets.main);
+}

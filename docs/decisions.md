@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 2, part C (opening pipeline and basic reader)
+
+- **Tests run on the emulator through `integration_test/all_tests.dart`** while this PC has no Visual Studio. pdfrx's native build compiles a small C library for the host before *any* `flutter test`, even with `-d <device>`. `integration_test` builds only the Android app, so the same test files run inside it. CI still runs plain `flutter test` on Linux. Installing Visual Studio 2022 Build Tools ("Desktop development with C++") would bring local `flutter test` back, and Phase 13 needs it anyway.
+- **The pipeline opens the PDF before writing the database row** (PLAN.md lists upsert first). Opening gives the page count, the encryption flag and the text-layer check, and a cancelled password or a damaged file then leaves no row behind.
+- **The text-layer check samples the first 3 pages** (`loadSearchText`). Any non-blank text counts.
+- **Stored hashes are reused when size and modified time match to the second.** drift stores `DateTime` in whole seconds, so comparing milliseconds would re-hash every time.
+- **The reader is deliberately basic**: continuous vertical scroll, fit to width, pinch zoom, no bars. Phase 3 builds the real viewer. It owns the `PdfDocument` and disposes it.
+- **`IncomingFileScreen` was replaced by `OpenDocumentScreen`**, which runs the pipeline for both the folder browser and shared files.
+
 ## 2026-11-30 — Phase 2, part B (files from other apps)
 
 - **Without All files access, shared files are always imported**, even when Android would let us read the real path. Since Android 11, holding the sender's temporary URI grant also unlocks the file's path, but the grant expires; a stored path would then fail to reopen from Recent (Phase 5). With access, files open in place.

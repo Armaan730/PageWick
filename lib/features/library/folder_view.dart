@@ -6,6 +6,8 @@ import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../l10n/app_localizations.dart';
+import '../opening/open_document.dart';
+import '../opening/open_document_screen.dart';
 import 'folder_listing.dart';
 import 'storage_access.dart';
 
@@ -44,35 +46,44 @@ class FolderView extends ConsumerWidget {
     }
     if (!hasAccess) return const _NoAccessView();
 
-    return ref.watch(folderContentsProvider(path)).when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => ErrorView(message: l10n.folderReadError),
-      data: (entries) {
-        final sorted = sortEntries(entries, ref.watch(folderSortProvider));
-        final tiles = [
-          for (final root in otherRoots)
-            _FolderTile(path: root.path, title: l10n.sdCard, icon: Icons.sd_card_outlined),
-          for (final entry in sorted)
-            entry.isDirectory
-                ? _FolderTile(path: entry.path, title: entry.name)
-                : _PdfTile(entry: entry),
-        ];
-        return RefreshIndicator(
-          onRefresh: () => ref.refresh(folderContentsProvider(path).future),
-          child: tiles.isEmpty
-              // A scrollable child, so pull-to-refresh still works when empty.
-              ? ListView(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(Tokens.space8),
-                      child: Text(l10n.folderEmpty, textAlign: TextAlign.center),
-                    ),
-                  ],
-                )
-              : ListView(children: tiles),
+    return ref
+        .watch(folderContentsProvider(path))
+        .when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => ErrorView(message: l10n.folderReadError),
+          data: (entries) {
+            final sorted = sortEntries(entries, ref.watch(folderSortProvider));
+            final tiles = [
+              for (final root in otherRoots)
+                _FolderTile(
+                  path: root.path,
+                  title: l10n.sdCard,
+                  icon: Icons.sd_card_outlined,
+                ),
+              for (final entry in sorted)
+                entry.isDirectory
+                    ? _FolderTile(path: entry.path, title: entry.name)
+                    : _PdfTile(entry: entry),
+            ];
+            return RefreshIndicator(
+              onRefresh: () => ref.refresh(folderContentsProvider(path).future),
+              child: tiles.isEmpty
+                  // A scrollable child, so pull-to-refresh still works when empty.
+                  ? ListView(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(Tokens.space8),
+                          child: Text(
+                            l10n.folderEmpty,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView(children: tiles),
+            );
+          },
         );
-      },
-    );
   }
 }
 
@@ -114,10 +125,9 @@ class _PdfTile extends StatelessWidget {
       leading: const Icon(Icons.picture_as_pdf_outlined),
       title: Text(entry.name),
       subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
-      // Part C of Phase 2 replaces this with the opening pipeline.
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).openingComesNext),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OpenDocumentScreen(request: OpenPath(entry.path)),
         ),
       ),
     );

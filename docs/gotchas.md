@@ -5,7 +5,8 @@ Pitfalls hit so far, so they only cost time once.
 ## Tooling (Windows)
 
 - **Git Bash rewrites Android paths.** In `adb push file /sdcard/Download/`, Git Bash turns `/sdcard/...` into `C:/Program Files/Git/sdcard/...`. Run `export MSYS_NO_PATHCONV=1` first, or use PowerShell.
-- **`flutter test` fails with "No Visual Studio installation found".** `pdfrx` pulls in `pdfium_dart`, which compiles PDFium for the host machine before any test runs, even tests that don't touch pdfrx. Install Visual Studio 2022 with "Desktop development with C++" (also needed for Phase 13), or run tests on the emulator with `integration_test`.
+- **`flutter test` fails with "No Visual Studio installation found" / "No compiler configured on host 'windows_x64'".** `pdfium_dart` compiles a small C library (`pdfrx_pdfium_gate`) for the host before any test runs, even tests that don't touch pdfrx, and even with `flutter test -d emulator-5554`. Run the tests on the emulator instead: `flutter test integration_test/all_tests.dart -d emulator-5554`. Add new test files to that runner. Installing Visual Studio 2022 with "Desktop development with C++" (needed for Phase 13 anyway) fixes it for good.
+- **The emulator crashes at start-up (exit code 139, crash report mentioning gfxstream).** Start it with software graphics: `emulator -avd Medium_Phone_API_37.0 -gpu swiftshader_indirect`. Slower, but stable. A crash can also wipe the emulator's storage, so push the samples again.
 - **Gradle fails with "Could not resolve …" or a plugin "was not found".** Usually `dl.google.com` (Google Maven) is unreachable. Check with `curl -I https://dl.google.com/dl/android/maven2/master-index.xml`, then just retry. Every successful attempt caches more, so the next try gets further.
 - **`flutter doctor --android-licenses` doesn't work.** Install Android Studio → SDK Manager → SDK Tools → "Android SDK Command-line Tools (latest)".
 - **The first debug launch on the emulator shows the Flutter logo for a while.** That's normal for debug (JIT) builds; profile and release builds start much faster.
@@ -19,6 +20,8 @@ Pitfalls hit so far, so they only cost time once.
 ## Widget tests
 
 - **Screens that read real files hang `pumpAndSettle`.** The test clock doesn't advance real I/O, and a spinner keeps animating. Use `pumpUntilFound` from `test/helpers.dart`, which alternates short real waits (`runAsync`) with frames.
+- **On a device (integration_test), animations take real time.** Wait for the thing you need to be gone or present (`pumpUntilGone`, `pumpUntilFound`), not for something that was already on screen underneath.
+- **drift stores `DateTime` in whole seconds.** Compare file modified times at second precision.
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
 
 ## drift

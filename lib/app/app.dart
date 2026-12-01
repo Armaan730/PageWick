@@ -8,7 +8,8 @@ import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
 import '../features/library/storage_access.dart';
 import '../features/onboarding/onboarding_screen.dart';
-import '../features/opening/incoming_file_screen.dart';
+import '../features/opening/open_document.dart';
+import '../features/opening/open_document_screen.dart';
 import '../features/settings/theme_mode_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
@@ -55,7 +56,9 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
     // Pushed on top of whatever is showing, including the onboarding screen:
     // shared files work without All files access (PLAN.md, rule 1).
     _navigatorKey.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => IncomingFileScreen(file: file)),
+      MaterialPageRoute<void>(
+        builder: (_) => OpenDocumentScreen(request: OpenIncoming(file)),
+      ),
     );
   }
 
