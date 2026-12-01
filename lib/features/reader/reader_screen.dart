@@ -14,6 +14,8 @@ import '../library/library_repository.dart';
 import '../opening/open_document.dart';
 import '../outline/outline_sheet.dart';
 import '../settings/keep_screen_on_provider.dart';
+import '../thumbnails/thumbnails_screen.dart';
+import 'document_info_sheet.dart';
 import 'go_to_page_dialog.dart';
 import 'reader_controller.dart';
 
@@ -161,6 +163,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
   }
 
+  Future<void> _showThumbnails() async {
+    final page = await showThumbnails(
+      context,
+      document: widget.document.pdf.document,
+      currentPage: ref.read(readerProvider(widget.document)).pageNumber,
+    );
+    if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
+  }
+
+  Future<void> _showInfo() async {
+    final info = await DocumentInfo.of(widget.document);
+    if (mounted) await showDocumentInfoSheet(context, info);
+  }
+
   Future<void> _showContents() async {
     _outline ??= widget.document.pdf.document.loadOutline();
     final node = await showOutlineSheet(context, outline: _outline!);
@@ -256,6 +272,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 document: widget.document,
                 onGoToPage: _goToPage,
                 onShowContents: _showContents,
+                onShowThumbnails: _showThumbnails,
+                onShowInfo: _showInfo,
               ),
             ),
           ],
@@ -484,11 +502,15 @@ class _TopBar extends ConsumerWidget {
     required this.document,
     required this.onGoToPage,
     required this.onShowContents,
+    required this.onShowThumbnails,
+    required this.onShowInfo,
   });
 
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
+  final VoidCallback onShowThumbnails;
+  final VoidCallback onShowInfo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -507,8 +529,13 @@ class _TopBar extends ConsumerWidget {
               tooltip: AppLocalizations.of(context).contentsTooltip,
               onPressed: onShowContents,
             ),
+            IconButton(
+              icon: const Icon(Icons.grid_view),
+              tooltip: AppLocalizations.of(context).pagesTooltip,
+              onPressed: onShowThumbnails,
+            ),
             _PageIndicator(document: document, onTap: onGoToPage),
-            _ViewOptionsButton(document: document),
+            _MoreButton(document: document, onShowInfo: onShowInfo),
           ],
         ),
       ),
@@ -539,10 +566,13 @@ class _PageIndicator extends ConsumerWidget {
   }
 }
 
-class _ViewOptionsButton extends ConsumerWidget {
-  const _ViewOptionsButton({required this.document});
+/// View options, rotation and document info, behind one ⋮ button so the top
+/// bar stays uncluttered on narrow phones.
+class _MoreButton extends ConsumerWidget {
+  const _MoreButton({required this.document, required this.onShowInfo});
 
   final OpenedDocument document;
+  final VoidCallback onShowInfo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -552,8 +582,8 @@ class _ViewOptionsButton extends ConsumerWidget {
     final controller = ref.read(provider.notifier);
     final continuous = state.mode == ScrollMode.continuous;
     return PopupMenuButton<VoidCallback>(
-      icon: const Icon(Icons.tune),
-      tooltip: l10n.viewOptionsTooltip,
+      icon: const Icon(Icons.more_vert),
+      tooltip: l10n.moreTooltip,
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         CheckedPopupMenuItem(
@@ -587,6 +617,14 @@ class _ViewOptionsButton extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.rotate_right),
             title: Text(l10n.rotateView),
+          ),
+        ),
+        PopupMenuItem(
+          value: onShowInfo,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.info_outline),
+            title: Text(l10n.documentInfo),
           ),
         ),
       ],

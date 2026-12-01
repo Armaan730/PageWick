@@ -86,7 +86,6 @@
     }
   },
   "goToPageGo": "Go",
-  "viewOptionsTooltip": "View options",
   "modeContinuous": "Scroll continuously",
   "modePaged": "One page at a time",
   "fitWidth": "Fit to width",
@@ -123,5 +122,22 @@
         "type": "int"
       }
     }
-  }
+  },
+  "pagesTooltip": "Pages",
+  "pagesTitle": "Pages",
+  "moreTooltip": "More options",
+  "documentInfo": "Document info",
+  "infoName": "Name",
+  "infoPages": "Pages",
+  "infoSize": "File size",
+  "infoModified": "Modified",
+  "infoLocation": "Location",
+  "infoSource": "Opened",
+  "infoSourcePath": "In place, from its folder",
+  "infoSourceImported": "As a copy inside Pagewick",
+  "infoPassword": "Password protected",
+  "infoText": "Searchable text",
+  "infoTextScanned": "No. This looks like a scanned PDF.",
+  "yes": "Yes",
+  "no": "No"
 }

@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 4, part A (thumbnails and document info)
+
+- **Phase 4 is built in three parts:** A = thumbnails and document info, B = search, C = select & copy plus the Hindi/Arabic check.
+- **Thumbnails are a full-screen page grid** ("Pages" button in the top bar), not a sheet: more pages fit, and Back closes it. `GridView.builder` builds only visible tiles; each is a `PdfPageView` at 72 dpi. It opens scrolled to the current page's row, computed from the grid geometry, because a lazy grid can't scroll an unbuilt tile into view. Picking a page is a jump, so Back returns.
+- **The top bar's ⚙ menu became ⋮ ("More options")**, holding view options, rotation and Document info. With Contents, Pages and the counter, one more icon wouldn't fit on narrow phones.
+- **Document info has no title or author yet.** pdfrx 3.2 doesn't expose the PDF's metadata, and its PDFium document handle is private. Opening the file a second time with raw PDFium calls could collide with pdfrx's PDFium gate. Revisit when pdfrx adds it, or with the PDFium work in Phase 11. The sheet shows name, pages, size, modified date, how it was opened, location, password and searchable text.
+
 ## 2026-12-01 — Phase 3, part C (resume)
 
 - **The reading position is saved** (page, zoom, mode) one second after it stops changing, at once when the app goes to the background (`AppLifecycleListener.onHide`), and when the reader closes. Fit and rotation aren't saved.

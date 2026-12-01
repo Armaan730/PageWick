@@ -67,6 +67,7 @@ class OpenedDocument {
     required this.path,
     required this.displayName,
     required this.pdf,
+    this.sourceKind = SourceKind.path,
     this.position = ReadingPosition.start,
   });
 
@@ -74,6 +75,9 @@ class OpenedDocument {
   final String path;
   final String displayName;
   final OpenedPdf pdf;
+
+  /// Opened in place, or a copy imported from another app.
+  final SourceKind sourceKind;
 
   /// Where to start reading: the saved position, or page 1.
   final ReadingPosition position;
@@ -156,6 +160,7 @@ class OpenDocumentUseCase {
       path: path,
       displayName: displayName,
       pdf: opened,
+      sourceKind: obtained.sourceKind,
       position: row == null
           ? ReadingPosition.start
           : ReadingPosition(

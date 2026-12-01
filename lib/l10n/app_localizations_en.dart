@@ -171,9 +171,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goToPageGo => 'Go';
 
   @override
-  String get viewOptionsTooltip => 'View options';
-
-  @override
   String get modeContinuous => 'Scroll continuously';
 
   @override
@@ -236,4 +233,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String recentProgress(int page, int count) {
     return 'Page $page of $count';
   }
+
+  @override
+  String get pagesTooltip => 'Pages';
+
+  @override
+  String get pagesTitle => 'Pages';
+
+  @override
+  String get moreTooltip => 'More options';
+
+  @override
+  String get documentInfo => 'Document info';
+
+  @override
+  String get infoName => 'Name';
+
+  @override
+  String get infoPages => 'Pages';
+
+  @override
+  String get infoSize => 'File size';
+
+  @override
+  String get infoModified => 'Modified';
+
+  @override
+  String get infoLocation => 'Location';
+
+  @override
+  String get infoSource => 'Opened';
+
+  @override
+  String get infoSourcePath => 'In place, from its folder';
+
+  @override
+  String get infoSourceImported => 'As a copy inside Pagewick';
+
+  @override
+  String get infoPassword => 'Password protected';
+
+  @override
+  String get infoText => 'Searchable text';
+
+  @override
+  String get infoTextScanned => 'No. This looks like a scanned PDF.';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get no => 'No';
 }

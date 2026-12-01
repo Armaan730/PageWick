@@ -10,12 +10,14 @@ import 'package:integration_test/integration_test.dart';
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
+import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/library_repository_test.dart' as library_repository;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/reader_controller_test.dart' as reader_controller;
+import '../test/features/thumbnails_test.dart' as thumbnails;
 import '../test/widget_test.dart' as widgets;
 
 void main() {
@@ -23,11 +25,13 @@ void main() {
   group('database', database.main);
   group('file_hash', file_hash.main);
   group('logger', logger.main);
+  group('document_info', document_info.main);
   group('folder_listing', folder_listing.main);
   group('library_repository', library_repository.main);
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);
   group('outline_sheet', outline_sheet.main);
   group('reader_controller', reader_controller.main);
+  group('thumbnails', thumbnails.main);
   group('widgets', widgets.main);
 }

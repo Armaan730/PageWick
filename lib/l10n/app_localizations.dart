@@ -382,12 +382,6 @@ abstract class AppLocalizations {
   /// **'Go'**
   String get goToPageGo;
 
-  /// No description provided for @viewOptionsTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'View options'**
-  String get viewOptionsTooltip;
-
   /// No description provided for @modeContinuous.
   ///
   /// In en, this message translates to:
@@ -507,6 +501,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page {page} of {count}'**
   String recentProgress(int page, int count);
+
+  /// No description provided for @pagesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesTooltip;
+
+  /// No description provided for @pagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesTitle;
+
+  /// No description provided for @moreTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreTooltip;
+
+  /// No description provided for @documentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Document info'**
+  String get documentInfo;
+
+  /// No description provided for @infoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get infoName;
+
+  /// No description provided for @infoPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get infoPages;
+
+  /// No description provided for @infoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get infoSize;
+
+  /// No description provided for @infoModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get infoModified;
+
+  /// No description provided for @infoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get infoLocation;
+
+  /// No description provided for @infoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get infoSource;
+
+  /// No description provided for @infoSourcePath.
+  ///
+  /// In en, this message translates to:
+  /// **'In place, from its folder'**
+  String get infoSourcePath;
+
+  /// No description provided for @infoSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'As a copy inside Pagewick'**
+  String get infoSourceImported;
+
+  /// No description provided for @infoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password protected'**
+  String get infoPassword;
+
+  /// No description provided for @infoText.
+  ///
+  /// In en, this message translates to:
+  /// **'Searchable text'**
+  String get infoText;
+
+  /// No description provided for @infoTextScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'No. This looks like a scanned PDF.'**
+  String get infoTextScanned;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
 }
 
 class _AppLocalizationsDelegate

@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 3** (core viewer) is built in three parts and verified on the emulator: A reading controls, B links/back history/contents/rotation, C saved reading position, Recent tab, reopening after the app is killed. Waiting on the user's phone checks (Phase 2 sources, Phase 3 daily-reader use with a 1000-page book) before tagging `phase-2` and `phase-3`. Next: Phase 4 (thumbnails, search, select & copy).
+Current state: **Phase 4, part A** (thumbnail grid, document info sheet, ⋮ menu) is built and verified on the emulator. Next: part B (search), then part C (select & copy, Hindi/Arabic check). Phases 2 and 3 are untagged until the user finishes the phone checks (Gmail/WhatsApp/Drive shares, double-tap and pinch zoom, zoom restore, keep screen on).
 
 ## Working rules
 
