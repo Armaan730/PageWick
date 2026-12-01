@@ -70,6 +70,7 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
   doc.pages = [for (final p in original) p.rotatedBy(PdfPageRotation.values[turns])];
   ```
   Nothing is written unless you call `encodePdf()` / `saveTo()`.
+- **After rotating, build a new `PdfViewer`** (new key, new controller, `initialPageNumber` = current page). The existing viewer relays out but keeps its zoom, so a rotated (wider) page is cut off at fit-to-width. Checked on the emulator on 2026-12-01.
 - **So Phase 3 can include view rotation** (PLAN.md made it conditional).
 
 ## Thumbnails

@@ -9,16 +9,31 @@ from reportlab.pdfgen import canvas
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 
-# 1) Long document: 120 pages, a contents page with links, a web link, one landscape page.
+# 1) Long document: 120 pages, a contents page with links, a web link, one
+#    landscape page, and a two-level outline (table of contents).
 long_pdf = out / "field-guide-120.pdf"
 c = canvas.Canvas(str(long_pdf), pagesize=A4)
 W, H = A4
 c.setTitle("Field guide (test)")
+# page -> (title, level). Level 1 entries nest under the level 0 entry before them.
+outline = {
+    1: ("Introduction", 0),
+    10: ("Part 1: Basics", 0),
+    12: ("1.1 Getting started", 1),
+    20: ("1.2 Reading", 1),
+    42: ("Part 2: Practice", 0),
+    50: ("2.1 Exercises", 1),
+    77: ("Part 3: Reference", 0),
+    120: ("Appendix", 0),
+}
 for n in range(1, 121):
     size = landscape(A4) if n == 7 else A4
     c.setPageSize(size)
     w, h = size
     c.bookmarkPage(f"p{n}")
+    if n in outline:
+        title, level = outline[n]
+        c.addOutlineEntry(title, f"p{n}", level=level)
     c.setFont("Helvetica-Bold", 28)
     c.drawString(56, h - 90, f"Chapter page {n}")
     c.setFont("Helvetica", 12)

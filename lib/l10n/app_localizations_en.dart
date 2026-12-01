@@ -187,4 +187,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepScreenOnLabel => 'Keep the screen on while reading';
+
+  @override
+  String get contentsTooltip => 'Contents';
+
+  @override
+  String get contentsTitle => 'Contents';
+
+  @override
+  String get contentsEmpty => 'This document has no table of contents.';
+
+  @override
+  String get contentsExpand => 'Show sections';
+
+  @override
+  String get contentsCollapse => 'Hide sections';
+
+  @override
+  String get openLinkTitle => 'Open in browser?';
+
+  @override
+  String openLinkBody(String url) {
+    return 'This link leaves Pagewick:\n$url';
+  }
+
+  @override
+  String get openLinkOpen => 'Open';
+
+  @override
+  String get linkCannotOpen => 'No app on this phone can open this link.';
+
+  @override
+  String get rotateView => 'Rotate view';
 }

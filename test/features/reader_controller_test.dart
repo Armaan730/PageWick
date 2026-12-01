@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Matrix4;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xpdf/core/pdf/pdf_service.dart';
@@ -65,6 +66,55 @@ void main() {
     expect(state().barsVisible, isFalse);
     controller().toggleBars();
     expect(state().barsVisible, isTrue);
+  });
+
+  test('rotation turns clockwise and wraps after four turns', () {
+    for (final expected in [1, 2, 3, 0]) {
+      controller().rotateClockwise();
+      expect(state().rotationTurns, expected);
+    }
+  });
+
+  group('jump history', () {
+    ReaderJump jumpFrom(int page) => ReaderJump(
+      pageNumber: page,
+      viewMatrix: Matrix4.identity(),
+      layout: state().layout,
+    );
+
+    test('Back returns through jumps, newest first', () {
+      controller().recordJump(jumpFrom(1));
+      controller().recordJump(jumpFrom(10));
+      expect(state().historyDepth, 2);
+
+      expect(controller().popJump()?.pageNumber, 10);
+      expect(controller().popJump()?.pageNumber, 1);
+      expect(controller().popJump(), isNull);
+      expect(state().historyDepth, 0);
+    });
+
+    test('keeps only the most recent jumps', () {
+      for (var i = 1; i <= ReaderController.maxHistory + 5; i++) {
+        controller().recordJump(jumpFrom(i));
+      }
+      expect(state().historyDepth, ReaderController.maxHistory);
+    });
+
+    test('a jump remembers the layout it was made in', () {
+      controller().recordJump(jumpFrom(5));
+      controller().rotateClockwise();
+
+      expect(controller().popJump()!.layout, isNot(state().layout));
+    });
+  });
+
+  test('only web and mail links may leave the app', () {
+    expect(isOpenableLink(Uri.parse('https://example.com')), isTrue);
+    expect(isOpenableLink(Uri.parse('HTTP://example.com')), isTrue);
+    expect(isOpenableLink(Uri.parse('mailto:a@example.com')), isTrue);
+    expect(isOpenableLink(Uri.parse('javascript:alert(1)')), isFalse);
+    expect(isOpenableLink(Uri.parse('file:///sdcard/secret.txt')), isFalse);
+    expect(isOpenableLink(Uri.parse('intent://scan/#Intent;end')), isFalse);
   });
 
   group('parsePageNumber', () {

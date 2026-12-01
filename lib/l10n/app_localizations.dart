@@ -417,6 +417,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep the screen on while reading'**
   String get keepScreenOnLabel;
+
+  /// No description provided for @contentsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get contentsTooltip;
+
+  /// No description provided for @contentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get contentsTitle;
+
+  /// No description provided for @contentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This document has no table of contents.'**
+  String get contentsEmpty;
+
+  /// No description provided for @contentsExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show sections'**
+  String get contentsExpand;
+
+  /// No description provided for @contentsCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sections'**
+  String get contentsCollapse;
+
+  /// No description provided for @openLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser?'**
+  String get openLinkTitle;
+
+  /// No description provided for @openLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link leaves Pagewick:\n{url}'**
+  String openLinkBody(String url);
+
+  /// No description provided for @openLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openLinkOpen;
+
+  /// No description provided for @linkCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can open this link.'**
+  String get linkCannotOpen;
+
+  /// No description provided for @rotateView.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate view'**
+  String get rotateView;
 }
 
 class _AppLocalizationsDelegate

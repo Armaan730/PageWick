@@ -91,5 +91,22 @@
   "modePaged": "One page at a time",
   "fitWidth": "Fit to width",
   "fitPage": "Fit to page",
-  "keepScreenOnLabel": "Keep the screen on while reading"
+  "keepScreenOnLabel": "Keep the screen on while reading",
+  "contentsTooltip": "Contents",
+  "contentsTitle": "Contents",
+  "contentsEmpty": "This document has no table of contents.",
+  "contentsExpand": "Show sections",
+  "contentsCollapse": "Hide sections",
+  "openLinkTitle": "Open in browser?",
+  "openLinkBody": "This link leaves Pagewick:\n{url}",
+  "@openLinkBody": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "openLinkOpen": "Open",
+  "linkCannotOpen": "No app on this phone can open this link.",
+  "rotateView": "Rotate view"
 }

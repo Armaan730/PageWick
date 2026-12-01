@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 3, part A** (reading controls: top bar with `12 / 240`, go to page, scroll thumb, continuous/one-page modes, fit width/page, double-tap zoom, full screen, keep screen on) is built and verified on the emulator. Next: part B (links, back history, table of contents, rotation), then part C (resume, recent files, reopen after kill). Phase 2's phone checklist is still waiting on the user, so `phase-2` isn't tagged yet.
+Current state: **Phase 3, parts A and B** are built and verified on the emulator: reading controls (bars, `12 / 240`, go to page, modes, fit, double-tap zoom, full screen, keep screen on), then links (page links, web links after "Open in browser?"), Back through jumps, table of contents and view rotation. Next: part C (save and resume position, recent files on home, reopen after the app is killed). Phase 2's phone checklist is still waiting on the user, so `phase-2` isn't tagged yet.
 
 ## Working rules
 

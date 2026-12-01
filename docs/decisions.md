@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 3, part B (links, contents, rotation)
+
+- **Back steps through every jump, not only links:** following a link, picking a table-of-contents entry and "Go to page" all record where you were (up to 50 jumps). Back returns there before it leaves the reader. A jump remembers the exact scroll and zoom; if the mode, fit or rotation changed since, Back goes to the remembered page instead.
+- **Only `http`, `https` and `mailto` links may leave the app**, always after "Open in browser?". Other schemes in a PDF (`javascript:`, `file:`, `intent:` …) are refused, because every PDF is untrusted input (rule 11).
+- **INTERNET is removed from the merged manifest** (`tools:node="remove"` in `src/main`). Checked: the release manifest has no INTERNET; the debug one keeps it (from `src/debug`) for hot reload. `url_launcher` needs `<queries>` for `http`, `https` and `mailto`, but no network permission.
+- **Rotation is view-only and not saved.** It swaps in `PdfPage.rotatedBy` copies of the original pages and builds a fresh viewer, like a mode change: the old viewer kept its zoom and cut the rotated page off.
+- **The table of contents is a bottom sheet** with an arrow to expand each part; tapping an entry jumps to it. The outline is loaded the first time the sheet opens. A broken outline counts as "no contents".
+- **The sample `field-guide-120.pdf` now has a two-level outline** (`tool/make_test_pdfs.py`), which the corpus README listed as missing.
+- **The release APK is 77 MB** because it bundles every CPU type. Splitting per ABI is for the release work in Phase 7.
+
 ## 2026-12-01 — Phase 3, part A (reading controls)
 
 - **Phase 3 is built in three parts:** A = reading controls (bars, page counter, go to page, modes, fit, double-tap zoom, full screen, keep screen on), B = links, back history, table of contents, rotation, C = resume, recent files, reopening after the app is killed.

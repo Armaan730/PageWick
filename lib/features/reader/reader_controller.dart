@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Matrix4;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/tables.dart';
@@ -20,6 +21,8 @@ class ReaderState {
     this.mode = ScrollMode.continuous,
     this.fit = ReaderFit.width,
     this.barsVisible = true,
+    this.rotationTurns = 0,
+    this.historyDepth = 0,
   });
 
   final int pageCount;
@@ -28,22 +31,54 @@ class ReaderState {
   final ReaderFit fit;
   final bool barsVisible;
 
+  /// View-only rotation in quarter turns clockwise (0 to 3). Never saved
+  /// into the file.
+  final int rotationTurns;
+
+  /// How many jumps Back can undo before it leaves the reader.
+  final int historyDepth;
+
+  /// Everything that changes where pages sit on screen. A saved scroll
+  /// position is only valid for the layout it was saved in.
+  ReaderLayout get layout => (mode, effectiveFit, rotationTurns);
+
   /// In one-page mode a page is always fitted whole, like turning a book page.
-  ReaderFit get effectiveFit =>
-      mode == ScrollMode.paged ? ReaderFit.page : fit;
+  ReaderFit get effectiveFit => mode == ScrollMode.paged ? ReaderFit.page : fit;
 
   ReaderState copyWith({
     int? pageNumber,
     ScrollMode? mode,
     ReaderFit? fit,
     bool? barsVisible,
+    int? rotationTurns,
+    int? historyDepth,
   }) => ReaderState(
     pageCount: pageCount,
     pageNumber: pageNumber ?? this.pageNumber,
     mode: mode ?? this.mode,
     fit: fit ?? this.fit,
     barsVisible: barsVisible ?? this.barsVisible,
+    rotationTurns: rotationTurns ?? this.rotationTurns,
+    historyDepth: historyDepth ?? this.historyDepth,
   );
+}
+
+typedef ReaderLayout = (ScrollMode, ReaderFit, int);
+
+/// Where the reader was just before a jump (link, contents, go to page),
+/// so Back can return there.
+class ReaderJump {
+  const ReaderJump({
+    required this.pageNumber,
+    required this.viewMatrix,
+    required this.layout,
+  });
+
+  final int pageNumber;
+
+  /// The viewer's exact scroll and zoom; valid only in [layout].
+  final Matrix4 viewMatrix;
+  final ReaderLayout layout;
 }
 
 /// Reader state for one open document. The `PdfViewer` reports page changes
@@ -66,7 +101,34 @@ class ReaderController extends Notifier<ReaderState> {
   void setFit(ReaderFit fit) => state = state.copyWith(fit: fit);
 
   void toggleBars() => state = state.copyWith(barsVisible: !state.barsVisible);
+
+  void rotateClockwise() =>
+      state = state.copyWith(rotationTurns: (state.rotationTurns + 1) % 4);
+
+  static const maxHistory = 50;
+  final _history = <ReaderJump>[];
+
+  /// Remembers [from] before a jump. The oldest entries drop off after
+  /// [maxHistory] jumps.
+  void recordJump(ReaderJump from) {
+    _history.add(from);
+    if (_history.length > maxHistory) _history.removeAt(0);
+    state = state.copyWith(historyDepth: _history.length);
+  }
+
+  /// The most recent place to go back to, or null when there is none.
+  ReaderJump? popJump() {
+    if (_history.isEmpty) return null;
+    final jump = _history.removeLast();
+    state = state.copyWith(historyDepth: _history.length);
+    return jump;
+  }
 }
+
+/// Links Pagewick hands to another app. Anything else (javascript:, file:,
+/// intent: …) is ignored: a PDF is untrusted input (PLAN.md, rule 11).
+bool isOpenableLink(Uri url) =>
+    const {'http', 'https', 'mailto'}.contains(url.scheme.toLowerCase());
 
 /// One controller per open document; disposed when its reader closes.
 final readerProvider = NotifierProvider.autoDispose

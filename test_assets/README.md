@@ -10,7 +10,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 
 | File | What it tests |
 |---|---|
-| `field-guide-120.pdf` | Long document (120 pages). Page 1 has internal links to pages 10, 42, 77 and 120 and a web link to example.com. Page 7 is landscape (mixed page sizes). |
+| `field-guide-120.pdf` | Long document (120 pages). Page 1 has internal links to pages 10, 42, 77 and 120 and a web link to example.com. Page 7 is landscape (mixed page sizes). Has a two-level outline (table of contents). |
 | `locked-xpdf123.pdf` | Encrypted (RC4-128). User password `xpdf123`, owner password `owner456`. 5 pages. |
 | `damaged.pdf` | The first 2000 bytes of a real PDF (truncated / corrupt). |
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
@@ -19,7 +19,6 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 
 - A small, ordinary text PDF from a real-world source
 - A scanned PDF (images only, no text layer)
-- A PDF with an outline (table of contents)
 - Mixed page sizes beyond the one landscape page, Hindi, Arabic, forms
 - A 200 MB+ file → `test_assets/large/` (gitignored)
 - Your own PDFs → `test_assets/private/` (gitignored)

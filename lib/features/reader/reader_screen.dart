@@ -2,11 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
+import '../outline/outline_sheet.dart';
 import '../settings/keep_screen_on_provider.dart';
 import 'go_to_page_dialog.dart';
 import 'reader_controller.dart';
@@ -34,6 +36,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// controller) is made when the mode or fit changes; see [_Viewer].
   final _viewerController = ValueNotifier<PdfViewerController?>(null);
 
+  /// The pages as stored in the file. View rotation always starts from
+  /// these, so rotating four times returns exactly to them.
+  late final List<PdfPage> _originalPages = List.of(
+    widget.document.pdf.document.pages,
+  );
+
+  /// Loaded the first time the contents are opened.
+  Future<List<PdfOutlineNode>>? _outline;
+
+  ReaderController get _reader =>
+      ref.read(readerProvider(widget.document).notifier);
+
   @override
   void initState() {
     super.initState();
@@ -49,13 +63,91 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.dispose();
   }
 
+  /// Remembers the current place for Back, then runs [go].
+  Future<void> _jump(Future<void> Function(PdfViewerController c) go) async {
+    final controller = _viewerController.value;
+    if (controller == null || !controller.isReady) return;
+    final state = ref.read(readerProvider(widget.document));
+    _reader.recordJump(
+      ReaderJump(
+        pageNumber: state.pageNumber,
+        viewMatrix: controller.value.clone(),
+        layout: state.layout,
+      ),
+    );
+    await go(controller);
+  }
+
+  /// Back after a jump: return to exactly where the reader was, or to that
+  /// page if the layout has changed since (mode, fit or rotation).
+  Future<void> _goBack() async {
+    final jump = _reader.popJump();
+    final controller = _viewerController.value;
+    if (jump == null || controller == null) return;
+    if (jump.layout == ref.read(readerProvider(widget.document)).layout) {
+      await controller.goTo(jump.viewMatrix);
+    } else {
+      await controller.goToPage(pageNumber: jump.pageNumber);
+    }
+  }
+
   Future<void> _goToPage() async {
     final page = await showGoToPageDialog(
       context,
       pageCount: widget.document.pdf.pageCount,
     );
-    if (page != null) {
-      await _viewerController.value?.goToPage(pageNumber: page);
+    if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
+  }
+
+  Future<void> _showContents() async {
+    _outline ??= widget.document.pdf.document.loadOutline();
+    final node = await showOutlineSheet(context, outline: _outline!);
+    final dest = node?.dest;
+    if (dest != null) await _jump((c) => c.goToDest(dest));
+  }
+
+  void _onLinkTap(PdfLink link) {
+    final dest = link.dest;
+    final url = link.url;
+    if (dest != null) {
+      _jump((c) => c.goToDest(dest));
+    } else if (url != null) {
+      _openWebLink(url);
+    }
+  }
+
+  /// Web links leave the app, so ask first (PLAN.md, Phase 3).
+  Future<void> _openWebLink(Uri url) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void cannotOpen() =>
+        messenger.showSnackBar(SnackBar(content: Text(l10n.linkCannotOpen)));
+
+    if (!isOpenableLink(url)) return cannotOpen();
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.openLinkTitle),
+        content: Text(l10n.openLinkBody(url.toString())),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.openLinkOpen),
+          ),
+        ],
+      ),
+    );
+    if (open != true) return;
+    try {
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        cannotOpen();
+      }
+    } on PlatformException {
+      cannotOpen();
     }
   }
 
@@ -69,53 +161,107 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         visible ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky,
       ),
     );
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: _Viewer(
-              document: widget.document,
-              documentRef: _documentRef,
-              controllerSlot: _viewerController,
+    // View-only rotation: swap in rotated copies of the original pages.
+    // Nothing is written to the file.
+    ref.listen(
+      readerProvider(widget.document).select((s) => s.rotationTurns),
+      (_, turns) => widget.document.pdf.document.pages = [
+        for (final page in _originalPages)
+          page.rotatedBy(PdfPageRotation.values[turns]),
+      ],
+    );
+    return _BackStepsThroughJumps(
+      document: widget.document,
+      onBack: _goBack,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: _Viewer(
+                document: widget.document,
+                documentRef: _documentRef,
+                controllerSlot: _viewerController,
+                onLinkTap: _onLinkTap,
+              ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _TopBar(document: widget.document, onGoToPage: _goToPage),
-          ),
-        ],
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: _TopBar(
+                document: widget.document,
+                onGoToPage: _goToPage,
+                onShowContents: _showContents,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The `PdfViewer`. Rebuilt only when the mode or fit changes.
+/// While there are jumps to undo, Back returns to where the reader was
+/// before the last one, instead of leaving the reader.
+class _BackStepsThroughJumps extends ConsumerWidget {
+  const _BackStepsThroughJumps({
+    required this.document,
+    required this.onBack,
+    required this.child,
+  });
+
+  final OpenedDocument document;
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final depth = ref.watch(
+      readerProvider(document).select((s) => s.historyDepth),
+    );
+    // [child] is the same widget each time, so this rebuild doesn't reach
+    // the PdfViewer inside it.
+    return PopScope(
+      canPop: depth == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onBack();
+      },
+      child: child,
+    );
+  }
+}
+
+/// The `PdfViewer`. Rebuilt only when the mode, fit or rotation changes.
 class _Viewer extends ConsumerWidget {
   const _Viewer({
     required this.document,
     required this.documentRef,
     required this.controllerSlot,
+    required this.onLinkTap,
   });
 
   final OpenedDocument document;
   final PdfDocumentRef documentRef;
   final ValueNotifier<PdfViewerController?> controllerSlot;
+  final ValueChanged<PdfLink> onLinkTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = readerProvider(document);
     final mode = ref.watch(provider.select((s) => s.mode));
     final fit = ref.watch(provider.select((s) => s.effectiveFit));
+    // Rotation changes the pages' shape; a fresh viewer fits them anew
+    // (the old one would keep its zoom and cut the page off).
+    final turns = ref.watch(provider.select((s) => s.rotationTurns));
     return _ViewerInstance(
       // A new key makes a new viewer with its own controller. pdfrx detaches
       // a controller when its old viewer is disposed, so one controller
       // can't be handed from viewer to viewer.
-      key: ValueKey((mode, fit)),
+      key: ValueKey((mode, fit, turns)),
       document: document,
       documentRef: documentRef,
       controllerSlot: controllerSlot,
+      onLinkTap: onLinkTap,
       mode: mode,
       fit: fit,
       initialPage: ref.read(provider).pageNumber,
@@ -129,6 +275,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.document,
     required this.documentRef,
     required this.controllerSlot,
+    required this.onLinkTap,
     required this.mode,
     required this.fit,
     required this.initialPage,
@@ -137,6 +284,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final OpenedDocument document;
   final PdfDocumentRef documentRef;
   final ValueNotifier<PdfViewerController?> controllerSlot;
+  final ValueChanged<PdfLink> onLinkTap;
   final ScrollMode mode;
   final ReaderFit fit;
   final int initialPage;
@@ -186,7 +334,8 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     // page's top. Read from the window, not MediaQuery: MediaQuery's padding
     // changes when the bars hide, and every PdfViewer rebuild relays out.
     final view = View.of(context);
-    final topBar = view.viewPadding.top / view.devicePixelRatio + kToolbarHeight;
+    final topBar =
+        view.viewPadding.top / view.devicePixelRatio + kToolbarHeight;
     return PdfViewer(
       widget.documentRef,
       controller: _controller,
@@ -206,6 +355,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           }
         },
         onGeneralTap: _onTap,
+        linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(
             controller: _controller,
@@ -221,10 +371,15 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
 
 /// File name, page counter and view options. Slides away in full screen.
 class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.document, required this.onGoToPage});
+  const _TopBar({
+    required this.document,
+    required this.onGoToPage,
+    required this.onShowContents,
+  });
 
   final OpenedDocument document;
   final VoidCallback onGoToPage;
+  final VoidCallback onShowContents;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -238,6 +393,11 @@ class _TopBar extends ConsumerWidget {
         child: AppBar(
           title: Text(document.displayName, overflow: TextOverflow.ellipsis),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.toc),
+              tooltip: AppLocalizations.of(context).contentsTooltip,
+              onPressed: onShowContents,
+            ),
             _PageIndicator(document: document, onTap: onGoToPage),
             _ViewOptionsButton(document: document),
           ],
@@ -310,6 +470,15 @@ class _ViewOptionsButton extends ConsumerWidget {
           checked: state.effectiveFit == ReaderFit.page,
           enabled: continuous,
           child: Text(l10n.fitPage),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: controller.rotateClockwise,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.rotate_right),
+            title: Text(l10n.rotateView),
+          ),
         ),
       ],
     );

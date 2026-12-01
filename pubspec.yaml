@@ -48,6 +48,7 @@ dependencies:
   pdfrx: ^3.2.0
   crypto: ^3.0.8
   wakelock_plus: ^1.8.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
