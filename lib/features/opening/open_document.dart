@@ -5,13 +5,15 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../core/pdf/pdf_service.dart';
+import '../../core/storage/database.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/tables.dart';
 import '../../core/util/file_hash.dart';
 import '../library/library_repository.dart';
 import 'obtain_path.dart';
 
-/// What to open: a file from the folder browser, or one from another app.
+/// What to open: a file from the folder browser, one from another app, or
+/// one opened before (Recent, or reopening after the app was killed).
 sealed class OpenRequest {
   const OpenRequest();
 }
@@ -24,6 +26,25 @@ final class OpenPath extends OpenRequest {
 final class OpenIncoming extends OpenRequest {
   const OpenIncoming(this.file);
   final IncomingFile file;
+}
+
+final class OpenRecent extends OpenRequest {
+  const OpenRecent(this.document);
+  final Document document;
+}
+
+/// Where the reader was in a document when it was last closed.
+class ReadingPosition {
+  const ReadingPosition({this.page = 1, this.zoomRatio, this.mode});
+
+  static const start = ReadingPosition();
+
+  final int page;
+
+  /// Zoom relative to the fit (1.0 = fitted), so it survives rotating the
+  /// phone. Null when never saved.
+  final double? zoomRatio;
+  final ScrollMode? mode;
 }
 
 /// Why a file couldn't be opened. Each has its own message on screen.
@@ -46,12 +67,16 @@ class OpenedDocument {
     required this.path,
     required this.displayName,
     required this.pdf,
+    this.position = ReadingPosition.start,
   });
 
   final String hash;
   final String path;
   final String displayName;
   final OpenedPdf pdf;
+
+  /// Where to start reading: the saved position, or page 1.
+  final ReadingPosition position;
 }
 
 /// The opening pipeline (PLAN.md, Phase 2):
@@ -84,9 +109,10 @@ class OpenDocumentUseCase {
     required PdfPasswordProvider askPassword,
   }) async {
     final obtained = await _obtain(request);
-    final path = obtained.path;
+    final path = await _realPath(obtained.path);
     final displayName = switch (request) {
       OpenIncoming(:final file) => file.displayName ?? p.basename(path),
+      OpenRecent(:final document) => document.displayName,
       OpenPath() => p.basename(path),
     };
 
@@ -124,11 +150,19 @@ class OpenDocumentUseCase {
       isEncrypted: opened.isEncrypted,
       openedAt: _now(),
     );
+    final row = await library.findByHash(hash);
     return OpenedDocument(
       hash: hash,
       path: path,
       displayName: displayName,
       pdf: opened,
+      position: row == null
+          ? ReadingPosition.start
+          : ReadingPosition(
+              page: row.lastPage.clamp(1, opened.pageCount),
+              zoomRatio: row.lastZoom,
+              mode: row.scrollMode,
+            ),
     );
   }
 
@@ -136,6 +170,8 @@ class OpenDocumentUseCase {
     switch (request) {
       case OpenPath(:final path):
         return ObtainedFile(path, SourceKind.path);
+      case OpenRecent(:final document):
+        return ObtainedFile(document.path, document.sourceKind);
       case OpenIncoming(:final file):
         try {
           return await obtainPath(file, source);
@@ -147,6 +183,18 @@ class OpenDocumentUseCase {
             DocumentAccessFailure.io => OpenFailure.io,
           }, e);
         }
+    }
+  }
+
+  /// The same file can arrive under different paths: "Open with" often says
+  /// /sdcard/…, the folder browser /storage/emulated/0/… (/sdcard is a
+  /// symlink). Resolving links gives one path per file, so it is recorded
+  /// once. A missing file keeps its path; the next step reports it.
+  static Future<String> _realPath(String path) async {
+    try {
+      return await File(path).resolveSymbolicLinks();
+    } on FileSystemException {
+      return path;
     }
   }
 

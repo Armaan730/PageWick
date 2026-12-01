@@ -14,6 +14,7 @@ import 'package:xpdf/core/storage/settings_store.dart';
 import 'package:xpdf/core/util/logger.dart';
 import 'package:xpdf/features/library/folder_listing.dart';
 import 'package:xpdf/features/library/library_repository.dart';
+import 'package:xpdf/features/library/recent_list.dart';
 import 'package:xpdf/features/opening/open_document.dart';
 
 /// Stands in for Android in tests: no platform channels, fully controllable.
@@ -156,12 +157,23 @@ Future<void> pumpUntilFound(WidgetTester tester, Finder finder) =>
 Future<void> pumpUntilGone(WidgetTester tester, Finder finder) =>
     pumpUntil(tester, () => finder.evaluate().isEmpty);
 
+/// The home screen opens on Recent; most tests want the folder browser.
+Future<void> openFoldersTab(WidgetTester tester) async {
+  await tester.tap(find.text('Folders'));
+  await tester.pumpAndSettle();
+}
+
 /// Starts the whole app with a fake platform and in-memory settings.
 Future<SharedPreferences> pumpApp(
   WidgetTester tester, {
   FakeDocumentSource? source,
   FakePdfService? pdf,
   AppDatabase? db,
+  List<Document> recent = const [],
+  bool startOnFolders = true,
+  // False when the app starts into a screen that reads real files (its
+  // spinner never settles on the test clock); use pumpUntilFound instead.
+  bool settle = true,
   Map<String, Object> prefsValues = const {'onboardingDone': true},
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
@@ -177,6 +189,9 @@ Future<SharedPreferences> pumpApp(
           AppLogger(Directory.systemTemp.createTempSync('xpdf_test_log')),
         ),
         documentSourceProvider.overrideWithValue(documentSource),
+        databaseProvider.overrideWithValue(database),
+        // drift's live queries don't advance on the test clock.
+        recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
         folderContentsProvider.overrideWith((ref, path) async => sampleEntries),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(
@@ -191,6 +206,10 @@ Future<SharedPreferences> pumpApp(
       child: const XPdfApp(),
     ),
   );
+  if (!settle) return prefs;
   await tester.pumpAndSettle();
+  if (startOnFolders && find.text('Folders').evaluate().isNotEmpty) {
+    await openFoldersTab(tester);
+  }
   return prefs;
 }

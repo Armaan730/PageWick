@@ -89,7 +89,16 @@ class ReaderController extends Notifier<ReaderState> {
   final OpenedDocument document;
 
   @override
-  ReaderState build() => ReaderState(pageCount: document.pdf.pageCount);
+  ReaderState build() => ReaderState(
+    pageCount: document.pdf.pageCount,
+    pageNumber: document.position.page,
+    mode: document.position.mode ?? ScrollMode.continuous,
+  );
+
+  /// The current zoom relative to the fit (1.0 = fitted). Kept outside
+  /// [state] on purpose: it changes on every frame of a pinch, and nothing
+  /// on screen shows it. Saved with the reading position.
+  late double zoomRatio = document.position.zoomRatio ?? 1.0;
 
   void setPage(int pageNumber) {
     final page = pageNumber.clamp(1, state.pageCount);

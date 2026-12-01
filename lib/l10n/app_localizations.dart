@@ -477,6 +477,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rotate view'**
   String get rotateView;
+
+  /// No description provided for @tabRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get tabRecent;
+
+  /// No description provided for @tabFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get tabFolders;
+
+  /// No description provided for @recentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs you open will appear here.'**
+  String get recentEmpty;
+
+  /// No description provided for @recentBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse folders'**
+  String get recentBrowse;
+
+  /// No description provided for @recentProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String recentProgress(int page, int count);
 }
 
 class _AppLocalizationsDelegate

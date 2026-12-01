@@ -1,8 +1,12 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xpdf/core/platform/document_source.dart';
+import 'package:xpdf/core/storage/database.dart';
+import 'package:xpdf/core/storage/tables.dart';
+import 'package:xpdf/features/library/library_repository.dart';
 
 import 'helpers.dart';
 
@@ -11,6 +15,7 @@ ThemeMode currentThemeMode(WidgetTester tester) =>
 
 void main() {
   group('opening', openingTests);
+  group('recent', recentTests);
 
   group('theme', () {
     testWidgets('choosing Dark in settings applies and saves it', (
@@ -80,6 +85,7 @@ void main() {
 
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
+      await openFoldersTab(tester);
 
       expect(find.text("Pagewick can't see your folders"), findsOneWidget);
       expect(prefs.getBool('onboardingDone'), isTrue);
@@ -93,6 +99,7 @@ void main() {
 
       await tester.tap(find.text('Allow access'));
       await tester.pumpAndSettle();
+      await openFoldersTab(tester);
 
       expect(source.requests, 1);
       expect(find.text('book.pdf'), findsOneWidget);
@@ -215,5 +222,61 @@ void openingTests() {
     await pumpApp(tester, source: source);
 
     expect(await source.takeInitialFile(), isNull);
+  });
+}
+
+void recentTests() {
+  Document doc({required String name, int lastPage = 1, int pages = 240}) =>
+      Document(
+        hash: name,
+        path: '/missing/$name',
+        sourceKind: SourceKind.path,
+        displayName: name,
+        sizeBytes: 1,
+        mtime: DateTime(2026),
+        pageCount: pages,
+        isEncrypted: false,
+        lastOpenedAt: DateTime(2026, 12, 1),
+        lastPage: lastPage,
+        isFavorite: false,
+      );
+
+  testWidgets('Recent shows each document with its progress', (tester) async {
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [doc(name: 'Novel.pdf', lastPage: 12)],
+    );
+
+    expect(find.text('Novel.pdf'), findsOneWidget);
+    expect(find.text('Page 12 of 240'), findsOneWidget);
+  });
+
+  testWidgets('an empty Recent tab offers to browse folders', (tester) async {
+    await pumpApp(tester, startOnFolders: false);
+
+    expect(find.text('PDFs you open will appear here.'), findsOneWidget);
+    await tester.tap(find.text('Browse folders'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('book.pdf'), findsOneWidget); // the Folders tab
+  });
+
+  testWidgets('a cold start after a kill reopens the last document once', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final library = LibraryRepository(db);
+    final missing = doc(name: 'Gone.pdf');
+    await db.into(db.documents).insert(missing);
+    await library.setReading(missing.hash);
+
+    await pumpApp(tester, db: db, settle: false);
+    await pumpUntilFound(tester, find.text("Can't open this file"));
+
+    // It tried to reopen Gone.pdf, which no longer exists ...
+    expect(find.textContaining("isn't there any more"), findsOneWidget);
+    // ... and cleared the flag, so the next start won't try again.
+    expect((await library.appState()).wasReading, isFalse);
   });
 }

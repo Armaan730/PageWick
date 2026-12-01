@@ -108,5 +108,20 @@
   },
   "openLinkOpen": "Open",
   "linkCannotOpen": "No app on this phone can open this link.",
-  "rotateView": "Rotate view"
+  "rotateView": "Rotate view",
+  "tabRecent": "Recent",
+  "tabFolders": "Folders",
+  "recentEmpty": "PDFs you open will appear here.",
+  "recentBrowse": "Browse folders",
+  "recentProgress": "Page {page} of {count}",
+  "@recentProgress": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

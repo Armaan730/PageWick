@@ -51,7 +51,7 @@ void main() {
     expect(opened.displayName, 'Report.pdf');
     final row = (await rows()).single;
     expect(row.hash, opened.hash);
-    expect(row.path, file.path);
+    expect(row.path, file.resolveSymbolicLinksSync());
     expect(row.sourceKind, SourceKind.path);
     expect(row.pageCount, 3);
     expect(row.sizeBytes, file.lengthSync());
@@ -88,7 +88,7 @@ void main() {
     await open(OpenPath(moved.path), realHash: true);
 
     final row = (await rows()).single;
-    expect(row.path, moved.path);
+    expect(row.path, moved.resolveSymbolicLinksSync());
     expect(row.lastPage, 42);
   });
 
@@ -103,6 +103,70 @@ void main() {
     final opened = await open(const OpenIncoming(shared));
 
     expect(opened.displayName, 'Invoice from Gmail.pdf');
+    expect((await rows()).single.sourceKind, SourceKind.imported);
+  });
+
+  test('a file reached through a link is recorded by its real path', () async {
+    final file = tempPdf('real.pdf');
+    final alias = Link('${file.parent.path}${Platform.pathSeparator}alias');
+    try {
+      alias.createSync(file.parent.path); // like /sdcard -> /storage/...
+    } on FileSystemException {
+      markTestSkipped('This machine cannot create symbolic links.');
+      return;
+    }
+
+    await open(OpenPath('${alias.path}${Platform.pathSeparator}real.pdf'));
+    await open(OpenPath(file.path));
+
+    final all = await rows();
+    expect(all, hasLength(1));
+    expect(all.single.path, file.resolveSymbolicLinksSync());
+  });
+
+  test('reopening starts where the reader left off', () async {
+    final file = tempPdf();
+    final first = await open(OpenPath(file.path));
+    await LibraryRepository(db).saveReadingPosition(
+      first.hash,
+      page: 2,
+      zoomRatio: 1.5,
+      mode: ScrollMode.paged,
+    );
+
+    final again = await open(OpenPath(file.path));
+
+    expect(again.position.page, 2);
+    expect(again.position.zoomRatio, 1.5);
+    expect(again.position.mode, ScrollMode.paged);
+  });
+
+  test('a saved page beyond the end is clamped to the last page', () async {
+    final file = tempPdf();
+    final first = await open(OpenPath(file.path));
+    await LibraryRepository(db).saveReadingPosition(
+      first.hash,
+      page: 99,
+      zoomRatio: 1,
+      mode: ScrollMode.continuous,
+    );
+
+    expect((await open(OpenPath(file.path))).position.page, 3);
+  });
+
+  test('a recent document reopens with its own name and kind', () async {
+    final copy = tempPdf('imported.pdf');
+    source.importedPath = copy.path;
+    await open(
+      const OpenIncoming(
+        IncomingFile(uri: 'content://gmail/1', displayName: 'From Gmail.pdf'),
+      ),
+    );
+    final row = (await rows()).single;
+
+    final reopened = await open(OpenRecent(row));
+
+    expect(reopened.displayName, 'From Gmail.pdf');
     expect((await rows()).single.sourceKind, SourceKind.imported);
   });
 

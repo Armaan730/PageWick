@@ -219,4 +219,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rotateView => 'Rotate view';
+
+  @override
+  String get tabRecent => 'Recent';
+
+  @override
+  String get tabFolders => 'Folders';
+
+  @override
+  String get recentEmpty => 'PDFs you open will appear here.';
+
+  @override
+  String get recentBrowse => 'Browse folders';
+
+  @override
+  String recentProgress(int page, int count) {
+    return 'Page $page of $count';
+  }
 }

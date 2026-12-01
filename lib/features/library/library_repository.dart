@@ -26,6 +26,11 @@ class LibraryRepository {
   /// known hash updates the file facts (path, size …) but keeps reading
   /// state such as `lastPage` and `isFavorite`, so a moved or renamed file
   /// picks up where it left off.
+  ///
+  /// If a *different* file now sits at [path] (edited in another app, or
+  /// replaced), the old row is stale: it is removed, and a brand-new row
+  /// inherits its reading position, so the file doesn't appear twice in
+  /// Recent and the reader still opens where it was.
   Future<void> recordOpened({
     required String hash,
     required String path,
@@ -37,7 +42,7 @@ class LibraryRepository {
     required bool hasTextLayer,
     required bool isEncrypted,
     required DateTime openedAt,
-  }) {
+  }) => _db.transaction(() async {
     final facts = DocumentsCompanion(
       path: Value(path),
       sourceKind: Value(sourceKind),
@@ -49,13 +54,75 @@ class LibraryRepository {
       isEncrypted: Value(isEncrypted),
       lastOpenedAt: Value(openedAt),
     );
-    return _db
+    final isNew = await findByHash(hash) == null;
+    final stale =
+        await (_db.select(_db.documents)
+              ..where((d) => d.path.equals(path) & d.hash.equals(hash).not())
+              ..orderBy([(d) => OrderingTerm.desc(d.lastOpenedAt)]))
+            .get();
+
+    var row = facts.copyWith(hash: Value(hash));
+    if (isNew && stale.isNotEmpty) {
+      final previous = stale.first;
+      row = row.copyWith(
+        lastPage: Value(previous.lastPage.clamp(1, pageCount)),
+        lastZoom: Value(previous.lastZoom),
+        scrollMode: Value(previous.scrollMode),
+        isFavorite: Value(previous.isFavorite),
+      );
+    }
+    await _db
         .into(_db.documents)
-        .insert(
-          facts.copyWith(hash: Value(hash)),
-          onConflict: DoUpdate((_) => facts),
-        );
-  }
+        .insert(row, onConflict: DoUpdate((_) => facts));
+    for (final old in stale) {
+      await (_db.delete(
+        _db.documents,
+      )..where((d) => d.hash.equals(old.hash))).go();
+    }
+  });
+
+  /// Documents opened before, most recent first. Updates live.
+  Stream<List<Document>> watchRecent({int limit = 50}) =>
+      (_db.select(_db.documents)
+            ..where((d) => d.lastOpenedAt.isNotNull())
+            ..orderBy([(d) => OrderingTerm.desc(d.lastOpenedAt)])
+            ..limit(limit))
+          .watch();
+
+  /// Saves where the reader is in a document.
+  Future<void> saveReadingPosition(
+    String hash, {
+    required int page,
+    required double zoomRatio,
+    required ScrollMode mode,
+  }) => (_db.update(_db.documents)..where((d) => d.hash.equals(hash))).write(
+    DocumentsCompanion(
+      lastPage: Value(page),
+      lastZoom: Value(zoomRatio),
+      scrollMode: Value(mode),
+    ),
+  );
+
+  // ---- app_state: reopening after Android kills the app ------------------
+
+  Future<AppStateData> appState() =>
+      (_db.select(_db.appState)..where((s) => s.id.equals(0))).getSingle();
+
+  /// A document is open in the reader. If the app is killed now, the next
+  /// cold start reopens it.
+  Future<void> setReading(String hash) => _writeAppState(
+    AppStateCompanion(
+      lastOpenDocHash: Value(hash),
+      wasReading: const Value(true),
+    ),
+  );
+
+  /// The user left the reader themselves, so don't reopen it.
+  Future<void> clearReading() =>
+      _writeAppState(const AppStateCompanion(wasReading: Value(false)));
+
+  Future<void> _writeAppState(AppStateCompanion values) =>
+      (_db.update(_db.appState)..where((s) => s.id.equals(0))).write(values);
 }
 
 final libraryRepositoryProvider = Provider<LibraryRepository>(

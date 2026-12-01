@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/platform/document_source.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
+import '../features/library/library_repository.dart';
 import '../features/library/storage_access.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/opening/open_document.dart';
@@ -49,7 +50,31 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
     final source = ref.read(documentSourceProvider);
     _incomingSub = source.incomingFiles.listen(_showIncoming);
     final initial = await source.takeInitialFile();
-    if (initial != null) _showIncoming(initial);
+    if (initial != null) {
+      _showIncoming(initial);
+    } else {
+      await _reopenAfterKill();
+    }
+  }
+
+  /// If Android killed the app while a document was open, open it again
+  /// (PLAN.md, Phase 3). Leaving the reader normally clears the flag, so a
+  /// plain launch after closing a book still starts at home.
+  Future<void> _reopenAfterKill() async {
+    final library = ref.read(libraryRepositoryProvider);
+    final state = await library.appState();
+    final hash = state.lastOpenDocHash;
+    if (!state.wasReading || hash == null) return;
+    // Cleared first: if the file is gone, the error shows once, not on
+    // every start. Opening the reader sets it again.
+    await library.clearReading();
+    final document = await library.findByHash(hash);
+    if (document == null) return;
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
+      ),
+    );
   }
 
   void _showIncoming(IncomingFile file) {

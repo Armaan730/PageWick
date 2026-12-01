@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 3, parts A and B** are built and verified on the emulator: reading controls (bars, `12 / 240`, go to page, modes, fit, double-tap zoom, full screen, keep screen on), then links (page links, web links after "Open in browser?"), Back through jumps, table of contents and view rotation. Next: part C (save and resume position, recent files on home, reopen after the app is killed). Phase 2's phone checklist is still waiting on the user, so `phase-2` isn't tagged yet.
+Current state: **Phase 3** (core viewer) is built in three parts and verified on the emulator: A reading controls, B links/back history/contents/rotation, C saved reading position, Recent tab, reopening after the app is killed. Waiting on the user's phone checks (Phase 2 sources, Phase 3 daily-reader use with a 1000-page book) before tagging `phase-2` and `phase-3`. Next: Phase 4 (thumbnails, search, select & copy).
 
 ## Working rules
 
@@ -25,7 +25,7 @@ Flutter 3.50.1 is at `C:\Users\armaa\flutter\bin`. If a shell doesn't have it on
 ```bash
 flutter pub get
 flutter analyze                      # must be clean at every checkpoint
-flutter test                         # all tests, on this PC
+flutter test --timeout 30s           # all tests, on this PC (the timeout stops hung tests early)
 flutter test test/widget_test.dart --plain-name "<test name>"   # single test
 flutter test integration_test/all_tests.dart -d emulator-5554   # the same tests, inside the app on a device
 dart run build_runner build          # after changing a drift table (commit the .g.dart)

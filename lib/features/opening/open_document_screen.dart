@@ -35,6 +35,7 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   String get _fileName => switch (widget.request) {
     OpenPath(:final path) => p.basename(path),
     OpenIncoming(:final file) => file.displayName ?? '',
+    OpenRecent(:final document) => document.displayName,
   };
 
   @override

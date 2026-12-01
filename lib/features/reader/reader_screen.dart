@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/storage/tables.dart';
+import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/library_repository.dart';
 import '../opening/open_document.dart';
 import '../outline/outline_sheet.dart';
 import '../settings/keep_screen_on_provider.dart';
@@ -48,19 +52,77 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   ReaderController get _reader =>
       ref.read(readerProvider(widget.document).notifier);
 
+  // Captured up front: `ref` can't be used in dispose(), where the position
+  // is saved one last time.
+  late final LibraryRepository _library = ref.read(libraryRepositoryProvider);
+  late final AppLogger _logger = ref.read(loggerProvider);
+  late final ReaderController _readerNotifier;
+  late ReaderState _latest;
+
+  Timer? _saveTimer;
+  late final AppLifecycleListener _lifecycle;
+
+  /// The saved zoom, restored once by the first viewer.
+  double? _zoomToRestore;
+
   @override
   void initState() {
     super.initState();
     if (ref.read(keepScreenOnProvider)) WakelockPlus.enable();
+    _zoomToRestore = widget.document.position.zoomRatio;
+    // Keeps the reader state alive for this screen and saves the position a
+    // second after the page or mode stops changing.
+    ref.listenManual(readerProvider(widget.document), (_, state) {
+      _latest = state;
+      _scheduleSave();
+    }, fireImmediately: true);
+    _readerNotifier = ref.read(readerProvider(widget.document).notifier);
+    // Going to the background may be the last chance before Android kills
+    // the app, so save at once.
+    _lifecycle = AppLifecycleListener(onHide: _saveNow);
+    _quietly(_library.setReading(widget.document.hash));
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _saveNow();
+    // Leaving the reader on purpose: don't reopen this file on next start.
+    _quietly(_library.clearReading());
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _viewerController.dispose();
     widget.document.pdf.document.dispose();
     super.dispose();
+  }
+
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(seconds: 1), _saveNow);
+  }
+
+  void _saveNow() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _quietly(
+      _library.saveReadingPosition(
+        widget.document.hash,
+        page: _latest.pageNumber,
+        zoomRatio: _readerNotifier.zoomRatio,
+        mode: _latest.mode,
+      ),
+    );
+  }
+
+  /// Saving is best effort: a failure is logged, never shown.
+  void _quietly(Future<void> work) => work.catchError(
+    (Object e, StackTrace stack) => _logger.error(e, stack, context: 'reader'),
+  );
+
+  double? _takeZoomToRestore() {
+    final zoom = _zoomToRestore;
+    _zoomToRestore = null;
+    return zoom;
   }
 
   /// Remembers the current place for Back, then runs [go].
@@ -182,6 +244,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 documentRef: _documentRef,
                 controllerSlot: _viewerController,
                 onLinkTap: _onLinkTap,
+                onViewChanged: _scheduleSave,
+                takeZoomToRestore: _takeZoomToRestore,
               ),
             ),
             Positioned(
@@ -238,12 +302,16 @@ class _Viewer extends ConsumerWidget {
     required this.documentRef,
     required this.controllerSlot,
     required this.onLinkTap,
+    required this.onViewChanged,
+    required this.takeZoomToRestore,
   });
 
   final OpenedDocument document;
   final PdfDocumentRef documentRef;
   final ValueNotifier<PdfViewerController?> controllerSlot;
   final ValueChanged<PdfLink> onLinkTap;
+  final VoidCallback onViewChanged;
+  final double? Function() takeZoomToRestore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -262,6 +330,8 @@ class _Viewer extends ConsumerWidget {
       documentRef: documentRef,
       controllerSlot: controllerSlot,
       onLinkTap: onLinkTap,
+      onViewChanged: onViewChanged,
+      takeZoomToRestore: takeZoomToRestore,
       mode: mode,
       fit: fit,
       initialPage: ref.read(provider).pageNumber,
@@ -276,6 +346,8 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.documentRef,
     required this.controllerSlot,
     required this.onLinkTap,
+    required this.onViewChanged,
+    required this.takeZoomToRestore,
     required this.mode,
     required this.fit,
     required this.initialPage,
@@ -285,6 +357,8 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final PdfDocumentRef documentRef;
   final ValueNotifier<PdfViewerController?> controllerSlot;
   final ValueChanged<PdfLink> onLinkTap;
+  final VoidCallback onViewChanged;
+  final double? Function() takeZoomToRestore;
   final ScrollMode mode;
   final ReaderFit fit;
   final int initialPage;
@@ -300,6 +374,40 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   void initState() {
     super.initState();
     widget.controllerSlot.value = _controller;
+    _controller.addListener(_onViewMatrixChanged);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onViewMatrixChanged);
+    super.dispose();
+  }
+
+  /// Every scroll or zoom: note the zoom relative to the fit, and let the
+  /// screen schedule a save.
+  void _onViewMatrixChanged() {
+    if (!_controller.isReady) return;
+    final home = _controller.coverScale;
+    if (home > 0) {
+      ref.read(readerProvider(widget.document).notifier).zoomRatio =
+          _controller.currentZoom / home;
+    }
+    widget.onViewChanged();
+  }
+
+  /// Zooms back in to the saved zoom once the first viewer is ready.
+  void _onViewerReady(PdfDocument document, PdfViewerController controller) {
+    final ratio = widget.takeZoomToRestore();
+    if (ratio == null || ratio < 1.05) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final size = controller.viewSize;
+      controller.zoomOnLocalPosition(
+        localPosition: Offset(size.width / 2, size.height / 2),
+        newZoom: controller.coverScale * ratio,
+        duration: Duration.zero,
+      );
+    });
   }
 
   bool _onTap(
@@ -355,6 +463,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           }
         },
         onGeneralTap: _onTap,
+        onViewerReady: _onViewerReady,
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(

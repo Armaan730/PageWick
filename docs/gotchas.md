@@ -22,6 +22,8 @@ Pitfalls hit so far, so they only cost time once.
 - **Screens that read real files hang `pumpAndSettle`.** The test clock doesn't advance real I/O, and a spinner keeps animating. Use `pumpUntilFound` from `test/helpers.dart`, which alternates short real waits (`runAsync`) with frames.
 - **On a device (integration_test), animations take real time.** Wait for the thing you need to be gone or present (`pumpUntilGone`, `pumpUntilFound`), not for something that was already on screen underneath.
 - **drift stores `DateTime` in whole seconds.** Compare file modified times at second precision.
+- **drift's live queries (`.watch()`) never emit on the widget-test clock**, so a screen waiting on one spins forever and `pumpAndSettle` times out after 10 minutes. `pumpApp` overrides `recentDocumentsProvider` with a fixed list. Run `flutter test --timeout 30s` to fail fast instead of hanging.
+- **A stopped `flutter test` can leave `flutter_tester.exe` running**, which locks `build/native_assets/windows/sqlite3.dll`; the next run fails with "Flutter failed to delete file". End the leftover `flutter_tester` (and the `dart` started with it).
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
 
 ## drift
@@ -42,6 +44,9 @@ Pitfalls hit so far, so they only cost time once.
 - **"Intent verification failed … will be IGNORED in release builds" in logcat is harmless here.** Flutter 3.50 ignores *its own* settings (cached engine, Dart entrypoint, initial route) and deep links when an outside app starts the activity. `FileBridge` reads the file URI from the intent itself, which isn't affected.
 - **adb can't double-tap.** Each `input tap` starts a new process, so two taps land too far apart and count as two single taps. Test double-tap zoom by hand.
 - **The first time the reader goes full screen, Android shows a "Viewing full screen" hint** over it. That's the system's, shown once per app.
+- **`uiautomator dump` sometimes fails ("null root node") while the app starts**, and the old `/sdcard/ui.xml` is still there to be read by mistake. Delete it before each dump and retry.
+- **A list tile's accessibility label can start with its progress value** (e.g. `6, field-guide-120.pdf …`, from the `LinearProgressIndicator`). Match on the file name, not the start of the label.
+- **`/sdcard/…` and `/storage/emulated/0/…` are the same file.** `/sdcard` is a symlink. Compare paths only after `File.resolveSymbolicLinks()`.
 - **`uiautomator dump` doesn't show `SelectableText`.** Take a screenshot instead.
 - **Reading the app's log file:** debug builds allow `adb shell run-as app.xpdf.xpdf cat files/logs/xpdf.log`.
 

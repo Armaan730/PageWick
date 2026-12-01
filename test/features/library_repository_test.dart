@@ -1,0 +1,102 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xpdf/core/storage/database.dart';
+import 'package:xpdf/core/storage/tables.dart';
+import 'package:xpdf/features/library/library_repository.dart';
+
+void main() {
+  late AppDatabase db;
+  late LibraryRepository library;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    library = LibraryRepository(db);
+  });
+  tearDown(() => db.close());
+
+  Future<void> record(String hash, DateTime openedAt) => library.recordOpened(
+    hash: hash,
+    path: '/$hash.pdf',
+    sourceKind: SourceKind.path,
+    displayName: '$hash.pdf',
+    sizeBytes: 1,
+    mtime: DateTime(2026),
+    pageCount: 10,
+    hasTextLayer: true,
+    isEncrypted: false,
+    openedAt: openedAt,
+  );
+
+  test('recent documents come newest first', () async {
+    await record('old', DateTime(2026, 11, 1));
+    await record('new', DateTime(2026, 12, 1));
+    await record('mid', DateTime(2026, 11, 15));
+
+    final recent = await library.watchRecent().first;
+
+    expect(recent.map((d) => d.hash), ['new', 'mid', 'old']);
+  });
+
+  test('saves and keeps the reading position', () async {
+    await record('a', DateTime(2026, 12, 1));
+
+    await library.saveReadingPosition(
+      'a',
+      page: 7,
+      zoomRatio: 2,
+      mode: ScrollMode.paged,
+    );
+    await record('a', DateTime(2026, 12, 2)); // opened again
+
+    final row = (await library.findByHash('a'))!;
+    expect(row.lastPage, 7);
+    expect(row.lastZoom, 2);
+    expect(row.scrollMode, ScrollMode.paged);
+  });
+
+  test(
+    'the reading flag is set while reading and cleared on leaving',
+    () async {
+      expect((await library.appState()).wasReading, isFalse);
+
+      await library.setReading('a');
+      final reading = await library.appState();
+      expect(reading.wasReading, isTrue);
+      expect(reading.lastOpenDocHash, 'a');
+
+      await library.clearReading();
+      final left = await library.appState();
+      expect(left.wasReading, isFalse);
+      expect(left.lastOpenDocHash, 'a'); // kept; only the flag changes
+    },
+  );
+
+  test('a changed file at the same path replaces its old row', () async {
+    await record('v1', DateTime(2026, 11, 1)); // path /v1.pdf
+    await library.saveReadingPosition(
+      'v1',
+      page: 7,
+      zoomRatio: 1.5,
+      mode: ScrollMode.paged,
+    );
+
+    // The file at /v1.pdf was edited elsewhere, so its hash is now v2.
+    await library.recordOpened(
+      hash: 'v2',
+      path: '/v1.pdf',
+      sourceKind: SourceKind.path,
+      displayName: 'v1.pdf',
+      sizeBytes: 2,
+      mtime: DateTime(2026, 12),
+      pageCount: 10,
+      hasTextLayer: true,
+      isEncrypted: false,
+      openedAt: DateTime(2026, 12, 1),
+    );
+
+    final rows = await library.watchRecent().first;
+    expect(rows.map((d) => d.hash), ['v2']); // no duplicate in Recent
+    expect(rows.single.lastPage, 7); // reading position carried over
+    expect(rows.single.scrollMode, ScrollMode.paged);
+  });
+}

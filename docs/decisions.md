@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 3, part C (resume)
+
+- **The reading position is saved** (page, zoom, mode) one second after it stops changing, at once when the app goes to the background (`AppLifecycleListener.onHide`), and when the reader closes. Fit and rotation aren't saved.
+- **Zoom is saved relative to the fit** (`currentZoom / coverScale`, 1.0 = fitted), so it still makes sense after rotating the phone. It is restored once, when the first viewer is ready.
+- **Reopening after a kill uses `app_state.wasReading`:** set when the reader opens, cleared when the user leaves it. A cold start with no incoming file and `wasReading` set reopens `lastOpenDocHash`. The flag is cleared *before* reopening, so a deleted file shows its error once, not on every start. Swiping the app away from Recents also counts as a kill, so the book reopens next time.
+- **Home has two tabs: Recent and Folders.** Recent opens first; when empty it offers "Browse folders". Recent shows name and progress only; Phase 5 adds thumbnails, times and swipe to remove.
+- **One row per file path.** Paths are resolved to their real form first (`/sdcard/…` and `/storage/emulated/0/…` are the same file). When a file at a known path has changed (new hash), the old row is removed, and a brand-new row inherits its reading position and favourite flag. Without this the same file appeared twice in Recent.
+
 ## 2026-12-01 — Phase 3, part B (links, contents, rotation)
 
 - **Back steps through every jump, not only links:** following a link, picking a table-of-contents entry and "Go to page" all record where you were (up to 50 jumps). Back returns there before it leaves the reader. A jump remembers the exact scroll and zoom; if the mode, fit or rotation changed since, Back goes to the remembered page instead.
