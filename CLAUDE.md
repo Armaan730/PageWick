@@ -38,6 +38,10 @@ flutter run -d emulator-5554         # emulator must be running
 
 # Regenerate the sample PDFs (needs reportlab + pypdf)
 python tool/make_test_pdfs.py test_assets
+python tool/make_test_pdfs.py test_assets --large   # also the 1000-page book (git-ignored)
+
+# Phone performance check (see the header of integration_test/perf_test.dart)
+flutter build apk --profile -t integration_test/perf_test.dart
 ```
 
 Environment caveats (details in `docs/gotchas.md`):

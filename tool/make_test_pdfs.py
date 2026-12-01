@@ -1,4 +1,8 @@
-"""Builds test PDFs for XPdf v1 into the directory given as argv[1]."""
+"""Builds test PDFs for XPdf v1 into the directory given as argv[1].
+
+Add --large to also build large/book-1000.pdf (git-ignored) for the
+scrolling performance test.
+"""
 import sys
 from pathlib import Path
 
@@ -70,6 +74,22 @@ with open(out / "locked-xpdf123.pdf", "wb") as f:
 data = long_pdf.read_bytes()
 (out / "damaged.pdf").write_bytes(data[:2000])
 (out / "not-really-a.pdf").write_text("This is a plain text file pretending to be a PDF.\n")
+
+# 4) With --large: a 1000-page book for the scrolling test
+#    (integration_test/perf_test.dart). Goes in large/, which git ignores.
+if "--large" in sys.argv:
+    (out / "large").mkdir(exist_ok=True)
+    c = canvas.Canvas(str(out / "large" / "book-1000.pdf"), pagesize=A4)
+    w, h = A4
+    for n in range(1, 1001):
+        c.setFont("Helvetica-Bold", 20)
+        c.drawString(56, h - 80, f"Page {n}")
+        c.setFont("Helvetica", 10)
+        for line in range(55):
+            c.drawString(56, h - 110 - line * 13,
+                         f"{n}.{line + 1}  The quick brown fox jumps over the lazy dog, again and again, to fill the page.")
+        c.showPage()
+    c.save()
 
 for p in sorted(out.iterdir()):
     print(p.name, p.stat().st_size)

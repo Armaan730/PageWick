@@ -104,3 +104,18 @@ Spike UI issue (not a pdfrx problem): the translucent bars let page text show th
 - Gradle **9.6.0-bin** was cached. The template asked for 9.5.0-all, a ~200 MB download that dropped.
 - `dl.google.com` (Google Maven) was intermittently unreachable from this network on 2026-11-29. Builds failed until it came back.
 - Android SDK **cmdline-tools** are not installed, so `flutter doctor --android-licenses` can't run yet.
+
+## Performance on the real phone (2026-12-01)
+
+Redmi K20 Pro (Snapdragon 855, 6 GB, 60 Hz), Android 17. Release or profile builds, arm64.
+
+| Measure | Result | How |
+|---|---|---|
+| Cold start to the first screen | 232–282 ms (median ~250) | `am start -W` TotalTime, release, 5 runs |
+| "Open with" → 1000-page book loaded | 640–751 ms (includes the cold start) | logcat timestamps, intent START → pdfrx "initial load", release, 3 runs |
+| Opening pipeline → first page fully painted | 929 / 951 ms (no cold start) | `integration_test/perf_test.dart`, profile, until `visibleRenderState == ready` |
+| Flinging through the 1000-page book | ~2,040 frames; **~9 % over the 16.7 ms budget on the UI thread**, ~1–2 % on the raster thread | same test, `FrameTiming` |
+| UI-thread frame time | avg 6 ms, p90 14–15 ms, p99 36–37 ms, worst 40–42 ms | |
+| Raster-thread frame time | avg 2.4–2.8 ms, p90 3.7–3.9 ms, p99 16–17 ms | |
+
+So: start and first page meet Phase 3's "about 1 s"; scrolling is mostly smooth, with an occasional UI-thread hitch (p99 ≈ 2 frames) to profile in DevTools before v1 (Phase 6).
