@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 4, part C (select & copy; Hindi and Arabic)
+
+- **Selection is pdfrx's own**: long-press selects a word, with handles; its menu already has Copy and Select all. Pagewick adds **Share** (`customizeContextMenuItems`), shown only when text is selected and the PDF allows copying (`isCopyAllowed`). Share uses **`share_plus`** (BSD-3, no permissions, also works on Windows for Phase 13); the release manifest was re-checked and is unchanged.
+- **A tap with text selected clears the selection** instead of hiding the bars. (Our tap handler returns "handled", so pdfrx no longer clears it itself.)
+- **Hindi and Arabic samples** are HTML pages in `tool/script-samples/`, printed to PDF with Edge into the git-ignored `test_assets/private/` (they embed Windows fonts). Tested on the emulator by long-press → Copy → paste into search:
+
+  | Check | Result |
+  |---|---|
+  | Hindi: rendering (conjuncts क्ष ज्ञ श्र द्व, vowel signs) | ✅ correct |
+  | Hindi: select, copy and search "विद्यालय" | ✅ whole word, copied intact, found 1 / 1 |
+  | Arabic: rendering (joined letters, right to left, harakat) | ✅ correct |
+  | Arabic: copy "كتاب" (no harakat) | ✅ copied correctly, found 1 / 1 |
+  | Arabic: copy "المكتبة" | ❌ copied with the letters **reversed** (search still finds it, as it compares the same reversed text) |
+  | Arabic: copy "كِتَابٌ" (with harakat) | ❌ copied as "كِتَب": alef and tanween dropped (pdfrx issue #431) |
+
+  pypdf extracts every line of the same file correctly, so the reversal and the lost letters come from pdfrx's text extraction, not from the file. Edge stored the Arabic as presentation-form characters, so typed Arabic wouldn't match in search either; Word-exported PDFs usually store plain letters. **Next steps:** retest with a real Arabic PDF, check newer pdfrx releases, and report the reversal upstream if it remains. Not a v1 blocker for an English/Hindi reader, but it must be in the README's known limitations before v1.
+
 ## 2026-12-01 — Phase 4, part B (search)
 
 - **Search replaces the top bar** (search icon): query box, `3 / 27` counter, previous/next, close. It ignores case, waits 400 ms after typing stops, and starts **from the current page** (wrapping round), so the counter can open at, say, `7 / 120`.

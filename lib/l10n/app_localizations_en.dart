@@ -319,4 +319,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get searchScanned =>
       'This looks like a scanned PDF, so it has no text to search.';
+
+  @override
+  String get shareText => 'Share';
 }

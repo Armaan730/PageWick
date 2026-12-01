@@ -19,7 +19,8 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 ## Still missing (from PLAN.md Phase 0, step 8)
 
 - A small, ordinary text PDF from a real-world source
-- Mixed page sizes beyond the one landscape page, Hindi, Arabic, forms
+- Mixed page sizes beyond the one landscape page, forms
+- Hindi and Arabic that may be committed (the current ones embed Windows fonts, so they live in `private/`; see `tool/script-samples/`)
 - A 200 MB+ file → `test_assets/large/` (gitignored)
 - Your own PDFs → `test_assets/private/` (gitignored)
 

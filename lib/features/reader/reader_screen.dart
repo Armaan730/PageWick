@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -508,6 +509,27 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     });
   }
 
+  /// Long-press selects text (pdfrx). Its menu already has Copy and Select
+  /// all; this adds Share, when the PDF allows copying its text.
+  void _addShareToMenu(
+    PdfViewerContextMenuBuilderParams params,
+    List<ContextMenuButtonItem> items,
+  ) {
+    final selection = params.textSelectionDelegate;
+    if (!selection.hasSelectedText || !selection.isCopyAllowed) return;
+    items.add(
+      ContextMenuButtonItem(
+        label: AppLocalizations.of(context).shareText,
+        onPressed: () async {
+          final text = await selection.getSelectedText();
+          params.dismissContextMenu();
+          if (text.trim().isEmpty) return;
+          await SharePlus.instance.share(ShareParams(text: text));
+        },
+      ),
+    );
+  }
+
   bool _onTap(
     BuildContext context,
     PdfViewerController controller,
@@ -515,6 +537,13 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   ) {
     switch (details.type) {
       case PdfViewerGeneralTapType.tap:
+        // A tap with text selected only clears the selection (returning
+        // true stops pdfrx doing it, so we do it here).
+        final selection = controller.textSelectionDelegate;
+        if (selection.hasSelectedText) {
+          selection.clearTextSelection();
+          return true;
+        }
         // Links are handled before this is called, so a tap on a link
         // never toggles the bars.
         ref.read(readerProvider(widget.document).notifier).toggleBars();
@@ -563,6 +592,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         onGeneralTap: _onTap,
         onViewerReady: _onViewerReady,
         pagePaintCallbacks: [widget.paintSearchMatches],
+        customizeContextMenuItems: _addShareToMenu,
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
         viewerOverlayBuilder: (context, size, handleLinkTap) => [
           PdfViewerScrollThumb(

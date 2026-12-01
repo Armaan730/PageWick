@@ -663,6 +663,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This looks like a scanned PDF, so it has no text to search.'**
   String get searchScanned;
+
+  /// No description provided for @shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareText;
 }
 
 class _AppLocalizationsDelegate
