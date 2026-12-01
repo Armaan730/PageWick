@@ -103,6 +103,46 @@ class LibraryRepository {
     ),
   );
 
+  // ---- Recent list -----------------------------------------------------
+
+  Future<void> setThumbPath(String hash, String path) =>
+      _updateDocument(hash, DocumentsCompanion(thumbPath: Value(path)));
+
+  /// Takes a document off the Recent list but keeps its reading position,
+  /// so opening it again later still resumes. Returns when it was opened,
+  /// for Undo.
+  Future<DateTime?> removeFromRecent(String hash) async {
+    final openedAt = (await findByHash(hash))?.lastOpenedAt;
+    await _updateDocument(
+      hash,
+      const DocumentsCompanion(lastOpenedAt: Value(null)),
+    );
+    return openedAt;
+  }
+
+  Future<void> restoreToRecent(String hash, DateTime openedAt) =>
+      _updateDocument(hash, DocumentsCompanion(lastOpenedAt: Value(openedAt)));
+
+  /// The file was found again somewhere else (Locate…): point the row there.
+  Future<void> relink(
+    String hash, {
+    required String path,
+    required int sizeBytes,
+    required DateTime mtime,
+  }) => _updateDocument(
+    hash,
+    DocumentsCompanion(
+      path: Value(path),
+      sizeBytes: Value(sizeBytes),
+      mtime: Value(mtime),
+    ),
+  );
+
+  Future<void> _updateDocument(String hash, DocumentsCompanion values) =>
+      (_db.update(
+        _db.documents,
+      )..where((d) => d.hash.equals(hash))).write(values);
+
   // ---- app_state: reopening after Android kills the app ------------------
 
   Future<AppStateData> appState() =>

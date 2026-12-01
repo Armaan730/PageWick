@@ -11,18 +11,56 @@ import '../opening/open_document_screen.dart';
 import 'folder_listing.dart';
 import 'storage_access.dart';
 
+const _pickRouteName = 'pick-pdf';
+
+/// Lets the user browse to a PDF and returns its path, or null on Back.
+/// Used by "Locate…" for a file that moved.
+Future<String?> pickPdf(
+  BuildContext context, {
+  required String title,
+  required String startPath,
+  List<StorageRoot> otherRoots = const [],
+}) {
+  final navigator = Navigator.of(context);
+  return navigator.push<String>(
+    MaterialPageRoute(
+      settings: const RouteSettings(name: _pickRouteName),
+      builder: (_) => FolderScreen(
+        path: startPath,
+        title: title,
+        otherRoots: otherRoots,
+        // Close every folder opened while picking, then return the path.
+        onPick: (path) {
+          navigator.popUntil(ModalRoute.withName(_pickRouteName));
+          navigator.pop(path);
+        },
+      ),
+    ),
+  );
+}
+
 /// A screen for one folder below the storage root.
 class FolderScreen extends StatelessWidget {
-  const FolderScreen({super.key, required this.path, required this.title});
+  const FolderScreen({
+    super.key,
+    required this.path,
+    required this.title,
+    this.otherRoots = const [],
+    this.onPick,
+  });
 
   final String path;
   final String title;
+  final List<StorageRoot> otherRoots;
+
+  /// Set when picking a file instead of opening it; see [pickPdf].
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title), actions: const [SortButton()]),
-      body: FolderView(path: path),
+      body: FolderView(path: path, otherRoots: otherRoots, onPick: onPick),
     );
   }
 }
@@ -30,12 +68,20 @@ class FolderScreen extends StatelessWidget {
 /// The list of sub-folders and PDFs in [path], or an explanation when
 /// All files access is missing.
 class FolderView extends ConsumerWidget {
-  const FolderView({super.key, required this.path, this.otherRoots = const []});
+  const FolderView({
+    super.key,
+    required this.path,
+    this.otherRoots = const [],
+    this.onPick,
+  });
 
   final String path;
 
   /// Extra storage volumes (SD cards), pinned at the top of the home list.
   final List<StorageRoot> otherRoots;
+
+  /// Set when picking a file instead of opening it; see [pickPdf].
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,11 +105,16 @@ class FolderView extends ConsumerWidget {
                   path: root.path,
                   title: l10n.sdCard,
                   icon: Icons.sd_card_outlined,
+                  onPick: onPick,
                 ),
               for (final entry in sorted)
                 entry.isDirectory
-                    ? _FolderTile(path: entry.path, title: entry.name)
-                    : _PdfTile(entry: entry),
+                    ? _FolderTile(
+                        path: entry.path,
+                        title: entry.name,
+                        onPick: onPick,
+                      )
+                    : _PdfTile(entry: entry, onPick: onPick),
             ];
             return RefreshIndicator(
               onRefresh: () => ref.refresh(folderContentsProvider(path).future),
@@ -92,11 +143,13 @@ class _FolderTile extends StatelessWidget {
     required this.path,
     required this.title,
     this.icon = Icons.folder_outlined,
+    this.onPick,
   });
 
   final String path;
   final String title;
   final IconData icon;
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +158,8 @@ class _FolderTile extends StatelessWidget {
       title: Text(title),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => FolderScreen(path: path, title: title),
+          builder: (_) =>
+              FolderScreen(path: path, title: title, onPick: onPick),
         ),
       ),
     );
@@ -113,9 +167,10 @@ class _FolderTile extends StatelessWidget {
 }
 
 class _PdfTile extends StatelessWidget {
-  const _PdfTile({required this.entry});
+  const _PdfTile({required this.entry, this.onPick});
 
   final FolderEntry entry;
+  final ValueChanged<String>? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -125,11 +180,14 @@ class _PdfTile extends StatelessWidget {
       leading: const Icon(Icons.picture_as_pdf_outlined),
       title: Text(entry.name),
       subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenPath(entry.path)),
-        ),
-      ),
+      onTap: onPick != null
+          ? () => onPick!(entry.path)
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    OpenDocumentScreen(request: OpenPath(entry.path)),
+              ),
+            ),
     );
   }
 }

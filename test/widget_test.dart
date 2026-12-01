@@ -241,6 +241,103 @@ void recentTests() {
         isFavorite: false,
       );
 
+  testWidgets('a missing file says so; Remove takes it off the list', (
+    tester,
+  ) async {
+    final gone = doc(name: 'Gone.pdf');
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [gone],
+      missingPaths: {gone.path},
+    );
+
+    expect(find.textContaining('File not found'), findsOneWidget);
+    await tester.tap(find.text('Gone.pdf'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('is no longer at'), findsOneWidget);
+
+    await tester.tap(find.text('Remove from Recent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gone.pdf'), findsNothing);
+    expect(find.text('Removed from Recent'), findsOneWidget);
+  });
+
+  testWidgets('swiping an entry away removes it, and Undo brings it back', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final novel = doc(name: 'Novel.pdf');
+    await db.into(db.documents).insert(novel);
+    await pumpApp(tester, db: db, startOnFolders: false, recent: [novel]);
+
+    await tester.drag(find.text('Novel.pdf'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Novel.pdf'), findsNothing);
+    expect(
+      (await LibraryRepository(db).findByHash('Novel.pdf'))!.lastOpenedAt,
+      isNull,
+    );
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Novel.pdf'), findsOneWidget);
+  });
+
+  testWidgets('Locate re-links a moved file when it is the same file', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final moved = doc(name: 'Moved.pdf');
+    await db.into(db.documents).insert(moved);
+    await pumpApp(
+      tester,
+      db: db,
+      startOnFolders: false,
+      recent: [moved],
+      missingPaths: {moved.path},
+      // book.pdf in the folder browser is the same file, moved.
+      hashFile: (path) async =>
+          path.endsWith('book.pdf') ? moved.hash : 'something else',
+    );
+
+    await tester.tap(find.text('Moved.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Locate…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find "Moved.pdf"'), findsOneWidget);
+
+    await tester.tap(find.text('book.pdf'));
+    await tester.pump();
+    await pumpUntil(
+      tester,
+      () => find.text('Find "Moved.pdf"').evaluate().isEmpty,
+    );
+
+    final row = (await LibraryRepository(db).findByHash(moved.hash))!;
+    expect(row.path, '/storage/emulated/0/book.pdf');
+  });
+
+  testWidgets('Locate refuses a different file', (tester) async {
+    final moved = doc(name: 'Moved.pdf');
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [moved],
+      missingPaths: {moved.path},
+      hashFile: (path) async => 'a different hash',
+    );
+
+    await tester.tap(find.text('Moved.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Locate…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('book.pdf'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("That's a different file"), findsOneWidget);
+  });
+
   testWidgets('Recent shows each document with its progress', (tester) async {
     await pumpApp(
       tester,
@@ -249,7 +346,7 @@ void recentTests() {
     );
 
     expect(find.text('Novel.pdf'), findsOneWidget);
-    expect(find.text('Page 12 of 240'), findsOneWidget);
+    expect(find.textContaining('Page 12 of 240'), findsOneWidget);
   });
 
   testWidgets('an empty Recent tab offers to browse folders', (tester) async {

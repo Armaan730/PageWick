@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xpdf/app/app.dart';
 import 'package:xpdf/core/pdf/pdf_service.dart';
 import 'package:xpdf/core/platform/document_source.dart';
+import 'package:xpdf/core/storage/app_storage.dart';
 import 'package:xpdf/core/storage/database.dart';
 import 'package:xpdf/core/storage/settings_store.dart';
 import 'package:xpdf/core/util/logger.dart';
@@ -107,6 +109,12 @@ class FakePdfService implements PdfService {
       hasTextLayer: true,
     );
   }
+
+  @override
+  Future<Uint8List?> renderThumbnailPng(
+    PdfDocument document, {
+    int width = 160,
+  }) async => null;
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {
@@ -170,6 +178,8 @@ Future<SharedPreferences> pumpApp(
   FakePdfService? pdf,
   AppDatabase? db,
   List<Document> recent = const [],
+  Set<String> missingPaths = const {},
+  Future<String> Function(String path)? hashFile,
   bool startOnFolders = true,
   // False when the app starts into a screen that reads real files (its
   // spinner never settles on the test clock); use pumpUntilFound instead.
@@ -190,8 +200,17 @@ Future<SharedPreferences> pumpApp(
         ),
         documentSourceProvider.overrideWithValue(documentSource),
         databaseProvider.overrideWithValue(database),
+        appStorageDirProvider.overrideWithValue(
+          Directory.systemTemp.createTempSync('xpdf_test_storage'),
+        ),
         // drift's live queries don't advance on the test clock.
         recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
+        fileExistsProvider.overrideWithValue(
+          (path) async => !missingPaths.contains(path),
+        ),
+        hashFileProvider.overrideWithValue(
+          hashFile ?? (path) async => 'hash-of-$path',
+        ),
         folderContentsProvider.overrideWith((ref, path) async => sampleEntries),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(

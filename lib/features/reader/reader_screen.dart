@@ -11,7 +11,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/pdf/pdf_service.dart';
 import '../library/library_repository.dart';
+import '../library/thumbnail_cache.dart';
 import '../opening/open_document.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
@@ -94,6 +96,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _lifecycle = AppLifecycleListener(onHide: _saveNow);
     _quietly(_library.setReading(widget.document.hash));
     _viewerController.addListener(_onViewerChanged);
+    // After the first page is on screen, so it never delays reading.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _makeThumbnail());
+  }
+
+  /// Saves a small picture of page 1 for the Recent list, once per document.
+  void _makeThumbnail() {
+    final cache = ref.read(thumbnailCacheProvider);
+    final pdf = ref.read(pdfServiceProvider);
+    final hash = widget.document.hash;
+    _quietly(() async {
+      if (!cache.has(hash)) {
+        final png = await pdf.renderThumbnailPng(widget.document.pdf.document);
+        if (png == null || !mounted) return;
+        await cache.save(hash, png);
+      }
+      await _library.setThumbPath(hash, cache.fileFor(hash).path);
+    }());
   }
 
   @override

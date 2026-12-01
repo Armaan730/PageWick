@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -43,6 +45,11 @@ abstract interface class PdfService {
   /// each wrong password, until it returns null.
   /// Throws [PasswordCancelled] or [PdfDamaged].
   Future<OpenedPdf> open(String path, PdfPasswordProvider askPassword);
+
+  /// A small PNG of page 1, [width] pixels wide, rendered at low priority so
+  /// it never delays the page being read (PLAN.md, rule 3). Null when the
+  /// page can't be rendered.
+  Future<Uint8List?> renderThumbnailPng(PdfDocument document, {int width});
 }
 
 class PdfrxPdfService implements PdfService {
@@ -69,6 +76,34 @@ class PdfrxPdfService implements PdfService {
       isEncrypted: document.isEncrypted,
       hasTextLayer: await _hasTextLayer(document),
     );
+  }
+
+  @override
+  Future<Uint8List?> renderThumbnailPng(
+    PdfDocument document, {
+    int width = 160,
+  }) async {
+    if (document.pages.isEmpty) return null;
+    final page = document.pages.first;
+    final height = (width * page.height / page.width).round();
+    final rendered = await page.render(
+      fullWidth: width.toDouble(),
+      fullHeight: height.toDouble(),
+      backgroundColor: 0xffffffff,
+      priority: PdfPageRenderPriority.low,
+    );
+    if (rendered == null) return null;
+    try {
+      final image = await rendered.createImage();
+      try {
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        return png?.buffer.asUint8List();
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      rendered.dispose();
+    }
   }
 
   Future<bool> _hasTextLayer(PdfDocument document) async {

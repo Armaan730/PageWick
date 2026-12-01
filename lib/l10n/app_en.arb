@@ -170,5 +170,49 @@
   "searchRunning": "Searching…",
   "searchNoMatches": "No matches",
   "searchScanned": "This looks like a scanned PDF, so it has no text to search.",
-  "shareText": "Share"
+  "shareText": "Share",
+  "openedJustNow": "Just now",
+  "openedMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@openedMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openedHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@openedHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openedYesterday": "Yesterday",
+  "recentRemoved": "Removed from Recent",
+  "undo": "Undo",
+  "recentMissing": "File not found",
+  "missingTitle": "File not found",
+  "missingBody": "\"{name}\" is no longer at:\n{path}\n\nIt may have been moved, renamed or deleted.",
+  "@missingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "missingRemove": "Remove from Recent",
+  "missingLocate": "Locate…",
+  "locateTitle": "Find \"{name}\"",
+  "@locateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "locateWrongFile": "That's a different file. Pick the same PDF, wherever it is now."
 }

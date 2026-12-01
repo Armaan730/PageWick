@@ -322,4 +322,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareText => 'Share';
+
+  @override
+  String get openedJustNow => 'Just now';
+
+  @override
+  String openedMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String openedHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openedYesterday => 'Yesterday';
+
+  @override
+  String get recentRemoved => 'Removed from Recent';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get recentMissing => 'File not found';
+
+  @override
+  String get missingTitle => 'File not found';
+
+  @override
+  String missingBody(String name, String path) {
+    return '\"$name\" is no longer at:\n$path\n\nIt may have been moved, renamed or deleted.';
+  }
+
+  @override
+  String get missingRemove => 'Remove from Recent';
+
+  @override
+  String get missingLocate => 'Locate…';
+
+  @override
+  String locateTitle(String name) {
+    return 'Find \"$name\"';
+  }
+
+  @override
+  String get locateWrongFile =>
+      'That\'s a different file. Pick the same PDF, wherever it is now.';
 }

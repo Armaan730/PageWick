@@ -1,13 +1,20 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
+import '../../core/util/file_hash.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
+import 'folder_view.dart' show pickPdf;
 import 'library_repository.dart';
+import 'storage_access.dart';
 
 /// Documents opened before, newest first. Updates as soon as the reader
 /// saves a position.
@@ -15,81 +22,329 @@ final recentDocumentsProvider = StreamProvider.autoDispose<List<Document>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchRecent(),
 );
 
-/// The Recent tab: name and reading progress. Phase 5 adds thumbnails,
-/// times and swipe to remove.
-class RecentList extends ConsumerWidget {
+/// Whether a file is still there. A provider so tests can answer without
+/// touching the disk.
+final fileExistsProvider = Provider<Future<bool> Function(String path)>(
+  (ref) =>
+      (path) => File(path).exists(),
+);
+
+/// Fingerprints a file picked with "Locate…". A provider so tests can fake it.
+final hashFileProvider = Provider<Future<String> Function(String path)>(
+  (ref) => sha256OfFile,
+);
+
+/// "Just now", "5 minutes ago", "3 hours ago", "Yesterday", or a date.
+String openedAgo(AppLocalizations l10n, DateTime opened, DateTime now) {
+  final age = now.difference(opened);
+  if (age.inMinutes < 1) return l10n.openedJustNow;
+  if (age.inHours < 1) return l10n.openedMinutesAgo(age.inMinutes);
+  if (age.inDays < 1 && now.day == opened.day) {
+    return l10n.openedHoursAgo(age.inHours);
+  }
+  final yesterday = DateTime(now.year, now.month, now.day - 1);
+  if (DateUtils.isSameDay(opened, yesterday)) return l10n.openedYesterday;
+  return DateFormat.yMMMd(l10n.localeName).format(opened);
+}
+
+/// The Recent tab: first-page thumbnail, name, progress and when it was last
+/// opened. Swipe an entry away to remove it (with Undo).
+class RecentList extends ConsumerStatefulWidget {
   const RecentList({super.key, required this.onBrowseFolders});
 
   /// Switches to the Folders tab, offered when the list is empty.
   final VoidCallback onBrowseFolders;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecentList> createState() => _RecentListState();
+}
+
+class _RecentListState extends ConsumerState<RecentList> {
+  /// Entries swiped away but not yet gone from the database stream. A
+  /// dismissed tile must leave the list in the same frame, or Flutter
+  /// complains; the database update arrives a moment later.
+  final _hidden = <String>{};
+
+  Future<void> _remove(Document document) async {
+    setState(() => _hidden.add(document.hash));
+    final library = ref.read(libraryRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    final openedAt = await library.removeFromRecent(document.hash);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.recentRemoved),
+          action: openedAt == null
+              ? null
+              : SnackBarAction(
+                  label: l10n.undo,
+                  onPressed: () async {
+                    await library.restoreToRecent(document.hash, openedAt);
+                    if (mounted) setState(() => _hidden.remove(document.hash));
+                  },
+                ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ref
         .watch(recentDocumentsProvider)
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => const ErrorView(),
-          data: (documents) => documents.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Tokens.space6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.history,
-                          size: Tokens.iconHero,
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                        const SizedBox(height: Tokens.space4),
-                        Text(l10n.recentEmpty, textAlign: TextAlign.center),
-                        const SizedBox(height: Tokens.space4),
-                        FilledButton.tonal(
-                          onPressed: onBrowseFolders,
-                          child: Text(l10n.recentBrowse),
-                        ),
-                      ],
+          data: (all) {
+            // Forget hidden entries once the database has caught up.
+            _hidden.retainAll(all.map((d) => d.hash));
+            final documents = [
+              for (final d in all)
+                if (!_hidden.contains(d.hash)) d,
+            ];
+            if (documents.isEmpty) return _empty(context, l10n);
+            final now = DateTime.now();
+            return ListView(
+              children: [
+                for (final document in documents)
+                  Dismissible(
+                    key: ValueKey(document.hash),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      alignment: AlignmentDirectional.centerEnd,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Tokens.space6,
+                      ),
+                      child: const Icon(Icons.delete_outline),
+                    ),
+                    onDismissed: (_) => _remove(document),
+                    child: _RecentTile(
+                      document: document,
+                      now: now,
+                      onRemove: () => _remove(document),
                     ),
                   ),
-                )
-              : ListView(
-                  children: [
-                    for (final document in documents)
-                      _RecentTile(document: document),
-                  ],
-                ),
+              ],
+            );
+          },
         );
   }
+
+  Widget _empty(BuildContext context, AppLocalizations l10n) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(Tokens.space6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.history,
+            size: Tokens.iconHero,
+            color: Theme.of(context).colorScheme.outline,
+          ),
+          const SizedBox(height: Tokens.space4),
+          Text(l10n.recentEmpty, textAlign: TextAlign.center),
+          const SizedBox(height: Tokens.space4),
+          FilledButton.tonal(
+            onPressed: widget.onBrowseFolders,
+            child: Text(l10n.recentBrowse),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
-class _RecentTile extends StatelessWidget {
-  const _RecentTile({required this.document});
+class _RecentTile extends ConsumerStatefulWidget {
+  const _RecentTile({
+    required this.document,
+    required this.now,
+    required this.onRemove,
+  });
 
   final Document document;
+  final DateTime now;
+  final VoidCallback onRemove;
+
+  @override
+  ConsumerState<_RecentTile> createState() => _RecentTileState();
+}
+
+class _RecentTileState extends ConsumerState<_RecentTile> {
+  // Checked once per path, not on every rebuild.
+  late Future<bool> _exists = _checkExists();
+
+  Future<bool> _checkExists() =>
+      ref.read(fileExistsProvider)(widget.document.path);
+
+  @override
+  void didUpdateWidget(_RecentTile old) {
+    super.didUpdateWidget(old);
+    if (old.document.path != widget.document.path) _exists = _checkExists();
+  }
+
+  void _open(Document document) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
+    ),
+  );
+
+  Future<void> _onMissing() async {
+    final l10n = AppLocalizations.of(context);
+    final document = widget.document;
+    final choice = await showDialog<_MissingChoice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.missingTitle),
+        content: Text(l10n.missingBody(document.displayName, document.path)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_MissingChoice.remove),
+            child: Text(l10n.missingRemove),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_MissingChoice.locate),
+            child: Text(l10n.missingLocate),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case _MissingChoice.remove:
+        widget.onRemove();
+      case _MissingChoice.locate:
+        await _locate();
+      case null:
+        break;
+    }
+  }
+
+  /// Lets the user find the file again; accepts it only if it's the same
+  /// file (same SHA-256), then re-links the entry and opens it.
+  Future<void> _locate() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final document = widget.document;
+    final roots = await ref.read(storageRootsProvider.future);
+    final internal = roots.where((r) => r.kind == StorageKind.internal);
+    if (!mounted || internal.isEmpty) return;
+    final picked = await pickPdf(
+      context,
+      title: l10n.locateTitle(document.displayName),
+      startPath: internal.first.path,
+      otherRoots: [
+        for (final r in roots)
+          if (r.kind == StorageKind.sdCard) r,
+      ],
+    );
+    if (picked == null || !mounted) return;
+
+    final hash = await ref.read(hashFileProvider)(picked);
+    if (hash != document.hash) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.locateWrongFile)));
+      return;
+    }
+    final stat = await File(picked).stat();
+    await ref
+        .read(libraryRepositoryProvider)
+        .relink(
+          document.hash,
+          path: picked,
+          sizeBytes: stat.size,
+          mtime: stat.modified,
+        );
+    if (mounted) _open(document.copyWith(path: picked));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final document = widget.document;
     final pages = document.pageCount ?? 0;
     final page = document.lastPage.clamp(1, pages < 1 ? 1 : pages);
-    return ListTile(
-      leading: const Icon(Icons.picture_as_pdf_outlined),
-      title: Text(document.displayName, overflow: TextOverflow.ellipsis),
-      subtitle: pages == 0
-          ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.recentProgress(page, pages)),
+    final openedAt = document.lastOpenedAt;
+    return FutureBuilder(
+      future: _exists,
+      builder: (context, snapshot) {
+        final missing = snapshot.data == false;
+        return ListTile(
+          leading: _Thumbnail(path: document.thumbPath, faded: missing),
+          title: Text(
+            document.displayName,
+            overflow: TextOverflow.ellipsis,
+            style: missing ? TextStyle(color: theme.disabledColor) : null,
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                [
+                  if (missing)
+                    l10n.recentMissing
+                  else if (pages > 0)
+                    l10n.recentProgress(page, pages),
+                  if (openedAt != null) openedAgo(l10n, openedAt, widget.now),
+                ].join(', '),
+                style: missing
+                    ? TextStyle(color: theme.colorScheme.error)
+                    : null,
+              ),
+              if (!missing && pages > 0) ...[
                 const SizedBox(height: Tokens.space1),
                 LinearProgressIndicator(value: page / pages),
               ],
-            ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
+            ],
+          ),
+          onTap: missing ? _onMissing : () => _open(document),
+        );
+      },
+    );
+  }
+}
+
+enum _MissingChoice { remove, locate }
+
+/// The saved first-page picture, or a PDF icon until there is one.
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.path, required this.faded});
+
+  final String? path;
+  final bool faded;
+
+  static const _width = 40.0;
+  static const _height = 56.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = this.path;
+    final icon = SizedBox(
+      width: _width,
+      height: _height,
+      child: Icon(
+        Icons.picture_as_pdf_outlined,
+        color: Theme.of(context).colorScheme.outline,
+      ),
+    );
+    if (path == null) return icon;
+    return Opacity(
+      opacity: faded ? 0.4 : 1,
+      child: Container(
+        width: _width,
+        height: _height,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
+        child: Image.file(
+          File(path),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (_, _, _) => icon,
         ),
       ),
     );

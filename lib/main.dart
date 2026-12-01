@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/error_view.dart';
+import 'core/storage/app_storage.dart';
 import 'core/storage/settings_store.dart';
 import 'core/util/logger.dart';
 
@@ -27,6 +28,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         loggerProvider.overrideWithValue(logger),
+        appStorageDirProvider.overrideWithValue(supportDir),
         settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
       ],
       child: const XPdfApp(),

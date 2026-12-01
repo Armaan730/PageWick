@@ -99,4 +99,48 @@ void main() {
     expect(rows.single.lastPage, 7); // reading position carried over
     expect(rows.single.scrollMode, ScrollMode.paged);
   });
+
+  test(
+    'removing from Recent keeps the reading position; Undo restores',
+    () async {
+      await record('a', DateTime(2026, 12, 1, 9));
+      await library.saveReadingPosition(
+        'a',
+        page: 7,
+        zoomRatio: 1,
+        mode: ScrollMode.continuous,
+      );
+
+      final openedAt = await library.removeFromRecent('a');
+
+      expect(await library.watchRecent().first, isEmpty);
+      expect((await library.findByHash('a'))!.lastPage, 7); // still known
+
+      await library.restoreToRecent('a', openedAt!);
+      expect((await library.watchRecent().first).single.hash, 'a');
+    },
+  );
+
+  test('relink points a document at its new location', () async {
+    await record('a', DateTime(2026, 12, 1));
+
+    await library.relink(
+      'a',
+      path: '/new/place/a.pdf',
+      sizeBytes: 5,
+      mtime: DateTime(2026, 12, 2),
+    );
+
+    final row = (await library.findByHash('a'))!;
+    expect(row.path, '/new/place/a.pdf');
+    expect(row.sizeBytes, 5);
+  });
+
+  test('setThumbPath stores where the thumbnail is', () async {
+    await record('a', DateTime(2026, 12, 1));
+
+    await library.setThumbPath('a', '/thumbs/a.png');
+
+    expect((await library.findByHash('a'))!.thumbPath, '/thumbs/a.png');
+  });
 }

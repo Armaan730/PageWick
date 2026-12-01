@@ -669,6 +669,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get shareText;
+
+  /// No description provided for @openedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get openedJustNow;
+
+  /// No description provided for @openedMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String openedMinutesAgo(int count);
+
+  /// No description provided for @openedHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String openedHoursAgo(int count);
+
+  /// No description provided for @openedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get openedYesterday;
+
+  /// No description provided for @recentRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Recent'**
+  String get recentRemoved;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @recentMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get recentMissing;
+
+  /// No description provided for @missingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get missingTitle;
+
+  /// No description provided for @missingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is no longer at:\n{path}\n\nIt may have been moved, renamed or deleted.'**
+  String missingBody(String name, String path);
+
+  /// No description provided for @missingRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Recent'**
+  String get missingRemove;
+
+  /// No description provided for @missingLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate…'**
+  String get missingLocate;
+
+  /// No description provided for @locateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find \"{name}\"'**
+  String locateTitle(String name);
+
+  /// No description provided for @locateWrongFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a different file. Pick the same PDF, wherever it is now.'**
+  String get locateWrongFile;
 }
 
 class _AppLocalizationsDelegate

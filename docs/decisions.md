@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 5, part A (Recent: thumbnails, times, remove, missing files)
+
+- **Phase 5 is built in four parts:** A = Recent upgrade, B = All PDFs tab, C = settings, imported-copies manager and About, D = backup/restore and the first database migration.
+- **Thumbnails are made by the reader, once per document**, after its first frame and at PDFium's `low` priority, so they never delay the page being read. PNG, 160 px wide, in app storage `thumbs/<hash>.png`; the path goes into `documents.thumbPath`. Documents opened before this feature get theirs the next time they're opened.
+- **App storage is a provider** (`appStorageDirProvider`), set in `main()` like the logger, so tests use a temp folder.
+- **Times** read "Just now", "5 minutes ago", "3 hours ago", "Yesterday", then the date (ICU plurals in the .arb).
+- **Swipe to remove** clears `lastOpenedAt` only, so the reading position survives and opening the file again resumes. Undo puts the old time back. Swiped tiles are hidden at once in the widget, because a dismissed `Dismissible` must leave the tree in the same frame, while the database stream updates a moment later.
+- **Missing files** are detected per tile (`fileExistsProvider`, checked once per path): greyed, "File not found", and a tap offers Remove or **Locate…**. Locate reuses the folder browser in a pick mode (`pickPdf`), fingerprints the chosen file and accepts it only if the SHA-256 matches, then re-links the row (`relink`) and opens it.
+- Recent subtitles join their parts with commas ("Page 7 of 120, Just now"), like the folder list.
+
 ## 2026-12-01 — Phase 4, part C (select & copy; Hindi and Arabic)
 
 - **Selection is pdfrx's own**: long-press selects a word, with handles; its menu already has Copy and Select all. Pagewick adds **Share** (`customizeContextMenuItems`), shown only when text is selected and the PDF allows copying (`isCopyAllowed`). Share uses **`share_plus`** (BSD-3, no permissions, also works on Windows for Phase 13); the release manifest was re-checked and is unchanged.
