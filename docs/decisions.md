@@ -2,9 +2,23 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-01 — Phase 3, part A (reading controls)
+
+- **Phase 3 is built in three parts:** A = reading controls (bars, page counter, go to page, modes, fit, double-tap zoom, full screen, keep screen on), B = links, back history, table of contents, rotation, C = resume, recent files, reopening after the app is killed.
+- **The pipeline's `PdfDocument` is shown with `PdfDocumentRefDirect`,** not `PdfViewer.file` as PLAN.md says, because the document is already open (password, text check) and is shared, not reopened (design rule 3).
+- **Changing the mode or fit builds a new `PdfViewer` with a new `PdfViewerController`**, starting at the current page. pdfrx detaches the controller when the old viewer is disposed, which would cut off a controller handed to the new viewer.
+- **One-page mode always fits the whole page** (swipes sideways, like a book). Fit to width is for continuous mode only; the menu greys it out in one-page mode, and the choice is kept for when continuous mode returns.
+- **Double-tap zooms to 2.5× the current fit, and double-tap again returns** to the fit (`controller.coverScale`, pdfrx's "home" zoom).
+- **The bars overlay the page**, so showing or hiding them doesn't resize the viewer. In continuous mode a top `boundaryMargin` the height of the bar keeps it from covering page 1. That height is read from the window (`View.of`), not `MediaQuery`, because MediaQuery's padding changes in full screen and every `PdfViewer` rebuild relays out.
+- **Keep the screen on is on by default**, with a switch in Settings (`wakelock_plus`, BSD-3, no permission needed).
+
+## 2026-12-01 — Visual Studio Build Tools 2026
+
+- **Build Tools for Visual Studio 2026** (18.12, "Desktop development with C++") were installed instead of the 2022 version PLAN.md names; 2026 is the current release and Flutter 3.50 accepts it (`flutter doctor` is green for Visual Studio). Plain `flutter test` works on this PC again. `integration_test/all_tests.dart` stays as a way to run the same suite on a device.
+
 ## 2026-12-01 — Phase 2, part C (opening pipeline and basic reader)
 
-- **Tests run on the emulator through `integration_test/all_tests.dart`** while this PC has no Visual Studio. pdfrx's native build compiles a small C library for the host before *any* `flutter test`, even with `-d <device>`. `integration_test` builds only the Android app, so the same test files run inside it. CI still runs plain `flutter test` on Linux. Installing Visual Studio 2022 Build Tools ("Desktop development with C++") would bring local `flutter test` back, and Phase 13 needs it anyway.
+- **Tests ran on the emulator through `integration_test/all_tests.dart`** while this PC had no Visual Studio (since fixed, see above). pdfrx's native build compiles a small C library for the host before *any* `flutter test`, even with `-d <device>`. `integration_test` builds only the Android app, so the same test files run inside it. CI still runs plain `flutter test` on Linux. Installing Visual Studio 2022 Build Tools ("Desktop development with C++") would bring local `flutter test` back, and Phase 13 needs it anyway.
 - **The pipeline opens the PDF before writing the database row** (PLAN.md lists upsert first). Opening gives the page count, the encryption flag and the text-layer check, and a cancelled password or a damaged file then leaves no row behind.
 - **The text-layer check samples the first 3 pages** (`loadSearchText`). Any non-blank text counts.
 - **Stored hashes are reused when size and modified time match to the second.** drift stores `DateTime` in whole seconds, so comparing milliseconds would re-hash every time.

@@ -56,5 +56,40 @@
   "passwordLabel": "Password",
   "passwordWrong": "That password isn't right. Try again.",
   "passwordOpen": "Open",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "pageIndicator": "{page} / {count}",
+  "@pageIndicator": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goToPageTitle": "Go to page",
+  "goToPageHint": "1 to {count}",
+  "@goToPageHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goToPageInvalid": "Enter a page from 1 to {count}.",
+  "@goToPageInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goToPageGo": "Go",
+  "viewOptionsTooltip": "View options",
+  "modeContinuous": "Scroll continuously",
+  "modePaged": "One page at a time",
+  "fitWidth": "Fit to width",
+  "fitPage": "Fit to page",
+  "keepScreenOnLabel": "Keep the screen on while reading"
 }

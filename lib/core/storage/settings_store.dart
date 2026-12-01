@@ -25,6 +25,14 @@ class SettingsStore {
   bool get onboardingDone => _prefs.getBool(_onboardingDoneKey) ?? false;
 
   Future<void> setOnboardingDone() => _prefs.setBool(_onboardingDoneKey, true);
+
+  static const _keepScreenOnKey = 'keepScreenOn';
+
+  /// Keep the screen awake while a document is open. On by default.
+  bool get keepScreenOn => _prefs.getBool(_keepScreenOnKey) ?? true;
+
+  Future<void> setKeepScreenOn(bool value) =>
+      _prefs.setBool(_keepScreenOnKey, value);
 }
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.

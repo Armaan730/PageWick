@@ -351,6 +351,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @pageIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} / {count}'**
+  String pageIndicator(int page, int count);
+
+  /// No description provided for @goToPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get goToPageTitle;
+
+  /// No description provided for @goToPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to {count}'**
+  String goToPageHint(int count);
+
+  /// No description provided for @goToPageInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page from 1 to {count}.'**
+  String goToPageInvalid(int count);
+
+  /// No description provided for @goToPageGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get goToPageGo;
+
+  /// No description provided for @viewOptionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'View options'**
+  String get viewOptionsTooltip;
+
+  /// No description provided for @modeContinuous.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll continuously'**
+  String get modeContinuous;
+
+  /// No description provided for @modePaged.
+  ///
+  /// In en, this message translates to:
+  /// **'One page at a time'**
+  String get modePaged;
+
+  /// No description provided for @fitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to width'**
+  String get fitWidth;
+
+  /// No description provided for @fitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to page'**
+  String get fitPage;
+
+  /// No description provided for @keepScreenOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on while reading'**
+  String get keepScreenOnLabel;
 }
 
 class _AppLocalizationsDelegate

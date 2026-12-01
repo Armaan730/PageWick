@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import 'keep_screen_on_provider.dart';
 import 'theme_mode_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -44,6 +45,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             // ref.read, not ref.watch, inside callbacks (PLAN.md, rule 5).
             onSelectionChanged: (selection) =>
                 ref.read(themeModeProvider.notifier).set(selection.single),
+          ),
+          const SizedBox(height: Tokens.space4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.keepScreenOnLabel),
+            value: ref.watch(keepScreenOnProvider),
+            onChanged: ref.read(keepScreenOnProvider.notifier).set,
           ),
           if (kDebugMode) ...[
             const SizedBox(height: Tokens.space8),

@@ -13,6 +13,7 @@ import '../test/core/logger_test.dart' as logger;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
+import '../test/features/reader_controller_test.dart' as reader_controller;
 import '../test/widget_test.dart' as widgets;
 
 void main() {
@@ -23,5 +24,6 @@ void main() {
   group('folder_listing', folder_listing.main);
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);
+  group('reader_controller', reader_controller.main);
   group('widgets', widgets.main);
 }

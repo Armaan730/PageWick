@@ -47,6 +47,7 @@ dependencies:
   permission_handler: ^13.0.2
   pdfrx: ^3.2.0
   crypto: ^3.0.8
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:

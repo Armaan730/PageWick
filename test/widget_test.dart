@@ -28,6 +28,26 @@ void main() {
       expect(prefs.getString('themeMode'), 'dark');
     });
 
+    testWidgets('keep-screen-on is on by default and can be turned off', (
+      tester,
+    ) async {
+      final prefs = await pumpApp(tester);
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+
+      final toggle = find.widgetWithText(
+        SwitchListTile,
+        'Keep the screen on while reading',
+      );
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(prefs.getBool('keepScreenOn'), isFalse);
+    });
+
     testWidgets('a saved theme is used on the next launch', (tester) async {
       await pumpApp(
         tester,

@@ -148,4 +148,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String pageIndicator(int page, int count) {
+    return '$page / $count';
+  }
+
+  @override
+  String get goToPageTitle => 'Go to page';
+
+  @override
+  String goToPageHint(int count) {
+    return '1 to $count';
+  }
+
+  @override
+  String goToPageInvalid(int count) {
+    return 'Enter a page from 1 to $count.';
+  }
+
+  @override
+  String get goToPageGo => 'Go';
+
+  @override
+  String get viewOptionsTooltip => 'View options';
+
+  @override
+  String get modeContinuous => 'Scroll continuously';
+
+  @override
+  String get modePaged => 'One page at a time';
+
+  @override
+  String get fitWidth => 'Fit to width';
+
+  @override
+  String get fitPage => 'Fit to page';
+
+  @override
+  String get keepScreenOnLabel => 'Keep the screen on while reading';
 }

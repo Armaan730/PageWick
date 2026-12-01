@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 2** (file access and opening) is built in three parts and verified on the emulator: A onboarding + folder browser, B Kotlin `FileBridge` (Open with, Share, import with progress), C opening pipeline (hash, database row, passwords, error screens) and a basic reader. Waiting on the user's phone checklist (Files, Downloads, Gmail, WhatsApp, Drive, access refused) before Phase 3.
+Current state: **Phase 3, part A** (reading controls: top bar with `12 / 240`, go to page, scroll thumb, continuous/one-page modes, fit width/page, double-tap zoom, full screen, keep screen on) is built and verified on the emulator. Next: part B (links, back history, table of contents, rotation), then part C (resume, recent files, reopen after kill). Phase 2's phone checklist is still waiting on the user, so `phase-2` isn't tagged yet.
 
 ## Working rules
 
@@ -25,8 +25,9 @@ Flutter 3.50.1 is at `C:\Users\armaa\flutter\bin`. If a shell doesn't have it on
 ```bash
 flutter pub get
 flutter analyze                      # must be clean at every checkpoint
-flutter test integration_test/all_tests.dart -d emulator-5554   # all tests, on the emulator (see caveat)
-flutter test integration_test/all_tests.dart -d emulator-5554 --plain-name "<test name>"   # single test
+flutter test                         # all tests, on this PC
+flutter test test/widget_test.dart --plain-name "<test name>"   # single test
+flutter test integration_test/all_tests.dart -d emulator-5554   # the same tests, inside the app on a device
 dart run build_runner build          # after changing a drift table (commit the .g.dart)
 dart run drift_dev make-migrations   # after bumping schemaVersion (saves drift_schemas/)
 flutter build apk --debug
@@ -40,7 +41,7 @@ python tool/make_test_pdfs.py test_assets
 ```
 
 Environment caveats (details in `docs/gotchas.md`):
-- **Plain `flutter test` can't run on this PC** (pdfrx's `pdfium_dart` compiles a C library for the host, which needs Visual Studio 2022 C++ tools, not installed; `-d <device>` doesn't avoid it). Run tests on the emulator through `integration_test/all_tests.dart`, and add each new test file to it. CI runs plain `flutter test` on Linux. Keep pdfrx behind `PdfService` so screens can be tested with `FakePdfService`.
+- **`flutter test` needs Visual Studio Build Tools 2026 ("Desktop development with C++")**, installed 2026-12-01: pdfrx's `pdfium_dart` compiles a small C library for the host before any test runs. Keep pdfrx behind `PdfService` so screens can be tested with `FakePdfService`. Add each new test file to `integration_test/all_tests.dart` too, so the suite can also run on a device.
 - **The emulator crashes with GPU rendering here.** Start it with `-gpu swiftshader_indirect`.
 - **Google Maven (`dl.google.com`) is unreliable from this network.** Gradle failures like "Could not resolve…" or "plugin was not found" are usually this. Retry; each attempt caches more. That's why AGP 9.2.1, Kotlin 2.3.21 and Gradle 9.6.0-bin are pinned to versions already in the local Gradle cache. Don't bump them casually.
 - **In Git Bash, set `MSYS_NO_PATHCONV=1` before `adb push/shell` with `/sdcard/...` paths**, otherwise they get rewritten to Windows paths.
