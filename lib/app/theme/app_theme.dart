@@ -27,6 +27,22 @@ ThemeData _material(Brightness brightness) {
         progressTrack: scheme.surfaceContainerHighest,
         thumbnailRadius: 6,
         thumbnailBorder: scheme.outlineVariant,
+        readerBackdrop: brightness == Brightness.light
+            ? scheme.surfaceContainerHighest
+            : scheme.surfaceContainerLowest,
+        pageShadow: brightness == Brightness.light
+            ? const BoxShadow(color: Color(0x29000000), blurRadius: 4)
+            : null,
+        barBackground: scheme.surfaceContainer,
+        onBar: scheme.onSurface,
+        barMark: scheme.primary,
+        // The tab sits on white pages in both modes, so it stays dark.
+        railTab: brightness == Brightness.light
+            ? scheme.primary
+            : scheme.primaryContainer,
+        railGrip: brightness == Brightness.light
+            ? scheme.onPrimary
+            : scheme.onPrimaryContainer,
       ),
     ],
   );
@@ -172,6 +188,20 @@ ThemeData _blotter(Brightness brightness) {
         progressTrack: p.outlineVariant,
         thumbnailRadius: Tokens.thumbnailRadius,
         thumbnailBorder: p.outlineVariant,
+        // The pages lie on the blotter, with the frame as the bars.
+        readerBackdrop: light
+            ? Tokens.blotterDeskLight
+            : Tokens.blotterDeskDark,
+        pageShadow: const BoxShadow(
+          color: Color(0x47000000),
+          blurRadius: 3,
+          offset: Offset(0, 1),
+        ),
+        barBackground: p.frame,
+        onBar: p.onFrame,
+        barMark: Tokens.blotterBrass,
+        railTab: p.frame,
+        railGrip: Tokens.blotterBrass,
       ),
     ],
   );
@@ -207,6 +237,13 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
     required this.progressTrack,
     required this.thumbnailRadius,
     required this.thumbnailBorder,
+    required this.readerBackdrop,
+    required this.pageShadow,
+    required this.barBackground,
+    required this.onBar,
+    required this.barMark,
+    required this.railTab,
+    required this.railGrip,
   });
 
   /// A document's name in lists (serif in the blotter style).
@@ -220,6 +257,22 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
   final double thumbnailRadius;
   final Color thumbnailBorder;
 
+  /// Behind the pages in the reader and the page grid.
+  final Color readerBackdrop;
+
+  /// Under each page in the reader; null for none.
+  final BoxShadow? pageShadow;
+
+  /// The reader's top and bottom bars, their text and icons, and the
+  /// progress line along the bottom bar.
+  final Color barBackground;
+  final Color onBar;
+  final Color barMark;
+
+  /// The page rail's tab at the right edge, and the grip line on it.
+  final Color railTab;
+  final Color railGrip;
+
   static PagewickDecor of(BuildContext context) =>
       Theme.of(context).extension<PagewickDecor>()!;
 
@@ -230,25 +283,48 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
     Color? progressTrack,
     double? thumbnailRadius,
     Color? thumbnailBorder,
+    Color? readerBackdrop,
+    BoxShadow? pageShadow,
+    Color? barBackground,
+    Color? onBar,
+    Color? barMark,
+    Color? railTab,
+    Color? railGrip,
   }) => PagewickDecor(
     documentTitle: documentTitle ?? this.documentTitle,
     progressFill: progressFill ?? this.progressFill,
     progressTrack: progressTrack ?? this.progressTrack,
     thumbnailRadius: thumbnailRadius ?? this.thumbnailRadius,
     thumbnailBorder: thumbnailBorder ?? this.thumbnailBorder,
+    readerBackdrop: readerBackdrop ?? this.readerBackdrop,
+    pageShadow: pageShadow ?? this.pageShadow,
+    barBackground: barBackground ?? this.barBackground,
+    onBar: onBar ?? this.onBar,
+    barMark: barMark ?? this.barMark,
+    railTab: railTab ?? this.railTab,
+    railGrip: railGrip ?? this.railGrip,
   );
 
   /// Lets a style or light/dark change cross-fade instead of jumping.
   @override
   PagewickDecor lerp(PagewickDecor? other, double t) {
     if (other == null) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
     return PagewickDecor(
       documentTitle: TextStyle.lerp(documentTitle, other.documentTitle, t)!,
-      progressFill: Color.lerp(progressFill, other.progressFill, t)!,
-      progressTrack: Color.lerp(progressTrack, other.progressTrack, t)!,
+      progressFill: c(progressFill, other.progressFill),
+      progressTrack: c(progressTrack, other.progressTrack),
       thumbnailRadius:
           thumbnailRadius + (other.thumbnailRadius - thumbnailRadius) * t,
-      thumbnailBorder: Color.lerp(thumbnailBorder, other.thumbnailBorder, t)!,
+      thumbnailBorder: c(thumbnailBorder, other.thumbnailBorder),
+      readerBackdrop: c(readerBackdrop, other.readerBackdrop),
+      // A shadow can't fade to "none" smoothly; switch half way.
+      pageShadow: t < 0.5 ? pageShadow : other.pageShadow,
+      barBackground: c(barBackground, other.barBackground),
+      onBar: c(onBar, other.onBar),
+      barMark: c(barMark, other.barMark),
+      railTab: c(railTab, other.railTab),
+      railGrip: c(railGrip, other.railGrip),
     );
   }
 }

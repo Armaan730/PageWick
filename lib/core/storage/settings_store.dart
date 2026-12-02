@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
 import 'tables.dart';
 
@@ -48,6 +49,16 @@ class SettingsStore {
       _prefs.setBool(_keepScreenOnKey, value);
 
   static const _defaultModeKey = 'defaultScrollMode';
+  static const _pageColourKey = 'pageColour';
+
+  /// Normal, sepia or night pages in the reader.
+  PageColour get pageColour =>
+      PageColour.values.asNameMap()[_prefs.getString(_pageColourKey)] ??
+      PageColour.normal;
+
+  Future<void> setPageColour(PageColour colour) =>
+      _prefs.setString(_pageColourKey, colour.name);
+
   static const _defaultFitWidthKey = 'defaultFitWidth';
 
   /// How a document opens the first time (later, its saved mode wins).

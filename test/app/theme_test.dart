@@ -59,6 +59,15 @@ void main() {
           }
           if (rule != null) expect(contrast(rule, bar), greaterThan(3));
         });
+
+        // The reader: bar text and icons, the progress line, and the page
+        // rail's tab against a white page and its grip against the tab.
+        test('the reader bars and page rail meet the contrast targets', () {
+          expect(contrast(decor.onBar, decor.barBackground), greaterThan(4.5));
+          expect(contrast(decor.barMark, decor.barBackground), greaterThan(3));
+          expect(contrast(decor.railTab, Colors.white), greaterThan(3));
+          expect(contrast(decor.railGrip, decor.railTab), greaterThan(3));
+        });
       });
     }
   }

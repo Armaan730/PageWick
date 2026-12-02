@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/page_colour.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/storage/tables.dart';
 
@@ -31,4 +32,19 @@ class DefaultFitWidthNotifier extends Notifier<bool> {
 
 final defaultFitWidthProvider = NotifierProvider<DefaultFitWidthNotifier, bool>(
   DefaultFitWidthNotifier.new,
+);
+
+/// Normal, sepia or night pages. Changed from the reader or from Settings.
+class PageColourNotifier extends Notifier<PageColour> {
+  @override
+  PageColour build() => ref.watch(settingsStoreProvider).pageColour;
+
+  Future<void> set(PageColour colour) async {
+    state = colour;
+    await ref.read(settingsStoreProvider).setPageColour(colour);
+  }
+}
+
+final pageColourProvider = NotifierProvider<PageColourNotifier, PageColour>(
+  PageColourNotifier.new,
 );

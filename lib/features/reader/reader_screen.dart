@@ -8,6 +8,9 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/page_colour.dart';
+import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -18,9 +21,13 @@ import '../opening/open_document.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
 import '../settings/keep_screen_on_provider.dart';
+import '../settings/reading_defaults_provider.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'go_to_page_dialog.dart';
+import 'page_colour_sheet.dart';
+import 'page_rail.dart';
+import 'reading_progress_line.dart';
 import 'reader_controller.dart';
 
 /// The reader. Its parts are separate widgets so that a page change only
@@ -196,6 +203,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
   }
 
+  /// The page rail: one jump per drag (so Back returns to where the drag
+  /// began), then straight to each page it reports.
+  void _onScrubStart() => _jump((_) async {});
+
+  void _onScrub(int page) => _viewerController.value?.goToPage(
+    pageNumber: page,
+    duration: Duration.zero,
+  );
+
   void _onViewerChanged() {
     final controller = _viewerController.value;
     final old = _searcher.value;
@@ -348,14 +364,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
             ),
             Positioned(
+              top: ReaderInsets.of(context).top + Tokens.space2,
+              bottom: ReaderInsets.of(context).bottom + Tokens.space2,
+              right: 0,
+              width: PageRail.width,
+              child: _Rail(
+                document: widget.document,
+                onScrubStart: _onScrubStart,
+                onScrub: _onScrub,
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _BottomBar(
+                document: widget.document,
+                onGoToPage: _goToPage,
+                onShowContents: _showContents,
+                onShowThumbnails: _showThumbnails,
+              ),
+            ),
+            Positioned(
               top: 0,
               left: 0,
               right: 0,
               child: _TopBar(
                 document: widget.document,
-                onGoToPage: _goToPage,
-                onShowContents: _showContents,
-                onShowThumbnails: _showThumbnails,
                 onShowInfo: _showInfo,
                 onOpenSearch: _openSearch,
                 searchBar: ReaderSearchBar(
@@ -436,6 +471,8 @@ class _Viewer extends ConsumerWidget {
     // Rotation changes the pages' shape; a fresh viewer fits them anew
     // (the old one would keep its zoom and cut the page off).
     final turns = ref.watch(provider.select((s) => s.rotationTurns));
+    // Changing these repaints the pages; it doesn't need a new viewer.
+    final pageColour = ref.watch(pageColourProvider);
     return _ViewerInstance(
       // A new key makes a new viewer with its own controller. pdfrx detaches
       // a controller when its old viewer is disposed, so one controller
@@ -450,6 +487,7 @@ class _Viewer extends ConsumerWidget {
       paintSearchMatches: paintSearchMatches,
       mode: mode,
       fit: fit,
+      pageColour: pageColour,
       initialPage: ref.read(provider).pageNumber,
     );
   }
@@ -467,6 +505,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.paintSearchMatches,
     required this.mode,
     required this.fit,
+    required this.pageColour,
     required this.initialPage,
   });
 
@@ -479,6 +518,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final PdfViewerPagePaintCallback paintSearchMatches;
   final ScrollMode mode;
   final ReaderFit fit;
+  final PageColour pageColour;
   final int initialPage;
 
   @override
@@ -584,18 +624,21 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   @override
   Widget build(BuildContext context) {
     final paged = widget.mode == ScrollMode.paged;
-    // Room for the top bar above the first page, so it doesn't cover the
-    // page's top. Read from the window, not MediaQuery: MediaQuery's padding
-    // changes when the bars hide, and every PdfViewer rebuild relays out.
-    final view = View.of(context);
-    final topBar =
-        view.viewPadding.top / view.devicePixelRatio + kToolbarHeight;
+    final decor = PagewickDecor.of(context);
+    // Room for the bars before the first page and after the last, so they
+    // don't cover them.
+    final bars = ReaderInsets.of(context);
     return PdfViewer(
       widget.documentRef,
       controller: _controller,
       initialPageNumber: widget.initialPage,
       params: PdfViewerParams(
-        boundaryMargin: paged ? null : EdgeInsets.only(top: topBar),
+        boundaryMargin: paged
+            ? null
+            : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
+        backgroundColor: decor.readerBackdrop,
+        pageDropShadow: decor.pageShadow,
+        pageImageColorFilter: widget.pageColour.filter,
         layoutStrategy: SequentialPagesLayout(
           scrollDirection: paged ? Axis.horizontal : Axis.vertical,
           fitMode: widget.fit == ReaderFit.width
@@ -613,35 +656,68 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         pagePaintCallbacks: [widget.paintSearchMatches],
         customizeContextMenuItems: _addShareToMenu,
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
-        viewerOverlayBuilder: (context, size, handleLinkTap) => [
-          PdfViewerScrollThumb(
-            controller: _controller,
-            orientation: paged
-                ? ScrollbarOrientation.bottom
-                : ScrollbarOrientation.right,
-          ),
-        ],
       ),
     );
   }
 }
 
-/// File name, page counter and view options. Slides away in full screen.
+/// How much of the screen the reader's bars cover, top and bottom.
+///
+/// Read from the window, not MediaQuery: MediaQuery's padding changes when
+/// the bars hide (full screen), and every PdfViewer rebuild relays it out.
+class ReaderInsets {
+  const ReaderInsets(this.top, this.bottom);
+
+  final double top;
+  final double bottom;
+
+  static ReaderInsets of(BuildContext context) {
+    final view = View.of(context);
+    final ratio = view.devicePixelRatio;
+    return ReaderInsets(
+      view.viewPadding.top / ratio + kToolbarHeight,
+      view.viewPadding.bottom / ratio + _BottomBar.height,
+    );
+  }
+}
+
+/// Slides a bar off its edge when the reader goes full screen.
+class _SlidingBar extends StatelessWidget {
+  const _SlidingBar({
+    required this.visible,
+    required this.hiddenOffset,
+    required this.child,
+  });
+
+  final bool visible;
+  final Offset hiddenOffset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : hiddenOffset,
+        duration: still ? Duration.zero : Tokens.barSlide,
+        curve: Easing.standard,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// File name, search and the ⋮ menu. Slides up in full screen.
 class _TopBar extends ConsumerWidget {
   const _TopBar({
     required this.document,
-    required this.onGoToPage,
-    required this.onShowContents,
-    required this.onShowThumbnails,
     required this.onShowInfo,
     required this.onOpenSearch,
     required this.searchBar,
   });
 
   final OpenedDocument document;
-  final VoidCallback onGoToPage;
-  final VoidCallback onShowContents;
-  final VoidCallback onShowThumbnails;
   final VoidCallback onShowInfo;
   final VoidCallback onOpenSearch;
 
@@ -653,48 +729,157 @@ class _TopBar extends ConsumerWidget {
     final provider = readerProvider(document);
     final visible = ref.watch(provider.select((s) => s.barsVisible));
     final searching = ref.watch(provider.select((s) => s.searchOpen));
-    return IgnorePointer(
-      ignoring: !visible,
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, -1),
-        duration: const Duration(milliseconds: 200),
-        child: searching
-            ? AppBar(
-                automaticallyImplyLeading: false,
-                titleSpacing: 0,
-                title: searchBar,
-              )
-            : AppBar(
-                title: Text(
-                  document.displayName,
-                  overflow: TextOverflow.ellipsis,
+    final decor = PagewickDecor.of(context);
+    return _SlidingBar(
+      visible: visible,
+      hiddenOffset: const Offset(0, -1),
+      child: AppBar(
+        backgroundColor: decor.barBackground,
+        foregroundColor: decor.onBar,
+        automaticallyImplyLeading: !searching,
+        titleSpacing: searching ? 0 : null,
+        title: searching
+            ? searchBar
+            : Text(
+                document.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: decor.documentTitle.copyWith(
+                  fontSize: 18,
+                  color: decor.onBar,
                 ),
-                actions: [
-                  IconButton(
-                    icon: const Icon(Icons.search),
-                    tooltip: AppLocalizations.of(context).searchTooltip,
-                    onPressed: onOpenSearch,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.toc),
-                    tooltip: AppLocalizations.of(context).contentsTooltip,
-                    onPressed: onShowContents,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.grid_view),
-                    tooltip: AppLocalizations.of(context).pagesTooltip,
-                    onPressed: onShowThumbnails,
-                  ),
-                  _PageIndicator(document: document, onTap: onGoToPage),
-                  _MoreButton(document: document, onShowInfo: onShowInfo),
-                ],
               ),
+        actions: searching
+            ? null
+            : [
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  tooltip: AppLocalizations.of(context).searchTooltip,
+                  onPressed: onOpenSearch,
+                ),
+                _MoreButton(document: document, onShowInfo: onShowInfo),
+              ],
       ),
     );
   }
 }
 
-/// "12 / 240". The only widget that rebuilds on every page change.
+/// Contents, pages, the page counter and page colour, with the reading
+/// progress drawn along its top edge. Slides down in full screen.
+class _BottomBar extends ConsumerWidget {
+  const _BottomBar({
+    required this.document,
+    required this.onGoToPage,
+    required this.onShowContents,
+    required this.onShowThumbnails,
+  });
+
+  /// The progress line plus the row of buttons (without the system's
+  /// navigation bar below it).
+  static const height = _ProgressLine.height + 56;
+
+  final OpenedDocument document;
+  final VoidCallback onGoToPage;
+  final VoidCallback onShowContents;
+  final VoidCallback onShowThumbnails;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final decor = PagewickDecor.of(context);
+    final visible = ref.watch(
+      readerProvider(document).select((s) => s.barsVisible),
+    );
+    return _SlidingBar(
+      visible: visible,
+      hiddenOffset: const Offset(0, 1),
+      child: Material(
+        color: decor.barBackground,
+        child: SafeArea(
+          top: false,
+          child: IconButtonTheme(
+            data: IconButtonThemeData(
+              style: IconButton.styleFrom(foregroundColor: decor.onBar),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ProgressLine(document: document),
+                SizedBox(
+                  height: height - _ProgressLine.height,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(width: Tokens.space1),
+                            IconButton(
+                              icon: const Icon(Icons.toc),
+                              tooltip: l10n.contentsTooltip,
+                              onPressed: onShowContents,
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.grid_view),
+                              tooltip: l10n.pagesTooltip,
+                              onPressed: onShowThumbnails,
+                            ),
+                          ],
+                        ),
+                      ),
+                      _PageIndicator(document: document, onTap: onGoToPage),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            end: Tokens.space1,
+                          ),
+                          child: IconButton(
+                            icon: const Icon(Icons.contrast),
+                            tooltip: l10n.pageColourTitle,
+                            onPressed: () => showPageColourSheet(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How far through the document the reader is: the same brass line as in
+/// Recent. Rebuilds on page changes, but only itself.
+class _ProgressLine extends ConsumerWidget {
+  const _ProgressLine({required this.document});
+
+  static const height = ReadingProgressLine.height;
+
+  final OpenedDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final decor = PagewickDecor.of(context);
+    final page = ref.watch(
+      readerProvider(document).select((s) => s.pageNumber),
+    );
+    final count = document.pdf.pageCount;
+    return ReadingProgressLine(
+      progress: count == 0 ? 0 : page / count,
+      fill: decor.barMark,
+      track: decor.onBar.withValues(alpha: 0.16),
+    );
+  }
+}
+
+/// "12 / 240". Tapping it opens Go to page.
 class _PageIndicator extends ConsumerWidget {
   const _PageIndicator({required this.document, required this.onTap});
 
@@ -704,15 +889,64 @@ class _PageIndicator extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final decor = PagewickDecor.of(context);
     final page = ref.watch(
       readerProvider(document).select((s) => s.pageNumber),
     );
     return Tooltip(
       message: l10n.goToPageTitle,
       child: TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: decor.onBar,
+          minimumSize: const Size(88, 48),
+          textStyle: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
         onPressed: onTap,
         child: Text(l10n.pageIndicator(page, document.pdf.pageCount)),
       ),
+    );
+  }
+}
+
+/// The page rail, fed with the current page and whether the bars show.
+/// Rebuilds on page changes, but only itself.
+class _Rail extends ConsumerWidget {
+  const _Rail({
+    required this.document,
+    required this.onScrubStart,
+    required this.onScrub,
+  });
+
+  final OpenedDocument document;
+  final VoidCallback onScrubStart;
+  final ValueChanged<int> onScrub;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = readerProvider(document);
+    final page = ref.watch(provider.select((s) => s.pageNumber));
+    final bars = ref.watch(provider.select((s) => s.barsVisible));
+    final filter = ref.watch(pageColourProvider).filter;
+    return PageRail(
+      pageCount: document.pdf.pageCount,
+      pageNumber: page,
+      barsVisible: bars,
+      onScrubStart: onScrubStart,
+      onScrub: onScrub,
+      preview: (context, page) {
+        Widget preview = PdfPageView(
+          document: document.pdf.document,
+          pageNumber: page,
+          // Small and quick: it changes as fast as the finger moves.
+          maximumDpi: 36,
+          backgroundColor: Colors.white,
+        );
+        if (filter != null) {
+          preview = ColorFiltered(colorFilter: filter, child: preview);
+        }
+        return preview;
+      },
     );
   }
 }

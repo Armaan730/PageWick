@@ -15,6 +15,7 @@ Pitfalls hit so far, so they only cost time once.
 
 - **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Older tutorials use the old import.
 - **Localization delegates moved too.** Use `GlobalMaterialLocalizations.delegates` from `material_ui`, not the generated `AppLocalizations.localizationsDelegates` (which still points at the deprecated `flutter_localizations`). See `lib/app/app.dart`.
+- **`lib/l10n/app_localizations*.dart` are generated but committed.** If they go missing (they were dropped from a commit once), nothing compiles; run `flutter gen-l10n` to bring them back.
 - **After editing an `.arb` file or a drift table, regenerate:** `flutter pub get` regenerates the strings, and `dart run build_runner build` regenerates `database.g.dart`. CI fails if the committed generated code is out of date.
 
 ## Widget tests
@@ -29,6 +30,7 @@ Pitfalls hit so far, so they only cost time once.
 - **Tests that need the whole settings list** set a phone-sized view (`tester.view.physicalSize`) and use `scrollUntilVisible` for entries below the fold; the default test screen is 800 × 600.
 - **Tapping a settings entry below the fold needs three steps** (`tapSetting` in `test/features/settings_test.dart`): `scrollUntilVisible` (entries far down aren't built yet, so `ensureVisible` alone finds nothing), then `ensureVisible` (`scrollUntilVisible` stops at a tile that is built but still just below the screen), then `pumpAndSettle` before the tap.
 - **Work that finishes after a SnackBar appears** (a `finally` clean-up) needs `pumpUntil(tester, () => …)` before checking its result.
+- **A `ColoredBox` with no child has no size** inside loose constraints (e.g. under `Container(alignment: …)` or a `FractionallySizedBox` without `heightFactor`), so it draws nothing. Give it `heightFactor: 1` or an explicit size.
 - **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 
 ## drift

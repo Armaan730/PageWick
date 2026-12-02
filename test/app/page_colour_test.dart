@@ -1,0 +1,89 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:xpdf/app/theme/app_theme.dart';
+import 'package:xpdf/app/theme/page_colour.dart';
+import 'package:xpdf/app/theme/tokens.dart';
+import 'package:xpdf/core/storage/settings_store.dart';
+import 'package:xpdf/features/reader/page_colour_sheet.dart';
+import 'package:xpdf/features/settings/reading_defaults_provider.dart';
+import 'package:xpdf/l10n/app_localizations.dart';
+
+import 'theme_test.dart' show contrast;
+
+Matcher closeToColour(Color expected) => predicate<Color>(
+  (c) =>
+      (c.r - expected.r).abs() < 0.01 &&
+      (c.g - expected.g).abs() < 0.01 &&
+      (c.b - expected.b).abs() < 0.01,
+  'close to $expected',
+);
+
+void main() {
+  test('Normal leaves the pages alone', () {
+    expect(PageColour.normal.filter, isNull);
+    expect(PageColour.normal.apply(Colors.red), Colors.red);
+  });
+
+  for (final colour in [PageColour.sepia, PageColour.night]) {
+    group(colour.name, () {
+      test('white becomes the paper and black the ink', () {
+        expect(colour.apply(Colors.white), closeToColour(colour.paper!));
+        expect(colour.apply(Colors.black), closeToColour(colour.ink!));
+      });
+
+      test('text stays easy to read (7:1 or more)', () {
+        expect(contrast(colour.paper!, colour.ink!), greaterThan(7));
+      });
+
+      test('is a 4×5 matrix that keeps transparency', () {
+        final m = colour.matrix!;
+        expect(m, hasLength(20));
+        expect(m.sublist(15), [0, 0, 0, 1, 0]);
+      });
+    });
+  }
+
+  test('Night keeps hues: red stays red, grey stays grey', () {
+    final red = PageColour.night.apply(const Color(0xFFD03030));
+    expect(red.r, greaterThan(red.g));
+    expect(red.r, greaterThan(red.b));
+
+    final grey = PageColour.night.apply(const Color(0xFF808080));
+    expect((grey.r - grey.g).abs(), lessThan(0.05));
+    expect((grey.g - grey.b).abs(), lessThan(0.05));
+  });
+
+  testWidgets('the chooser saves the picked colour', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: const Scaffold(body: PageColourChooser()),
+        ),
+      ),
+    );
+
+    expect(container.read(pageColourProvider), PageColour.normal);
+    await tester.tap(find.text('Night'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(pageColourProvider), PageColour.night);
+    expect(prefs.getString('pageColour'), 'night');
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Night')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+  });
+}

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'search_status.dart';
@@ -61,43 +62,60 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: l10n.searchClose,
-          onPressed: widget.onClose,
+    final decor = PagewickDecor.of(context);
+    final text = Theme.of(context).textTheme.bodyLarge;
+    // The bar may be dark (the blotter's frame): text, hint, cursor and
+    // buttons all take the bar's colours.
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: decor.onBar,
+          disabledForegroundColor: decor.onBar.withValues(alpha: 0.38),
         ),
-        Expanded(
-          child: TextField(
-            controller: _text,
-            autofocus: true,
-            enabled: widget.hasTextLayer,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              // A scanned PDF has no text layer: say so where the user
-              // would type (PLAN.md: the hook for OCR later).
-              hintText: widget.hasTextLayer
-                  ? l10n.searchHint
-                  : l10n.searchScanned,
-              hintMaxLines: 2,
-              border: InputBorder.none,
-            ),
-            onChanged: _onChanged,
-            onSubmitted: _onSubmitted,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: l10n.searchClose,
+            onPressed: widget.onClose,
           ),
-        ),
-        ValueListenableBuilder(
-          valueListenable: widget.searcher,
-          builder: (context, searcher, _) => searcher == null
-              ? const SizedBox.shrink()
-              : ListenableBuilder(
-                  listenable: searcher,
-                  builder: (context, _) =>
-                      _counterAndButtons(context, l10n, searcher),
+          Expanded(
+            child: TextField(
+              controller: _text,
+              autofocus: true,
+              enabled: widget.hasTextLayer,
+              textInputAction: TextInputAction.search,
+              style: text?.copyWith(color: decor.onBar),
+              cursorColor: decor.barMark,
+              decoration: InputDecoration(
+                hintStyle: text?.copyWith(
+                  color: decor.onBar.withValues(alpha: 0.72),
                 ),
-        ),
-      ],
+                // A scanned PDF has no text layer: say so where the user
+                // would type (PLAN.md: the hook for OCR later).
+                hintText: widget.hasTextLayer
+                    ? l10n.searchHint
+                    : l10n.searchScanned,
+                hintMaxLines: 2,
+                border: InputBorder.none,
+              ),
+              onChanged: _onChanged,
+              onSubmitted: _onSubmitted,
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: widget.searcher,
+            builder: (context, searcher, _) => searcher == null
+                ? const SizedBox.shrink()
+                : ListenableBuilder(
+                    listenable: searcher,
+                    builder: (context, _) =>
+                        _counterAndButtons(context, l10n, searcher),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -130,7 +148,13 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space1),
-          child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: PagewickDecor.of(context).onBar,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
         ),
         IconButton(
           icon: const Icon(Icons.keyboard_arrow_up),

@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 6, part B (reader)
+
+- **Two bars instead of one.** The top bar keeps only Back, the title (serif, one line), Search and ⋮, so long file names have room. A new bottom bar holds Contents, Pages, the page counter (tap for Go to page) and Page colour. Its top edge is a thin brass progress line, the same mark as in Recent. Both slide off their edges together on a tap (200 ms; none with "Remove animations").
+- **The pages lie on the blotter.** In the blotter style the space around the pages is a deep green desk (#22382F light, #141C19 dark), a shade darker than the bars, with a soft shadow under each page. Material uses its surface tones. pdfrx's grey is gone.
+- **A custom page rail replaces pdfrx's scroll thumb** (PLAN.md task 4; the blotter direction included it). It's a small green tab with a brass grip on the right edge, positioned by page number, not scroll offset, so it doesn't depend on pdfrx and is tested on its own (`test/features/page_rail_test.dart`). Dragging shows a bubble with a 36-dpi preview and "Page 57 of 120". The viewer follows with throttled jumps: the first at once, then at most one per 200 ms, then the last page on release. One drag counts as one jump for Back. Only the tab takes touches, so the rest of the edge still scrolls the page. The rail shows with the bars, while dragging, and for 1.5 s after the page changes. TalkBack reads it as a slider ("Page 7 of 100") that steps a page at a time.
+- **Page colour: Normal, Sepia, Night** via `pageImageColorFilter`, which repaints without reloading and leaves search highlights alone. One setting for all documents (`pageColour`), chosen from the reader's bottom bar (a sheet with sample pages that doesn't dim the page) or Settings → Reading. Sepia maps each channel from brown ink to warm paper, so colour pictures stay recognisable. Night swaps light and dark but keeps hues (invert, then a 180° hue turn), so a red line in a chart stays red; it maps to soft ink on dark paper rather than pure white on black. The page grid and the rail preview use the same filter.
+- **Page grid** sits on the same desk with the same bars; the current page has a brass outline and a brass number.
+- **No page-curl or other page-turn effect.** pdfrx's paged mode already slides one page per swipe in 250 ms, which suits the style.
+- **The search field takes the bar's colours** (light text, brass cursor), so it reads on the green bar.
+- **Verified on the emulator** (blotter light and dark, Material light): bars hide and show, the rail drag lands on the page shown in its bubble, one drag is one step for Back, all three page colours (Night keeps blue links blue), the page grid, and search on the green bar. The check found two bugs, both fixed: the progress fill had no height (a `ColoredBox` with no child shrinks to nothing; now covered by a test), and the grid outline wrapped the grid cell rather than the page.
+- `theme_test` now also checks the bars, the progress line and the rail tab (against a white page). It caught Material's dark-mode tab: the dark theme's primary is light brown, 1.7:1 on a white page, so dark mode uses `primaryContainer`.
+
 ## 2026-12-02 — Phase 6, part A (themes, style switch, font, transitions)
 
 - **Both mockup directions ship, switchable in Settings → Appearance → Style.** PLAN.md task 1 said to pick one; the user chose the desk blotter but wanted refined Material 3 kept as an option. Desk blotter is the default. The choice is stored as `appStyle` in shared_preferences and applies instantly, cross-fading over 300 ms. Style and Theme (System/Light/Dark) are independent, so there are four looks.

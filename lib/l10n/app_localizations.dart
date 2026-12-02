@@ -1,0 +1,1184 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pagewick'**
+  String get appTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTooltip;
+
+  /// No description provided for @themeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeLabel;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @errorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app couldn\'t be shown. The problem has been saved to the app\'s log.'**
+  String get errorBody;
+
+  /// No description provided for @debugSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer (debug builds only)'**
+  String get debugSectionTitle;
+
+  /// No description provided for @debugThrowBuildError.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a build error'**
+  String get debugThrowBuildError;
+
+  /// No description provided for @debugThrowAsyncError.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw an async error'**
+  String get debugThrowAsyncError;
+
+  /// No description provided for @debugAsyncErrorThrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Async error thrown. Check the log.'**
+  String get debugAsyncErrorThrown;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Pagewick find your PDFs'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To show every PDF on your phone and open them where they are, Pagewick needs \"All files access\". It never connects to the internet, so your files stay on your phone.'**
+  String get onboardingBody;
+
+  /// No description provided for @onboardingWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this. PDFs you open from other apps, like Files, Gmail or WhatsApp, still work.'**
+  String get onboardingWithout;
+
+  /// No description provided for @onboardingAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get onboardingAllow;
+
+  /// No description provided for @onboardingNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get onboardingNotNow;
+
+  /// No description provided for @noAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pagewick can\'t see your folders'**
+  String get noAccessTitle;
+
+  /// No description provided for @noAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To browse folders, allow \"All files access\" in Android settings. You can still open PDFs from other apps.'**
+  String get noAccessBody;
+
+  /// No description provided for @noAccessGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get noAccessGrant;
+
+  /// No description provided for @sdCard.
+  ///
+  /// In en, this message translates to:
+  /// **'SD card'**
+  String get sdCard;
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs or folders here'**
+  String get folderEmpty;
+
+  /// No description provided for @folderReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder couldn\'t be read.'**
+  String get folderReadError;
+
+  /// No description provided for @sortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortTooltip;
+
+  /// No description provided for @sortByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get sortByName;
+
+  /// No description provided for @sortByDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date modified'**
+  String get sortByDate;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough free space to copy this file. Free up some space and try again.'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t there any more. It may have been moved or deleted.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Pagewick isn\'t allowed to read this file. Try sharing it again from the other app.'**
+  String get errorPermission;
+
+  /// No description provided for @errorIo.
+  ///
+  /// In en, this message translates to:
+  /// **'This file couldn\'t be read.'**
+  String get errorIo;
+
+  /// No description provided for @openingCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick… {percent}%'**
+  String openingCopying(int percent);
+
+  /// No description provided for @openingCopyingUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying into Pagewick…'**
+  String get openingCopyingUnknown;
+
+  /// No description provided for @openingInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get openingInProgress;
+
+  /// No description provided for @errorCantOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open this file'**
+  String get errorCantOpenTitle;
+
+  /// No description provided for @errorNotPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a PDF.'**
+  String get errorNotPdf;
+
+  /// No description provided for @errorDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is damaged, so it can\'t be opened.'**
+  String get errorDamaged;
+
+  /// No description provided for @passwordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Password needed'**
+  String get passwordTitle;
+
+  /// No description provided for @passwordBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is protected with a password.'**
+  String passwordBody(String name);
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn\'t right. Try again.'**
+  String get passwordWrong;
+
+  /// No description provided for @passwordOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get passwordOpen;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @pageIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} / {count}'**
+  String pageIndicator(int page, int count);
+
+  /// No description provided for @goToPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get goToPageTitle;
+
+  /// No description provided for @goToPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to {count}'**
+  String goToPageHint(int count);
+
+  /// No description provided for @goToPageInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a page from 1 to {count}.'**
+  String goToPageInvalid(int count);
+
+  /// No description provided for @goToPageGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get goToPageGo;
+
+  /// No description provided for @modeContinuous.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll continuously'**
+  String get modeContinuous;
+
+  /// No description provided for @modePaged.
+  ///
+  /// In en, this message translates to:
+  /// **'One page at a time'**
+  String get modePaged;
+
+  /// No description provided for @fitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to width'**
+  String get fitWidth;
+
+  /// No description provided for @fitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to page'**
+  String get fitPage;
+
+  /// No description provided for @keepScreenOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the screen on while reading'**
+  String get keepScreenOnLabel;
+
+  /// No description provided for @contentsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get contentsTooltip;
+
+  /// No description provided for @contentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get contentsTitle;
+
+  /// No description provided for @contentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This document has no table of contents.'**
+  String get contentsEmpty;
+
+  /// No description provided for @contentsExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show sections'**
+  String get contentsExpand;
+
+  /// No description provided for @contentsCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sections'**
+  String get contentsCollapse;
+
+  /// No description provided for @openLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser?'**
+  String get openLinkTitle;
+
+  /// No description provided for @openLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link leaves Pagewick:\n{url}'**
+  String openLinkBody(String url);
+
+  /// No description provided for @openLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openLinkOpen;
+
+  /// No description provided for @linkCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone can open this link.'**
+  String get linkCannotOpen;
+
+  /// No description provided for @rotateView.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate view'**
+  String get rotateView;
+
+  /// No description provided for @tabRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get tabRecent;
+
+  /// No description provided for @tabFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get tabFolders;
+
+  /// No description provided for @recentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs you open will appear here.'**
+  String get recentEmpty;
+
+  /// No description provided for @recentBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse folders'**
+  String get recentBrowse;
+
+  /// No description provided for @recentProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String recentProgress(int page, int count);
+
+  /// No description provided for @pagesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesTooltip;
+
+  /// No description provided for @pagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesTitle;
+
+  /// No description provided for @moreTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get moreTooltip;
+
+  /// No description provided for @documentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Document info'**
+  String get documentInfo;
+
+  /// No description provided for @infoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get infoName;
+
+  /// No description provided for @infoPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get infoPages;
+
+  /// No description provided for @infoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get infoSize;
+
+  /// No description provided for @infoModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get infoModified;
+
+  /// No description provided for @infoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get infoLocation;
+
+  /// No description provided for @infoSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get infoSource;
+
+  /// No description provided for @infoSourcePath.
+  ///
+  /// In en, this message translates to:
+  /// **'In place, from its folder'**
+  String get infoSourcePath;
+
+  /// No description provided for @infoSourceImported.
+  ///
+  /// In en, this message translates to:
+  /// **'As a copy inside Pagewick'**
+  String get infoSourceImported;
+
+  /// No description provided for @infoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password protected'**
+  String get infoPassword;
+
+  /// No description provided for @infoText.
+  ///
+  /// In en, this message translates to:
+  /// **'Searchable text'**
+  String get infoText;
+
+  /// No description provided for @infoTextScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'No. This looks like a scanned PDF.'**
+  String get infoTextScanned;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
+
+  /// No description provided for @searchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchTooltip;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in document'**
+  String get searchHint;
+
+  /// No description provided for @searchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get searchClose;
+
+  /// No description provided for @searchPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get searchPrevious;
+
+  /// No description provided for @searchNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get searchNext;
+
+  /// No description provided for @searchCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String searchCounter(int current, int total);
+
+  /// No description provided for @searchCounterMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}+'**
+  String searchCounterMore(int current, int total);
+
+  /// No description provided for @searchRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get searchRunning;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get searchNoMatches;
+
+  /// No description provided for @searchScanned.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like a scanned PDF, so it has no text to search.'**
+  String get searchScanned;
+
+  /// No description provided for @shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareText;
+
+  /// No description provided for @openedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get openedJustNow;
+
+  /// No description provided for @openedMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String openedMinutesAgo(int count);
+
+  /// No description provided for @openedHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String openedHoursAgo(int count);
+
+  /// No description provided for @openedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get openedYesterday;
+
+  /// No description provided for @recentRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Recent'**
+  String get recentRemoved;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @recentMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get recentMissing;
+
+  /// No description provided for @missingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File not found'**
+  String get missingTitle;
+
+  /// No description provided for @missingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is no longer at:\n{path}\n\nIt may have been moved, renamed or deleted.'**
+  String missingBody(String name, String path);
+
+  /// No description provided for @missingRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Recent'**
+  String get missingRemove;
+
+  /// No description provided for @missingLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate…'**
+  String get missingLocate;
+
+  /// No description provided for @locateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find \"{name}\"'**
+  String locateTitle(String name);
+
+  /// No description provided for @locateWrongFile.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a different file. Pick the same PDF, wherever it is now.'**
+  String get locateWrongFile;
+
+  /// No description provided for @tabAllPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'All PDFs'**
+  String get tabAllPdfs;
+
+  /// No description provided for @allPdfsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search PDFs by name'**
+  String get allPdfsSearchHint;
+
+  /// No description provided for @allPdfsClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get allPdfsClearSearch;
+
+  /// No description provided for @allPdfsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs found on this phone.'**
+  String get allPdfsEmpty;
+
+  /// No description provided for @allPdfsNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs match \"{query}\".'**
+  String allPdfsNoMatch(String query);
+
+  /// No description provided for @sortBySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get sortBySize;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get settingsReading;
+
+  /// No description provided for @settingsLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsLibrary;
+
+  /// No description provided for @defaultModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New documents open in'**
+  String get defaultModeLabel;
+
+  /// No description provided for @defaultModeScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get defaultModeScroll;
+
+  /// No description provided for @defaultModePaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Page by page'**
+  String get defaultModePaged;
+
+  /// No description provided for @defaultFitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New documents fit'**
+  String get defaultFitLabel;
+
+  /// No description provided for @defaultFitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get defaultFitWidth;
+
+  /// No description provided for @defaultFitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get defaultFitPage;
+
+  /// No description provided for @clearRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the Recent list'**
+  String get clearRecentTitle;
+
+  /// No description provided for @clearRecentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading positions are kept'**
+  String get clearRecentSubtitle;
+
+  /// No description provided for @clearRecentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the Recent list?'**
+  String get clearRecentConfirmTitle;
+
+  /// No description provided for @clearRecentConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents leave the list, but each one still opens where you left off.'**
+  String get clearRecentConfirmBody;
+
+  /// No description provided for @clearRecentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearRecentConfirm;
+
+  /// No description provided for @recentCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent list cleared'**
+  String get recentCleared;
+
+  /// No description provided for @importedCopiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported copies'**
+  String get importedCopiesTitle;
+
+  /// No description provided for @importedCopiesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs copied from other apps'**
+  String get importedCopiesSubtitle;
+
+  /// No description provided for @importedCopiesTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file, {size}} other{{count} files, {size}}}'**
+  String importedCopiesTotal(int count, String size);
+
+  /// No description provided for @importedCopiesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No imported copies.\n\nWhen another app shares a PDF that Pagewick can\'t open where it is, a copy is kept here.'**
+  String get importedCopiesEmpty;
+
+  /// No description provided for @importedDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get importedDeleteTooltip;
+
+  /// No description provided for @importedDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String importedDeleteTitle(String name);
+
+  /// No description provided for @importedDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy and its place in Recent are removed from this phone. The original in the other app isn\'t affected.'**
+  String get importedDeleteBody;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @importedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy deleted'**
+  String get importedDeleted;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A private PDF reader. No internet access, no tracking.'**
+  String get aboutTagline;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutSourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get aboutSourceCode;
+
+  /// No description provided for @aboutReportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get aboutReportProblem;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutShareLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Share logs'**
+  String get aboutShareLogs;
+
+  /// No description provided for @aboutShareLogsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See what the log contains before you send it'**
+  String get aboutShareLogsSubtitle;
+
+  /// No description provided for @logsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get logsTitle;
+
+  /// No description provided for @logsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is empty.'**
+  String get logsEmpty;
+
+  /// No description provided for @logsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'File locations are shortened to the file name. Nothing is sent unless you share it.'**
+  String get logsNote;
+
+  /// No description provided for @logsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get logsShare;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up library'**
+  String get backupTitle;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Recent, reading positions and thumbnails as a .zip in Downloads'**
+  String get backupSubtitle;
+
+  /// No description provided for @backupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get backupWorking;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads as {name}'**
+  String backupSaved(String name);
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup couldn\'t be saved.'**
+  String get backupFailed;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the documents from a Pagewick backup'**
+  String get restoreSubtitle;
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently.'**
+  String restoreConfirmBody(String date, int count);
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreConfirm;
+
+  /// No description provided for @restoreWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get restoreWorking;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new in this backup} =1{Restored 1 document} other{Restored {count} documents}}'**
+  String restoreDone(int count);
+
+  /// No description provided for @backupNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a Pagewick backup.'**
+  String get backupNotBackup;
+
+  /// No description provided for @backupTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer version of Pagewick. Update the app, then try again.'**
+  String get backupTooNew;
+
+  /// No description provided for @backupDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is damaged and couldn\'t be read.'**
+  String get backupDamaged;
+
+  /// No description provided for @styleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get styleLabel;
+
+  /// No description provided for @styleBlotter.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk blotter'**
+  String get styleBlotter;
+
+  /// No description provided for @styleMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get styleMaterial;
+
+  /// No description provided for @pageColourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page colour'**
+  String get pageColourTitle;
+
+  /// No description provided for @pageColourNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get pageColourNormal;
+
+  /// No description provided for @pageColourSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sepia'**
+  String get pageColourSepia;
+
+  /// No description provided for @pageColourNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get pageColourNight;
+
+  /// No description provided for @railLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to a page'**
+  String get railLabel;
+
+  /// No description provided for @pageOfCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String pageOfCount(int page, int count);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

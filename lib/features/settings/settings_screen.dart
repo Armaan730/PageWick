@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../backup/backup_tiles.dart';
 import '../library/library_repository.dart';
+import '../reader/page_colour_sheet.dart' show pageColourName;
 import 'about_screen.dart';
 import 'imported_copies_screen.dart';
 import 'keep_screen_on_provider.dart';
@@ -88,6 +90,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onSelectionChanged: (selection) => ref
                   .read(defaultFitWidthProvider.notifier)
                   .set(selection.single),
+            ),
+          ),
+          _Labeled(
+            label: l10n.pageColourTitle,
+            child: SegmentedButton<PageColour>(
+              segments: [
+                for (final colour in PageColour.values)
+                  ButtonSegment(
+                    value: colour,
+                    label: Text(pageColourName(l10n, colour)),
+                  ),
+              ],
+              selected: {ref.watch(pageColourProvider)},
+              onSelectionChanged: (selection) =>
+                  ref.read(pageColourProvider.notifier).set(selection.single),
             ),
           ),
           SwitchListTile(

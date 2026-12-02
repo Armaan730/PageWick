@@ -74,6 +74,17 @@ void main() {
     expect(primary(), isNot(Tokens.blotterGreen));
   });
 
+  testWidgets('page colour is saved', (tester) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    await openSettings(tester);
+
+    await tapSetting(tester, 'Sepia');
+    await tester.pumpAndSettle();
+
+    expect(prefs.getString('pageColour'), 'sepia');
+  });
+
   testWidgets('reading defaults are saved', (tester) async {
     usePhoneSize(tester);
     final prefs = await pumpApp(tester);

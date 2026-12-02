@@ -7,6 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/app/page_colour_test.dart' as page_colour;
 import '../test/app/theme_test.dart' as theme;
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
@@ -19,7 +20,10 @@ import '../test/features/library_repository_test.dart' as library_repository;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
+import '../test/features/page_rail_test.dart' as page_rail;
 import '../test/features/reader_controller_test.dart' as reader_controller;
+import '../test/features/reading_progress_line_test.dart'
+    as reading_progress_line;
 import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
 import '../test/features/settings_test.dart' as settings;
@@ -28,6 +32,7 @@ import '../test/widget_test.dart' as widgets;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  group('page_colour', page_colour.main);
   group('theme', theme.main);
   group('database', database.main);
   group('file_hash', file_hash.main);
@@ -40,7 +45,9 @@ void main() {
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);
   group('outline_sheet', outline_sheet.main);
+  group('page_rail', page_rail.main);
   group('reader_controller', reader_controller.main);
+  group('reading_progress_line', reading_progress_line.main);
   group('recent_helpers', recent_helpers.main);
   group('search_status', search_status.main);
   group('settings', settings.main);

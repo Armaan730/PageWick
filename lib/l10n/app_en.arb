@@ -330,5 +330,21 @@
   "backupDamaged": "This backup is damaged and couldn't be read.",
   "styleLabel": "Style",
   "styleBlotter": "Desk blotter",
-  "styleMaterial": "Material"
+  "styleMaterial": "Material",
+  "pageColourTitle": "Page colour",
+  "pageColourNormal": "Normal",
+  "pageColourSepia": "Sepia",
+  "pageColourNight": "Night",
+  "railLabel": "Scroll to a page",
+  "pageOfCount": "Page {page} of {count}",
+  "@pageOfCount": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -87,6 +87,11 @@ abstract final class Tokens {
     error: Color(0xFFF2B8AE),
   );
 
+  /// The reader's "desk" around the pages: a shade darker than the frame,
+  /// so the pages lie on the blotter and the bars still read as edges.
+  static const Color blotterDeskLight = Color(0xFF22382F);
+  static const Color blotterDeskDark = Color(0xFF141C19);
+
   /// Serif for headings and document names in the blotter style. Bundled in
   /// assets/fonts (SIL Open Font License; made by tool/make_fonts.py).
   static const String serif = 'Literata';
@@ -107,6 +112,13 @@ abstract final class Tokens {
   static const Duration pageEnter = Duration(milliseconds: 280);
   static const Duration pageExit = Duration(milliseconds: 220);
   static const Duration themeChange = Duration(milliseconds: 300);
+
+  /// The reader's bars sliding in and out on a tap.
+  static const Duration barSlide = Duration(milliseconds: 200);
+
+  /// The page rail fades out this long after the page stops changing.
+  static const Duration railHideDelay = Duration(milliseconds: 1500);
+  static const Duration railFade = Duration(milliseconds: 180);
 
   static const Curve enterCurve = Easing.emphasizedDecelerate;
   static const Curve exitCurve = Easing.emphasizedAccelerate;
