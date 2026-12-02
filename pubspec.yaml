@@ -76,8 +76,18 @@ flutter:
   generate: true # builds lib/l10n/app_localizations*.dart from the .arb files
 
   assets:
-    # PDFium and the libraries built into it; shown on the licences page.
+    # Licences shown on the licences page: PDFium and the libraries built
+    # into it, and the bundled fonts.
     - assets/licenses/pdfium/
+    - assets/licenses/fonts/
+
+  # Literata (SIL Open Font License), Latin only; made by tool/make_fonts.py.
+  fonts:
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Regular.ttf
+        - asset: assets/fonts/Literata-SemiBold.ttf
+          weight: 600
 
   # To add assets to your application, add an assets section, like this:
   # assets:

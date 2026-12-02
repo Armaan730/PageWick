@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../app/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
@@ -178,7 +179,7 @@ class _PdfTile extends StatelessWidget {
     final date = DateFormat.yMMMd(locale).format(entry.modified);
     return ListTile(
       leading: const Icon(Icons.picture_as_pdf_outlined),
-      title: Text(entry.name),
+      title: Text(entry.name, style: PagewickDecor.of(context).documentTitle),
       subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
       onTap: onPick != null
           ? () => onPick!(entry.path)

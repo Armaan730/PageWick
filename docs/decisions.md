@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 6, part A (themes, style switch, font, transitions)
+
+- **Both mockup directions ship, switchable in Settings → Appearance → Style.** PLAN.md task 1 said to pick one; the user chose the desk blotter but wanted refined Material 3 kept as an option. Desk blotter is the default. The choice is stored as `appStyle` in shared_preferences and applies instantly, cross-fading over 300 ms. Style and Theme (System/Light/Dark) are independent, so there are four looks.
+- **Everything visual comes from `lib/app/theme/`.** `tokens.dart` holds the palettes, spacing, radii and motion; `app_theme.dart` builds one `ThemeData` per style and brightness. The few things Material has no slot for (the document-title font, progress colours, thumbnail corners) live in a `PagewickDecor` theme extension, so screens never check which style is on.
+- **Blotter palette:** green #29443A and brass #C9A24A from the user, on warm paper (#F3F0E8 light, #131715 dark). Brass is only 2.1:1 on light paper, so thin marks (selected-tab rule, reading progress) use a deeper brass #9A7A2C (3.6:1) in light mode; brass text uses #7C6020. `test/app/theme_test.dart` checks the contrast targets (4.5:1 text, 3:1 marks) for all four looks.
+- **The top bar is the green "frame"** in the blotter, like the leather edge of a desk blotter, with the paper below. A first version had the green only on buttons and it read as a beige app. On the frame: title 9.3:1, unselected tabs 5.7:1, brass rule 4.4:1 (dark frame #1E2B26: 11.2, 6.6, 6.1).
+- **Literata (SIL OFL) for headings and document names** in the blotter; body text and labels stay in the system sans, which reads better small. Two static instances (Regular 400, SemiBold 600) are cut from the variable font and subset to Latin by `tool/make_fonts.py` (about 70 KB each). Its licence is on the licences page.
+- **One transition, used everywhere in the blotter:** the new screen rises 4% and fades in over 280 ms (emphasized decelerate); going back reverses it in 220 ms. No transition at all when Android's "Remove animations" is on. Material keeps Android's default transition.
+- **Left out on purpose:** version badges, a "resume last book" banner, all-caps eyebrow labels and decorative text from the mockup. Corners are small and firm (10 dp, 16 for dialogs and sheets, 2 for page thumbnails).
+
 ## 2026-12-02 — Phase 5, part D (backup and restore, first migration)
 
 - **Database v2 adds two indexes** (`documents.path`, `documents.last_opened_at`): opening a file looks it up by path and Recent sorts by last opened. It is also the first real migration, so the tooling is in place before the first public release: `make-migrations` saved `drift_schemas/app/drift_schema_v2.json`, generated `database.steps.dart` and `test/drift/app/`, and `onUpgrade` uses `stepByStep` (one step per version; a released step is never edited). Checked on the emulator: an existing v1 library upgraded in place with all 6 rows.

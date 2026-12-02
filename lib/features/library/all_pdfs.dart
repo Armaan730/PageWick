@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../app/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
@@ -170,7 +171,11 @@ class _PdfRow extends StatelessWidget {
     final date = DateFormat.yMMMd(locale).format(pdf.modified);
     return ListTile(
       leading: const Icon(Icons.picture_as_pdf_outlined),
-      title: Text(pdf.name, overflow: TextOverflow.ellipsis),
+      title: Text(
+        pdf.name,
+        overflow: TextOverflow.ellipsis,
+        style: PagewickDecor.of(context).documentTitle,
+      ),
       subtitle: Text(
         '$folder, ${formatBytes(pdf.sizeBytes)}, $date',
         overflow: TextOverflow.ellipsis,

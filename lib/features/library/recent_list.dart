@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
@@ -263,6 +264,7 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final decor = PagewickDecor.of(context);
     final document = widget.document;
     final pages = document.pageCount ?? 0;
     final page = document.lastPage.clamp(1, pages < 1 ? 1 : pages);
@@ -276,7 +278,9 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
           title: Text(
             document.displayName,
             overflow: TextOverflow.ellipsis,
-            style: missing ? TextStyle(color: theme.disabledColor) : null,
+            style: missing
+                ? decor.documentTitle.copyWith(color: theme.disabledColor)
+                : decor.documentTitle,
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,8 +298,16 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
                     : null,
               ),
               if (!missing && pages > 0) ...[
-                const SizedBox(height: Tokens.space1),
-                LinearProgressIndicator(value: page / pages),
+                const SizedBox(height: Tokens.space2),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: page / pages,
+                    minHeight: 3,
+                    color: decor.progressFill,
+                    backgroundColor: decor.progressTrack,
+                  ),
+                ),
               ],
             ],
           ),
@@ -330,21 +342,25 @@ class _Thumbnail extends StatelessWidget {
       ),
     );
     if (path == null) return icon;
+    final decor = PagewickDecor.of(context);
+    final radius = BorderRadius.circular(decor.thumbnailRadius);
     return Opacity(
       opacity: faded ? 0.4 : 1,
       child: Container(
         width: _width,
         height: _height,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: decor.thumbnailBorder),
         ),
-        child: Image.file(
-          File(path),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          errorBuilder: (_, _, _) => icon,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.file(
+            File(path),
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (_, _, _) => icon,
+          ),
         ),
       ),
     );

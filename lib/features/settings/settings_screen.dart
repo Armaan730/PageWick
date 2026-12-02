@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
@@ -33,6 +34,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
         children: [
           _SectionTitle(l10n.settingsAppearance),
+          _Labeled(label: l10n.styleLabel, child: const _StylePicker()),
           _Labeled(
             label: l10n.themeLabel,
             child: SegmentedButton<ThemeMode>(
@@ -226,6 +228,197 @@ class _Labeled extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Desk blotter or Material, each shown as a small preview drawn with its
+/// real colours in the current light or dark mode.
+class _StylePicker extends ConsumerWidget {
+  const _StylePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final selected = ref.watch(appStyleProvider);
+    return Row(
+      children: [
+        for (final (style, label) in [
+          (AppStyle.blotter, l10n.styleBlotter),
+          (AppStyle.material, l10n.styleMaterial),
+        ]) ...[
+          if (style != AppStyle.blotter) const SizedBox(width: Tokens.space3),
+          Expanded(
+            child: _StyleOption(
+              style: style,
+              label: label,
+              selected: style == selected,
+              onTap: () => ref.read(appStyleProvider.notifier).set(style),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StyleOption extends StatelessWidget {
+  const _StyleOption({
+    required this.style,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppStyle style;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = Theme.of(context);
+    final preview = buildTheme(style, current.brightness);
+    final scheme = preview.colorScheme;
+    final decor = preview.extension<PagewickDecor>()!;
+    final radius = BorderRadius.circular(Tokens.blotterRadius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              height: 88,
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: radius,
+                border: Border.all(
+                  color: selected
+                      ? current.colorScheme.primary
+                      : current.colorScheme.outlineVariant,
+                  width: selected ? 2 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _MiniScreen(scheme: scheme, decor: decor, theme: preview),
+            ),
+            const SizedBox(height: Tokens.space2),
+            Text(
+              label,
+              style: current.textTheme.labelLarge?.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A few strokes of the style: its top bar with the selected-tab mark, and
+/// a list row with a reading-progress line.
+class _MiniScreen extends StatelessWidget {
+  const _MiniScreen({
+    required this.scheme,
+    required this.decor,
+    required this.theme,
+  });
+
+  final ColorScheme scheme;
+  final PagewickDecor decor;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double width, Color color, {double height = 4}) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(height / 2),
+      ),
+    );
+    final barColor = theme.appBarTheme.backgroundColor ?? scheme.surface;
+    final onBar = theme.appBarTheme.foregroundColor ?? scheme.onSurface;
+    final tabMark = switch (theme.tabBarTheme.indicator) {
+      UnderlineTabIndicator(:final borderSide) => borderSide.color,
+      _ => scheme.primary,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          color: barColor,
+          padding: const EdgeInsets.fromLTRB(
+            Tokens.space2,
+            Tokens.space2,
+            Tokens.space2,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocalizations.of(context).appTitle,
+                maxLines: 1,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontFamily: theme.textTheme.titleLarge?.fontFamily,
+                  color: onBar,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: Tokens.space1),
+              bar(24, tabMark, height: 2),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(Tokens.space2),
+            child: Row(
+              children: [
+                Container(
+                  width: 14,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLowest,
+                    border: Border.all(color: decor.thumbnailBorder),
+                    borderRadius: BorderRadius.circular(
+                      decor.thumbnailRadius / 2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Tokens.space2),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bar(48, scheme.onSurface.withValues(alpha: 0.7)),
+                      const SizedBox(height: Tokens.space1),
+                      Stack(
+                        children: [
+                          bar(double.infinity, decor.progressTrack, height: 2),
+                          bar(22, decor.progressFill, height: 2),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _BrokenWidget extends StatelessWidget {

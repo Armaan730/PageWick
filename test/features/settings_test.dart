@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:xpdf/app/licenses.dart';
+import 'package:xpdf/app/theme/tokens.dart';
 import 'package:xpdf/core/storage/database.dart';
 import 'package:xpdf/core/storage/tables.dart';
 import 'package:xpdf/core/util/logger.dart';
@@ -31,6 +32,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Scrolls a settings entry onto the screen, then taps it.
+  /// (Tiles far below aren't built yet, so scroll until one exists first.)
+  Future<void> tapSetting(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(find.text(text), 100);
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text));
+  }
+
   Future<void> recordAt(AppDatabase db, String hash, String path) =>
       LibraryRepository(db).recordOpened(
         hash: hash,
@@ -44,6 +54,25 @@ void main() {
         isEncrypted: false,
         openedAt: DateTime(2026, 12, 1),
       );
+
+  testWidgets('Desk blotter is the default style; Material can be chosen', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    Color primary() =>
+        Theme.of(tester.element(find.byType(Scaffold).first))
+            .colorScheme
+            .primary;
+    expect(primary(), Tokens.blotterGreen);
+
+    await openSettings(tester);
+    await tester.tap(find.text('Material'));
+    await tester.pumpAndSettle();
+
+    expect(prefs.getString('appStyle'), 'material');
+    expect(primary(), isNot(Tokens.blotterGreen));
+  });
 
   testWidgets('reading defaults are saved', (tester) async {
     usePhoneSize(tester);
@@ -68,13 +97,13 @@ void main() {
         (await tester.runAsync(() => LibraryRepository(db).findByHash('a')))!
             .lastOpenedAt;
 
-    await tester.tap(find.text('Clear the Recent list'));
+    await tapSetting(tester, 'Clear the Recent list');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(await openedAt(), isNotNull);
 
-    await tester.tap(find.text('Clear the Recent list'));
+    await tapSetting(tester, 'Clear the Recent list');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Clear'));
     await pumpUntilFound(tester, find.text('Recent list cleared'));
@@ -101,7 +130,7 @@ void main() {
 
       await pumpApp(tester, db: db, storage: storage);
       await openSettings(tester);
-      await tester.tap(find.text('Imported copies'));
+      await tapSetting(tester, 'Imported copies');
       await pumpUntilFound(tester, find.text('shared.pdf'));
       await tester.pumpAndSettle(); // let the page finish sliding in
 
@@ -133,7 +162,7 @@ void main() {
       usePhoneSize(tester);
       await pumpApp(tester);
       await openSettings(tester);
-      await tester.tap(find.text('Imported copies'));
+      await tapSetting(tester, 'Imported copies');
       await pumpUntilFound(tester, find.textContaining('No imported copies'));
 
       expect(find.textContaining('No imported copies'), findsOneWidget);
@@ -155,8 +184,7 @@ void main() {
       usePhoneSize(tester);
       await pumpApp(tester);
       await openSettings(tester);
-      await tester.scrollUntilVisible(find.text('About'), 200);
-      await tester.tap(find.text('About'));
+      await tapSetting(tester, 'About');
       await tester.pumpAndSettle();
     }
 
@@ -205,9 +233,7 @@ void main() {
       await pumpApp(tester, source: source, db: db);
       await openSettings(tester);
 
-      await tester.ensureVisible(find.text('Back up library'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Back up library'));
+      await tapSetting(tester, 'Back up library');
       await pumpUntilFound(tester, find.textContaining('Saved to Downloads'));
 
       final name = source.downloads.keys.single;
@@ -237,9 +263,7 @@ void main() {
       await pumpApp(tester, source: source, db: db);
       await openSettings(tester);
 
-      await tester.ensureVisible(find.text('Restore from backup'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Restore from backup'));
+      await tapSetting(tester, 'Restore from backup');
       await pumpUntilFound(tester, find.text('Restore this backup?'));
       expect(find.textContaining('with 1 document'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Restore'));
@@ -268,9 +292,7 @@ void main() {
       );
       await openSettings(tester);
 
-      await tester.ensureVisible(find.text('Restore from backup'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Restore from backup'));
+      await tapSetting(tester, 'Restore from backup');
       await pumpUntilFound(
         tester,
         find.text("That file isn't a Pagewick backup."),

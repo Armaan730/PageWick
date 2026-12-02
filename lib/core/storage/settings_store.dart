@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/theme/tokens.dart';
 import 'tables.dart';
 
 /// Small user preferences, stored with shared_preferences.
@@ -19,6 +20,16 @@ class SettingsStore {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _prefs.setString(_themeModeKey, mode.name);
+
+  static const _appStyleKey = 'appStyle';
+
+  /// Desk blotter (the default) or Material.
+  AppStyle get appStyle =>
+      AppStyle.values.asNameMap()[_prefs.getString(_appStyleKey)] ??
+      AppStyle.blotter;
+
+  Future<void> setAppStyle(AppStyle style) =>
+      _prefs.setString(_appStyleKey, style.name);
 
   static const _onboardingDoneKey = 'onboardingDone';
 

@@ -45,6 +45,9 @@ void main() {
         SwitchListTile,
         'Keep the screen on while reading',
       );
+      await tester.scrollUntilVisible(toggle, 100);
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
 
       await tester.tap(toggle);

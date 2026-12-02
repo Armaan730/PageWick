@@ -7,6 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/app/theme_test.dart' as theme;
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
@@ -27,6 +28,7 @@ import '../test/widget_test.dart' as widgets;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  group('theme', theme.main);
   group('database', database.main);
   group('file_hash', file_hash.main);
   group('logger', logger.main);

@@ -1,0 +1,78 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:xpdf/app/theme/app_theme.dart';
+import 'package:xpdf/app/theme/tokens.dart';
+
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final (hi, lo) = la > lb ? (la, lb) : (lb, la);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+void main() {
+  for (final style in AppStyle.values) {
+    for (final brightness in Brightness.values) {
+      group('${style.name} ${brightness.name}', () {
+        final theme = buildTheme(style, brightness);
+        final scheme = theme.colorScheme;
+        final decor = theme.extension<PagewickDecor>()!;
+
+        test('has the right brightness and the decor extension', () {
+          expect(scheme.brightness, brightness);
+          expect(decor, isNotNull);
+        });
+
+        // PLAN.md, Phase 6: 4.5:1 for text, 3:1 for marks such as the
+        // progress line and the selected-tab rule.
+        test('text and marks meet the contrast targets', () {
+          expect(contrast(scheme.onSurface, scheme.surface), greaterThan(4.5));
+          expect(
+            contrast(scheme.onSurfaceVariant, scheme.surface),
+            greaterThan(4.5),
+          );
+          expect(contrast(scheme.primary, scheme.surface), greaterThan(4.5));
+          expect(contrast(scheme.onPrimary, scheme.primary), greaterThan(4.5));
+          expect(
+            contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
+            greaterThan(4.5),
+          );
+          expect(contrast(scheme.error, scheme.surface), greaterThan(4.5));
+          expect(contrast(decor.progressFill, scheme.surface), greaterThan(3));
+        });
+
+        // The top bar: its title, both tab states and the tab rule.
+        test('the top bar meets the contrast targets', () {
+          final bar = theme.appBarTheme.backgroundColor ?? scheme.surface;
+          final tabs = theme.tabBarTheme;
+          final rule =
+              (tabs.indicator as UnderlineTabIndicator?)?.borderSide.color;
+          Color over(Color c) => Color.alphaBlend(c, bar);
+          if (theme.appBarTheme.foregroundColor case final fg?) {
+            expect(contrast(fg, bar), greaterThan(4.5));
+          }
+          if (tabs.labelColor case final c?) {
+            expect(contrast(over(c), bar), greaterThan(4.5));
+          }
+          if (tabs.unselectedLabelColor case final c?) {
+            expect(contrast(over(c), bar), greaterThan(4.5));
+          }
+          if (rule != null) expect(contrast(rule, bar), greaterThan(3));
+        });
+      });
+    }
+  }
+
+  test('the blotter uses its green, and brass for marks', () {
+    final light = buildTheme(AppStyle.blotter, Brightness.light);
+    final dark = buildTheme(AppStyle.blotter, Brightness.dark);
+    expect(light.colorScheme.primary, Tokens.blotterGreen);
+    expect(
+      light.extension<PagewickDecor>()!.progressFill,
+      Tokens.blotterBrassDeep,
+    );
+    expect(dark.extension<PagewickDecor>()!.progressFill, Tokens.blotterBrass);
+    expect(light.textTheme.titleLarge!.fontFamily, Tokens.serif);
+    expect(light.appBarTheme.backgroundColor, Tokens.blotterGreen);
+  });
+}

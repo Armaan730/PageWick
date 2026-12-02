@@ -327,5 +327,8 @@
   },
   "backupNotBackup": "That file isn't a Pagewick backup.",
   "backupTooNew": "This backup was made by a newer version of Pagewick. Update the app, then try again.",
-  "backupDamaged": "This backup is damaged and couldn't be read."
+  "backupDamaged": "This backup is damaged and couldn't be read.",
+  "styleLabel": "Style",
+  "styleBlotter": "Desk blotter",
+  "styleMaterial": "Material"
 }

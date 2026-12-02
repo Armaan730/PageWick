@@ -15,6 +15,7 @@ import '../features/opening/open_document_screen.dart';
 import '../features/settings/theme_mode_provider.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
+import 'theme/tokens.dart';
 
 class XPdfApp extends ConsumerStatefulWidget {
   const XPdfApp({super.key});
@@ -98,12 +99,16 @@ class _XPdfAppState extends ConsumerState<XPdfApp> {
 
   @override
   Widget build(BuildContext context) {
+    final style = ref.watch(appStyleProvider);
     return MaterialApp(
       navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(style, Brightness.light),
+      darkTheme: buildTheme(style, Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
+      // Switching style or light/dark cross-fades instead of jumping.
+      themeAnimationDuration: Tokens.themeChange,
+      themeAnimationCurve: Curves.easeInOut,
       // Flutter 3.50: Material's own translations now come from material_ui,
       // not from the generated AppLocalizations.localizationsDelegates.
       localizationsDelegates: const [

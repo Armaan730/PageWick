@@ -27,7 +27,7 @@ Pitfalls hit so far, so they only cost time once.
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
 - **A pushed page is still sliding in after `pumpUntilFound`.** Taps on it can land off-screen ("derived an Offset … that would not hit test"). Call `pumpAndSettle()` once the content is found.
 - **Tests that need the whole settings list** set a phone-sized view (`tester.view.physicalSize`) and use `scrollUntilVisible` for entries below the fold; the default test screen is 800 × 600.
-- **`scrollUntilVisible` doesn't scroll to a tile that is already built just below the screen** (inside the list's cache area), so the tap misses. Use `tester.ensureVisible(finder)` then `pumpAndSettle()`.
+- **Tapping a settings entry below the fold needs three steps** (`tapSetting` in `test/features/settings_test.dart`): `scrollUntilVisible` (entries far down aren't built yet, so `ensureVisible` alone finds nothing), then `ensureVisible` (`scrollUntilVisible` stops at a tile that is built but still just below the screen), then `pumpAndSettle` before the tap.
 - **Work that finishes after a SnackBar appears** (a `finally` clean-up) needs `pumpUntil(tester, () => …)` before checking its result.
 - **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 

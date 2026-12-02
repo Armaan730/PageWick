@@ -2,11 +2,329 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-ThemeData buildTheme(Brightness brightness) {
-  return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Tokens.seed,
-      brightness: brightness,
-    ),
+/// The full theme for [style] in light or dark. Widgets read colours and
+/// text styles from `Theme.of(context)`, plus [PagewickDecor] for the few
+/// things Material has no slot for.
+ThemeData buildTheme(AppStyle style, Brightness brightness) => switch (style) {
+  AppStyle.blotter => _blotter(brightness),
+  AppStyle.material => _material(brightness),
+};
+
+// ---- Material 3 --------------------------------------------------------
+
+ThemeData _material(Brightness brightness) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: Tokens.materialSeed,
+    brightness: brightness,
   );
+  final base = ThemeData(colorScheme: scheme);
+  return base.copyWith(
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    extensions: [
+      PagewickDecor(
+        documentTitle: base.textTheme.titleMedium!,
+        progressFill: scheme.primary,
+        progressTrack: scheme.surfaceContainerHighest,
+        thumbnailRadius: 6,
+        thumbnailBorder: scheme.outlineVariant,
+      ),
+    ],
+  );
+}
+
+// ---- Desk blotter ------------------------------------------------------
+
+ThemeData _blotter(Brightness brightness) {
+  final light = brightness == Brightness.light;
+  final p = light ? Tokens.blotterLight : Tokens.blotterDark;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: Tokens.blotterGreen,
+        brightness: brightness,
+      ).copyWith(
+        primary: p.primary,
+        onPrimary: p.onPrimary,
+        primaryContainer: p.primaryContainer,
+        onPrimaryContainer: p.onPrimaryContainer,
+        secondary: p.secondary,
+        onSecondary: p.onSecondary,
+        secondaryContainer: p.secondaryContainer,
+        onSecondaryContainer: p.onSecondaryContainer,
+        surface: p.paper,
+        onSurface: p.ink,
+        onSurfaceVariant: p.inkSoft,
+        surfaceContainerLowest: p.paperLowest,
+        surfaceContainerLow: p.paperLow,
+        surfaceContainer: p.paperMid,
+        surfaceContainerHigh: p.paperHigh,
+        surfaceContainerHighest: p.paperHighest,
+        outline: p.outline,
+        outlineVariant: p.outlineVariant,
+        error: p.error,
+        inverseSurface: light ? const Color(0xFF26302B) : p.ink,
+        onInverseSurface: light ? p.paper : const Color(0xFF131715),
+        inversePrimary: light ? Tokens.blotterBrass : Tokens.blotterBrassDeep,
+        // No green wash on raised surfaces; layers differ by tone instead.
+        surfaceTint: Colors.transparent,
+      );
+  final base = ThemeData(colorScheme: scheme);
+  final text = _serifHeadings(base.textTheme, p.ink);
+  final firm = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+  );
+  final firmButton = ButtonStyle(shape: WidgetStatePropertyAll(firm));
+
+  return base.copyWith(
+    textTheme: text,
+    scaffoldBackgroundColor: p.paper,
+    splashFactory: InkRipple.splashFactory, // calmer than the sparkle
+    // The signature: like a desk blotter, the paper sits in a green frame.
+    // The top bar is the frame; a brass rule marks the selected tab, and
+    // the same brass draws reading progress on the paper below.
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.frame,
+      foregroundColor: p.onFrame,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: text.titleLarge!.copyWith(color: p.onFrame),
+    ),
+    tabBarTheme: TabBarThemeData(
+      indicator: const UnderlineTabIndicator(
+        borderSide: BorderSide(color: Tokens.blotterBrass, width: 2),
+      ),
+      indicatorSize: TabBarIndicatorSize.label,
+      labelColor: p.onFrame,
+      unselectedLabelColor: p.onFrame.withValues(alpha: 0.72),
+      labelStyle: base.textTheme.titleSmall!.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      unselectedLabelStyle: base.textTheme.titleSmall,
+      dividerColor: Colors.transparent,
+      overlayColor: WidgetStatePropertyAll(p.onFrame.withValues(alpha: 0.08)),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.paperLowest,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
+      ),
+      titleTextStyle: text.titleLarge,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.paperLowest,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: p.outline,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Tokens.blotterRadiusLarge),
+        ),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: firm,
+      actionTextColor: light
+          ? Tokens.blotterBrass
+          : Tokens.blotterLight.secondary,
+    ),
+    cardTheme: CardThemeData(
+      color: p.paperLowest,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: firm.copyWith(side: BorderSide(color: p.outlineVariant)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.paperLowest,
+      surfaceTintColor: Colors.transparent,
+      shape: firm,
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(style: firmButton),
+    filledButtonTheme: FilledButtonThemeData(style: firmButton),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: firmButton),
+    textButtonTheme: TextButtonThemeData(style: firmButton),
+    dividerTheme: DividerThemeData(color: p.outlineVariant, space: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: p.mark,
+      linearTrackColor: p.outlineVariant,
+    ),
+    listTileTheme: ListTileThemeData(iconColor: p.inkSoft),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PaperPageTransitionsBuilder(),
+        TargetPlatform.windows: PaperPageTransitionsBuilder(),
+        TargetPlatform.linux: PaperPageTransitionsBuilder(),
+        TargetPlatform.macOS: PaperPageTransitionsBuilder(),
+        TargetPlatform.iOS: PaperPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: PaperPageTransitionsBuilder(),
+      },
+    ),
+    extensions: [
+      PagewickDecor(
+        documentTitle: TextStyle(
+          fontFamily: Tokens.serif,
+          fontSize: 16,
+          height: 1.3,
+          fontWeight: FontWeight.w400,
+          color: p.ink,
+        ),
+        progressFill: p.mark,
+        progressTrack: p.outlineVariant,
+        thumbnailRadius: Tokens.thumbnailRadius,
+        thumbnailBorder: p.outlineVariant,
+      ),
+    ],
+  );
+}
+
+/// Literata for display, headline and the large title (app bars, dialog
+/// titles); body and labels stay in the system sans, which reads better at
+/// small sizes on Android.
+TextTheme _serifHeadings(TextTheme base, Color ink) {
+  TextStyle serif(TextStyle? style) => style!.copyWith(
+    fontFamily: Tokens.serif,
+    fontWeight: FontWeight.w600,
+    color: ink,
+    letterSpacing: 0,
+  );
+  return base.copyWith(
+    displayLarge: serif(base.displayLarge),
+    displayMedium: serif(base.displayMedium),
+    displaySmall: serif(base.displaySmall),
+    headlineLarge: serif(base.headlineLarge),
+    headlineMedium: serif(base.headlineMedium),
+    headlineSmall: serif(base.headlineSmall),
+    titleLarge: serif(base.titleLarge),
+  );
+}
+
+/// Style details Material's theme has no slot for.
+@immutable
+class PagewickDecor extends ThemeExtension<PagewickDecor> {
+  const PagewickDecor({
+    required this.documentTitle,
+    required this.progressFill,
+    required this.progressTrack,
+    required this.thumbnailRadius,
+    required this.thumbnailBorder,
+  });
+
+  /// A document's name in lists (serif in the blotter style).
+  final TextStyle documentTitle;
+
+  /// Reading progress in Recent.
+  final Color progressFill;
+  final Color progressTrack;
+
+  /// Page thumbnails.
+  final double thumbnailRadius;
+  final Color thumbnailBorder;
+
+  static PagewickDecor of(BuildContext context) =>
+      Theme.of(context).extension<PagewickDecor>()!;
+
+  @override
+  PagewickDecor copyWith({
+    TextStyle? documentTitle,
+    Color? progressFill,
+    Color? progressTrack,
+    double? thumbnailRadius,
+    Color? thumbnailBorder,
+  }) => PagewickDecor(
+    documentTitle: documentTitle ?? this.documentTitle,
+    progressFill: progressFill ?? this.progressFill,
+    progressTrack: progressTrack ?? this.progressTrack,
+    thumbnailRadius: thumbnailRadius ?? this.thumbnailRadius,
+    thumbnailBorder: thumbnailBorder ?? this.thumbnailBorder,
+  );
+
+  /// Lets a style or light/dark change cross-fade instead of jumping.
+  @override
+  PagewickDecor lerp(PagewickDecor? other, double t) {
+    if (other == null) return this;
+    return PagewickDecor(
+      documentTitle: TextStyle.lerp(documentTitle, other.documentTitle, t)!,
+      progressFill: Color.lerp(progressFill, other.progressFill, t)!,
+      progressTrack: Color.lerp(progressTrack, other.progressTrack, t)!,
+      thumbnailRadius:
+          thumbnailRadius + (other.thumbnailRadius - thumbnailRadius) * t,
+      thumbnailBorder: Color.lerp(thumbnailBorder, other.thumbnailBorder, t)!,
+    );
+  }
+}
+
+/// Blotter screen transition: the new screen rises a short way and fades
+/// in, like a sheet laid on the desk; closing reverses it, a little faster.
+/// No movement at all when the system asks for reduced motion.
+class PaperPageTransitionsBuilder extends PageTransitionsBuilder {
+  const PaperPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Tokens.pageEnter;
+
+  @override
+  Duration get reverseTransitionDuration => Tokens.pageExit;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => _PaperTransition(animation: animation, child: child);
+}
+
+class _PaperTransition extends StatefulWidget {
+  const _PaperTransition({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_PaperTransition> createState() => _PaperTransitionState();
+}
+
+class _PaperTransitionState extends State<_PaperTransition> {
+  static final _rise = Tween<Offset>(
+    begin: const Offset(0, 0.04),
+    end: Offset.zero,
+  );
+
+  late CurvedAnimation _curved = _curve(widget.animation);
+
+  CurvedAnimation _curve(Animation<double> parent) => CurvedAnimation(
+    parent: parent,
+    curve: Tokens.enterCurve,
+    reverseCurve: Tokens.exitCurve,
+  );
+
+  @override
+  void didUpdateWidget(_PaperTransition old) {
+    super.didUpdateWidget(old);
+    if (old.animation != widget.animation) {
+      _curved.dispose();
+      _curved = _curve(widget.animation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: _curved,
+      child: SlideTransition(
+        position: _rise.animate(_curved),
+        child: widget.child,
+      ),
+    );
+  }
 }
