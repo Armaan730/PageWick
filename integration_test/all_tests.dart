@@ -13,6 +13,7 @@ import '../test/core/logger_test.dart' as logger;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/folder_listing_test.dart' as folder_listing;
+import '../test/features/library_backup_test.dart' as library_backup;
 import '../test/features/library_repository_test.dart' as library_repository;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
@@ -32,6 +33,7 @@ void main() {
   group('all_pdfs', all_pdfs.main);
   group('document_info', document_info.main);
   group('folder_listing', folder_listing.main);
+  group('library_backup', library_backup.main);
   group('library_repository', library_repository.main);
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);

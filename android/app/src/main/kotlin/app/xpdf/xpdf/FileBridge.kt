@@ -1,6 +1,8 @@
 package app.xpdf.xpdf
 
+import android.app.Activity
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,7 +27,8 @@ import java.util.concurrent.Executors
 /**
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
  *
- * - MethodChannel `app.xpdf/file_bridge`: takeInitialFile, resolvePath, importCopy.
+ * - MethodChannel `app.xpdf/file_bridge`: takeInitialFile, resolvePath, importCopy,
+ *   queryAllPdfs, saveToDownloads, pickFile.
  * - EventChannel `app.xpdf/incoming_files`: files that arrive while the app runs.
  * - EventChannel `app.xpdf/import_progress`: copy progress for importCopy.
  */
@@ -102,6 +105,14 @@ class FileBridge(
                 )
             }
             "queryAllPdfs" -> runInBackground(result) { queryAllPdfs() }
+            "saveToDownloads" -> runInBackground(result) {
+                saveToDownloads(
+                    File(call.argument<String>("path")!!),
+                    call.argument<String>("name")!!,
+                    call.argument<String>("mimeType")!!,
+                )
+            }
+            "pickFile" -> pickFile(call.argument<List<String>>("mimeTypes")!!, result)
             else -> result.notImplemented()
         }
     }
@@ -307,6 +318,103 @@ class FileBridge(
         return found
     }
 
+    // ---- saveToDownloads ------------------------------------------------------
+
+    /**
+     * Copies [source] into the shared Downloads folder through MediaStore.
+     * Since Android 10 an app may add files there without any permission, so
+     * this works with All files access off too. Returns the name Android
+     * gave the file (it appends " (1)" when the name is taken).
+     */
+    private fun saveToDownloads(source: File, name: String, mimeType: String): String {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, safeFileName(name))
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1) // hidden until complete
+        }
+        val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw BridgeError("io", "Downloads refused the file")
+        try {
+            val output = resolver.openOutputStream(target)
+                ?: throw BridgeError("io", "Downloads refused the file")
+            output.use { out -> source.inputStream().use { it.copyTo(out) } }
+            resolver.update(
+                target,
+                ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) },
+                null,
+                null,
+            )
+        } catch (e: Exception) {
+            resolver.delete(target, null, null) // never leave half a file behind
+            throw e
+        }
+        return resolver.query(target, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            ?: name
+    }
+
+    // ---- pickFile -------------------------------------------------------------
+
+    /** The Dart call waiting for the system picker to return. */
+    private var pendingPick: MethodChannel.Result? = null
+
+    /**
+     * Opens the system file picker. The chosen file is copied into
+     * cacheDir/picked/ (a content:// file can't be read by path) and its path
+     * returned; null when the user backs out.
+     */
+    private fun pickFile(mimeTypes: List<String>, result: MethodChannel.Result) {
+        val activity = context as? Activity
+            ?: return result.error("io", "No screen to show the picker on", null)
+        if (pendingPick != null) return result.error("io", "A picker is already open", null)
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+        }
+        pendingPick = result
+        try {
+            @Suppress("DEPRECATION") // FlutterActivity has no ActivityResult API
+            activity.startActivityForResult(intent, REQUEST_PICK_FILE)
+        } catch (e: Exception) {
+            pendingPick = null
+            result.error("io", e.message, null)
+        }
+    }
+
+    /** Called from MainActivity.onActivityResult. True when it was ours. */
+    fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != REQUEST_PICK_FILE) return false
+        val result = pendingPick ?: return true
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return true
+        }
+        runInBackground(result) { copyPicked(uri) }
+        return true
+    }
+
+    private fun copyPicked(uri: Uri): String {
+        val dir = File(context.cacheDir, "picked")
+        dir.deleteRecursively() // only the latest pick is kept
+        dir.mkdirs()
+        val name = safeFileName(displayName(uri) ?: "picked")
+        val target = File(dir, name)
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw BridgeError("not_found", "No data")
+        input.use { inp -> FileOutputStream(target).use { inp.copyTo(it) } }
+        return target.path
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+    }.getOrNull()
+
     // ---- Helpers ------------------------------------------------------------
 
     /** Runs [work] off the main thread and reports the outcome to Dart. */
@@ -341,6 +449,7 @@ class FileBridge(
         /** Keep this much free after a copy, so the phone isn't left full. */
         private const val SPACE_MARGIN = 50L * 1024 * 1024
         private const val PROGRESS_INTERVAL_MS = 100L
+        private const val REQUEST_PICK_FILE = 0x5044 // "PD"
 
         fun safeFileName(name: String): String =
             name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").ifBlank { "document.pdf" }

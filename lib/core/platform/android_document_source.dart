@@ -88,6 +88,21 @@ class AndroidDocumentSource implements DocumentSource {
     ];
   }
 
+  @override
+  Future<String> saveToDownloads(
+    String path,
+    String name, {
+    required String mimeType,
+  }) async => (await _call<String>('saveToDownloads', {
+    'path': path,
+    'name': name,
+    'mimeType': mimeType,
+  }))!;
+
+  @override
+  Future<String?> pickFile({required List<String> mimeTypes}) =>
+      _call<String>('pickFile', {'mimeTypes': mimeTypes});
+
   /// Invokes a FileBridge method, turning its error codes into
   /// [DocumentAccessException].
   Future<T?> _call<T>(String method, Map<String, Object?> args) async {

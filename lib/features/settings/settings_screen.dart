@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
+import '../backup/backup_tiles.dart';
 import '../library/library_repository.dart';
 import 'about_screen.dart';
 import 'imported_copies_screen.dart';
@@ -105,6 +106,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             subtitle: Text(l10n.importedCopiesSubtitle),
             onTap: () => _push(const ImportedCopiesScreen()),
           ),
+          const BackupTiles(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.info_outline),

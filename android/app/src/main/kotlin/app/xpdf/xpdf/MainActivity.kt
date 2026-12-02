@@ -44,6 +44,15 @@ class MainActivity : FlutterActivity() {
         bridge?.onNewIntent(intent)
     }
 
+    // The system file picker (FileBridge.pickFile) reports back here.
+    @Deprecated("FlutterActivity still delivers results this way")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (bridge?.onActivityResult(requestCode, resultCode, data) != true) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(

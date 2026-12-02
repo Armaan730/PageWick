@@ -38,6 +38,21 @@ abstract interface class DocumentSource {
   /// Every PDF on the device's storage, from the system's media index.
   /// Needs All files access to see files other apps created.
   Future<List<PdfFileInfo>> allPdfs();
+
+  /// Copies the file at [path] into the device's Downloads folder as [name]
+  /// and returns the name it was saved under (Android adds " (1)" when the
+  /// name is taken). Works without All files access.
+  /// Throws [DocumentAccessException] on failure.
+  Future<String> saveToDownloads(
+    String path,
+    String name, {
+    required String mimeType,
+  });
+
+  /// Lets the user choose a file with the system's file picker (Downloads,
+  /// Drive, SD card …) and returns the path of a readable copy in the app's
+  /// cache, or null when they cancel.
+  Future<String?> pickFile({required List<String> mimeTypes});
 }
 
 /// A PDF somewhere on the device, as listed by [DocumentSource.allPdfs].

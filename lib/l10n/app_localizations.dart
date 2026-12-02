@@ -1005,6 +1005,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get logsShare;
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up library'**
+  String get backupTitle;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Recent, reading positions and thumbnails as a .zip in Downloads'**
+  String get backupSubtitle;
+
+  /// No description provided for @backupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get backupWorking;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads as {name}'**
+  String backupSaved(String name);
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup couldn\'t be saved.'**
+  String get backupFailed;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the documents from a Pagewick backup'**
+  String get restoreSubtitle;
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently.'**
+  String restoreConfirmBody(String date, int count);
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreConfirm;
+
+  /// No description provided for @restoreWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get restoreWorking;
+
+  /// No description provided for @restoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new in this backup} =1{Restored 1 document} other{Restored {count} documents}}'**
+  String restoreDone(int count);
+
+  /// No description provided for @backupNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'That file isn\'t a Pagewick backup.'**
+  String get backupNotBackup;
+
+  /// No description provided for @backupTooNew.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer version of Pagewick. Update the app, then try again.'**
+  String get backupTooNew;
+
+  /// No description provided for @backupDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is damaged and couldn\'t be read.'**
+  String get backupDamaged;
 }
 
 class _AppLocalizationsDelegate

@@ -72,6 +72,29 @@ class FakeDocumentSource implements DocumentSource {
   @override
   Future<List<PdfFileInfo>> allPdfs() async => pdfsOnDevice;
 
+  /// Files "saved to Downloads": name → a copy of the bytes.
+  final downloads = <String, List<int>>{};
+
+  @override
+  Future<String> saveToDownloads(
+    String path,
+    String name, {
+    required String mimeType,
+  }) async {
+    downloads[name] = await File(path).readAsBytes();
+    return name;
+  }
+
+  /// What the file picker returns; null = the user cancelled.
+  String? pickedFile;
+  List<String>? pickedMimeTypes;
+
+  @override
+  Future<String?> pickFile({required List<String> mimeTypes}) async {
+    pickedMimeTypes = mimeTypes;
+    return pickedFile;
+  }
+
   @override
   Future<bool> hasAllFilesAccess() async => access;
 

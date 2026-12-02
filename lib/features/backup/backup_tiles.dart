@@ -1,0 +1,183 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme/tokens.dart';
+import '../../core/platform/document_source.dart';
+import '../../core/util/logger.dart';
+import '../../l10n/app_localizations.dart';
+import 'library_backup.dart';
+
+/// Settings → Library: "Back up library" and "Restore from backup".
+class BackupTiles extends ConsumerWidget {
+  const BackupTiles({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.backup_outlined),
+          title: Text(l10n.backupTitle),
+          subtitle: Text(l10n.backupSubtitle),
+          onTap: () => _backUp(context, ref),
+        ),
+        ListTile(
+          leading: const Icon(Icons.settings_backup_restore),
+          title: Text(l10n.restoreTitle),
+          subtitle: Text(l10n.restoreSubtitle),
+          onTap: () => _restore(context, ref),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _backUp(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final backup = ref.read(libraryBackupProvider);
+    final source = ref.read(documentSourceProvider);
+    final logger = ref.read(loggerProvider);
+    final saved = await _whileBusy(context, l10n.backupWorking, () async {
+      try {
+        final zip = await backup.create();
+        return await source.saveToDownloads(
+          zip.path,
+          LibraryBackup.fileName(DateTime.now()),
+          mimeType: LibraryBackup.mimeType,
+        );
+      } on Object catch (e, stack) {
+        logger.error(e, stack, context: 'backup');
+        return null;
+      } finally {
+        await backup.cleanUp();
+      }
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          saved != null ? l10n.backupSaved(saved) : l10n.backupFailed,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final messenger = ScaffoldMessenger.of(context);
+    final backup = ref.read(libraryBackupProvider);
+    final logger = ref.read(loggerProvider);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+
+    final String? picked;
+    try {
+      picked = await ref
+          .read(documentSourceProvider)
+          .pickFile(mimeTypes: LibraryBackup.pickerMimeTypes);
+    } on DocumentAccessException catch (e, stack) {
+      logger.error(e, stack, context: 'restore');
+      return say(l10n.backupDamaged);
+    }
+    if (picked == null || !context.mounted) return; // cancelled
+
+    try {
+      final OpenedBackup opened;
+      try {
+        opened = await backup.open(picked);
+      } on BackupException catch (e) {
+        return say(_message(l10n, e.failure));
+      }
+      if (!context.mounted) return;
+      final date = opened.createdAt == null
+          ? '?'
+          : DateFormat.yMMMd(locale).add_jm().format(opened.createdAt!);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.restoreConfirmTitle),
+          content: Text(
+            l10n.restoreConfirmBody(date, opened.documentCount ?? 0),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.restoreConfirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+
+      final count = await _whileBusy(context, l10n.restoreWorking, () async {
+        try {
+          return await backup.restore(opened);
+        } on BackupException catch (e) {
+          return e;
+        } on Object catch (e, stack) {
+          logger.error(e, stack, context: 'restore');
+          return const BackupException(BackupFailure.damaged);
+        }
+      });
+      say(
+        count is int
+            ? l10n.restoreDone(count)
+            : _message(l10n, (count! as BackupException).failure),
+      );
+    } finally {
+      await backup.cleanUp();
+      // The picker's copy is only needed until now.
+      final file = File(picked);
+      if (await file.exists()) await file.delete();
+    }
+  }
+
+  static String _message(AppLocalizations l10n, BackupFailure failure) =>
+      switch (failure) {
+        BackupFailure.notBackup => l10n.backupNotBackup,
+        BackupFailure.tooNew => l10n.backupTooNew,
+        BackupFailure.damaged => l10n.backupDamaged,
+      };
+
+  /// Shows a small "working" dialog that can't be dismissed while [work]
+  /// runs, so the user can't start a second backup or leave mid-restore.
+  static Future<T?> _whileBusy<T>(
+    BuildContext context,
+    String label,
+    Future<T> Function() work,
+  ) async {
+    final navigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              const SizedBox(width: Tokens.space4),
+              Expanded(child: Text(label)),
+            ],
+          ),
+        ),
+      ),
+    );
+    try {
+      return await work();
+    } finally {
+      navigator.pop();
+    }
+  }
+}

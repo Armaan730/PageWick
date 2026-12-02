@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 5, part D (backup and restore, first migration)
+
+- **Database v2 adds two indexes** (`documents.path`, `documents.last_opened_at`): opening a file looks it up by path and Recent sorts by last opened. It is also the first real migration, so the tooling is in place before the first public release: `make-migrations` saved `drift_schemas/app/drift_schema_v2.json`, generated `database.steps.dart` and `test/drift/app/`, and `onUpgrade` uses `stepByStep` (one step per version; a released step is never edited). Checked on the emulator: an existing v1 library upgraded in place with all 6 rows.
+- **A backup is one .zip:** `manifest.json` (app, format 1, schema version, date, document count), `library.sqlite` and `thumbs/<hash>.png`. The database copy is made with SQLite's `VACUUM INTO`, which gives a consistent snapshot of the open database. Zipping and unzipping run on a background isolate. Uses `archive` (MIT), which was already in the lock file through another package.
+- **Not in the backup:** settings (small and quick to redo) and imported copies (they can be large; the originals are in the other app).
+- **Saving goes through MediaStore** (`FileBridge.saveToDownloads`), not a file path. Since Android 10 an app can add files to Downloads without any permission, so backups work with All files access off. Files are named `Pagewick-backup-YYYY-MM-DD-HHmm.zip`; Android adds " (1)" if the name is taken.
+- **Restore uses the system file picker** (`FileBridge.pickFile`, `ACTION_OPEN_DOCUMENT`), so a backup can come from Downloads, Drive or an SD card, also without All files access. The chosen file is copied into `cache/picked/` and deleted after the restore.
+- **Restore merges, it never deletes.** For a document in both, the one read more recently wins (by `lastOpenedAt`). An imported copy whose file isn't on the phone comes back without showing in Recent, but sharing the same file again still resumes (the row is found by its hash). Path-based files that are missing show "File not found" with Locate…, as usual.
+- **An older backup is upgraded before merging**: it's opened as an `AppDatabase`, so the normal migrations run on it. A backup from a newer app (higher format or schema version) is refused with a message to update.
+- **Unpacking is strict:** only `manifest.json`, `library.sqlite` and `thumbs/<64 hex>.png` are written. Anything else, including `../` paths, is ignored. Files over 256 MB are refused (real backups are a few MB).
+- The migration tests (`test/drift/`) run with `flutter test` only, not in `integration_test/all_tests.dart`: they use drift_dev's host-side schema verifier.
+- **Verified on the emulator:** backup (6 documents, 4 thumbnails, 24 KB) → uninstall → reinstall with All files access off → restore from the picker → Recent identical, field-guide-120 resumes on page 7.
+
 ## 2026-12-02 — Phase 5, part C (settings, imported copies, About)
 
 - **Settings are grouped** into Appearance (theme), Reading (default mode, default fit, keep screen on), Library (clear Recent, imported copies) and About, with the debug tools last and only in debug builds.

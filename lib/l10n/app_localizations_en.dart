@@ -531,4 +531,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logsShare => 'Share';
+
+  @override
+  String get backupTitle => 'Back up library';
+
+  @override
+  String get backupSubtitle =>
+      'Save Recent, reading positions and thumbnails as a .zip in Downloads';
+
+  @override
+  String get backupWorking => 'Backing up…';
+
+  @override
+  String backupSaved(String name) {
+    return 'Saved to Downloads as $name';
+  }
+
+  @override
+  String get backupFailed => 'The backup couldn\'t be saved.';
+
+  @override
+  String get restoreTitle => 'Restore from backup';
+
+  @override
+  String get restoreSubtitle => 'Add the documents from a Pagewick backup';
+
+  @override
+  String get restoreConfirmTitle => 'Restore this backup?';
+
+  @override
+  String restoreConfirmBody(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count documents',
+      one: '1 document',
+    );
+    return 'Made $date, with $_temp0.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently.';
+  }
+
+  @override
+  String get restoreConfirm => 'Restore';
+
+  @override
+  String get restoreWorking => 'Restoring…';
+
+  @override
+  String restoreDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count documents',
+      one: 'Restored 1 document',
+      zero: 'Nothing new in this backup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupNotBackup => 'That file isn\'t a Pagewick backup.';
+
+  @override
+  String get backupTooNew =>
+      'This backup was made by a newer version of Pagewick. Update the app, then try again.';
+
+  @override
+  String get backupDamaged => 'This backup is damaged and couldn\'t be read.';
 }

@@ -1163,11 +1163,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $DocumentsTable documents = $DocumentsTable(this);
   late final $AppStateTable appState = $AppStateTable(this);
+  late final Index documentsPath = Index(
+    'documents_path',
+    'CREATE INDEX documents_path ON documents (path)',
+  );
+  late final Index documentsLastOpenedAt = Index(
+    'documents_last_opened_at',
+    'CREATE INDEX documents_last_opened_at ON documents (last_opened_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [documents, appState];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    documents,
+    appState,
+    documentsPath,
+    documentsLastOpenedAt,
+  ];
 }
 
 typedef $$DocumentsTableCreateCompanionBuilder = DocumentsCompanion Function({

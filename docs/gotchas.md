@@ -27,11 +27,15 @@ Pitfalls hit so far, so they only cost time once.
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
 - **A pushed page is still sliding in after `pumpUntilFound`.** Taps on it can land off-screen ("derived an Offset … that would not hit test"). Call `pumpAndSettle()` once the content is found.
 - **Tests that need the whole settings list** set a phone-sized view (`tester.view.physicalSize`) and use `scrollUntilVisible` for entries below the fold; the default test screen is 800 × 600.
+- **`scrollUntilVisible` doesn't scroll to a tile that is already built just below the screen** (inside the list's cache area), so the tap misses. Use `tester.ensureVisible(finder)` then `pumpAndSettle()`.
+- **Work that finishes after a SnackBar appears** (a `finally` clean-up) needs `pumpUntil(tester, () => …)` before checking its result.
 - **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 
 ## drift
 
 - **`isNull` clashes in tests.** Both drift and `flutter_test` export `isNull`/`isNotNull`. In test files, import `package:drift/drift.dart` with `hide isNull, isNotNull`, or don't import it at all if you only need `drift/native.dart`.
+- **"It looks like you've created the database class AppDatabase multiple times"** is printed in debug builds during a restore. It's expected: the backup's own file is opened as a second `AppDatabase` (on a different file, so no race), so its migrations run before merging.
+- **The schema snapshots in `drift_schemas/` are history.** Never edit or delete one; after changing a table, bump `schemaVersion`, run `dart run build_runner build` and then `dart run drift_dev make-migrations`, and write the new `fromXToY` step.
 
 ## Emulator
 

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,9 @@ import 'package:xpdf/app/licenses.dart';
 import 'package:xpdf/core/storage/database.dart';
 import 'package:xpdf/core/storage/tables.dart';
 import 'package:xpdf/core/util/logger.dart';
+import 'package:xpdf/features/backup/library_backup.dart';
 import 'package:xpdf/features/library/library_repository.dart';
+import 'package:xpdf/features/library/thumbnail_cache.dart';
 
 import '../helpers.dart';
 
@@ -191,5 +194,89 @@ void main() {
 
     expect(packages, contains('PDFium'));
     expect(packages, contains('PDFium: FreeType'));
+  });
+
+  group('backup', () {
+    testWidgets('Back up library saves a zip to Downloads', (tester) async {
+      usePhoneSize(tester);
+      final source = FakeDocumentSource();
+      final db = AppDatabase(NativeDatabase.memory());
+      await tester.runAsync(() => recordAt(db, 'a' * 64, '/a.pdf'));
+      await pumpApp(tester, source: source, db: db);
+      await openSettings(tester);
+
+      await tester.ensureVisible(find.text('Back up library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back up library'));
+      await pumpUntilFound(tester, find.textContaining('Saved to Downloads'));
+
+      final name = source.downloads.keys.single;
+      expect(name, startsWith('Pagewick-backup-'));
+      final zip = ZipDecoder().decodeBytes(source.downloads[name]!);
+      expect(zip.findFile('manifest.json'), isNotNull);
+      expect(zip.findFile('library.sqlite'), isNotNull);
+    });
+
+    testWidgets('Restore asks first, then adds the documents', (tester) async {
+      usePhoneSize(tester);
+      // A backup made on "another phone".
+      final other = Directory.systemTemp.createTempSync('xpdf_other');
+      final otherDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(otherDb.close);
+      final zip = await tester.runAsync(() async {
+        await recordAt(otherDb, 'b' * 64, '/b.pdf');
+        final made = await LibraryBackup(
+          db: otherDb,
+          thumbnails: ThumbnailCache(other),
+          workDir: Directory(p.join(other.path, 'work')),
+        ).create();
+        return made.copy(p.join(other.path, 'picked.zip'));
+      });
+      final source = FakeDocumentSource()..pickedFile = zip!.path;
+      final db = AppDatabase(NativeDatabase.memory());
+      await pumpApp(tester, source: source, db: db);
+      await openSettings(tester);
+
+      await tester.ensureVisible(find.text('Restore from backup'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore from backup'));
+      await pumpUntilFound(tester, find.text('Restore this backup?'));
+      expect(find.textContaining('with 1 document'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Restore'));
+      await pumpUntilFound(tester, find.text('Restored 1 document'));
+
+      expect(
+        await tester.runAsync(() => LibraryRepository(db).findByHash('b' * 64)),
+        isNotNull,
+      );
+      expect(source.pickedMimeTypes, contains('application/zip'));
+      // The picker's copy is deleted just after the message appears.
+      await pumpUntil(tester, () => !zip.existsSync());
+      expect(zip.existsSync(), isFalse);
+    });
+
+    testWidgets('Restore says so when the file is not a backup', (
+      tester,
+    ) async {
+      usePhoneSize(tester);
+      final file = File(
+        p.join(Directory.systemTemp.createTempSync('xpdf_pick').path, 'x.zip'),
+      )..writeAsStringSync('not a zip');
+      await pumpApp(
+        tester,
+        source: FakeDocumentSource()..pickedFile = file.path,
+      );
+      await openSettings(tester);
+
+      await tester.ensureVisible(find.text('Restore from backup'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore from backup'));
+      await pumpUntilFound(
+        tester,
+        find.text("That file isn't a Pagewick backup."),
+      );
+
+      expect(find.text("That file isn't a Pagewick backup."), findsOneWidget);
+    });
   });
 }

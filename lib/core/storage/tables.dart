@@ -13,6 +13,11 @@ enum ScrollMode { continuous, paged }
 /// One row per document the user has opened. The key is the SHA-256 of the
 /// file, so moving or renaming a file keeps its reading position
 /// (PLAN.md, design rule 2).
+///
+/// Indexes (schema v2): opening a file looks it up by path, and Recent sorts
+/// by when it was opened.
+@TableIndex(name: 'documents_path', columns: {#path})
+@TableIndex(name: 'documents_last_opened_at', columns: {#lastOpenedAt})
 class Documents extends Table {
   TextColumn get hash => text()();
   TextColumn get path => text()();
