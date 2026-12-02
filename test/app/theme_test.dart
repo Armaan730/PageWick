@@ -84,4 +84,19 @@ void main() {
     expect(light.textTheme.titleLarge!.fontFamily, Tokens.serif);
     expect(light.appBarTheme.backgroundColor, Tokens.blotterGreen);
   });
+
+  test('Material sets all its text in Atkinson Hyperlegible', () {
+    final theme = buildTheme(AppStyle.material, Brightness.light);
+    for (final style in [
+      theme.textTheme.titleLarge,
+      theme.textTheme.bodyMedium,
+      theme.textTheme.labelLarge,
+      theme.extension<PagewickDecor>()!.documentTitle,
+    ]) {
+      expect(style!.fontFamily, Tokens.materialFont);
+    }
+    // Atkinson is wide already; Material's extra spacing is taken off.
+    expect(theme.textTheme.bodyLarge!.letterSpacing, 0);
+    expect(theme.textTheme.titleMedium!.letterSpacing, 0);
+  });
 }

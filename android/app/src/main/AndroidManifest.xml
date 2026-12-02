@@ -12,7 +12,7 @@
         android:name="android.permission.INTERNET"
         tools:node="remove" />
     <application
-        android:label="xpdf"
+        android:label="Pagewick"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

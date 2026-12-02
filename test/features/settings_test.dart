@@ -233,6 +233,8 @@ void main() {
 
     expect(packages, contains('PDFium'));
     expect(packages, contains('PDFium: FreeType'));
+    expect(packages, contains('Literata (font)'));
+    expect(packages, contains('Atkinson Hyperlegible (font)'));
   });
 
   group('backup', () {

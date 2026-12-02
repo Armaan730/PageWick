@@ -82,12 +82,19 @@ flutter:
     - assets/licenses/fonts/
 
   # Literata (SIL Open Font License), Latin only; made by tool/make_fonts.py.
+  # Atkinson Hyperlegible (SIL Open Font License, Braille Institute), as
+  # published in github.com/google/fonts (ofl/atkinsonhyperlegible).
   fonts:
     - family: Literata
       fonts:
         - asset: assets/fonts/Literata-Regular.ttf
         - asset: assets/fonts/Literata-SemiBold.ttf
           weight: 600
+    - family: Atkinson Hyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

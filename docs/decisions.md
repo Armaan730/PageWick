@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 6, part C (app icon, label, start-up screen, Material font)
+
+- **The icon is a page with a bookmark ribbon**, from the user's own mockup ("Sheet and ribbon"): a white page with a folded corner and four grey lines of text, and a brass ribbon with a notched end hanging over its top edge, on the blotter green. A first version with a candle flame on the page (PLAN.md's suggestion) was replaced by it. The shapes were measured from the mockup and centred, so everything sits inside the 66 dp safe circle and circle, squircle and rounded-square masks all show it whole. Android 13's themed icons get a one-colour version: the page with the fold and lines cut out, and the ribbon in a slot 1 dp wider than itself so it still shows on the page.
+- **Drawn by `tool/make_icon.py`, not `flutter_launcher_icons`** (PLAN.md task 6). The script writes vector drawables straight from the shapes, so the icon is sharp at every size and needs no source PNG and no new dependency. It can also render a PNG preview (with Pillow), cropped to the 72 dp a launcher shows, for checking by eye. Because minSdk is 30, every device uses the adaptive icon, so it lives in `mipmap-anydpi/` and Flutter's default PNG icons are deleted.
+- **The app label is "Pagewick"** now. The app ID (`app.xpdf.xpdf`) still changes in Phase 7.
+- **Start-up screen:** the blotter's paper (#F3F0E8 light, #131715 dark) instead of white or black, both on Android 11 (`launch_background`) and in Android 12's own splash screen (`values-v31`), which shows the icon. The window background behind Flutter uses the same colours.
+- **The Material style's font is Atkinson Hyperlegible** (Braille Institute, SIL OFL), asked for by the user. It was drawn for low-vision readers: letters that are easily confused (I, l, 1; O, 0) have distinct shapes. It sets all Material text, including document names. Regular and Bold are bundled as they come from Google Fonts (about 55 KB each); weights 500 and 600 fall back to the nearest of the two. Material 3's extra letter-spacing on body and title text (up to 0.5 px) is taken off: Atkinson is wide already, and on the emulator running text looked stretched. The blotter keeps Literata plus the system sans. Its licence is on the licences page.
+- **Verified on the emulator:** the launcher shows the icon and "Pagewick"; the splash shows the icon on paper in light and dark mode; the Material style shows Atkinson Hyperlegible. The themed icon was checked only in the preview: turning it on would mean changing the emulator's wallpaper settings.
+
 ## 2026-12-02 — Phase 6, part B (reader)
 
 - **Two bars instead of one.** The top bar keeps only Back, the title (serif, one line), Search and ⋮, so long file names have room. A new bottom bar holds Contents, Pages, the page counter (tap for Go to page) and Page colour. Its top edge is a thin brass progress line, the same mark as in Recent. Both slide off their edges together on a tap (200 ms; none with "Remove animations").

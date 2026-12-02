@@ -28,6 +28,13 @@ abstract final class Tokens {
   /// Material 3 builds the whole light and dark palette from this colour.
   static const Color materialSeed = Color(0xFF7A5230); // candle-wood brown
 
+  /// The Material style's typeface, for all its text: Atkinson Hyperlegible,
+  /// designed by the Braille Institute so that similar letters (I l 1,
+  /// O 0, b d) are told apart easily. Bundled in assets/fonts (SIL Open Font
+  /// License). It comes in Regular and Bold; Material's medium weight (500)
+  /// falls back to Regular.
+  static const String materialFont = 'Atkinson Hyperlegible';
+
   // ---- Desk blotter style ------------------------------------------------
 
   static const Color blotterGreen = Color(0xFF29443A);

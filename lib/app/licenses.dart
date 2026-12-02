@@ -45,4 +45,7 @@ const _names = {
   'zlib': 'PDFium: zlib',
 };
 
-const _fontNames = {'literata': 'Literata (font)'};
+const _fontNames = {
+  'literata': 'Literata (font)',
+  'atkinson-hyperlegible': 'Atkinson Hyperlegible (font)',
+};

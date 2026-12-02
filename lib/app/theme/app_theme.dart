@@ -12,17 +12,34 @@ ThemeData buildTheme(AppStyle style, Brightness brightness) => switch (style) {
 
 // ---- Material 3 --------------------------------------------------------
 
+/// Material 3 spaces out body and title text a little (up to 0.5 px), which
+/// suits Roboto. Atkinson Hyperlegible is already wide by design, so that
+/// extra spacing made running text look stretched; body and title text go
+/// back to the font's own spacing. Small labels keep theirs.
+TextTheme _untracked(TextTheme t) {
+  TextStyle? zero(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+  return t.copyWith(
+    titleMedium: zero(t.titleMedium),
+    titleSmall: zero(t.titleSmall),
+    bodyLarge: zero(t.bodyLarge),
+    bodyMedium: zero(t.bodyMedium),
+    bodySmall: zero(t.bodySmall),
+  );
+}
+
 ThemeData _material(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(
     seedColor: Tokens.materialSeed,
     brightness: brightness,
   );
-  final base = ThemeData(colorScheme: scheme);
+  final base = ThemeData(colorScheme: scheme, fontFamily: Tokens.materialFont);
+  final text = _untracked(base.textTheme);
   return base.copyWith(
+    textTheme: text,
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     extensions: [
       PagewickDecor(
-        documentTitle: base.textTheme.titleMedium!,
+        documentTitle: text.titleMedium!,
         progressFill: scheme.primary,
         progressTrack: scheme.surfaceContainerHighest,
         thumbnailRadius: 6,

@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 5 is complete** (Recent upgrade, All PDFs tab, settings/imported copies/About, library backup and restore, database v2 with migration tests) and verified on the emulator, including backup → reinstall → restore. Phase 6 part A is done (two switchable styles, desk blotter by default and refined Material 3; Literata; screen transitions; see `lib/app/theme/`). Phase 6 part B (reader: top and bottom bars, page rail, Normal/Sepia/Night, page grid) is done and verified on the emulator. Next: Phase 6 part C (app icon and label), then D (accessibility, tablet and landscape). Phases 2–5 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
+Current state: **Phase 5 is complete** (Recent upgrade, All PDFs tab, settings/imported copies/About, library backup and restore, database v2 with migration tests) and verified on the emulator, including backup → reinstall → restore. Phase 6 part A is done (two switchable styles, desk blotter by default and refined Material 3; Literata; screen transitions; see `lib/app/theme/`). Phase 6 part B (reader: top and bottom bars, page rail, Normal/Sepia/Night, page grid) and part C (icon from `tool/make_icon.py`, label "Pagewick", paper-coloured start-up screen, Atkinson Hyperlegible for the Material style) are done and verified on the emulator. Next: Phase 6 part D (accessibility, tablet and landscape). Phases 2–5 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
 
 ## Working rules
 
@@ -39,6 +39,9 @@ flutter run -d emulator-5554         # emulator must be running
 # Regenerate the sample PDFs (needs reportlab + pypdf)
 python tool/make_test_pdfs.py test_assets
 python tool/make_test_pdfs.py test_assets --large   # also the 1000-page book (git-ignored)
+
+# Redraw the launcher icon (edit the shapes in the script, never the XML)
+python tool/make_icon.py --preview icon.png         # preview needs Pillow
 
 # Phone performance check (see the header of integration_test/perf_test.dart)
 flutter build apk --profile -t integration_test/perf_test.dart

@@ -15,7 +15,7 @@ Pitfalls hit so far, so they only cost time once.
 
 - **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Older tutorials use the old import.
 - **Localization delegates moved too.** Use `GlobalMaterialLocalizations.delegates` from `material_ui`, not the generated `AppLocalizations.localizationsDelegates` (which still points at the deprecated `flutter_localizations`). See `lib/app/app.dart`.
-- **`lib/l10n/app_localizations*.dart` are generated but committed.** If they go missing (they were dropped from a commit once), nothing compiles; run `flutter gen-l10n` to bring them back.
+- **`lib/l10n/app_localizations*.dart` are generated but committed, and sometimes vanish.** On this PC they went missing twice after `flutter pub get` (once they were dropped from a commit that way). I couldn't reproduce it on purpose; Flutter's build system deletes "stale" outputs and compares paths case-sensitively, so `C:\` versus `c:\` is a suspect. If they're gone, nothing compiles: run `flutter gen-l10n`, and check `git status` for `D lib/l10n/...` before committing.
 - **After editing an `.arb` file or a drift table, regenerate:** `flutter pub get` regenerates the strings, and `dart run build_runner build` regenerates `database.g.dart`. CI fails if the committed generated code is out of date.
 
 ## Widget tests

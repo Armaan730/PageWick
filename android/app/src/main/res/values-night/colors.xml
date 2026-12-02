@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The desk blotter's paper (dark), behind the app while it starts.
+         Matches Tokens.blotterDark.paper in lib/app/theme/tokens.dart. -->
+    <color name="launch_background">#131715</color>
+</resources>
