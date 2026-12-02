@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/storage/tables.dart';
 import '../opening/open_document.dart';
+import '../settings/reading_defaults_provider.dart';
 
 enum ReaderFit {
   /// Pages fill the screen's width (continuous mode only).
@@ -98,7 +99,9 @@ class ReaderController extends Notifier<ReaderState> {
   ReaderState build() => ReaderState(
     pageCount: document.pdf.pageCount,
     pageNumber: document.position.page,
-    mode: document.position.mode ?? ScrollMode.continuous,
+    // The document's own saved mode wins; otherwise the user's default.
+    mode: document.position.mode ?? ref.read(defaultModeProvider),
+    fit: ref.read(defaultFitWidthProvider) ? ReaderFit.width : ReaderFit.page,
   );
 
   /// The current zoom relative to the fit (1.0 = fitted). Kept outside

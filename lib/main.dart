@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'app/licenses.dart';
 import 'app/error_view.dart';
 import 'core/storage/app_storage.dart';
 import 'core/storage/settings_store.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   final logger = AppLogger(Directory(p.join(supportDir.path, 'logs')));
   installErrorHandlers(logger);
   await pdfrxFlutterInitialize();
+  registerBundledLicenses();
 
   final prefs = await SharedPreferences.getInstance();
 

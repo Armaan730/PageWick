@@ -143,4 +143,29 @@ void main() {
 
     expect((await library.findByHash('a'))!.thumbPath, '/thumbs/a.png');
   });
+
+  test('clearRecent empties the list but keeps reading positions', () async {
+    await record('a', DateTime(2026, 12, 1));
+    await library.saveReadingPosition(
+      'a',
+      page: 7,
+      zoomRatio: 1,
+      mode: ScrollMode.continuous,
+    );
+
+    await library.clearRecent();
+
+    expect(await library.watchRecent().first, isEmpty);
+    expect((await library.findByHash('a'))!.lastPage, 7);
+  });
+
+  test('forgetPath removes the rows at that path and returns them', () async {
+    await record('a', DateTime(2026, 12, 1));
+    await record('b', DateTime(2026, 12, 2));
+
+    expect(await library.forgetPath('/a.pdf'), ['a']);
+
+    expect(await library.findByHash('a'), isNull);
+    expect(await library.findByHash('b'), isNotNull);
+  });
 }

@@ -18,6 +18,11 @@ class ThumbnailCache {
 
   bool has(String hash) => fileFor(hash).existsSync();
 
+  Future<void> delete(String hash) async {
+    final file = fileFor(hash);
+    if (await file.exists()) await file.delete();
+  }
+
   Future<File> save(String hash, Uint8List png) async {
     await directory.create(recursive: true);
     return fileFor(hash).writeAsBytes(png, flush: true);

@@ -30,4 +30,37 @@ void main() {
     expect(logger.currentFile.lengthSync(), lessThan(200));
     expect(dir.listSync(), hasLength(2)); // never more than two files
   });
+
+  group('redactPaths', () {
+    test('cuts file locations down to the file name', () {
+      expect(
+        redactPaths('Opening /storage/emulated/0/Download/Taxes/2025.pdf now'),
+        'Opening …/2025.pdf now',
+      );
+      expect(
+        redactPaths('(/data/user/0/app.xpdf.xpdf/files/imported/report.pdf)'),
+        '(…/report.pdf)',
+      );
+    });
+
+    test('keeps only the app part of content:// links', () {
+      expect(
+        redactPaths('uri=content://com.whatsapp.provider.media/item/123'),
+        'uri=content://com.whatsapp.provider.media/…',
+      );
+    });
+
+    test('leaves stack traces and other text alone', () {
+      const line = '#0 main (package:xpdf/main.dart:12:3) file:///C:/x/a.dart';
+      expect(redactPaths(line), line);
+    });
+
+    test('the log file never holds the full path', () {
+      final logger = AppLogger(dir);
+      logger.info('open /sdcard/Private/medical.pdf');
+      final text = logger.currentFile.readAsStringSync();
+      expect(text, contains('…/medical.pdf'));
+      expect(text, isNot(contains('Private')));
+    });
+  });
 }

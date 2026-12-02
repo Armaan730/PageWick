@@ -50,6 +50,7 @@ dependencies:
   wakelock_plus: ^1.8.2
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +73,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   generate: true # builds lib/l10n/app_localizations*.dart from the .arb files
+
+  assets:
+    # PDFium and the libraries built into it; shown on the licences page.
+    - assets/licenses/pdfium/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

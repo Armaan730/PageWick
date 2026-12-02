@@ -783,6 +783,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Size'**
   String get sortBySize;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get settingsReading;
+
+  /// No description provided for @settingsLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsLibrary;
+
+  /// No description provided for @defaultModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New documents open in'**
+  String get defaultModeLabel;
+
+  /// No description provided for @defaultModeScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get defaultModeScroll;
+
+  /// No description provided for @defaultModePaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Page by page'**
+  String get defaultModePaged;
+
+  /// No description provided for @defaultFitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New documents fit'**
+  String get defaultFitLabel;
+
+  /// No description provided for @defaultFitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get defaultFitWidth;
+
+  /// No description provided for @defaultFitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole page'**
+  String get defaultFitPage;
+
+  /// No description provided for @clearRecentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the Recent list'**
+  String get clearRecentTitle;
+
+  /// No description provided for @clearRecentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading positions are kept'**
+  String get clearRecentSubtitle;
+
+  /// No description provided for @clearRecentConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the Recent list?'**
+  String get clearRecentConfirmTitle;
+
+  /// No description provided for @clearRecentConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents leave the list, but each one still opens where you left off.'**
+  String get clearRecentConfirmBody;
+
+  /// No description provided for @clearRecentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearRecentConfirm;
+
+  /// No description provided for @recentCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent list cleared'**
+  String get recentCleared;
+
+  /// No description provided for @importedCopiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported copies'**
+  String get importedCopiesTitle;
+
+  /// No description provided for @importedCopiesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs copied from other apps'**
+  String get importedCopiesSubtitle;
+
+  /// No description provided for @importedCopiesTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file, {size}} other{{count} files, {size}}}'**
+  String importedCopiesTotal(int count, String size);
+
+  /// No description provided for @importedCopiesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No imported copies.\n\nWhen another app shares a PDF that Pagewick can\'t open where it is, a copy is kept here.'**
+  String get importedCopiesEmpty;
+
+  /// No description provided for @importedDeleteTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get importedDeleteTooltip;
+
+  /// No description provided for @importedDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String importedDeleteTitle(String name);
+
+  /// No description provided for @importedDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy and its place in Recent are removed from this phone. The original in the other app isn\'t affected.'**
+  String get importedDeleteBody;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @importedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy deleted'**
+  String get importedDeleted;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A private PDF reader. No internet access, no tracking.'**
+  String get aboutTagline;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutSourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get aboutSourceCode;
+
+  /// No description provided for @aboutReportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get aboutReportProblem;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutShareLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Share logs'**
+  String get aboutShareLogs;
+
+  /// No description provided for @aboutShareLogsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See what the log contains before you send it'**
+  String get aboutShareLogsSubtitle;
+
+  /// No description provided for @logsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get logsTitle;
+
+  /// No description provided for @logsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is empty.'**
+  String get logsEmpty;
+
+  /// No description provided for @logsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'File locations are shortened to the file name. Nothing is sent unless you share it.'**
+  String get logsNote;
+
+  /// No description provided for @logsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get logsShare;
 }
 
 class _AppLocalizationsDelegate

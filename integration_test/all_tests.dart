@@ -20,6 +20,7 @@ import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/reader_controller_test.dart' as reader_controller;
 import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
+import '../test/features/settings_test.dart' as settings;
 import '../test/features/thumbnails_test.dart' as thumbnails;
 import '../test/widget_test.dart' as widgets;
 
@@ -38,6 +39,7 @@ void main() {
   group('reader_controller', reader_controller.main);
   group('recent_helpers', recent_helpers.main);
   group('search_status', search_status.main);
+  group('settings', settings.main);
   group('thumbnails', thumbnails.main);
   group('widgets', widgets.main);
 }

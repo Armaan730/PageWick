@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 5, parts A and B** (Recent upgrade; All PDFs tab from MediaStore with search and sort) are built and verified on the emulator. Next: part C (settings, imported copies, About), part D (backup/restore, first migration). Phases 2–4 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
+Current state: **Phase 5, parts A–C** (Recent upgrade; All PDFs tab from MediaStore with search and sort; settings with reading defaults, imported-copies manager, About with licences and Share logs, PRIVACY.md) are built and verified on the emulator. Next: part D (backup/restore, first migration), then the Phase 5 "Done when" check. Phases 2–4 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
 
 ## Working rules
 

@@ -120,6 +120,21 @@ class LibraryRepository {
     return openedAt;
   }
 
+  /// Empties the Recent list; reading positions are kept.
+  Future<void> clearRecent() => _db
+      .update(_db.documents)
+      .write(const DocumentsCompanion(lastOpenedAt: Value(null)));
+
+  /// Forgets every document stored at [path] (an imported copy being
+  /// deleted). Returns their hashes, so their thumbnails can go too.
+  Future<List<String>> forgetPath(String path) async {
+    final rows = await (_db.select(
+      _db.documents,
+    )..where((d) => d.path.equals(path))).get();
+    await (_db.delete(_db.documents)..where((d) => d.path.equals(path))).go();
+    return [for (final row in rows) row.hash];
+  }
+
   Future<void> restoreToRecent(String hash, DateTime openedAt) =>
       _updateDocument(hash, DocumentsCompanion(lastOpenedAt: Value(openedAt)));
 

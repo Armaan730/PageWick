@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart' show Matrix4;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xpdf/core/pdf/pdf_service.dart';
+import 'package:xpdf/core/storage/settings_store.dart';
 import 'package:xpdf/core/storage/tables.dart';
 import 'package:xpdf/features/opening/open_document.dart';
 import 'package:xpdf/features/reader/reader_controller.dart';
@@ -21,9 +23,22 @@ void main() {
     ),
   );
 
+  /// A container whose settings start as [prefs] (the reading defaults
+  /// live there).
+  Future<ProviderContainer> containerWith([
+    Map<String, Object> prefs = const {},
+  ]) async {
+    SharedPreferences.setMockInitialValues(prefs);
+    final store = SettingsStore(await SharedPreferences.getInstance());
+    final container = ProviderContainer(
+      overrides: [settingsStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    return container;
+  }
+
   late ProviderContainer container;
-  setUp(() => container = ProviderContainer());
-  tearDown(() => container.dispose());
+  setUp(() async => container = await containerWith());
 
   ReaderState state() => container.read(readerProvider(document));
   ReaderController controller() =>
@@ -38,6 +53,31 @@ void main() {
     expect(state().mode, ScrollMode.continuous);
     expect(state().effectiveFit, ReaderFit.width);
     expect(state().barsVisible, isTrue);
+  });
+
+  test(
+    'a new document opens with the reading defaults from Settings',
+    () async {
+      final custom = await containerWith({
+        'defaultScrollMode': 'paged',
+        'defaultFitWidth': false,
+      });
+      final opened = custom.read(readerProvider(document));
+      expect(opened.mode, ScrollMode.paged);
+      expect(opened.fit, ReaderFit.page);
+    },
+  );
+
+  test("a document's own saved mode beats the default", () async {
+    final custom = await containerWith({'defaultScrollMode': 'paged'});
+    final reopened = OpenedDocument(
+      hash: 'h2',
+      path: '/b.pdf',
+      displayName: 'b.pdf',
+      pdf: document.pdf,
+      position: const ReadingPosition(mode: ScrollMode.continuous),
+    );
+    expect(custom.read(readerProvider(reopened)).mode, ScrollMode.continuous);
   });
 
   test('page changes stay within the document', () {

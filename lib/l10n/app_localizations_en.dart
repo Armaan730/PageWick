@@ -402,4 +402,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortBySize => 'Size';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsReading => 'Reading';
+
+  @override
+  String get settingsLibrary => 'Library';
+
+  @override
+  String get defaultModeLabel => 'New documents open in';
+
+  @override
+  String get defaultModeScroll => 'Scroll';
+
+  @override
+  String get defaultModePaged => 'Page by page';
+
+  @override
+  String get defaultFitLabel => 'New documents fit';
+
+  @override
+  String get defaultFitWidth => 'Width';
+
+  @override
+  String get defaultFitPage => 'Whole page';
+
+  @override
+  String get clearRecentTitle => 'Clear the Recent list';
+
+  @override
+  String get clearRecentSubtitle => 'Reading positions are kept';
+
+  @override
+  String get clearRecentConfirmTitle => 'Clear the Recent list?';
+
+  @override
+  String get clearRecentConfirmBody =>
+      'Documents leave the list, but each one still opens where you left off.';
+
+  @override
+  String get clearRecentConfirm => 'Clear';
+
+  @override
+  String get recentCleared => 'Recent list cleared';
+
+  @override
+  String get importedCopiesTitle => 'Imported copies';
+
+  @override
+  String get importedCopiesSubtitle => 'PDFs copied from other apps';
+
+  @override
+  String importedCopiesTotal(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files, $size',
+      one: '1 file, $size',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importedCopiesEmpty =>
+      'No imported copies.\n\nWhen another app shares a PDF that Pagewick can\'t open where it is, a copy is kept here.';
+
+  @override
+  String get importedDeleteTooltip => 'Delete';
+
+  @override
+  String importedDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get importedDeleteBody =>
+      'This copy and its place in Recent are removed from this phone. The original in the other app isn\'t affected.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get importedDeleted => 'Copy deleted';
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutTagline =>
+      'A private PDF reader. No internet access, no tracking.';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutSourceCode => 'Source code';
+
+  @override
+  String get aboutReportProblem => 'Report a problem';
+
+  @override
+  String get aboutPrivacy => 'Privacy';
+
+  @override
+  String get aboutLicenses => 'Open-source licences';
+
+  @override
+  String get aboutShareLogs => 'Share logs';
+
+  @override
+  String get aboutShareLogsSubtitle =>
+      'See what the log contains before you send it';
+
+  @override
+  String get logsTitle => 'Logs';
+
+  @override
+  String get logsEmpty => 'The log is empty.';
+
+  @override
+  String get logsNote =>
+      'File locations are shortened to the file name. Nothing is sent unless you share it.';
+
+  @override
+  String get logsShare => 'Share';
 }

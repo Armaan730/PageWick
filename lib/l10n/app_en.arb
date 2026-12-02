@@ -227,5 +227,66 @@
       }
     }
   },
-  "sortBySize": "Size"
+  "sortBySize": "Size",
+  "settingsAppearance": "Appearance",
+  "settingsReading": "Reading",
+  "settingsLibrary": "Library",
+  "defaultModeLabel": "New documents open in",
+  "defaultModeScroll": "Scroll",
+  "defaultModePaged": "Page by page",
+  "defaultFitLabel": "New documents fit",
+  "defaultFitWidth": "Width",
+  "defaultFitPage": "Whole page",
+  "clearRecentTitle": "Clear the Recent list",
+  "clearRecentSubtitle": "Reading positions are kept",
+  "clearRecentConfirmTitle": "Clear the Recent list?",
+  "clearRecentConfirmBody": "Documents leave the list, but each one still opens where you left off.",
+  "clearRecentConfirm": "Clear",
+  "recentCleared": "Recent list cleared",
+  "importedCopiesTitle": "Imported copies",
+  "importedCopiesSubtitle": "PDFs copied from other apps",
+  "importedCopiesTotal": "{count, plural, =1{1 file, {size}} other{{count} files, {size}}}",
+  "@importedCopiesTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "importedCopiesEmpty": "No imported copies.\n\nWhen another app shares a PDF that Pagewick can't open where it is, a copy is kept here.",
+  "importedDeleteTooltip": "Delete",
+  "importedDeleteTitle": "Delete \"{name}\"?",
+  "@importedDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importedDeleteBody": "This copy and its place in Recent are removed from this phone. The original in the other app isn't affected.",
+  "delete": "Delete",
+  "importedDeleted": "Copy deleted",
+  "aboutTitle": "About",
+  "aboutTagline": "A private PDF reader. No internet access, no tracking.",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutSourceCode": "Source code",
+  "aboutReportProblem": "Report a problem",
+  "aboutPrivacy": "Privacy",
+  "aboutLicenses": "Open-source licences",
+  "aboutShareLogs": "Share logs",
+  "aboutShareLogsSubtitle": "See what the log contains before you send it",
+  "logsTitle": "Logs",
+  "logsEmpty": "The log is empty.",
+  "logsNote": "File locations are shortened to the file name. Nothing is sent unless you share it.",
+  "logsShare": "Share"
 }

@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-02 — Phase 5, part C (settings, imported copies, About)
+
+- **Settings are grouped** into Appearance (theme), Reading (default mode, default fit, keep screen on), Library (clear Recent, imported copies) and About, with the debug tools last and only in debug builds.
+- **Reading defaults apply only to documents without a saved mode.** A document's own saved mode always wins; the fit default (width or whole page) is used on every open, because fit isn't saved per document. Both are stored in shared_preferences (`defaultScrollMode`, `defaultFitWidth`).
+- **"Clear the Recent list" only clears `lastOpenedAt`**, like swiping one entry away, so reading positions survive. It asks first.
+- **Imported copies** lists `filesDir/imported/` with sizes and a total. On Android, path_provider's support directory *is* `filesDir` (checked on the emulator: `thumbs/` and `imported/` sit side by side), so Dart and FileBridge.kt agree on the folder. Deleting a copy also removes its library rows (`forgetPath`) and thumbnails, so it leaves Recent. Leftover `.part` files from an interrupted import show up too, so they can be deleted.
+- **About** shows the version (`package_info_plus`, BSD-3, no permissions; release manifest re-checked, still no INTERNET), links to the repository, issues and PRIVACY.md (opened in the browser), the licences page and Share logs.
+- **PDFium's licences** (PDFium, pdfium-binaries and the 20 libraries built into it) are bundled from the pdfium-binaries chromium/8125 archive as assets and registered with `LicenseRegistry`. One upstream file (FreeType) was Latin-1; it was converted to UTF-8, and the loader decodes leniently so one bad byte can't break the page.
+- **Share logs shows the log first** (older file, then current), then shares both files through the system share sheet. Paths in the log are cut to the file name and `content://` links to their app (`redactPaths`, PLAN.md rule 6) when written, so old and new entries alike are safe to share.
+- **PRIVACY.md** added at the repository root; About links to it on GitHub.
+
 ## 2026-12-02 — Phase 5, part B (All PDFs tab)
 
 - **All PDFs comes from Android's media index** (`MediaStore.Files`, all external volumes) through a new `FileBridge.queryAllPdfs`, matched by MIME type *or* a `.pdf` name, de-duplicated by path, skipping files that no longer exist (the index can lag behind deletions). It needs All files access to see other apps' files, so without it the tab shows the same "allow access" view as Folders (`NoAccessView`, now shared).

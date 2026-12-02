@@ -25,7 +25,8 @@ class AppLogger {
   }
 
   void _write(String level, String message) {
-    final line = '${DateTime.now().toIso8601String()} $level $message\n';
+    final line =
+        '${DateTime.now().toIso8601String()} $level ${redactPaths(message)}\n';
     if (kDebugMode) debugPrint(line.trimRight());
     // Synchronous on purpose: this runs inside crash handlers, where the app
     // may be about to die before an async write would finish.
@@ -42,6 +43,19 @@ class AppLogger {
     }
   }
 }
+
+/// Logs may be shared (About → Share logs), so file locations are cut down
+/// to the file name and content:// links to their app (PLAN.md, rule 6):
+/// "/storage/emulated/0/Download/Taxes/2025.pdf" becomes "…/2025.pdf".
+String redactPaths(String text) => text
+    .replaceAllMapped(
+      RegExp(r'content://([^/\s]+)[^\s]*'),
+      (m) => 'content://${m[1]}/…',
+    )
+    .replaceAllMapped(
+      RegExp(r"""(?<![\w:/])/(?:storage|sdcard|data|mnt)/[^\s,)\]"']*"""),
+      (m) => '…/${m[0]!.split('/').last}',
+    );
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.
 final loggerProvider = Provider<AppLogger>(

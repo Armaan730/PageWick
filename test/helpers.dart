@@ -191,6 +191,8 @@ Future<SharedPreferences> pumpApp(
   // spinner never settles on the test clock); use pumpUntilFound instead.
   bool settle = true,
   Map<String, Object> prefsValues = const {'onboardingDone': true},
+  // App storage (thumbnails, imported copies); a fresh temp folder if null.
+  Directory? storage,
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -207,7 +209,7 @@ Future<SharedPreferences> pumpApp(
         documentSourceProvider.overrideWithValue(documentSource),
         databaseProvider.overrideWithValue(database),
         appStorageDirProvider.overrideWithValue(
-          Directory.systemTemp.createTempSync('xpdf_test_storage'),
+          storage ?? Directory.systemTemp.createTempSync('xpdf_test_storage'),
         ),
         // drift's live queries don't advance on the test clock.
         recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),

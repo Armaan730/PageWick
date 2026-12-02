@@ -25,6 +25,9 @@ Pitfalls hit so far, so they only cost time once.
 - **drift's live queries (`.watch()`) never emit on the widget-test clock**, so a screen waiting on one spins forever and `pumpAndSettle` times out after 10 minutes. `pumpApp` overrides `recentDocumentsProvider` with a fixed list. Run `flutter test --timeout 30s` to fail fast instead of hanging.
 - **A stopped `flutter test` can leave `flutter_tester.exe` running**, which locks `build/native_assets/windows/sqlite3.dll`; the next run fails with "Flutter failed to delete file". End the leftover `flutter_tester` (and the `dart` started with it).
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
+- **A pushed page is still sliding in after `pumpUntilFound`.** Taps on it can land off-screen ("derived an Offset … that would not hit test"). Call `pumpAndSettle()` once the content is found.
+- **Tests that need the whole settings list** set a phone-sized view (`tester.view.physicalSize`) and use `scrollUntilVisible` for entries below the fold; the default test screen is 800 × 600.
+- **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 
 ## drift
 

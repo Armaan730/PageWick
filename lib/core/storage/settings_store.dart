@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'tables.dart';
+
 /// Small user preferences, stored with shared_preferences.
 /// Library data (documents, reading positions) lives in the database instead.
 class SettingsStore {
@@ -33,6 +35,23 @@ class SettingsStore {
 
   Future<void> setKeepScreenOn(bool value) =>
       _prefs.setBool(_keepScreenOnKey, value);
+
+  static const _defaultModeKey = 'defaultScrollMode';
+  static const _defaultFitWidthKey = 'defaultFitWidth';
+
+  /// How a document opens the first time (later, its saved mode wins).
+  ScrollMode get defaultScrollMode =>
+      ScrollMode.values.asNameMap()[_prefs.getString(_defaultModeKey)] ??
+      ScrollMode.continuous;
+
+  Future<void> setDefaultScrollMode(ScrollMode mode) =>
+      _prefs.setString(_defaultModeKey, mode.name);
+
+  /// Fit to width (true, the default) or fit the whole page.
+  bool get defaultFitWidth => _prefs.getBool(_defaultFitWidthKey) ?? true;
+
+  Future<void> setDefaultFitWidth(bool value) =>
+      _prefs.setBool(_defaultFitWidthKey, value);
 }
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.
