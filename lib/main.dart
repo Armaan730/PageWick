@@ -33,7 +33,7 @@ Future<void> main() async {
         appStorageDirProvider.overrideWithValue(supportDir),
         settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
       ],
-      child: const XPdfApp(),
+      child: const PageWickApp(),
     ),
   );
 }

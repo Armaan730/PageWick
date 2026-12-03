@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:xpdf/features/outline/outline_sheet.dart';
-import 'package:xpdf/l10n/app_localizations.dart';
+import 'package:pagewick/features/outline/outline_sheet.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
 
 PdfOutlineNode node(
   String title,

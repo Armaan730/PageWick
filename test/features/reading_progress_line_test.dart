@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/features/reader/reading_progress_line.dart';
+import 'package:pagewick/features/reader/reading_progress_line.dart';
 
 void main() {
   testWidgets('the fill covers the read part, at full height', (tester) async {

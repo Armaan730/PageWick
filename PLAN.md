@@ -127,7 +127,7 @@ README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md  PRIVACY.md   (pu
 8. **Debug and release side by side.** The debug build uses `applicationIdSuffix ".debug"`, so it installs beside the release build without clashing.
 
 9. **Safe writes (Phase 11+):**
-   - Write `name.pdf.xpdf-tmp` in the same folder and re-open it to verify.
+   - Write `name.pdf.pagewick-tmp` in the same folder and re-open it to verify.
    - Copy the original to `filesDir/backups/`, then rename the temp file over the original.
    - "Save as copy" is always available.
 

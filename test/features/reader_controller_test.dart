@@ -2,11 +2,11 @@ import 'package:flutter/widgets.dart' show Matrix4;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpdf/core/pdf/pdf_service.dart';
-import 'package:xpdf/core/storage/settings_store.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/opening/open_document.dart';
-import 'package:xpdf/features/reader/reader_controller.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/reader/reader_controller.dart';
 
 import '../helpers.dart';
 

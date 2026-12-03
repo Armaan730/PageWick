@@ -1,8 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/library/library_repository.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/library/library_repository.dart';
 
 void main() {
   late AppDatabase db;

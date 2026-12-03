@@ -156,7 +156,7 @@ class _PageRailState extends State<PageRail> {
   @override
   Widget build(BuildContext context) {
     if (widget.pageCount < 2) return const SizedBox.shrink();
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final l10n = AppLocalizations.of(context);
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final visible = widget.barsVisible || _dragging || _recentlyMoved;
@@ -228,7 +228,7 @@ class _PageRailState extends State<PageRail> {
   }
 
   /// A small leather tab on the edge, with a brass grip line.
-  Widget _tab(PagewickDecor decor) => Container(
+  Widget _tab(PageWickDecor decor) => Container(
     key: const ValueKey('page-rail-tab'),
     width: _tabWidth,
     height: _tabHeight,

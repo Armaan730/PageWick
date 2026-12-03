@@ -62,7 +62,7 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final text = Theme.of(context).textTheme.bodyLarge;
     // The bar may be dark (the blotter's frame): text, hint, cursor and
     // buttons all take the bar's colours.
@@ -151,7 +151,7 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: PagewickDecor.of(context).onBar,
+              color: PageWickDecor.of(context).onBar,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

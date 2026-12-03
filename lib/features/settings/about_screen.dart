@@ -14,7 +14,7 @@ final packageInfoProvider = FutureProvider<PackageInfo>(
   (ref) => PackageInfo.fromPlatform(),
 );
 
-const appName = 'Pagewick';
+const appName = 'PageWick';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -80,7 +80,7 @@ class AboutScreen extends ConsumerWidget {
     );
   }
 
-  /// Links open in the browser; Pagewick itself has no internet access.
+  /// Links open in the browser; PageWick itself has no internet access.
   Future<void> _open(BuildContext context, Uri link) async {
     final messenger = ScaffoldMessenger.of(context);
     final message = AppLocalizations.of(context).linkCannotOpen;

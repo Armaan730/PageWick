@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/reader/document_info_sheet.dart';
-import 'package:xpdf/l10n/app_localizations.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/reader/document_info_sheet.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
 
 void main() {
   Future<void> pumpSheet(WidgetTester tester, DocumentInfo info) =>
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('Statement.pdf'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
     expect(find.text('8.2 KB'), findsOneWidget);
-    expect(find.text('As a copy inside Pagewick'), findsOneWidget);
+    expect(find.text('As a copy inside PageWick'), findsOneWidget);
     expect(find.text('/data/imported/Statement.pdf'), findsOneWidget);
     expect(find.text('Yes'), findsNWidgets(2)); // password, searchable text
   });

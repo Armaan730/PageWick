@@ -1,4 +1,4 @@
-package app.xpdf.xpdf
+package com.armaan730.pagewick
 
 import android.content.Intent
 import android.os.Bundle
@@ -38,7 +38,7 @@ class MainActivity : FlutterActivity() {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    // singleTop: a file opened while Pagewick is in front arrives here.
+    // singleTop: a file opened while PageWick is in front arrives here.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         bridge?.onNewIntent(intent)
@@ -62,6 +62,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
-        const val KEY_INTENT_CONSUMED = "xpdf.launchIntentConsumed"
+        const val KEY_INTENT_CONSUMED = "pagewick.launchIntentConsumed"
     }
 }

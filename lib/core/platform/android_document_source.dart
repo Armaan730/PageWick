@@ -7,9 +7,9 @@ import 'document_source.dart';
 /// Talks to `FileBridge.kt` over platform channels. The channel names must
 /// match the ones in FileBridge.
 class AndroidDocumentSource implements DocumentSource {
-  static const _methods = MethodChannel('app.xpdf/file_bridge');
-  static const _incoming = EventChannel('app.xpdf/incoming_files');
-  static const _progress = EventChannel('app.xpdf/import_progress');
+  static const _methods = MethodChannel('pagewick/file_bridge');
+  static const _incoming = EventChannel('pagewick/incoming_files');
+  static const _progress = EventChannel('pagewick/import_progress');
 
   @override
   Future<bool> hasAllFilesAccess() =>
@@ -22,7 +22,7 @@ class AndroidDocumentSource implements DocumentSource {
   @override
   Future<List<StorageRoot>> storageRoots() async {
     // Android gives each app a private folder on every storage volume, e.g.
-    // /storage/1A2B-3C4D/Android/data/app.xpdf.xpdf/files. Cutting at
+    // /storage/1A2B-3C4D/Android/data/com.armaan730.pagewick/files. Cutting at
     // "/Android/" leaves the volume's root, which is what we browse.
     final appDirs = await getExternalStorageDirectories() ?? const [];
     return [

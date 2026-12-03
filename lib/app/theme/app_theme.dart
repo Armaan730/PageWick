@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 /// The full theme for [style] in light or dark. Widgets read colours and
-/// text styles from `Theme.of(context)`, plus [PagewickDecor] for the few
+/// text styles from `Theme.of(context)`, plus [PageWickDecor] for the few
 /// things Material has no slot for.
 ThemeData buildTheme(AppStyle style, Brightness brightness) => switch (style) {
   AppStyle.blotter => _blotter(brightness),
@@ -38,7 +38,7 @@ ThemeData _material(Brightness brightness) {
     textTheme: text,
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     extensions: [
-      PagewickDecor(
+      PageWickDecor(
         documentTitle: text.titleMedium!,
         progressFill: scheme.primary,
         progressTrack: scheme.surfaceContainerHighest,
@@ -193,7 +193,7 @@ ThemeData _blotter(Brightness brightness) {
       },
     ),
     extensions: [
-      PagewickDecor(
+      PageWickDecor(
         documentTitle: TextStyle(
           fontFamily: Tokens.serif,
           fontSize: 16,
@@ -247,8 +247,8 @@ TextTheme _serifHeadings(TextTheme base, Color ink) {
 
 /// Style details Material's theme has no slot for.
 @immutable
-class PagewickDecor extends ThemeExtension<PagewickDecor> {
-  const PagewickDecor({
+class PageWickDecor extends ThemeExtension<PageWickDecor> {
+  const PageWickDecor({
     required this.documentTitle,
     required this.progressFill,
     required this.progressTrack,
@@ -290,11 +290,11 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
   final Color railTab;
   final Color railGrip;
 
-  static PagewickDecor of(BuildContext context) =>
-      Theme.of(context).extension<PagewickDecor>()!;
+  static PageWickDecor of(BuildContext context) =>
+      Theme.of(context).extension<PageWickDecor>()!;
 
   @override
-  PagewickDecor copyWith({
+  PageWickDecor copyWith({
     TextStyle? documentTitle,
     Color? progressFill,
     Color? progressTrack,
@@ -307,7 +307,7 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
     Color? barMark,
     Color? railTab,
     Color? railGrip,
-  }) => PagewickDecor(
+  }) => PageWickDecor(
     documentTitle: documentTitle ?? this.documentTitle,
     progressFill: progressFill ?? this.progressFill,
     progressTrack: progressTrack ?? this.progressTrack,
@@ -324,10 +324,10 @@ class PagewickDecor extends ThemeExtension<PagewickDecor> {
 
   /// Lets a style or light/dark change cross-fade instead of jumping.
   @override
-  PagewickDecor lerp(PagewickDecor? other, double t) {
+  PageWickDecor lerp(PageWickDecor? other, double t) {
     if (other == null) return this;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
-    return PagewickDecor(
+    return PageWickDecor(
       documentTitle: TextStyle.lerp(documentTitle, other.documentTitle, t)!,
       progressFill: c(progressFill, other.progressFill),
       progressTrack: c(progressTrack, other.progressTrack),

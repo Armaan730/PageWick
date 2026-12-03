@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpdf/app/theme/app_theme.dart';
-import 'package:xpdf/app/theme/page_colour.dart';
-import 'package:xpdf/app/theme/tokens.dart';
-import 'package:xpdf/core/storage/settings_store.dart';
-import 'package:xpdf/features/reader/page_colour_sheet.dart';
-import 'package:xpdf/features/settings/reading_defaults_provider.dart';
-import 'package:xpdf/l10n/app_localizations.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/page_colour.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
+import 'package:pagewick/features/reader/page_colour_sheet.dart';
+import 'package:pagewick/features/settings/reading_defaults_provider.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
 
 import 'theme_test.dart' show contrast;
 

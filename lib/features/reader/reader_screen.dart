@@ -627,7 +627,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   @override
   Widget build(BuildContext context) {
     final paged = widget.mode == ScrollMode.paged;
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     // Room for the bars before the first page and after the last, so they
     // don't cover them.
     final bars = ReaderInsets.of(context);
@@ -732,7 +732,7 @@ class _TopBar extends ConsumerWidget {
     final provider = readerProvider(document);
     final visible = ref.watch(provider.select((s) => s.barsVisible));
     final searching = ref.watch(provider.select((s) => s.searchOpen));
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, -1),
@@ -789,7 +789,7 @@ class _BottomBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final visible = ref.watch(
       readerProvider(document).select((s) => s.barsVisible),
     );
@@ -869,7 +869,7 @@ class _ProgressLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final page = ref.watch(
       readerProvider(document).select((s) => s.pageNumber),
     );
@@ -892,7 +892,7 @@ class _PageIndicator extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final page = ref.watch(
       readerProvider(document).select((s) => s.pageNumber),
     );

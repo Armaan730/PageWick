@@ -10,7 +10,7 @@ import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import 'imported_copies.dart';
 
-/// Settings → Imported copies: what Pagewick copied from other apps, how much
+/// Settings → Imported copies: what PageWick copied from other apps, how much
 /// space it takes, and a way to delete it.
 class ImportedCopiesScreen extends ConsumerWidget {
   const ImportedCopiesScreen({super.key});

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "app.xpdf.xpdf"
+    namespace = "com.armaan730.pagewick"
     // 37, not Flutter's default 36: permission_handler_android 14.1 requires it.
     // Only the compile SDK changes; targetSdk (runtime behaviour) stays default.
     compileSdk = 37
@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.xpdf.xpdf"
+        applicationId = "com.armaan730.pagewick"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 30 // Android 11: All files access (see PLAN.md)

@@ -91,7 +91,7 @@ class _Swatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final paper = colour.apply(Colors.white);
     final ink = colour.apply(Colors.black);
     return Semantics(

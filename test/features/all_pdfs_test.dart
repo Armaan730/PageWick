@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/features/library/all_pdfs.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/features/library/all_pdfs.dart';
 
 PdfFileInfo pdf(String name, {int size = 1, int day = 1}) => PdfFileInfo(
   path: '/storage/emulated/0/Download/$name',

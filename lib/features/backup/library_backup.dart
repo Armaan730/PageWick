@@ -49,10 +49,10 @@ class LibraryBackup {
     'application/octet-stream',
   ];
 
-  /// "Pagewick-backup-2026-12-02-0715.zip"
+  /// "PageWick-backup-2026-12-02-0715.zip"
   static String fileName(DateTime time) {
     String two(int n) => n.toString().padLeft(2, '0');
-    return 'Pagewick-backup-${time.year}-${two(time.month)}-${two(time.day)}'
+    return 'PageWick-backup-${time.year}-${two(time.month)}-${two(time.day)}'
         '-${two(time.hour)}${two(time.minute)}.zip';
   }
 
@@ -205,13 +205,13 @@ class OpenedBackup {
 }
 
 enum BackupFailure {
-  /// Not a zip, or a zip that isn't a Pagewick backup.
+  /// Not a zip, or a zip that isn't a PageWick backup.
   notBackup,
 
-  /// Made by a newer Pagewick than this one.
+  /// Made by a newer PageWick than this one.
   tooNew,
 
-  /// A Pagewick backup whose contents can't be read.
+  /// A PageWick backup whose contents can't be read.
   damaged,
 }
 

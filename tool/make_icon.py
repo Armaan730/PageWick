@@ -1,4 +1,4 @@
-"""Draws the Pagewick launcher icon: a page with a bookmark ribbon.
+"""Draws the PageWick launcher icon: a page with a bookmark ribbon.
 
 One set of shapes, written out three ways:
 

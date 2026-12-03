@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/library/library_repository.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/library/library_repository.dart';
 
 import 'helpers.dart';
 
@@ -75,7 +75,7 @@ void main() {
         prefsValues: {},
       );
 
-      expect(find.text('Let Pagewick find your PDFs'), findsOneWidget);
+      expect(find.text('Let PageWick find your PDFs'), findsOneWidget);
     });
 
     testWidgets('"Not now" goes home and explains the missing access', (
@@ -91,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
       await openFoldersTab(tester);
 
-      expect(find.text("Pagewick can't see your folders"), findsOneWidget);
+      expect(find.text("PageWick can't see your folders"), findsOneWidget);
       expect(prefs.getBool('onboardingDone'), isTrue);
     });
 
@@ -112,7 +112,7 @@ void main() {
     testWidgets('is skipped when access was already granted', (tester) async {
       await pumpApp(tester, prefsValues: {});
 
-      expect(find.text('Let Pagewick find your PDFs'), findsNothing);
+      expect(find.text('Let PageWick find your PDFs'), findsNothing);
       expect(find.text('book.pdf'), findsOneWidget);
     });
   });
@@ -158,7 +158,7 @@ void openingTests() {
   testWidgets('a shared file that is not a PDF shows a clear error', (
     tester,
   ) async {
-    final dir = Directory.systemTemp.createTempSync('xpdf_test');
+    final dir = Directory.systemTemp.createTempSync('pagewick_test');
     final text = File('${dir.path}/notes.pdf')..writeAsStringSync('hello');
     final source = FakeDocumentSource(resolvedPath: text.path);
     await pumpApp(tester, source: source);
@@ -428,6 +428,6 @@ void allPdfsTests() {
   ) async {
     await openAllPdfs(tester, FakeDocumentSource(access: false));
 
-    expect(find.text("Pagewick can't see your folders"), findsOneWidget);
+    expect(find.text("PageWick can't see your folders"), findsOneWidget);
   });
 }

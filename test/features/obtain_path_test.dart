@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/opening/obtain_path.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/opening/obtain_path.dart';
 
 import '../helpers.dart';
 
@@ -67,7 +67,7 @@ void main() {
 
   group('looksLikePdf', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('xpdf_header_test'));
+    setUp(() => dir = Directory.systemTemp.createTempSync('pagewick_header_test'));
     tearDown(() => dir.deleteSync(recursive: true));
 
     Future<bool> check(List<int> bytes) {

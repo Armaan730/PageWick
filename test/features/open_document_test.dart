@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/core/pdf/pdf_service.dart';
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/core/util/file_hash.dart';
-import 'package:xpdf/features/library/library_repository.dart';
-import 'package:xpdf/features/opening/open_document.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/core/util/file_hash.dart';
+import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/opening/open_document.dart';
 
 import '../helpers.dart';
 
@@ -184,7 +184,7 @@ void main() {
         );
 
     test('a file that is not a PDF', () async {
-      final dir = Directory.systemTemp.createTempSync('xpdf_test');
+      final dir = Directory.systemTemp.createTempSync('pagewick_test');
       final text = File('${dir.path}/not-really-a.pdf')
         ..writeAsStringSync('Just some text');
 

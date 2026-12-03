@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 /// Writes log lines to a file on the device and keeps at most two files:
-/// `xpdf.log` and the older `xpdf.1.log`. Nothing is ever sent anywhere.
+/// `pagewick.log` and the older `pagewick.1.log`. Nothing is ever sent anywhere.
 ///
 /// Never log document text or passwords (see PLAN.md, design rule 6).
 class AppLogger {
@@ -14,8 +14,8 @@ class AppLogger {
   final Directory directory;
   final int maxBytes;
 
-  File get currentFile => File(p.join(directory.path, 'xpdf.log'));
-  File get previousFile => File(p.join(directory.path, 'xpdf.1.log'));
+  File get currentFile => File(p.join(directory.path, 'pagewick.log'));
+  File get previousFile => File(p.join(directory.path, 'pagewick.1.log'));
 
   void info(String message) => _write('INFO', message);
 

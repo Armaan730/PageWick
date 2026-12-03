@@ -299,7 +299,7 @@ class _StyleOption extends StatelessWidget {
     final current = Theme.of(context);
     final preview = buildTheme(style, current.brightness);
     final scheme = preview.colorScheme;
-    final decor = preview.extension<PagewickDecor>()!;
+    final decor = preview.extension<PageWickDecor>()!;
     final radius = BorderRadius.circular(Tokens.blotterRadius);
     return Semantics(
       button: true,
@@ -353,7 +353,7 @@ class _MiniScreen extends StatelessWidget {
   });
 
   final ColorScheme scheme;
-  final PagewickDecor decor;
+  final PageWickDecor decor;
   final ThemeData theme;
 
   @override

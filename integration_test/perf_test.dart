@@ -9,7 +9,7 @@
 //      flutter build apk --profile -t integration_test/perf_test.dart
 //      adb install -r build/app/outputs/flutter-apk/app-profile.apk
 //      adb logcat -c
-//      adb shell am start -n app.xpdf.xpdf/.MainActivity
+//      adb shell am start -n com.armaan730.pagewick/.MainActivity
 //      adb logcat -d -s flutter:I | grep PERF_RESULT
 //    `flutter test` has no profile mode, and `flutter drive` couldn't connect
 //    to the phone (docs/gotchas.md). This build replaces the installed app, so
@@ -29,12 +29,12 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/settings_store.dart';
-import 'package:xpdf/core/util/logger.dart';
-import 'package:xpdf/features/opening/open_document.dart';
-import 'package:xpdf/features/opening/open_document_screen.dart';
-import 'package:xpdf/l10n/app_localizations.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
+import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/opening/open_document_screen.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
 
 const bookPath = '/sdcard/Download/Pagewick-samples/book-1000.pdf';
 

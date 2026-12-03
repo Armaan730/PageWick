@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/features/thumbnails/thumbnails_screen.dart';
+import 'package:pagewick/features/thumbnails/thumbnails_screen.dart';
 
 void main() {
   group('ThumbnailGrid.columnsFor', () {

@@ -2,13 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:xpdf/features/library/folder_listing.dart';
-import 'package:xpdf/features/library/folder_view.dart';
+import 'package:pagewick/features/library/folder_listing.dart';
+import 'package:pagewick/features/library/folder_view.dart';
 
 void main() {
   late Directory root;
 
-  setUp(() => root = Directory.systemTemp.createTempSync('xpdf_folder_test'));
+  setUp(() => root = Directory.systemTemp.createTempSync('pagewick_folder_test'));
   tearDown(() => root.deleteSync(recursive: true));
 
   void file(String relative) => File(p.join(root.path, relative))

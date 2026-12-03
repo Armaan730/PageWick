@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/opening/password_dialog.dart';
-import 'package:xpdf/features/reader/document_info_sheet.dart';
-import 'package:xpdf/features/reader/go_to_page_dialog.dart';
-import 'package:xpdf/features/reader/page_colour_sheet.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/opening/password_dialog.dart';
+import 'package:pagewick/features/reader/document_info_sheet.dart';
+import 'package:pagewick/features/reader/go_to_page_dialog.dart';
+import 'package:pagewick/features/reader/page_colour_sheet.dart';
 
 import '../helpers.dart';
 

@@ -12,7 +12,7 @@ part 'database.g.dart';
 class AppDatabase extends _$AppDatabase {
   /// Pass an in-memory executor in tests; the app uses the on-device file.
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'xpdf'));
+    : super(executor ?? driftDatabase(name: 'pagewick'));
 
   /// Bump this and add a step in [migration] whenever a table changes.
   /// Run `dart run build_runner build`, then

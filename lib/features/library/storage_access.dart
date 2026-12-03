@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/platform/document_source.dart';
 
 /// Whether All files access is granted. The app re-checks it every time it
-/// comes back to the front (see `XPdfApp`), because the user can change it
+/// comes back to the front (see `PageWickApp`), because the user can change it
 /// in system settings at any moment.
 class StorageAccessNotifier extends AsyncNotifier<bool> {
   @override

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/app/theme/app_theme.dart';
-import 'package:xpdf/app/theme/tokens.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -16,7 +16,7 @@ void main() {
       group('${style.name} ${brightness.name}', () {
         final theme = buildTheme(style, brightness);
         final scheme = theme.colorScheme;
-        final decor = theme.extension<PagewickDecor>()!;
+        final decor = theme.extension<PageWickDecor>()!;
 
         test('has the right brightness and the decor extension', () {
           expect(scheme.brightness, brightness);
@@ -77,10 +77,10 @@ void main() {
     final dark = buildTheme(AppStyle.blotter, Brightness.dark);
     expect(light.colorScheme.primary, Tokens.blotterGreen);
     expect(
-      light.extension<PagewickDecor>()!.progressFill,
+      light.extension<PageWickDecor>()!.progressFill,
       Tokens.blotterBrassDeep,
     );
-    expect(dark.extension<PagewickDecor>()!.progressFill, Tokens.blotterBrass);
+    expect(dark.extension<PageWickDecor>()!.progressFill, Tokens.blotterBrass);
     expect(light.textTheme.titleLarge!.fontFamily, Tokens.serif);
     expect(light.appBarTheme.backgroundColor, Tokens.blotterGreen);
   });
@@ -91,7 +91,7 @@ void main() {
       theme.textTheme.titleLarge,
       theme.textTheme.bodyMedium,
       theme.textTheme.labelLarge,
-      theme.extension<PagewickDecor>()!.documentTitle,
+      theme.extension<PageWickDecor>()!.documentTitle,
     ]) {
       expect(style!.fontFamily, Tokens.materialFont);
     }

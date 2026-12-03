@@ -7,17 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpdf/app/app.dart';
-import 'package:xpdf/core/pdf/pdf_service.dart';
-import 'package:xpdf/core/platform/document_source.dart';
-import 'package:xpdf/core/storage/app_storage.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/settings_store.dart';
-import 'package:xpdf/core/util/logger.dart';
-import 'package:xpdf/features/library/folder_listing.dart';
-import 'package:xpdf/features/library/library_repository.dart';
-import 'package:xpdf/features/library/recent_list.dart';
-import 'package:xpdf/features/opening/open_document.dart';
+import 'package:pagewick/app/app.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/app_storage.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
+import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/library/folder_listing.dart';
+import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/recent_list.dart';
+import 'package:pagewick/features/opening/open_document.dart';
 
 /// Stands in for Android in tests: no platform channels, fully controllable.
 class FakeDocumentSource implements DocumentSource {
@@ -155,7 +155,7 @@ class FakePdfDocument extends Fake implements PdfDocument {
 
 /// A small file that passes the %PDF- check, in a fresh temp folder.
 File tempPdf([String name = 'sample.pdf', String body = '']) {
-  final dir = Directory.systemTemp.createTempSync('xpdf_test');
+  final dir = Directory.systemTemp.createTempSync('pagewick_test');
   return File('${dir.path}/$name')..writeAsStringSync('%PDF-1.4 $body');
 }
 
@@ -227,12 +227,12 @@ Future<SharedPreferences> pumpApp(
       overrides: [
         settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
         loggerProvider.overrideWithValue(
-          AppLogger(Directory.systemTemp.createTempSync('xpdf_test_log')),
+          AppLogger(Directory.systemTemp.createTempSync('pagewick_test_log')),
         ),
         documentSourceProvider.overrideWithValue(documentSource),
         databaseProvider.overrideWithValue(database),
         appStorageDirProvider.overrideWithValue(
-          storage ?? Directory.systemTemp.createTempSync('xpdf_test_storage'),
+          storage ?? Directory.systemTemp.createTempSync('pagewick_test_storage'),
         ),
         // drift's live queries don't advance on the test clock.
         recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
@@ -253,7 +253,7 @@ Future<SharedPreferences> pumpApp(
           ),
         ),
       ],
-      child: const XPdfApp(),
+      child: const PageWickApp(),
     ),
   );
   if (!settle) return prefs;

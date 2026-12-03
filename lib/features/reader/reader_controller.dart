@@ -150,7 +150,7 @@ class ReaderController extends Notifier<ReaderState> {
 /// capped at maxResults).
 const maxSearchResults = 1000;
 
-/// Links Pagewick hands to another app. Anything else (javascript:, file:,
+/// Links PageWick hands to another app. Anything else (javascript:, file:,
 /// intent: …) is ignored: a PDF is untrusted input (PLAN.md, rule 11).
 bool isOpenableLink(Uri url) =>
     const {'http', 'https', 'mailto'}.contains(url.scheme.toLowerCase());

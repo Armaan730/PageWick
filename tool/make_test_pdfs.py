@@ -1,4 +1,4 @@
-"""Builds test PDFs for XPdf v1 into the directory given as argv[1].
+"""Builds test PDFs for PageWick into the directory given as argv[1].
 
 Add --large to also build large/book-1000.pdf (git-ignored) for the
 scrolling performance test.

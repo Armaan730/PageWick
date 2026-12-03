@@ -17,7 +17,7 @@ import 'storage_access.dart';
 enum AllPdfsSort { name, date, size }
 
 /// Every PDF on the phone. Refreshed by pull-to-refresh and when the app
-/// comes back to the front (see `XPdfApp`).
+/// comes back to the front (see `PageWickApp`).
 final allPdfsProvider = FutureProvider.autoDispose<List<PdfFileInfo>>(
   (ref) => ref.watch(documentSourceProvider).allPdfs(),
 );
@@ -179,7 +179,7 @@ class _PdfRow extends StatelessWidget {
       title: Text(
         pdf.name,
         overflow: TextOverflow.ellipsis,
-        style: PagewickDecor.of(context).documentTitle,
+        style: PageWickDecor.of(context).documentTitle,
       ),
       subtitle: Text(
         '$folder, ${formatBytes(pdf.sizeBytes)}, $date',

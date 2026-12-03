@@ -2,7 +2,7 @@
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart';
 import 'package:drift_dev/api/migrations_native.dart';
-import 'package:xpdf/core/storage/database.dart';
+import 'package:pagewick/core/storage/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
@@ -56,12 +56,12 @@ void main() {
         lastPage: 42,
         lastZoom: 1.5,
         scrollMode: 'paged',
-        thumbPath: '/data/user/0/app.xpdf.xpdf/files/thumbs/${'a' * 64}.png',
+        thumbPath: '/data/user/0/com.armaan730.pagewick/files/thumbs/${'a' * 64}.png',
         isFavorite: 1,
       ),
       v1.DocumentsData(
         hash: 'b' * 64,
-        path: '/data/user/0/app.xpdf.xpdf/files/imported/shared.pdf',
+        path: '/data/user/0/com.armaan730.pagewick/files/imported/shared.pdf',
         sourceKind: 'imported',
         displayName: 'shared.pdf',
         sizeBytes: 10,

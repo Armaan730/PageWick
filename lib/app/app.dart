@@ -17,14 +17,14 @@ import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
 
-class XPdfApp extends ConsumerStatefulWidget {
-  const XPdfApp({super.key});
+class PageWickApp extends ConsumerStatefulWidget {
+  const PageWickApp({super.key});
 
   @override
-  ConsumerState<XPdfApp> createState() => _XPdfAppState();
+  ConsumerState<PageWickApp> createState() => _PageWickAppState();
 }
 
-class _XPdfAppState extends ConsumerState<XPdfApp> {
+class _PageWickAppState extends ConsumerState<PageWickApp> {
   late final AppLifecycleListener _lifecycle;
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<IncomingFile>? _incomingSub;

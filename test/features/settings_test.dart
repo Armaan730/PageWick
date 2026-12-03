@@ -8,14 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
-import 'package:xpdf/app/licenses.dart';
-import 'package:xpdf/app/theme/tokens.dart';
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/core/util/logger.dart';
-import 'package:xpdf/features/backup/library_backup.dart';
-import 'package:xpdf/features/library/library_repository.dart';
-import 'package:xpdf/features/library/thumbnail_cache.dart';
+import 'package:pagewick/app/licenses.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/backup/library_backup.dart';
+import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/thumbnail_cache.dart';
 
 import '../helpers.dart';
 
@@ -127,7 +127,7 @@ void main() {
       tester,
     ) async {
       usePhoneSize(tester);
-      final storage = Directory.systemTemp.createTempSync('xpdf_imported');
+      final storage = Directory.systemTemp.createTempSync('pagewick_imported');
       final imported = Directory(p.join(storage.path, 'imported'))
         ..createSync();
       final keep = File(p.join(imported.path, 'keep.pdf'))
@@ -183,8 +183,8 @@ void main() {
   group('about', () {
     setUp(
       () => PackageInfo.setMockInitialValues(
-        appName: 'Pagewick',
-        packageName: 'app.xpdf.xpdf',
+        appName: 'PageWick',
+        packageName: 'com.armaan730.pagewick',
         version: '1.2.3',
         buildNumber: '4',
         buildSignature: '',
@@ -250,7 +250,7 @@ void main() {
       await pumpUntilFound(tester, find.textContaining('Saved to Downloads'));
 
       final name = source.downloads.keys.single;
-      expect(name, startsWith('Pagewick-backup-'));
+      expect(name, startsWith('PageWick-backup-'));
       final zip = ZipDecoder().decodeBytes(source.downloads[name]!);
       expect(zip.findFile('manifest.json'), isNotNull);
       expect(zip.findFile('library.sqlite'), isNotNull);
@@ -259,7 +259,7 @@ void main() {
     testWidgets('Restore asks first, then adds the documents', (tester) async {
       usePhoneSize(tester);
       // A backup made on "another phone".
-      final other = Directory.systemTemp.createTempSync('xpdf_other');
+      final other = Directory.systemTemp.createTempSync('pagewick_other');
       final otherDb = AppDatabase(NativeDatabase.memory());
       addTearDown(otherDb.close);
       final zip = await tester.runAsync(() async {
@@ -297,7 +297,7 @@ void main() {
     ) async {
       usePhoneSize(tester);
       final file = File(
-        p.join(Directory.systemTemp.createTempSync('xpdf_pick').path, 'x.zip'),
+        p.join(Directory.systemTemp.createTempSync('pagewick_pick').path, 'x.zip'),
       )..writeAsStringSync('not a zip');
       await pumpApp(
         tester,
@@ -308,10 +308,10 @@ void main() {
       await tapSetting(tester, 'Restore from backup');
       await pumpUntilFound(
         tester,
-        find.text("That file isn't a Pagewick backup."),
+        find.text("That file isn't a PageWick backup."),
       );
 
-      expect(find.text("That file isn't a Pagewick backup."), findsOneWidget);
+      expect(find.text("That file isn't a PageWick backup."), findsOneWidget);
     });
   });
 }

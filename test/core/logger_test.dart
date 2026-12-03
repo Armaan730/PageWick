@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/core/util/logger.dart';
+import 'package:pagewick/core/util/logger.dart';
 
 void main() {
   late Directory dir;
 
-  setUp(() => dir = Directory.systemTemp.createTempSync('xpdf_log_test'));
+  setUp(() => dir = Directory.systemTemp.createTempSync('pagewick_log_test'));
   tearDown(() => dir.deleteSync(recursive: true));
 
   test('writes errors with their context and stack trace', () {
@@ -19,7 +19,7 @@ void main() {
     expect(text, contains('logger_test.dart'));
   });
 
-  test('rolls over to xpdf.1.log when the file is full', () {
+  test('rolls over to pagewick.1.log when the file is full', () {
     final logger = AppLogger(dir, maxBytes: 100);
 
     for (var i = 0; i < 10; i++) {
@@ -38,7 +38,7 @@ void main() {
         'Opening …/2025.pdf now',
       );
       expect(
-        redactPaths('(/data/user/0/app.xpdf.xpdf/files/imported/report.pdf)'),
+        redactPaths('(/data/user/0/com.armaan730.pagewick/files/imported/report.pdf)'),
         '(…/report.pdf)',
       );
     });
@@ -51,7 +51,7 @@ void main() {
     });
 
     test('leaves stack traces and other text alone', () {
-      const line = '#0 main (package:xpdf/main.dart:12:3) file:///C:/x/a.dart';
+      const line = '#0 main (package:pagewick/main.dart:12:3) file:///C:/x/a.dart';
       expect(redactPaths(line), line);
     });
 

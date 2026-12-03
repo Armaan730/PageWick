@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/features/search/search_status.dart';
+import 'package:pagewick/features/search/search_status.dart';
 
 SearchStatus status({
   bool hasTextLayer = true,

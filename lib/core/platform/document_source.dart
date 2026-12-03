@@ -17,7 +17,7 @@ abstract interface class DocumentSource {
   /// Top-level places to browse: internal storage first, then SD cards.
   Future<List<StorageRoot>> storageRoots();
 
-  /// The file the app was started with ("Open with" or Share while Pagewick
+  /// The file the app was started with ("Open with" or Share while PageWick
   /// wasn't running). Returns it only once, so it never opens twice.
   Future<IncomingFile?> takeInitialFile();
 
@@ -79,7 +79,7 @@ class StorageRoot {
   final StorageKind kind;
 }
 
-/// A file handed to Pagewick by another app.
+/// A file handed to PageWick by another app.
 class IncomingFile {
   const IncomingFile({
     required this.uri,

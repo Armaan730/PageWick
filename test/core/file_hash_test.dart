@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpdf/core/util/file_hash.dart';
+import 'package:pagewick/core/util/file_hash.dart';
 
 void main() {
   late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('xpdf_hash_test'));
+  setUp(() => dir = Directory.systemTemp.createTempSync('pagewick_hash_test'));
   tearDown(() => dir.deleteSync(recursive: true));
 
   File write(String name, List<int> bytes) =>

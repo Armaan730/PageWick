@@ -1,4 +1,4 @@
-package app.xpdf.xpdf
+package com.armaan730.pagewick
 
 import android.app.Activity
 import android.content.ContentUris
@@ -27,10 +27,10 @@ import java.util.concurrent.Executors
 /**
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
  *
- * - MethodChannel `app.xpdf/file_bridge`: takeInitialFile, resolvePath, importCopy,
+ * - MethodChannel `pagewick/file_bridge`: takeInitialFile, resolvePath, importCopy,
  *   queryAllPdfs, saveToDownloads, pickFile.
- * - EventChannel `app.xpdf/incoming_files`: files that arrive while the app runs.
- * - EventChannel `app.xpdf/import_progress`: copy progress for importCopy.
+ * - EventChannel `pagewick/incoming_files`: files that arrive while the app runs.
+ * - EventChannel `pagewick/import_progress`: copy progress for importCopy.
  */
 class FileBridge(
     private val context: Context,
@@ -54,8 +54,8 @@ class FileBridge(
     val initialFileTaken: Boolean get() = initialFile == null
 
     init {
-        MethodChannel(messenger, "app.xpdf/file_bridge").setMethodCallHandler(this)
-        EventChannel(messenger, "app.xpdf/incoming_files").setStreamHandler(
+        MethodChannel(messenger, "pagewick/file_bridge").setMethodCallHandler(this)
+        EventChannel(messenger, "pagewick/incoming_files").setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
                     incomingSink = sink
@@ -68,7 +68,7 @@ class FileBridge(
                 }
             },
         )
-        EventChannel(messenger, "app.xpdf/import_progress").setStreamHandler(
+        EventChannel(messenger, "pagewick/import_progress").setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, sink: EventChannel.EventSink) {
                     progressSink = sink

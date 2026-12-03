@@ -1,6 +1,6 @@
 """Makes the bundled Literata fonts (assets/fonts/) from Google's variable font.
 
-Literata is a serif made for reading on screens; Pagewick's Desk blotter style
+Literata is a serif made for reading on screens; PageWick's Desk blotter style
 uses it for headings and document names. The variable font is about 1 MB, so
 this cuts two static instances and keeps Latin characters only (about 70 KB
 each). Other scripts fall back to the system font.

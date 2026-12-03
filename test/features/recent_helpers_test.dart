@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:xpdf/features/library/recent_list.dart';
-import 'package:xpdf/features/library/thumbnail_cache.dart';
-import 'package:xpdf/l10n/app_localizations_en.dart';
+import 'package:pagewick/features/library/recent_list.dart';
+import 'package:pagewick/features/library/thumbnail_cache.dart';
+import 'package:pagewick/l10n/app_localizations_en.dart';
 
 void main() {
   // In the app, Material's localizations load the date formats.
@@ -39,7 +39,7 @@ void main() {
   });
 
   test('ThumbnailCache saves one PNG per document hash', () async {
-    final dir = Directory.systemTemp.createTempSync('xpdf_thumbs');
+    final dir = Directory.systemTemp.createTempSync('pagewick_thumbs');
     addTearDown(() => dir.deleteSync(recursive: true));
     final cache = ThumbnailCache(dir);
 

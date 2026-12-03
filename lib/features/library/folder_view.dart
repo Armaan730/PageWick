@@ -180,7 +180,7 @@ class _PdfTile extends StatelessWidget {
     final date = DateFormat.yMMMd(locale).format(entry.modified);
     return ListTile(
       leading: const Icon(Icons.picture_as_pdf_outlined),
-      title: Text(entry.name, style: PagewickDecor.of(context).documentTitle),
+      title: Text(entry.name, style: PageWickDecor.of(context).documentTitle),
       subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
       onTap: onPick != null
           ? () => onPick!(entry.path)

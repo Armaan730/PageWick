@@ -1,10 +1,10 @@
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:xpdf/app/theme/app_theme.dart';
-import 'package:xpdf/app/theme/tokens.dart';
-import 'package:xpdf/features/reader/page_rail.dart';
-import 'package:xpdf/l10n/app_localizations.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/features/reader/page_rail.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
 
 /// Records what the rail asks the reader to do.
 class RailLog {

@@ -6,18 +6,18 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:xpdf/core/storage/database.dart';
-import 'package:xpdf/core/storage/tables.dart';
-import 'package:xpdf/features/backup/library_backup.dart';
-import 'package:xpdf/features/library/library_repository.dart';
-import 'package:xpdf/features/library/thumbnail_cache.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/backup/library_backup.dart';
+import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/thumbnail_cache.dart';
 
 import '../drift/app/generated/schema_v1.dart' as v1;
 
 /// One phone's worth of app storage: database, thumbnails, backup tool.
 class _Library {
   _Library()
-    : storage = Directory.systemTemp.createTempSync('xpdf_backup'),
+    : storage = Directory.systemTemp.createTempSync('pagewick_backup'),
       db = AppDatabase(NativeDatabase.memory()) {
     thumbnails = ThumbnailCache(storage);
     backup = LibraryBackup(
@@ -87,7 +87,7 @@ void main() {
     await phone.add(hashB, openedAt: DateTime(2026, 12, 2), page: 7);
     await phone.thumbnails.save(hashA, Uint8List.fromList([1, 2, 3]));
     final zip = await phone.backup.create(now: DateTime(2026, 12, 2, 7, 15));
-    expect(p.basename(zip.path), 'Pagewick-backup-2026-12-02-0715.zip');
+    expect(p.basename(zip.path), 'PageWick-backup-2026-12-02-0715.zip');
 
     final reinstalled = await freshLibrary();
     final opened = await reinstalled.backup.open(zip.path);
@@ -137,7 +137,7 @@ void main() {
         hashA,
         openedAt: DateTime(2026, 12, 1),
         page: 12,
-        path: '/data/user/0/app.xpdf.xpdf/files/imported/shared.pdf',
+        path: '/data/user/0/com.armaan730.pagewick/files/imported/shared.pdf',
         kind: SourceKind.imported,
       );
       final zip = await phone.backup.create();
@@ -182,7 +182,7 @@ void main() {
       expect(await failureOf(file.path), BackupFailure.notBackup);
     });
 
-    test('a zip that is not a Pagewick backup', () async {
+    test('a zip that is not a PageWick backup', () async {
       expect(
         await failureOf(
           zipOf({
@@ -202,7 +202,7 @@ void main() {
       );
     });
 
-    test('a backup from a newer Pagewick', () async {
+    test('a backup from a newer PageWick', () async {
       expect(
         await failureOf(
           zipOf({
@@ -269,8 +269,8 @@ void main() {
   });
 
   test('a backup made with the v1 database is upgraded on restore', () async {
-    // Build a library.sqlite exactly as Pagewick v1 wrote it.
-    final dir = Directory.systemTemp.createTempSync('xpdf_v1');
+    // Build a library.sqlite exactly as PageWick v1 wrote it.
+    final dir = Directory.systemTemp.createTempSync('pagewick_v1');
     addTearDown(() => dir.deleteSync(recursive: true));
     final dbFile = File(p.join(dir.path, 'library.sqlite'));
     final old = v1.DatabaseAtV1(NativeDatabase(dbFile));

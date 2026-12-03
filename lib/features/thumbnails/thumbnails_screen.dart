@@ -65,7 +65,7 @@ class ThumbnailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     // The same desk and bars as the reader it came from.
     return Scaffold(
       backgroundColor: decor.readerBackdrop,
@@ -119,7 +119,7 @@ class _GridState extends ConsumerState<_Grid> {
 
   @override
   Widget build(BuildContext context) {
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final labels = Theme.of(context).textTheme.labelMedium!
         .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final filter = ref.watch(pageColourProvider).filter;

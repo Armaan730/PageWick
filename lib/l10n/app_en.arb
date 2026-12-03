@@ -13,12 +13,12 @@
   "debugThrowBuildError": "Show a build error",
   "debugThrowAsyncError": "Throw an async error",
   "debugAsyncErrorThrown": "Async error thrown. Check the log.",
-  "onboardingTitle": "Let Pagewick find your PDFs",
-  "onboardingBody": "To show every PDF on your phone and open them where they are, Pagewick needs \"All files access\". It never connects to the internet, so your files stay on your phone.",
+  "onboardingTitle": "Let PageWick find your PDFs",
+  "onboardingBody": "To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.",
   "onboardingWithout": "You can skip this. PDFs you open from other apps, like Files, Gmail or WhatsApp, still work.",
   "onboardingAllow": "Allow access",
   "onboardingNotNow": "Not now",
-  "noAccessTitle": "Pagewick can't see your folders",
+  "noAccessTitle": "PageWick can't see your folders",
   "noAccessBody": "To browse folders, allow \"All files access\" in Android settings. You can still open PDFs from other apps.",
   "noAccessGrant": "Allow access",
   "sdCard": "SD card",
@@ -29,9 +29,9 @@
   "sortByDate": "Date modified",
   "errorNoSpace": "There isn't enough free space to copy this file. Free up some space and try again.",
   "errorNotFound": "This file isn't there any more. It may have been moved or deleted.",
-  "errorPermission": "Pagewick isn't allowed to read this file. Try sharing it again from the other app.",
+  "errorPermission": "PageWick isn't allowed to read this file. Try sharing it again from the other app.",
   "errorIo": "This file couldn't be read.",
-  "openingCopying": "Copying into Pagewick… {percent}%",
+  "openingCopying": "Copying into PageWick… {percent}%",
   "@openingCopying": {
     "placeholders": {
       "percent": {
@@ -39,7 +39,7 @@
       }
     }
   },
-  "openingCopyingUnknown": "Copying into Pagewick…",
+  "openingCopyingUnknown": "Copying into PageWick…",
   "openingInProgress": "Opening…",
   "errorCantOpenTitle": "Can't open this file",
   "errorNotPdf": "This file isn't a PDF.",
@@ -97,7 +97,7 @@
   "contentsExpand": "Show sections",
   "contentsCollapse": "Hide sections",
   "openLinkTitle": "Open in browser?",
-  "openLinkBody": "This link leaves Pagewick:\n{url}",
+  "openLinkBody": "This link leaves PageWick:\n{url}",
   "@openLinkBody": {
     "placeholders": {
       "url": {
@@ -134,7 +134,7 @@
   "infoLocation": "Location",
   "infoSource": "Opened",
   "infoSourcePath": "In place, from its folder",
-  "infoSourceImported": "As a copy inside Pagewick",
+  "infoSourceImported": "As a copy inside PageWick",
   "infoPassword": "Password protected",
   "infoText": "Searchable text",
   "infoTextScanned": "No. This looks like a scanned PDF.",
@@ -256,7 +256,7 @@
       }
     }
   },
-  "importedCopiesEmpty": "No imported copies.\n\nWhen another app shares a PDF that Pagewick can't open where it is, a copy is kept here.",
+  "importedCopiesEmpty": "No imported copies.\n\nWhen another app shares a PDF that PageWick can't open where it is, a copy is kept here.",
   "importedDeleteTooltip": "Delete",
   "importedDeleteTitle": "Delete \"{name}\"?",
   "@importedDeleteTitle": {
@@ -302,7 +302,7 @@
   },
   "backupFailed": "The backup couldn't be saved.",
   "restoreTitle": "Restore from backup",
-  "restoreSubtitle": "Add the documents from a Pagewick backup",
+  "restoreSubtitle": "Add the documents from a PageWick backup",
   "restoreConfirmTitle": "Restore this backup?",
   "restoreConfirmBody": "Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey're added to your library. A document that's in both keeps whichever was read more recently.",
   "@restoreConfirmBody": {
@@ -325,8 +325,8 @@
       }
     }
   },
-  "backupNotBackup": "That file isn't a Pagewick backup.",
-  "backupTooNew": "This backup was made by a newer version of Pagewick. Update the app, then try again.",
+  "backupNotBackup": "That file isn't a PageWick backup.",
+  "backupTooNew": "This backup was made by a newer version of PageWick. Update the app, then try again.",
   "backupDamaged": "This backup is damaged and couldn't be read.",
   "styleLabel": "Style",
   "styleBlotter": "Desk blotter",

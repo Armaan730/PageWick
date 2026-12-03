@@ -5,14 +5,14 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <!-- No network (PLAN.md, design rule 6): Pagewick never connects to the
+    <!-- No network (PLAN.md, design rule 6): PageWick never connects to the
          internet. This removes INTERNET even when a library asks for it. The
          debug manifest (src/debug) keeps it for hot reload. -->
     <uses-permission
         android:name="android.permission.INTERNET"
         tools:node="remove" />
     <application
-        android:label="Pagewick"
+        android:label="PageWick"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -46,7 +46,7 @@
                 <data android:mimeType="application/pdf"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
-            <!-- "Share" a PDF to Pagewick. -->
+            <!-- "Share" a PDF to PageWick. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>

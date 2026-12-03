@@ -1,6 +1,6 @@
 <div align="center">
 
-# Pagewick
+# PageWick
 
 **A calm, offline PDF reader for Android.**<br>
 Open source, private by design, built with Flutter and PDFium.
@@ -17,10 +17,8 @@ Open source, private by design, built with Flutter and PDFium.
 ---
 
 > [!NOTE]
-> **Pagewick is in early development.** There's no release to download yet, and the app can't open PDFs yet.
+> **PageWick is in early development.** There's no release to download yet, and the app can't open PDFs yet.
 > To hear when v1.0 is out, click **Watch → Custom → Releases** at the top of this page.
->
-> The code still uses the working name `xpdf`. It's renamed to Pagewick before v1.0.
 
 ## Features
 
@@ -54,9 +52,9 @@ The full plan, phase by phase, is in [PLAN.md](PLAN.md).
 
 ## Privacy
 
-- **No internet.** Release builds ship without Android's internet permission, so Pagewick can't send anything anywhere. Links in a PDF open in your browser, and only after you confirm.
+- **No internet.** Release builds ship without Android's internet permission, so PageWick can't send anything anywhere. Links in a PDF open in your browser, and only after you confirm.
 - **No ads, no tracking, no accounts.** No analytics or crash-reporting services. Logs stay on your phone unless you choose to share them.
-- **Your files stay where they are.** Pagewick asks for *All files access* so it can list and open PDFs anywhere on your phone. You can say no and still open files with "Open with" or share.
+- **Your files stay where they are.** PageWick asks for *All files access* so it can list and open PDFs anywhere on your phone. You can say no and still open files with "Open with" or share.
 
 ## Requirements
 
@@ -91,16 +89,16 @@ To build an installable debug APK, run `flutter build apk --debug`.
 
 ## Contributing
 
-Pagewick is at an early stage, so the code changes quickly. Bug reports and ideas are welcome in [Issues](https://github.com/Armaan730/PageWick/issues). For a larger change, please open an issue first so we can talk it through.
+PageWick is at an early stage, so the code changes quickly. Bug reports and ideas are welcome in [Issues](https://github.com/Armaan730/PageWick/issues). For a larger change, please open an issue first so we can talk it through.
 
 ## License
 
-Pagewick is released under the [MIT License](LICENSE).
+PageWick is released under the [MIT License](LICENSE).
 
 It's built on [pdfrx](https://pub.dev/packages/pdfrx), which uses [PDFium](https://pdfium.googlesource.com/pdfium/), the PDF engine in Google Chrome.
 
 ---
 
 <div align="center">
-<sub><i>Pagewick</i>: page + wick, for reading by candlelight.</sub>
+<sub><i>PageWick</i>: page + wick, for reading by candlelight.</sub>
 </div>

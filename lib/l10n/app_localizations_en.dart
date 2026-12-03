@@ -50,11 +50,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugAsyncErrorThrown => 'Async error thrown. Check the log.';
 
   @override
-  String get onboardingTitle => 'Let Pagewick find your PDFs';
+  String get onboardingTitle => 'Let PageWick find your PDFs';
 
   @override
   String get onboardingBody =>
-      'To show every PDF on your phone and open them where they are, Pagewick needs \"All files access\". It never connects to the internet, so your files stay on your phone.';
+      'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.';
 
   @override
   String get onboardingWithout =>
@@ -67,7 +67,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingNotNow => 'Not now';
 
   @override
-  String get noAccessTitle => 'Pagewick can\'t see your folders';
+  String get noAccessTitle => 'PageWick can\'t see your folders';
 
   @override
   String get noAccessBody =>
@@ -104,18 +104,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorPermission =>
-      'Pagewick isn\'t allowed to read this file. Try sharing it again from the other app.';
+      'PageWick isn\'t allowed to read this file. Try sharing it again from the other app.';
 
   @override
   String get errorIo => 'This file couldn\'t be read.';
 
   @override
   String openingCopying(int percent) {
-    return 'Copying into Pagewick… $percent%';
+    return 'Copying into PageWick… $percent%';
   }
 
   @override
-  String get openingCopyingUnknown => 'Copying into Pagewick…';
+  String get openingCopyingUnknown => 'Copying into PageWick…';
 
   @override
   String get openingInProgress => 'Opening…';
@@ -205,7 +205,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String openLinkBody(String url) {
-    return 'This link leaves Pagewick:\n$url';
+    return 'This link leaves PageWick:\n$url';
   }
 
   @override
@@ -268,7 +268,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infoSourcePath => 'In place, from its folder';
 
   @override
-  String get infoSourceImported => 'As a copy inside Pagewick';
+  String get infoSourceImported => 'As a copy inside PageWick';
 
   @override
   String get infoPassword => 'Password protected';
@@ -468,7 +468,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importedCopiesEmpty =>
-      'No imported copies.\n\nWhen another app shares a PDF that Pagewick can\'t open where it is, a copy is kept here.';
+      'No imported copies.\n\nWhen another app shares a PDF that PageWick can\'t open where it is, a copy is kept here.';
 
   @override
   String get importedDeleteTooltip => 'Delete';
@@ -554,7 +554,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreTitle => 'Restore from backup';
 
   @override
-  String get restoreSubtitle => 'Add the documents from a Pagewick backup';
+  String get restoreSubtitle => 'Add the documents from a PageWick backup';
 
   @override
   String get restoreConfirmTitle => 'Restore this backup?';
@@ -589,11 +589,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupNotBackup => 'That file isn\'t a Pagewick backup.';
+  String get backupNotBackup => 'That file isn\'t a PageWick backup.';
 
   @override
   String get backupTooNew =>
-      'This backup was made by a newer version of Pagewick. Update the app, then try again.';
+      'This backup was made by a newer version of PageWick. Update the app, then try again.';
 
   @override
   String get backupDamaged => 'This backup is damaged and couldn\'t be read.';

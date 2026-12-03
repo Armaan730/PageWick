@@ -266,7 +266,7 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final document = widget.document;
     final pages = document.pageCount ?? 0;
     final page = document.lastPage.clamp(1, pages < 1 ? 1 : pages);
@@ -344,7 +344,7 @@ class _Thumbnail extends StatelessWidget {
       ),
     );
     if (path == null) return icon;
-    final decor = PagewickDecor.of(context);
+    final decor = PageWickDecor.of(context);
     final radius = BorderRadius.circular(decor.thumbnailRadius);
     return Opacity(
       opacity: faded ? 0.4 : 1,

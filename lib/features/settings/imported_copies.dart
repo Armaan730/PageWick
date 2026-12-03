@@ -7,7 +7,7 @@ import '../../core/storage/app_storage.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 
-/// A PDF that another app shared without a real path, so Pagewick keeps its
+/// A PDF that another app shared without a real path, so PageWick keeps its
 /// own copy (Android writes them to `filesDir/imported/`).
 class ImportedCopy {
   const ImportedCopy({
@@ -50,7 +50,7 @@ final importedCopiesProvider = FutureProvider.autoDispose<List<ImportedCopy>>((
   return copies;
 });
 
-/// Deletes the copy and everything Pagewick kept about it: its library rows
+/// Deletes the copy and everything PageWick kept about it: its library rows
 /// (so it leaves Recent) and its thumbnail.
 Future<void> deleteImportedCopy(
   ImportedCopy copy, {

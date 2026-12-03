@@ -175,13 +175,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Let Pagewick find your PDFs'**
+  /// **'Let PageWick find your PDFs'**
   String get onboardingTitle;
 
   /// No description provided for @onboardingBody.
   ///
   /// In en, this message translates to:
-  /// **'To show every PDF on your phone and open them where they are, Pagewick needs \"All files access\". It never connects to the internet, so your files stay on your phone.'**
+  /// **'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.'**
   String get onboardingBody;
 
   /// No description provided for @onboardingWithout.
@@ -205,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @noAccessTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pagewick can\'t see your folders'**
+  /// **'PageWick can\'t see your folders'**
   String get noAccessTitle;
 
   /// No description provided for @noAccessBody.
@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorPermission.
   ///
   /// In en, this message translates to:
-  /// **'Pagewick isn\'t allowed to read this file. Try sharing it again from the other app.'**
+  /// **'PageWick isn\'t allowed to read this file. Try sharing it again from the other app.'**
   String get errorPermission;
 
   /// No description provided for @errorIo.
@@ -283,13 +283,13 @@ abstract class AppLocalizations {
   /// No description provided for @openingCopying.
   ///
   /// In en, this message translates to:
-  /// **'Copying into Pagewick… {percent}%'**
+  /// **'Copying into PageWick… {percent}%'**
   String openingCopying(int percent);
 
   /// No description provided for @openingCopyingUnknown.
   ///
   /// In en, this message translates to:
-  /// **'Copying into Pagewick…'**
+  /// **'Copying into PageWick…'**
   String get openingCopyingUnknown;
 
   /// No description provided for @openingInProgress.
@@ -451,7 +451,7 @@ abstract class AppLocalizations {
   /// No description provided for @openLinkBody.
   ///
   /// In en, this message translates to:
-  /// **'This link leaves Pagewick:\n{url}'**
+  /// **'This link leaves PageWick:\n{url}'**
   String openLinkBody(String url);
 
   /// No description provided for @openLinkOpen.
@@ -571,7 +571,7 @@ abstract class AppLocalizations {
   /// No description provided for @infoSourceImported.
   ///
   /// In en, this message translates to:
-  /// **'As a copy inside Pagewick'**
+  /// **'As a copy inside PageWick'**
   String get infoSourceImported;
 
   /// No description provided for @infoPassword.
@@ -895,7 +895,7 @@ abstract class AppLocalizations {
   /// No description provided for @importedCopiesEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No imported copies.\n\nWhen another app shares a PDF that Pagewick can\'t open where it is, a copy is kept here.'**
+  /// **'No imported copies.\n\nWhen another app shares a PDF that PageWick can\'t open where it is, a copy is kept here.'**
   String get importedCopiesEmpty;
 
   /// No description provided for @importedDeleteTooltip.
@@ -1045,7 +1045,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Add the documents from a Pagewick backup'**
+  /// **'Add the documents from a PageWick backup'**
   String get restoreSubtitle;
 
   /// No description provided for @restoreConfirmTitle.
@@ -1081,13 +1081,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupNotBackup.
   ///
   /// In en, this message translates to:
-  /// **'That file isn\'t a Pagewick backup.'**
+  /// **'That file isn\'t a PageWick backup.'**
   String get backupNotBackup;
 
   /// No description provided for @backupTooNew.
   ///
   /// In en, this message translates to:
-  /// **'This backup was made by a newer version of Pagewick. Update the app, then try again.'**
+  /// **'This backup was made by a newer version of PageWick. Update the app, then try again.'**
   String get backupTooNew;
 
   /// No description provided for @backupDamaged.
