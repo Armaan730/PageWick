@@ -24,8 +24,10 @@ class PageColourChooser extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final current = ref.watch(pageColourProvider);
+    // Scrolls when it doesn't fit: a sheet gets at most 9/16 of the screen's
+    // height, which large text can fill in landscape.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Tokens.space6,
           0,

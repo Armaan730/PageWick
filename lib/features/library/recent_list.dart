@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
 import '../../app/theme/app_theme.dart';
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
@@ -108,6 +109,7 @@ class _RecentListState extends ConsumerState<RecentList> {
             if (documents.isEmpty) return _empty(context, l10n);
             final now = DateTime.now();
             return ListView(
+              padding: readableInsets(context),
               children: [
                 for (final document in documents)
                   Dismissible(

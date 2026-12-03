@@ -12,6 +12,7 @@ import '../test/app/theme_test.dart' as theme;
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
+import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/folder_listing_test.dart' as folder_listing;
@@ -37,6 +38,7 @@ void main() {
   group('database', database.main);
   group('file_hash', file_hash.main);
   group('logger', logger.main);
+  group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('document_info', document_info.main);
   group('folder_listing', folder_listing.main);

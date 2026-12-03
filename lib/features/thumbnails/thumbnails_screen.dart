@@ -124,6 +124,7 @@ class _GridState extends ConsumerState<_Grid> {
         .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final filter = ref.watch(pageColourProvider).filter;
     final pageCount = widget.document.pages.length;
+    final l10n = AppLocalizations.of(context);
     // Builds only the tiles on screen (plus a little margin), so a
     // 1000-page book doesn't render 1000 previews at once.
     return GridView.builder(
@@ -172,23 +173,27 @@ class _GridState extends ConsumerState<_Grid> {
             ),
           ),
         );
-        return Semantics(
-          selected: current,
-          child: InkWell(
-            onTap: () => Navigator.of(context).pop(page),
-            borderRadius: BorderRadius.circular(Tokens.space1),
-            child: Column(
-              children: [
-                Expanded(child: preview),
-                const SizedBox(height: Tokens.space1),
-                Text(
-                  '$page',
-                  style: labels.copyWith(
-                    color: current ? decor.barMark : decor.onBar,
-                    fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+        // One TalkBack stop per tile: "Page 3 of 120", selected if current.
+        return MergeSemantics(
+          child: Semantics(
+            selected: current,
+            child: InkWell(
+              onTap: () => Navigator.of(context).pop(page),
+              borderRadius: BorderRadius.circular(Tokens.space1),
+              child: Column(
+                children: [
+                  Expanded(child: preview),
+                  const SizedBox(height: Tokens.space1),
+                  Text(
+                    '$page',
+                    semanticsLabel: l10n.pageOfCount(page, pageCount),
+                    style: labels.copyWith(
+                      color: current ? decor.barMark : decor.onBar,
+                      fontWeight: current ? FontWeight.w700 : FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

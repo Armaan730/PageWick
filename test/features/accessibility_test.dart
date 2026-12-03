@@ -1,0 +1,248 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:xpdf/core/platform/document_source.dart';
+import 'package:xpdf/core/storage/database.dart';
+import 'package:xpdf/core/storage/tables.dart';
+import 'package:xpdf/features/opening/password_dialog.dart';
+import 'package:xpdf/features/reader/document_info_sheet.dart';
+import 'package:xpdf/features/reader/go_to_page_dialog.dart';
+import 'package:xpdf/features/reader/page_colour_sheet.dart';
+
+import '../helpers.dart';
+
+/// A screen size, as Android reports it (logical pixels).
+class Screen {
+  const Screen(this.name, this.width, this.height);
+  final String name;
+  final double width;
+  final double height;
+}
+
+const phone = Screen('phone', 411, 914);
+const phoneLandscape = Screen('phone landscape', 914, 411);
+const tablet = Screen('tablet', 800, 1280);
+const tabletLandscape = Screen('tablet landscape', 1280, 800);
+
+Document _doc(String name, {int lastPage = 3}) => Document(
+  hash: name,
+  path: '/storage/emulated/0/Download/$name',
+  sourceKind: SourceKind.path,
+  displayName: name,
+  sizeBytes: 1,
+  mtime: DateTime(2026),
+  pageCount: 120,
+  isEncrypted: false,
+  lastOpenedAt: DateTime(2026, 12, 1),
+  lastPage: lastPage,
+  isFavorite: false,
+);
+
+final _recent = [
+  _doc('A field guide to the birds of the eastern seaboard.pdf', lastPage: 67),
+  _doc('Invoice 2026-11.pdf', lastPage: 1),
+];
+
+PdfFileInfo _file(String name) => PdfFileInfo(
+  path: '/storage/emulated/0/Download/$name',
+  name: name,
+  sizeBytes: 2048,
+  modified: DateTime(2026, 11, 20),
+);
+
+/// How to reach each screen from a fresh start.
+final screens = <String, Future<void> Function(WidgetTester)>{
+  'Recent': (tester) async {},
+  'All PDFs': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+  },
+  'Folders': (tester) async {
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+  },
+  'a folder': (tester) async {
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+  },
+  'Settings': (tester) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+  },
+  'About': (tester) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    final about = find.text('About');
+    await tester.scrollUntilVisible(about, 200);
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+  },
+};
+
+/// Dialogs and sheets, opened over the home screen. The reader's own ones
+/// are opened directly (the reader needs PDFium).
+final overlays = <String, Future<void> Function(WidgetTester)>{
+  'the missing-file sheet': (tester) async {
+    await tester.tap(find.text('Invoice 2026-11.pdf'));
+    await tester.pumpAndSettle();
+  },
+  'the sort menu': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sort'));
+    await tester.pumpAndSettle();
+  },
+  'Go to page': (tester) async {
+    showGoToPageDialog(_context(tester), pageCount: 120);
+    await tester.pumpAndSettle();
+  },
+  'the password dialog': (tester) async {
+    showPasswordDialog(
+      _context(tester),
+      fileName: 'Statement 2026-11.pdf',
+      wrongPassword: true,
+    );
+    await tester.pumpAndSettle();
+  },
+  'the page colour sheet': (tester) async {
+    showPageColourSheet(_context(tester));
+    await tester.pumpAndSettle();
+  },
+  'the document info sheet': (tester) async {
+    showDocumentInfoSheet(
+      _context(tester),
+      DocumentInfo(
+        name: 'Statement 2026-11.pdf',
+        pageCount: 5,
+        path: '/data/imported/Statement 2026-11.pdf',
+        sourceKind: SourceKind.imported,
+        isEncrypted: true,
+        hasTextLayer: true,
+        sizeBytes: 8350,
+        modified: DateTime(2026, 12, 1, 9, 30),
+      ),
+    );
+    await tester.pumpAndSettle();
+  },
+};
+
+BuildContext _context(WidgetTester tester) =>
+    tester.element(find.byType(Scaffold).first);
+
+Future<void> _start(
+  WidgetTester tester, {
+  required Screen screen,
+  required double textScale,
+  String style = 'blotter',
+  String theme = 'light',
+  bool onboarding = false,
+}) async {
+  tester.view.devicePixelRatio = 2.625;
+  tester.view.physicalSize = Size(screen.width, screen.height) * 2.625;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await pumpApp(
+    tester,
+    source: FakeDocumentSource(access: !onboarding)
+      ..pdfsOnDevice = [
+        _file('Quarterly report, final version (signed).pdf'),
+        _file('menu.pdf'),
+      ],
+    startOnFolders: false,
+    recent: _recent,
+    missingPaths: {_recent.last.path},
+    prefsValues: {
+      'onboardingDone': !onboarding,
+      'appStyle': style,
+      'themeMode': theme,
+    },
+  );
+}
+
+/// Scrolls the screen's main list to the end, a viewport at a time, and
+/// runs [check] at each stop, so lazily built rows are checked too.
+Future<void> _throughList(
+  WidgetTester tester,
+  Future<void> Function() check,
+) async {
+  await check();
+  final lists = find.byType(Scrollable);
+  if (lists.evaluate().isEmpty) return;
+  final list = lists.last;
+  for (var i = 0; i < 10; i++) {
+    final position = tester.state<ScrollableState>(list).position;
+    if (position.pixels >= position.maxScrollExtent) break;
+    await tester.drag(list, Offset(0, -position.viewportDimension * 0.8));
+    await tester.pumpAndSettle();
+    await check();
+  }
+}
+
+void main() {
+  final all = {
+    for (final e in screens.entries) e.key: (open: e.value, scrolls: true),
+    for (final e in overlays.entries) e.key: (open: e.value, scrolls: false),
+  };
+  for (final MapEntry(key: name, value: (:open, :scrolls)) in all.entries) {
+    Future<void> check(WidgetTester tester, Future<void> Function() body) =>
+        scrolls ? _throughList(tester, body) : body();
+
+    group(name, () {
+      for (final style in ['blotter', 'material']) {
+        for (final theme in ['light', 'dark']) {
+          testWidgets('$style $theme: labels, 48 dp targets, contrast', (
+            tester,
+          ) async {
+            final semantics = tester.ensureSemantics();
+            await _start(
+              tester,
+              screen: phone,
+              textScale: 1,
+              style: style,
+              theme: theme,
+            );
+            await open(tester);
+            await check(tester, () async {
+              await expectLater(
+                tester,
+                meetsGuideline(androidTapTargetGuideline),
+              );
+              await expectLater(
+                tester,
+                meetsGuideline(labeledTapTargetGuideline),
+              );
+              await expectLater(tester, meetsGuideline(textContrastGuideline));
+            });
+            semantics.dispose();
+          });
+        }
+      }
+
+      for (final screen in [phone, phoneLandscape, tablet, tabletLandscape]) {
+        testWidgets('fits at 200% text on a ${screen.name}', (tester) async {
+          await _start(tester, screen: screen, textScale: 2);
+          await open(tester);
+          await check(tester, () async {
+            expect(tester.takeException(), isNull);
+          });
+        });
+      }
+    });
+  }
+
+  for (final screen in [phone, phoneLandscape, tabletLandscape]) {
+    testWidgets('onboarding fits at 200% text on a ${screen.name}', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await _start(tester, screen: screen, textScale: 2, onboarding: true);
+      expect(find.text('Allow access'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+  }
+}

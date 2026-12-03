@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../app/theme/app_theme.dart';
@@ -132,7 +133,7 @@ class FolderView extends ConsumerWidget {
                         ),
                       ],
                     )
-                  : ListView(children: tiles),
+                  : ListView(padding: readableInsets(context), children: tiles),
             );
           },
         );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
@@ -28,6 +29,7 @@ class ImportedCopiesScreen extends ConsumerWidget {
           ),
         ),
         AsyncData(value: final list) => ListView(
+          padding: readableInsets(context),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(

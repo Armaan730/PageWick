@@ -604,7 +604,10 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           return true;
         }
         // Links are handled before this is called, so a tap on a link
-        // never toggles the bars.
+        // never toggles the bars. With TalkBack on the bars stay: tapping
+        // the page to bring them back isn't something TalkBack users can
+        // easily do.
+        if (MediaQuery.accessibleNavigationOf(context)) return true;
         ref.read(readerProvider(widget.document).notifier).toggleBars();
         return true;
       case PdfViewerGeneralTapType.doubleTap:
@@ -903,7 +906,11 @@ class _PageIndicator extends ConsumerWidget {
               ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
         onPressed: onTap,
-        child: Text(l10n.pageIndicator(page, document.pdf.pageCount)),
+        child: Text(
+          l10n.pageIndicator(page, document.pdf.pageCount),
+          // "Page 12 of 240", not "12 slash 240".
+          semanticsLabel: l10n.pageOfCount(page, document.pdf.pageCount),
+        ),
       ),
     );
   }

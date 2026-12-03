@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/page_colour.dart';
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
@@ -33,7 +34,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
+        padding: readableInsets(
+          context,
+          const EdgeInsets.symmetric(vertical: Tokens.space2),
+        ),
         children: [
           _SectionTitle(l10n.settingsAppearance),
           _Labeled(label: l10n.styleLabel, child: const _StylePicker()),

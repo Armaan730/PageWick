@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/links.dart';
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'logs_screen.dart';
@@ -26,6 +27,7 @@ class AboutScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.aboutTitle)),
       body: ListView(
+        padding: readableInsets(context),
         children: [
           Padding(
             padding: const EdgeInsets.all(Tokens.space4),

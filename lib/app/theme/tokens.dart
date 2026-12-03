@@ -103,6 +103,12 @@ abstract final class Tokens {
   /// assets/fonts (SIL Open Font License; made by tool/make_fonts.py).
   static const String serif = 'Literata';
 
+  // ---- Layout ------------------------------------------------------------
+
+  /// Lists, settings and text never get wider than this; on a tablet or in
+  /// landscape they sit centred, so lines and progress bars stay short.
+  static const double readableWidth = 720;
+
   // ---- Shapes ------------------------------------------------------------
 
   /// Blotter corners: small and firm, like paper and card stock.

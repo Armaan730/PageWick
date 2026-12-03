@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -30,41 +31,63 @@ class OnboardingScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final onboarding = ref.read(onboardingDoneProvider.notifier);
+    // Fills the screen with the buttons at the bottom when it fits, and
+    // scrolls when it doesn't (large text, landscape). The width limit sits
+    // outside the scroll view: inside, the height would be measured at the
+    // full width and come out too short.
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.space6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Icon(
-                Icons.folder_open_outlined,
-                size: Tokens.iconHero,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: Tokens.space6),
-              Text(
-                l10n.onboardingTitle,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: Tokens.space4),
-              Text(l10n.onboardingBody, style: theme.textTheme.bodyLarge),
-              const SizedBox(height: Tokens.space4),
-              Text(l10n.onboardingWithout, style: theme.textTheme.bodyMedium),
-              const Spacer(),
-              FilledButton(
-                onPressed: () async {
-                  await ref.read(storageAccessProvider.notifier).request();
-                  await onboarding.finish();
-                },
-                child: Text(l10n.onboardingAllow),
-              ),
-              const SizedBox(height: Tokens.space2),
-              TextButton(
-                onPressed: onboarding.finish,
-                child: Text(l10n.onboardingNotNow),
+        child: ReadableWidth(
+          maxWidth: Tokens.readableWidth * 0.75,
+          child: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(Tokens.space6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      Icon(
+                        Icons.folder_open_outlined,
+                        size: Tokens.iconHero,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(height: Tokens.space6),
+                      Text(
+                        l10n.onboardingTitle,
+                        style: theme.textTheme.headlineSmall,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: Tokens.space4),
+                      Text(
+                        l10n.onboardingBody,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: Tokens.space4),
+                      Text(
+                        l10n.onboardingWithout,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const Spacer(),
+                      FilledButton(
+                        onPressed: () async {
+                          await ref
+                              .read(storageAccessProvider.notifier)
+                              .request();
+                          await onboarding.finish();
+                        },
+                        child: Text(l10n.onboardingAllow),
+                      ),
+                      const SizedBox(height: Tokens.space2),
+                      TextButton(
+                        onPressed: onboarding.finish,
+                        child: Text(l10n.onboardingNotNow),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),

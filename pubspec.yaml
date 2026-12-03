@@ -73,7 +73,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
-  generate: true # builds lib/l10n/app_localizations*.dart from the .arb files
+  # `flutter gen-l10n` refuses to run without this. There's no l10n.yaml on
+  # purpose (docs/gotchas.md): run `flutter gen-l10n --no-nullable-getter
+  # --format` after editing lib/l10n/app_en.arb.
+  generate: true
 
   assets:
     # Licences shown on the licences page: PDFium and the libraries built

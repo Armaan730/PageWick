@@ -10,7 +10,7 @@ Because the repo will be public: check every new dependency's license is MIT-com
 
 **`PLAN.md` is the source of truth.** It holds the agreed stack, architecture, design rules, database tables and a phase-by-phase plan (Phases 0–13), each with a "Learn first" list, tasks and a "Done when" checkpoint. Work one phase at a time and don't pull later-phase features forward. The user is new to Flutter, so explain Flutter/Dart concepts when they come up.
 
-Current state: **Phase 5 is complete** (Recent upgrade, All PDFs tab, settings/imported copies/About, library backup and restore, database v2 with migration tests) and verified on the emulator, including backup → reinstall → restore. Phase 6 part A is done (two switchable styles, desk blotter by default and refined Material 3; Literata; screen transitions; see `lib/app/theme/`). Phase 6 part B (reader: top and bottom bars, page rail, Normal/Sepia/Night, page grid) and part C (icon from `tool/make_icon.py`, label "Pagewick", paper-coloured start-up screen, Atkinson Hyperlegible for the Material style) are done and verified on the emulator. Next: Phase 6 part D (accessibility, tablet and landscape). Phases 2–5 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
+Current state: **Phase 5 is complete** (Recent upgrade, All PDFs tab, settings/imported copies/About, library backup and restore, database v2 with migration tests) and verified on the emulator, including backup → reinstall → restore. Phase 6 part A is done (two switchable styles, desk blotter by default and refined Material 3; Literata; screen transitions; see `lib/app/theme/`). Phase 6 part B (reader: top and bottom bars, page rail, Normal/Sepia/Night, page grid) and part C (icon from `tool/make_icon.py`, label "Pagewick", paper-coloured start-up screen, Atkinson Hyperlegible for the Material style) are done and verified on the emulator. Phase 6 part D (accessibility test over every screen and dialog, 720 dp readable width on tablets and in landscape, TalkBack fixes in the reader) is done and checked on the user's phone, so Phase 6 is complete. Next: Phase 7 (rename, permanent app ID, hardening, v1.0). Phases 2–5 are untagged until the user's hands-on phone checks pass (Gmail/WhatsApp/Drive shares, access off, double-tap and pinch zoom, zoom restore, copy/share on their own PDF).
 
 ## Working rules
 
@@ -28,6 +28,7 @@ flutter analyze                      # must be clean at every checkpoint
 flutter test --timeout 30s           # all tests, on this PC (the timeout stops hung tests early)
 flutter test test/widget_test.dart --plain-name "<test name>"   # single test
 flutter test integration_test/all_tests.dart -d emulator-5554   # the same tests, inside the app on a device
+flutter gen-l10n --no-nullable-getter --format   # after editing lib/l10n/app_en.arb (no l10n.yaml on purpose, see docs/gotchas.md)
 dart run build_runner build          # after changing a drift table (commit the .g.dart)
 dart run drift_dev make-migrations   # after bumping schemaVersion (saves drift_schemas/)
 flutter build apk --debug

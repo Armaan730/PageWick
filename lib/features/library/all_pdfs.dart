@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/error_view.dart';
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../app/theme/app_theme.dart';
@@ -85,11 +86,14 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space3,
-            Tokens.space2,
-            Tokens.space1,
-            Tokens.space1,
+          padding: readableInsets(
+            context,
+            const EdgeInsets.fromLTRB(
+              Tokens.space3,
+              Tokens.space2,
+              Tokens.space1,
+              Tokens.space1,
+            ),
           ),
           child: Row(
             children: [
@@ -150,6 +154,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
                     )
                   // Builds only visible rows: phones can hold thousands.
                   : ListView.builder(
+                      padding: readableInsets(context),
                       itemCount: pdfs.length,
                       itemBuilder: (context, i) => _PdfRow(pdf: pdfs[i]),
                     ),

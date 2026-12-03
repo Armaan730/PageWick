@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -41,7 +42,7 @@ class LogsScreen extends ConsumerWidget {
         null => const Center(child: CircularProgressIndicator()),
         '' => Center(child: Text(l10n.logsEmpty)),
         _ => ListView(
-          padding: const EdgeInsets.all(Tokens.space4),
+          padding: readableInsets(context, const EdgeInsets.all(Tokens.space4)),
           children: [
             Text(l10n.logsNote, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: Tokens.space4),
