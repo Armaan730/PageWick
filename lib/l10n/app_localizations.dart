@@ -1149,6 +1149,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page {page} of {count}'**
   String pageOfCount(int page, int count);
+
+  /// No description provided for @updatesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatesSectionTitle;
+
+  /// No description provided for @updatesAutoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates automatically'**
+  String get updatesAutoLabel;
+
+  /// No description provided for @updatesAutoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.'**
+  String get updatesAutoSubtitle;
+
+  /// No description provided for @updatesCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updatesCheckNow;
+
+  /// No description provided for @updatesInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'You have version {version}'**
+  String updatesInstalled(String version);
+
+  /// No description provided for @updatesChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get updatesChecking;
+
+  /// No description provided for @updatesLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is the latest'**
+  String updatesLatest(String version);
+
+  /// No description provided for @updatesAvailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available'**
+  String updatesAvailableShort(String version);
+
+  /// No description provided for @updatesCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach GitHub. Check your connection and try again.'**
+  String get updatesCheckFailed;
+
+  /// No description provided for @updatePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates?'**
+  String get updatePromptTitle;
+
+  /// No description provided for @updatePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick can ask GitHub once a day whether a newer version is out, and tell you when there is one. Only that question is sent: nothing about you or your documents.'**
+  String get updatePromptBody;
+
+  /// No description provided for @updatePromptLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later in Settings.'**
+  String get updatePromptLater;
+
+  /// No description provided for @updatePromptNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No thanks'**
+  String get updatePromptNo;
+
+  /// No description provided for @updatePromptYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get updatePromptYes;
+
+  /// No description provided for @updateBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick {version} is available.'**
+  String updateBanner(String version);
+
+  /// No description provided for @updateBannerLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateBannerLater;
+
+  /// No description provided for @updateBannerShow.
+  ///
+  /// In en, this message translates to:
+  /// **'See update'**
+  String get updateBannerShow;
+
+  /// No description provided for @updateSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick {version}'**
+  String updateSheetTitle(String version);
+
+  /// No description provided for @updateWhatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get updateWhatsNew;
+
+  /// No description provided for @updateDownloadInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and install'**
+  String get updateDownloadInstall;
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get updateInstall;
+
+  /// No description provided for @updateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Android…'**
+  String get updateInstalling;
+
+  /// No description provided for @updatePermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To install updates, Android needs your permission for PageWick to install apps. You only need to allow it once.'**
+  String get updatePermissionBody;
+
+  /// No description provided for @updatePermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get updatePermissionAllow;
+
+  /// No description provided for @updateOpenReleasePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the release page'**
+  String get updateOpenReleasePage;
+
+  /// No description provided for @updateFailedDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The download stopped. Check your connection and try again.'**
+  String get updateFailedDownload;
+
+  /// No description provided for @updateFailedCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn\'t match the published file, so it wasn\'t installed. Try again.'**
+  String get updateFailedCorrupt;
+
+  /// No description provided for @updateFailedConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of PageWick wasn\'t installed from the official releases, so it can\'t be updated here. Download the new version from the release page instead.'**
+  String get updateFailedConflict;
+
+  /// No description provided for @updateFailedStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough free space to install the update.'**
+  String get updateFailedStorage;
+
+  /// No description provided for @updateFailedInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn\'t be installed.'**
+  String get updateFailedInstall;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String updateDownloading(int percent);
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get updateVerifying;
+
+  /// No description provided for @updateSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Download size: {size}'**
+  String updateSize(String size);
 }
 
 class _AppLocalizationsDelegate

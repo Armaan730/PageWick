@@ -80,7 +80,7 @@ class AboutScreen extends ConsumerWidget {
     );
   }
 
-  /// Links open in the browser; PageWick itself has no internet access.
+  /// PageWick's own pages, opened in the browser.
   Future<void> _open(BuildContext context, Uri link) async {
     final messenger = ScaffoldMessenger.of(context);
     final message = AppLocalizations.of(context).linkCannotOpen;

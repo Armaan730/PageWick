@@ -1,3 +1,14 @@
+import java.util.Properties
+
+// Release signing (PLAN.md Phase 7). The keystore and its passwords live
+// outside git: android/key.properties points at the keystore and is
+// git-ignored. Without it (a fresh clone, CI), release builds fall back to
+// the debug key, which is fine for trying a build but never for publishing.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -11,16 +22,24 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // Compress native libraries inside the APK: about half the download
+    // size of one universal APK for GitHub Releases. Android unpacks them on
+    // install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Permanent: a new ID is a different app (docs/decisions.md).
         applicationId = "com.armaan730.pagewick"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        manifestPlaceholders["appLabel"] = "PageWick"
         minSdk = 30 // Android 11: All files access (see PLAN.md)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -31,11 +50,34 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Installs beside the release build (PLAN.md rule 8).
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "PageWick debug"
+        }
+        // Flutter copies `debug` into `profile` before this block runs, so
+        // the profile build (performance checks) needs the same settings.
+        getByName("profile") {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "PageWick debug"
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").also {
+                    logger.warn("android/key.properties not found: signing the release build with the debug key.")
+                }
         }
     }
 }

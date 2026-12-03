@@ -74,6 +74,44 @@ class SettingsStore {
 
   Future<void> setDefaultFitWidth(bool value) =>
       _prefs.setBool(_defaultFitWidthKey, value);
+
+  static const _updateChecksKey = 'updateChecks';
+
+  /// Automatic update checks: null until the user has been asked, then
+  /// their answer. Off unless they said yes.
+  bool? get updateChecks => _prefs.getBool(_updateChecksKey);
+
+  Future<void> setUpdateChecks(bool value) =>
+      _prefs.setBool(_updateChecksKey, value);
+
+  static const _lastUpdateCheckKey = 'lastUpdateCheck';
+
+  /// When GitHub was last asked successfully, so it's asked once a day.
+  DateTime? get lastUpdateCheck {
+    final ms = _prefs.getInt(_lastUpdateCheckKey);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setLastUpdateCheck(DateTime time) =>
+      _prefs.setInt(_lastUpdateCheckKey, time.millisecondsSinceEpoch);
+
+  static const _dismissedUpdateKey = 'dismissedUpdate';
+
+  /// The version whose "Update available" bar the user closed with Later.
+  /// The bar comes back for the next version.
+  String? get dismissedUpdate => _prefs.getString(_dismissedUpdateKey);
+
+  Future<void> setDismissedUpdate(String version) =>
+      _prefs.setString(_dismissedUpdateKey, version);
+
+  static const _availableUpdateKey = 'availableUpdate';
+
+  /// The newer release last found, as JSON, or null.
+  String? get availableUpdate => _prefs.getString(_availableUpdateKey);
+
+  Future<void> setAvailableUpdate(String? json) => json == null
+      ? _prefs.remove(_availableUpdateKey)
+      : _prefs.setString(_availableUpdateKey, json);
 }
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.

@@ -346,5 +346,87 @@
         "type": "int"
       }
     }
+  },
+  "updatesSectionTitle": "Updates",
+  "updatesAutoLabel": "Check for updates automatically",
+  "updatesAutoSubtitle": "Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.",
+  "updatesCheckNow": "Check for updates",
+  "updatesInstalled": "You have version {version}",
+  "@updatesInstalled": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesChecking": "Checking…",
+  "updatesLatest": "Version {version} is the latest",
+  "@updatesLatest": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesAvailableShort": "Version {version} is available",
+  "@updatesAvailableShort": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCheckFailed": "Couldn't reach GitHub. Check your connection and try again.",
+  "updatePromptTitle": "Check for updates?",
+  "updatePromptBody": "PageWick can ask GitHub once a day whether a newer version is out, and tell you when there is one. Only that question is sent: nothing about you or your documents.",
+  "updatePromptLater": "You can change this later in Settings.",
+  "updatePromptNo": "No thanks",
+  "updatePromptYes": "Turn on",
+  "updateBanner": "PageWick {version} is available.",
+  "@updateBanner": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateBannerLater": "Later",
+  "updateBannerShow": "See update",
+  "updateSheetTitle": "PageWick {version}",
+  "@updateSheetTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateWhatsNew": "What's new",
+  "updateDownloadInstall": "Download and install",
+  "updateInstall": "Install",
+  "updateInstalling": "Waiting for Android…",
+  "updatePermissionBody": "To install updates, Android needs your permission for PageWick to install apps. You only need to allow it once.",
+  "updatePermissionAllow": "Allow",
+  "updateOpenReleasePage": "Open the release page",
+  "updateFailedDownload": "The download stopped. Check your connection and try again.",
+  "updateFailedCorrupt": "The download didn't match the published file, so it wasn't installed. Try again.",
+  "updateFailedConflict": "This copy of PageWick wasn't installed from the official releases, so it can't be updated here. Download the new version from the release page instead.",
+  "updateFailedStorage": "There isn't enough free space to install the update.",
+  "updateFailedInstall": "The update couldn't be installed.",
+  "updateDownloading": "Downloading… {percent}%",
+  "@updateDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updateVerifying": "Checking the download…",
+  "updateSize": "Download size: {size}",
+  "@updateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

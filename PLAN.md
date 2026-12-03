@@ -110,13 +110,13 @@ README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md  PRIVACY.md   (pu
    - Watch with `select`, or put small changing parts such as the page indicator in their own widgets.
    - Use `ref.read` in callbacks and `ref.watch` in `build`.
 
-6. **Privacy: no network.**
-   - Remove the INTERNET permission from the merged manifest (`tools:node="remove"`).
-   - **Check the merged release manifest after every new dependency**; ML Kit tries to add INTERNET back.
+6. **Privacy: no network, except an opt-in update check.**
+   - *Changed 2026-12-03 (docs/decisions.md):* INTERNET is declared for one purpose, the update check, which is off until the user agrees and talks only to GitHub's releases API. Nothing else may use the network.
+   - **Check the merged release manifest after every new dependency**: no new permissions, and no library that phones home (ML Kit must use bundled models).
    - Links open in the browser through `url_launcher`, which needs an `https` `<queries>` entry.
-   - **(public)** No in-app update check, because that would need the network. Updates come from GitHub Releases; the README points to Obtainium for automatic update notices.
+   - **(public)** Updates come from GitHub Releases, through the in-app check or Obtainium.
    - **(public)** Logs never contain document text or passwords. File names in logs are shortened, and "Share logs" shows the log before it is shared.
-   - **(public)** `PRIVACY.md` states all of this plainly: no network access, no data collected, everything stays on the device.
+   - **(public)** `PRIVACY.md` states all of this plainly: what the update check sends, no data collected, everything else stays on the device.
 
 7. **Android manifest specifics.**
    - Turn off `flutter_deeplinking_enabled`, so incoming files never get treated as app routes.

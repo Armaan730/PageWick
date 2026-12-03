@@ -7,6 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private var bridge: FileBridge? = null
+    private var installer: UpdateInstaller? = null
 
     /**
      * True when the launch intent was already handled before this activity
@@ -30,11 +31,14 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             if (launchIntentConsumed) null else intent,
         )
+        installer = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         bridge?.dispose()
         bridge = null
+        installer?.dispose()
+        installer = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

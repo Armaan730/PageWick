@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug builds only: lets the updater be tested against a release
+         served from this PC over plain HTTP (docs/gotchas.md). Release
+         builds stay HTTPS-only. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

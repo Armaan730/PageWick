@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in PageWick doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Never attach a private PDF:** issues are public.
+        Describe the file instead, or attach a sample that shows the same problem.
+        For a security problem, see SECURITY.md instead of opening an issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Opened a PDF from WhatsApp
+        2. Tapped Search and typed "invoice"
+        3. Expected the first match to show; the app closed instead
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: About the PDF
+      description: Only if it matters. Number of pages, where it came from, what made it (a scanner, Word, a website), whether it has a password.
+  - type: input
+    id: app-version
+    attributes:
+      label: PageWick version
+      description: Settings → About.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or tablet
+      placeholder: Pixel 8, Redmi Note 12…
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version
+      placeholder: "14"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log (optional)
+      description: Settings → About → Share logs shows the log before you share it. File locations in it are shortened to the file name; check it before pasting.
+      render: text

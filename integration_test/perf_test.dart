@@ -1,5 +1,6 @@
-// Performance check for PLAN.md Phase 3: "a 1000-page book scrolls smoothly
-// on the phone, the first page appears in about 1 s".
+// Performance check for PLAN.md Phase 3 ("a 1000-page book scrolls smoothly
+// on the phone, the first page appears in about 1 s") and Phase 7 (60 fps,
+// memory flat over a 1000-page scroll).
 //
 // 1. Make the book and put it on the phone:
 //      python tool/make_test_pdfs.py test_assets --large
@@ -9,11 +10,11 @@
 //      flutter build apk --profile -t integration_test/perf_test.dart
 //      adb install -r build/app/outputs/flutter-apk/app-profile.apk
 //      adb logcat -c
-//      adb shell am start -n com.armaan730.pagewick/.MainActivity
+//      adb shell am start -n com.armaan730.pagewick.debug/com.armaan730.pagewick.MainActivity
 //      adb logcat -d -s flutter:I | grep PERF_RESULT
 //    `flutter test` has no profile mode, and `flutter drive` couldn't connect
-//    to the phone (docs/gotchas.md). This build replaces the installed app, so
-//    reinstall the normal one afterwards.
+//    to the phone (docs/gotchas.md). It replaces "PageWick debug", not the
+//    release app; reinstall the debug build afterwards.
 //
 // Uses an in-memory database and throwaway settings, so the app's real data
 // on the phone is left alone.
@@ -96,6 +97,11 @@ void main() {
     final frames = <FrameTiming>[];
     void collect(List<FrameTiming> timings) => frames.addAll(timings);
     SchedulerBinding.instance.addTimingsCallback(collect);
+    // Memory the whole app holds (Dart, PDFium and page images), in MB,
+    // after each group of five flings. Flat means pages scrolled past are
+    // let go.
+    int rssMb() => ProcessInfo.currentRss ~/ (1024 * 1024);
+    final rss = [rssMb()];
     for (var i = 0; i < 25; i++) {
       await tester.fling(
         find.byType(PdfViewer),
@@ -104,6 +110,7 @@ void main() {
       );
       // Let the fling run out and the pages render, in real time.
       await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (i % 5 == 4) rss.add(rssMb());
     }
     // The engine reports frame timings in batches, about once a second.
     await Future<void>.delayed(const Duration(seconds: 2));
@@ -115,6 +122,8 @@ void main() {
       'PERF_RESULT ${jsonEncode({
         'first_page_ms': firstPage.elapsedMilliseconds,
         'last_page_reached': controller?.pageNumber,
+        'rss_mb_every_5_flings': rss,
+        'rss_mb_peak': ProcessInfo.maxRss ~/ (1024 * 1024),
         'frames': frames.length,
         'frames_over_budget_build': summary['missed_frame_build_budget_count'],
         'frames_over_budget_raster': summary['missed_frame_rasterizer_budget_count'],

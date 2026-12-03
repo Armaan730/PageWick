@@ -13,6 +13,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/opening/open_document.dart';
 import '../features/opening/open_document_screen.dart';
 import '../features/settings/theme_mode_provider.dart';
+import '../features/updates/update_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
@@ -39,6 +40,8 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
         ref.invalidate(storageAccessProvider);
         ref.invalidate(folderContentsProvider);
         ref.invalidate(allPdfsProvider);
+        // Back from Android's "install apps" setting, or a day later.
+        ref.read(updateControllerProvider.notifier).onResume();
       },
     );
     // After the first frame, so the navigator exists when a file arrives.

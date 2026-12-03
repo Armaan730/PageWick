@@ -5,14 +5,16 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-    <!-- No network (PLAN.md, design rule 6): PageWick never connects to the
-         internet. This removes INTERNET even when a library asks for it. The
-         debug manifest (src/debug) keeps it for hot reload. -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- Only for the opt-in update check (docs/decisions.md, 2026-12-03):
+         PageWick contacts api.github.com and GitHub's download servers, and
+         only when the user turned automatic checks on or taps "Check for
+         updates". Nothing else in the app uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets PageWick hand a downloaded update to Android's installer, which
+         asks the user and only accepts PageWick signed with the same key. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
-        android:label="PageWick"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

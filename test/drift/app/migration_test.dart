@@ -56,7 +56,8 @@ void main() {
         lastPage: 42,
         lastZoom: 1.5,
         scrollMode: 'paged',
-        thumbPath: '/data/user/0/com.armaan730.pagewick/files/thumbs/${'a' * 64}.png',
+        thumbPath:
+            '/data/user/0/com.armaan730.pagewick/files/thumbs/${'a' * 64}.png',
         isFavorite: 1,
       ),
       v1.DocumentsData(

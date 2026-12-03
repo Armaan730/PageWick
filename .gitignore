@@ -53,3 +53,7 @@ test_assets/private/
 key.properties
 *.jks
 *.keystore
+
+# Release files made by docs/releasing.md
+/PageWick-*.apk
+/notes.md

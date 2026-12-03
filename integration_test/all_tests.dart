@@ -29,6 +29,9 @@ import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
 import '../test/features/settings_test.dart' as settings;
 import '../test/features/thumbnails_test.dart' as thumbnails;
+import '../test/features/update_controller_test.dart' as update_controller;
+import '../test/features/update_source_test.dart' as update_source;
+import '../test/features/update_ui_test.dart' as update_ui;
 import '../test/widget_test.dart' as widgets;
 
 void main() {
@@ -54,5 +57,8 @@ void main() {
   group('search_status', search_status.main);
   group('settings', settings.main);
   group('thumbnails', thumbnails.main);
+  group('update_controller', update_controller.main);
+  group('update_source', update_source.main);
+  group('update_ui', update_ui.main);
   group('widgets', widgets.main);
 }

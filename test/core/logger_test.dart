@@ -38,7 +38,9 @@ void main() {
         'Opening …/2025.pdf now',
       );
       expect(
-        redactPaths('(/data/user/0/com.armaan730.pagewick/files/imported/report.pdf)'),
+        redactPaths(
+          '(/data/user/0/com.armaan730.pagewick/files/imported/report.pdf)',
+        ),
         '(…/report.pdf)',
       );
     });
@@ -51,7 +53,8 @@ void main() {
     });
 
     test('leaves stack traces and other text alone', () {
-      const line = '#0 main (package:pagewick/main.dart:12:3) file:///C:/x/a.dart';
+      const line =
+          '#0 main (package:pagewick/main.dart:12:3) file:///C:/x/a.dart';
       expect(redactPaths(line), line);
     });
 

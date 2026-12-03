@@ -1,0 +1,20 @@
+name: Feature request
+description: An idea for something PageWick could do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the roadmap in the README first: your idea may already be planned.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe what you're trying to do and what gets in the way, rather than a particular solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could PageWick help?
+      description: Optional. How you imagine it working.

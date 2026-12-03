@@ -1,101 +1,119 @@
 <div align="center">
 
+<img src="docs/images/icon.png" width="96" alt="">
+
 # PageWick
 
-**A calm, offline PDF reader for Android.**<br>
+**A calm, private PDF reader for Android.**<br>
 Open source, private by design, built with Flutter and PDFium.
 
+[![Latest release](https://img.shields.io/github/v/release/Armaan730/PageWick)](https://github.com/Armaan730/PageWick/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/Armaan730/PageWick?color=blue)](LICENSE)
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
-![Flutter 3.50](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)
-![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
+[![CI](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml/badge.svg)](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml)
 
-[Features](#features) · [Roadmap](#roadmap) · [Privacy](#privacy) · [Building](#building-from-source) · [License](#license)
+[Install](#install) · [Features](#features) · [Privacy](#privacy) · [Known limitations](#known-limitations) · [Building](#building-from-source) · [Roadmap](#roadmap)
+
+<img src="docs/images/recent.png" width="30%" alt="The Recent list with three documents and how far each has been read">&nbsp;
+<img src="docs/images/reader.png" width="30%" alt="A page open in the reader, with the top and bottom bars">&nbsp;
+<img src="docs/images/night.png" width="30%" alt="The same page in the Night page colour">
 
 </div>
 
----
+## Install
 
-> [!NOTE]
-> **PageWick is in early development.** There's no release to download yet, and the app can't open PDFs yet.
-> To hear when v1.0 is out, click **Watch → Custom → Releases** at the top of this page.
+PageWick isn't on Google Play: Play limits the *All files access* permission it uses to browse your PDFs. Signed APKs are published on GitHub instead.
+
+1. Download `PageWick-<version>.apk` from the [latest release](https://github.com/Armaan730/PageWick/releases/latest).
+2. Open it on your phone. Android asks you to allow installs from your browser or file manager the first time.
+3. Open PageWick and choose whether to allow *All files access*. Without it you can still open PDFs from other apps with "Open with" or Share.
+
+### Updates
+
+The first time you open PageWick, it asks whether to check for updates. If you say yes, it asks GitHub about once a day whether there's a newer release, and shows a bar when there is one. One tap downloads it, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm the update. You can turn this off, or check by hand, in Settings → Updates.
+
+If you'd rather PageWick never goes online, say no and use [Obtainium](https://github.com/ImranR98/Obtainium) with `https://github.com/Armaan730/PageWick`, or download new releases yourself.
+
+<details>
+<summary><b>Check that the APK is genuine</b></summary>
+
+Every release is signed with the same key. Its certificate's SHA-256 fingerprint is:
+
+```
+08:3B:9C:32:AF:13:73:2F:26:DC:89:E5:89:31:3E:8B:72:EB:39:7F:A5:00:19:18:05:D9:38:66:44:21:EB:5B
+```
+
+Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (from the Android SDK build tools), or on the phone with [AppVerifier](https://github.com/soupslurpr/AppVerifier). Each release also lists the APK's SHA-256 checksum.
+
+</details>
 
 ## Features
 
-Planned for **v1.0**:
-
 | | |
 |---|---|
-| 📂 **Open from anywhere** | Browse folders, see every PDF on your phone, or open files from "Open with" and shares |
-| 📖 **Comfortable reading** | Smooth scrolling or page by page, pinch and double-tap zoom, fit to width or to page |
-| 🔎 **Search** | Find text anywhere in the document, with every match highlighted |
-| ✂️ **Select & copy** | Long-press to select text, then copy or share it |
-| 🧭 **Find your way** | Table of contents, page thumbnails, go to page, and working links |
-| 🔖 **Resume** | Reopens every document where you left off, even after you move or rename the file |
-| 🌙 **Easy on the eyes** | Light and dark themes, plus night and sepia page modes |
-| 🔒 **Password PDFs** | Opens encrypted files. Passwords are never saved. |
+| **Open from anywhere** | Browse folders, see every PDF on the phone, or open files from "Open with" and Share |
+| **Comfortable reading** | Scroll continuously or one page at a time, pinch and double-tap zoom, fit to width or to page, rotate the view |
+| **Search** | Find text anywhere in the document, with every match highlighted |
+| **Select and copy** | Long-press to select text, then copy or share it |
+| **Find your way** | Table of contents, a page grid, go to page, a page scrubber, and working links |
+| **Resume** | Reopens every document where you left off, even after you move or rename the file |
+| **Easy on the eyes** | Light and dark themes, Normal, Sepia and Night page colours, and two styles to choose from |
+| **Password PDFs** | Opens encrypted files. Passwords are never saved. |
+| **Your library, backed up** | Save Recent and your reading positions to a .zip, and restore it on a new phone |
+
+PageWick is checked with TalkBack and at 200% text size, and lays out for tablets and landscape.
+
+## Privacy
+
+- **Online only for updates, and only if you agree.** PageWick's one connection is the update check: a request to GitHub for the latest release, at most once a day, and only if you turned it on or tapped *Check for updates*. It sends nothing about you or your files. Links in a PDF open in your browser, and only after you confirm.
+- **No ads, no tracking, no accounts.** No analytics or crash-reporting services. Logs stay on your phone unless you choose to share them.
+- **Your files stay where they are.** PageWick reads PDFs in place. Only files shared from apps like Gmail or WhatsApp are copied in, and you can delete those copies in Settings.
+
+The details are in [PRIVACY.md](PRIVACY.md).
+
+## Known limitations
+
+- **Android 11 or newer only.** Windows is planned.
+- **Scanned PDFs can't be searched or copied from**, because they're pictures of text. OCR is planned.
+- **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
+- **No highlights, notes or bookmarks yet.** They're on the [roadmap](#roadmap).
+- **Large downloads:** the APK is about 40 MB because it carries the PDF engine for every kind of phone.
+
+## Building from source
+
+You'll need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 and the Android SDK (with Java 17).
+
+```bash
+git clone https://github.com/Armaan730/PageWick.git
+cd PageWick
+flutter pub get
+flutter run                  # with a phone or emulator connected
+flutter build apk --debug    # installs as "PageWick debug", beside a release install
+```
+
+`flutter build apk --release` also works without the signing key: it's signed with your debug key, so it can't update the official app.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and what to know before sending a change.
 
 ## Roadmap
 
 | Release | What's in it | Status |
 |---|---|---|
-| **Setup** | Project, tools and a test of the PDF engine | ✅ Done |
-| **v1.0** | The reader: everything under [Features](#features) | 🚧 Next |
-| **v1.1** | Bookmarks, favourites, two-page view, print, share, save a page as an image | Planned |
+| **v1.0** | The reader: everything under [Features](#features) | ✅ Released |
+| **v1.1** | Bookmarks, favourites, two-page view, print, share, save a page as an image | Next |
 | **Later** | Highlights, underlines, notes and freehand drawing | Planned |
 | | Document scanner, and photos → PDF | Planned |
 | | Page tools: reorder, rotate, delete, merge and split; export highlights into the PDF | Planned |
 | | OCR, to search and copy text in scanned PDFs | Planned |
 | | A Windows version | Planned |
 
-The full plan, phase by phase, is in [PLAN.md](PLAN.md).
-
-## Privacy
-
-- **No internet.** Release builds ship without Android's internet permission, so PageWick can't send anything anywhere. Links in a PDF open in your browser, and only after you confirm.
-- **No ads, no tracking, no accounts.** No analytics or crash-reporting services. Logs stay on your phone unless you choose to share them.
-- **Your files stay where they are.** PageWick asks for *All files access* so it can list and open PDFs anywhere on your phone. You can say no and still open files with "Open with" or share.
-
-## Requirements
-
-- Android 11 or newer
-- Windows support is planned for later
-
-## Building from source
-
-You'll need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer and the Android SDK.
-
-```bash
-git clone https://github.com/Armaan730/PageWick.git
-cd PageWick
-flutter pub get
-flutter run          # with a phone or emulator connected
-```
-
-To build an installable debug APK, run `flutter build apk --debug`.
-
-<details>
-<summary><b>Project docs</b></summary>
-
-| File | What's in it |
-|---|---|
-| [PLAN.md](PLAN.md) | The build plan: stack, architecture, design rules and phases |
-| [docs/decisions.md](docs/decisions.md) | Decisions made along the way, and why |
-| [docs/gotchas.md](docs/gotchas.md) | Pitfalls found while building |
-| [docs/pdfrx-notes.md](docs/pdfrx-notes.md) | Notes on the PDF engine's API |
-| [test_assets/](test_assets) | Sample PDFs used for testing |
-
-</details>
-
-## Contributing
-
-PageWick is at an early stage, so the code changes quickly. Bug reports and ideas are welcome in [Issues](https://github.com/Armaan730/PageWick/issues). For a larger change, please open an issue first so we can talk it through.
+The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
 PageWick is released under the [MIT License](LICENSE).
 
-It's built on [pdfrx](https://pub.dev/packages/pdfrx), which uses [PDFium](https://pdfium.googlesource.com/pdfium/), the PDF engine in Google Chrome.
+It's built on [pdfrx](https://pub.dev/packages/pdfrx), which uses [PDFium](https://pdfium.googlesource.com/pdfium/), the PDF engine in Google Chrome. The licences of everything bundled in the app are listed in Settings → About → Open-source licences.
 
 ---
 

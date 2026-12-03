@@ -42,12 +42,12 @@ Pitfalls hit so far, so they only cost time once.
 ## Emulator
 
 - **Black screenshots from the emulator?** Its screen went to sleep. Run `adb shell input keyevent KEYCODE_WAKEUP` and `adb shell svc power stayon true`.
-- **Toggling All files access from adb needs `--uid`.** Granting it in Settings sets a UID-level app-op that overrides the package-level one. Use `adb shell appops set --uid com.armaan730.pagewick MANAGE_EXTERNAL_STORAGE allow|default`.
+- **Toggling All files access from adb needs `--uid`.** Granting it in Settings sets a UID-level app-op that overrides the package-level one. Use `adb shell appops set --uid com.armaan730.pagewick MANAGE_EXTERNAL_STORAGE allow|default` (debug and profile builds are `com.armaan730.pagewick.debug`).
 - **Revoking All files access kills the app.** Android does that on purpose, so the app restarting at the home screen afterwards is expected. Granting it doesn't kill the app; the resume re-check picks it up.
 - **App stuck on the splash screen after `pm clear` + `am start -W`?** The process record showed PID 0, meaning Android never started it. `am force-stop` and start again.
 - **`permission_handler_android` needs compileSdk 37.** The build fails at `checkDebugAarMetadata` otherwise.
 - **Testing "Open with" and Share from adb:**
-  - `adb shell am start -a android.intent.action.VIEW -d content://media/external/file/<id> -t application/pdf --grant-read-uri-permission -n com.armaan730.pagewick/.MainActivity`. Find ids with `adb shell content query --uri content://media/external/file --projection _id:_data`.
+  - `adb shell am start -a android.intent.action.VIEW -d content://media/external/file/<id> -t application/pdf --grant-read-uri-permission -n com.armaan730.pagewick.debug/com.armaan730.pagewick.MainActivity`. Find ids with `adb shell content query --uri content://media/external/file --projection _id:_data`.
   - For SEND, `--grant-read-uri-permission` does **not** cover `EXTRA_STREAM`: the grant only applies to the intent's data and ClipData, and real apps move the stream into ClipData for you, but `am start` doesn't. A SEND from adb without All files access therefore fails with "no access". Use VIEW to test imports.
   - A new file pushed with `adb push`/`dd` needs `am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/...` before MediaStore knows it.
 - **"Intent verification failed … will be IGNORED in release builds" in logcat is harmless here.** Flutter 3.50 ignores *its own* settings (cached engine, Dart entrypoint, initial route) and deep links when an outside app starts the activity. `FileBridge` reads the file URI from the intent itself, which isn't affected.
@@ -59,7 +59,16 @@ Pitfalls hit so far, so they only cost time once.
 - **Measuring performance:** `flutter test` has no profile mode (debug timings are meaningless), and `flutter drive --profile` hung on the Redmi without ever forwarding the VM service port. What works: build the test as an app (`flutter build apk --profile -t integration_test/perf_test.dart`), install it, start it with `am start`, and read the `PERF_RESULT` line from `adb logcat`. Android's `dumpsys gfxinfo` doesn't see Flutter's frames (they draw on their own surface); use `FrameTiming` instead.
 - **Lazy lists only build visible rows**, so `uiautomator dump` can't see items below the fold. Filter or scroll to an item before checking for it.
 - **`uiautomator dump` doesn't show `SelectableText`.** Take a screenshot instead.
-- **Reading the app's log file:** debug builds allow `adb shell run-as com.armaan730.pagewick cat files/logs/pagewick.log`.
+- **Reading the app's log file:** debug builds allow `adb shell run-as com.armaan730.pagewick.debug cat files/logs/pagewick.log`.
+- **`flutter test` on a device uninstalls the app afterwards**, taking All files access with it, and the app isn't installed yet when the run starts, so access can't be granted first. Install the debug APK yourself, grant access with `appops`, then run with `--no-uninstall` (see the header of `integration_test/reading_flow_test.dart`).
+- **The emulator's `adb install` hung (both streamed and `--no-streaming`)** until it was cold-booted with `-no-snapshot-load`. A quick-boot snapshot can leave the package manager stuck.
+- **Back after a jump returns to where you were**, and that includes the reader's toolbar arrow. An adb script that goes to a page and then taps Back once is still in the reader, back on the old page. Scroll with `input swipe` instead when a script needs to leave a document on a given page.
+- **adb with `MSYS_NO_PATHCONV=1` needs Windows paths for local files** (`adb install 'C:\…pp.apk'`); `/c/Users/…` is passed through untouched and adb can't find it.
+- **`sdkmanager` is now a thin wrapper around the new Android CLI** (`cmdline-tools/latest/bin/android.exe`). It splits `system-images;android-30;default;x86_64` into four unknown packages ("Package default not found"), and it fails with "Connection refused" while dl.google.com is unreachable. Use the CLI's own slash form: `android.exe sdk list --all`, then `android.exe sdk install system-images/android-30/default/x86_64`.
+- **Merged accessibility labels:** a Settings section whose tiles share one `Semantics` node shows up in `uiautomator dump` as a single node, e.g. `content-desc="Updates&#10;Check for updates&#10;You have version 1.0.1"`. An exact match on "Check for updates" finds nothing. Match part of the label, or tap inside the node's bounds below the other tile.
+- **Testing the updater on the emulator:** debug builds have it off (wrong app ID). Serve a fake release from this PC with `python -m http.server 8765 --bind 127.0.0.1` in a folder holding `latest.json` (shaped like GitHub's `releases/latest`, with `browser_download_url` on `http://10.0.2.2:8765/…` and `digest: "sha256:…"`) and the newer APK. Build both versions with `--dart-define=PAGEWICK_UPDATE_URL=http://10.0.2.2:8765/latest.json` and `--build-name 1.0.0 --build-number 1` (then `1.0.1`/`2`). The debug manifest allows cleartext HTTP for this. A wrong `digest` tests the refusal.
+- **"Downloading… 100%" can sit for many seconds on the emulator:** the network (localhost) is faster than the emulated disk, so the file sink buffers and `close()` waits for the flush. The sheet shows "Checking the download…" at that point.
+- **The release APK uses compressed native libraries** (`useLegacyPackaging = true`, so `extractNativeLibs=true`). Leaving the default doubles the download size (docs/decisions.md).
 
 ## pdfrx
 

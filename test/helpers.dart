@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pagewick/app/app.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
@@ -18,6 +19,82 @@ import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/updates/app_release.dart';
+import 'package:pagewick/features/updates/update_controller.dart';
+import 'package:pagewick/features/updates/update_source.dart';
+
+/// A release for update tests.
+AppRelease testRelease([String version = '1.2.0', int size = 4]) => AppRelease(
+  version: version,
+  apkUrl: Uri.parse('https://example.invalid/PageWick-$version.apk'),
+  apkSize: size,
+  pageUrl: Uri.parse('https://example.invalid/releases/v$version'),
+  notes: 'Bookmarks and a two-page view',
+);
+
+/// GitHub, as far as the updater can tell.
+class FakeUpdateSource implements UpdateSource {
+  FakeUpdateSource({this.release});
+
+  AppRelease? release;
+  UpdateCheckException? checkError;
+  UpdateDownloadException? downloadError;
+  int checks = 0;
+  int downloads = 0;
+
+  @override
+  Future<AppRelease?> latest() async {
+    checks++;
+    if (checkError case final error?) throw error;
+    return release;
+  }
+
+  @override
+  Future<void> download(
+    AppRelease release,
+    File target, {
+    void Function(double fraction)? onProgress,
+  }) async {
+    downloads++;
+    if (downloadError case final error?) throw error;
+    await target.parent.create(recursive: true);
+    await target.writeAsBytes(List.filled(release.apkSize, 7));
+    onProgress?.call(0.5);
+    onProgress?.call(1);
+  }
+}
+
+/// Android's installer: records what it was asked to install.
+class FakeAppInstaller implements AppInstaller {
+  FakeAppInstaller({
+    this.allowed = true,
+    this.outcome = InstallOutcome.success,
+  });
+
+  bool allowed;
+  InstallOutcome outcome;
+  int settingsOpened = 0;
+  final installed = <String>[];
+
+  @override
+  Future<bool> canInstall() async => allowed;
+
+  @override
+  Future<void> openInstallSettings() async => settingsOpened++;
+
+  @override
+  Future<InstallOutcome> install(String apkPath) async {
+    installed.add(apkPath);
+    return outcome;
+  }
+}
+
+/// The updater switched on, as in the release app.
+UpdaterConfig enabledUpdater({String installed = '1.0.0'}) => UpdaterConfig(
+  enabled: true,
+  installedVersion: installed,
+  downloadDir: Directory.systemTemp.createTempSync('pagewick_updates'),
+);
 
 /// Stands in for Android in tests: no platform channels, fully controllable.
 class FakeDocumentSource implements DocumentSource {
@@ -216,6 +293,10 @@ Future<SharedPreferences> pumpApp(
   Map<String, Object> prefsValues = const {'onboardingDone': true},
   // App storage (thumbnails, imported copies); a fresh temp folder if null.
   Directory? storage,
+  // The updater is off unless a test passes a config (see enabledUpdater).
+  UpdaterConfig? updater,
+  UpdateSource? updateSource,
+  AppInstaller? installer,
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -232,7 +313,8 @@ Future<SharedPreferences> pumpApp(
         documentSourceProvider.overrideWithValue(documentSource),
         databaseProvider.overrideWithValue(database),
         appStorageDirProvider.overrideWithValue(
-          storage ?? Directory.systemTemp.createTempSync('pagewick_test_storage'),
+          storage ??
+              Directory.systemTemp.createTempSync('pagewick_test_storage'),
         ),
         // drift's live queries don't advance on the test clock.
         recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
@@ -243,6 +325,11 @@ Future<SharedPreferences> pumpApp(
           hashFile ?? (path) async => 'hash-of-$path',
         ),
         folderContentsProvider.overrideWith((ref, path) async => sampleEntries),
+        if (updater != null) updaterConfigProvider.overrideWithValue(updater),
+        updateSourceProvider.overrideWithValue(
+          updateSource ?? FakeUpdateSource(),
+        ),
+        appInstallerProvider.overrideWithValue(installer ?? FakeAppInstaller()),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(
           OpenDocumentUseCase(

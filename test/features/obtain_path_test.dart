@@ -67,7 +67,9 @@ void main() {
 
   group('looksLikePdf', () {
     late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('pagewick_header_test'));
+    setUp(
+      () => dir = Directory.systemTemp.createTempSync('pagewick_header_test'),
+    );
     tearDown(() => dir.deleteSync(recursive: true));
 
     Future<bool> check(List<int> bytes) {

@@ -7,6 +7,7 @@ import 'package:pagewick/features/opening/password_dialog.dart';
 import 'package:pagewick/features/reader/document_info_sheet.dart';
 import 'package:pagewick/features/reader/go_to_page_dialog.dart';
 import 'package:pagewick/features/reader/page_colour_sheet.dart';
+import 'package:pagewick/features/updates/update_ui.dart';
 
 import '../helpers.dart';
 
@@ -109,6 +110,20 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     showPageColourSheet(_context(tester));
     await tester.pumpAndSettle();
   },
+  'the update question': (tester) async {
+    showUpdateQuestion(_context(tester));
+    await tester.pumpAndSettle();
+  },
+  'the update sheet': (tester) async {
+    await _checkForUpdates(tester);
+  },
+  'the update bar': (tester) async {
+    await _checkForUpdates(tester);
+    Navigator.of(_context(tester)).pop(); // the sheet
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+  },
   'the document info sheet': (tester) async {
     showDocumentInfoSheet(
       _context(tester),
@@ -126,6 +141,18 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
 };
+
+/// Settings → Check for updates, which finds 1.2.0 and opens its sheet.
+Future<void> _checkForUpdates(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  final check = find.text('Check for updates');
+  await tester.scrollUntilVisible(check, 200);
+  await tester.ensureVisible(check);
+  await tester.pumpAndSettle();
+  await tester.tap(check);
+  await tester.pumpAndSettle();
+}
 
 BuildContext _context(WidgetTester tester) =>
     tester.element(find.byType(Scaffold).first);
@@ -153,7 +180,11 @@ Future<void> _start(
     startOnFolders: false,
     recent: _recent,
     missingPaths: {_recent.last.path},
+    // The updater on, as in the release app, but not checking by itself.
+    updater: enabledUpdater(),
+    updateSource: FakeUpdateSource(release: testRelease()),
     prefsValues: {
+      'updateChecks': false,
       'onboardingDone': !onboarding,
       'appStyle': style,
       'themeMode': theme,

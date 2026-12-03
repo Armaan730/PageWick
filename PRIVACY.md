@@ -1,10 +1,18 @@
 # Privacy
 
-PageWick is a PDF reader that works entirely on your phone. It collects nothing and sends nothing.
+PageWick is a PDF reader that works entirely on your phone. It collects nothing. The only time it goes online is to check for updates, and only if you agree.
 
-## No internet access
+## Update checks
 
-PageWick's release builds do not have Android's internet permission, so the app cannot connect to the internet. There are no ads, no analytics, no crash reporting services and no accounts.
+The first time you open PageWick, it asks whether to check for updates. Until you say yes, it never connects to the internet.
+
+If you say yes, about once a day PageWick asks GitHub (`api.github.com`) for the latest release of PageWick. If you tap *Check for updates* in Settings, it asks once, whether automatic checks are on or not. Each check is one request. It carries PageWick's version number (for example `PageWick/1.0.0`) and nothing else: no identifier, no list of your files, nothing about your reading. Like any website, GitHub sees your IP address. GitHub's own privacy statement applies to that: <https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement>.
+
+When you choose to install an update, PageWick downloads the APK from the same GitHub release, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm. Nothing is installed without that confirmation.
+
+You can turn automatic checks off at any time in Settings → Updates.
+
+There are no ads, no analytics, no crash reporting services and no accounts.
 
 When you tap a web link inside a PDF or on the About screen, PageWick asks first and then hands the link to your browser. From then on, what happens is up to that browser.
 
@@ -15,14 +23,21 @@ PageWick keeps the following in its private app storage. Other apps can't read i
 - **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Later versions will add bookmarks and notes here too. Each PDF is identified by a fingerprint (SHA-256) of its contents.
 - **Thumbnails:** small pictures of the first page, used in the Recent list.
 - **Imported copies:** when another app shares a PDF that PageWick can't open where it is (for example from Gmail or WhatsApp), PageWick keeps a copy. You can see and delete these in Settings → Imported copies.
-- **Settings:** theme, default reading mode and similar preferences.
+- **Settings:** theme, default reading mode and similar preferences, including whether to check for updates and when the last check was.
+- **Downloaded updates:** an update's APK, kept until it's installed, then deleted.
 - **Logs:** a small log of errors, used to find bugs. File locations in the log are shortened to the file name. The log never contains the text of your documents or any passwords.
 
 Uninstalling PageWick deletes all of this.
 
+## Library backups
+
+Settings → Back up library saves your library and its thumbnails as a .zip file (not your settings, logs, imported copies or the PDFs themselves) in your Downloads folder. It's an ordinary file: other apps with access to Downloads can read it, it stays when PageWick is uninstalled, and you decide where it goes from there.
+
 ## Permissions
 
 - **All files access** (optional): lets PageWick list and open the PDFs on your phone where they are, without copying them. You can say no and still open PDFs shared from other apps.
+- **Internet:** used only for the update checks and downloads described above.
+- **Install unknown apps** (asked for the first time you install an update): lets PageWick hand a downloaded update to Android's installer. Android still asks you to confirm every update.
 
 ## Sharing logs
 

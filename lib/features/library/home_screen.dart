@@ -5,6 +5,7 @@ import '../../app/error_view.dart';
 import '../../core/platform/document_source.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
+import '../updates/update_ui.dart';
 import 'all_pdfs.dart';
 import 'folder_view.dart';
 import 'recent_list.dart';
@@ -54,17 +55,26 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
+        body: Column(
           children: [
-            // Builder: the callback needs a context below DefaultTabController.
-            Builder(
-              builder: (context) => RecentList(
-                onBrowseFolders: () =>
-                    DefaultTabController.of(context).animateTo(_foldersTab),
+            const UpdateArea(),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  // Builder: the callback needs a context below
+                  // DefaultTabController.
+                  Builder(
+                    builder: (context) => RecentList(
+                      onBrowseFolders: () =>
+                          DefaultTabController.of(context)
+                              .animateTo(_foldersTab),
+                    ),
+                  ),
+                  const AllPdfsTab(),
+                  const _StorageFolders(),
+                ],
               ),
             ),
-            const AllPdfsTab(),
-            const _StorageFolders(),
           ],
         ),
       ),

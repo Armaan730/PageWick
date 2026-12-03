@@ -626,4 +626,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String pageOfCount(int page, int count) {
     return 'Page $page of $count';
   }
+
+  @override
+  String get updatesSectionTitle => 'Updates';
+
+  @override
+  String get updatesAutoLabel => 'Check for updates automatically';
+
+  @override
+  String get updatesAutoSubtitle =>
+      'Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.';
+
+  @override
+  String get updatesCheckNow => 'Check for updates';
+
+  @override
+  String updatesInstalled(String version) {
+    return 'You have version $version';
+  }
+
+  @override
+  String get updatesChecking => 'Checking…';
+
+  @override
+  String updatesLatest(String version) {
+    return 'Version $version is the latest';
+  }
+
+  @override
+  String updatesAvailableShort(String version) {
+    return 'Version $version is available';
+  }
+
+  @override
+  String get updatesCheckFailed =>
+      'Couldn\'t reach GitHub. Check your connection and try again.';
+
+  @override
+  String get updatePromptTitle => 'Check for updates?';
+
+  @override
+  String get updatePromptBody =>
+      'PageWick can ask GitHub once a day whether a newer version is out, and tell you when there is one. Only that question is sent: nothing about you or your documents.';
+
+  @override
+  String get updatePromptLater => 'You can change this later in Settings.';
+
+  @override
+  String get updatePromptNo => 'No thanks';
+
+  @override
+  String get updatePromptYes => 'Turn on';
+
+  @override
+  String updateBanner(String version) {
+    return 'PageWick $version is available.';
+  }
+
+  @override
+  String get updateBannerLater => 'Later';
+
+  @override
+  String get updateBannerShow => 'See update';
+
+  @override
+  String updateSheetTitle(String version) {
+    return 'PageWick $version';
+  }
+
+  @override
+  String get updateWhatsNew => 'What\'s new';
+
+  @override
+  String get updateDownloadInstall => 'Download and install';
+
+  @override
+  String get updateInstall => 'Install';
+
+  @override
+  String get updateInstalling => 'Waiting for Android…';
+
+  @override
+  String get updatePermissionBody =>
+      'To install updates, Android needs your permission for PageWick to install apps. You only need to allow it once.';
+
+  @override
+  String get updatePermissionAllow => 'Allow';
+
+  @override
+  String get updateOpenReleasePage => 'Open the release page';
+
+  @override
+  String get updateFailedDownload =>
+      'The download stopped. Check your connection and try again.';
+
+  @override
+  String get updateFailedCorrupt =>
+      'The download didn\'t match the published file, so it wasn\'t installed. Try again.';
+
+  @override
+  String get updateFailedConflict =>
+      'This copy of PageWick wasn\'t installed from the official releases, so it can\'t be updated here. Download the new version from the release page instead.';
+
+  @override
+  String get updateFailedStorage =>
+      'There isn\'t enough free space to install the update.';
+
+  @override
+  String get updateFailedInstall => 'The update couldn\'t be installed.';
+
+  @override
+  String updateDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get updateVerifying => 'Checking the download…';
+
+  @override
+  String updateSize(String size) {
+    return 'Download size: $size';
+  }
 }

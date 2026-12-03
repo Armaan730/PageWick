@@ -297,7 +297,10 @@ void main() {
     ) async {
       usePhoneSize(tester);
       final file = File(
-        p.join(Directory.systemTemp.createTempSync('pagewick_pick').path, 'x.zip'),
+        p.join(
+          Directory.systemTemp.createTempSync('pagewick_pick').path,
+          'x.zip',
+        ),
       )..writeAsStringSync('not a zip');
       await pumpApp(
         tester,

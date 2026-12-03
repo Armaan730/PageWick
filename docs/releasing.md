@@ -1,0 +1,43 @@
+# Releasing
+
+How to publish a new version of PageWick. Releases are built and signed on this PC only; CI never sees the key.
+
+## The signing key
+
+- Keystore: `C:\Users\armaa\keys\pagewick-release.jks` (alias `pagewick`).
+- Its password is in `android/key.properties`, which is git-ignored.
+- **Keep two copies of both files away from this PC**, for example on a USB stick and in a password manager. If the key is lost, no one can install an update over their current version without uninstalling it, which loses their library.
+- The certificate's SHA-256 fingerprint is in the README. It must never change.
+
+## Steps
+
+1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date.
+2. **Checks.** `flutter analyze` and `flutter test` pass, CI is green on `main`, and the end-to-end test passes on an emulator (see its header).
+3. **Build.**
+   ```powershell
+   flutter build apk --release
+   ```
+   Gradle warns if `android/key.properties` is missing; never publish a build that shows that warning.
+4. **Verify the APK** (build tools 36.0.0):
+   ```powershell
+   $bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
+   & "$bt\apksigner.bat" verify --print-certs build\app\outputs\flutter-apk\app-release.apk
+   & "$bt\aapt2.exe" dump badging build\app\outputs\flutter-apk\app-release.apk | Select-String "package:|permission"
+   ```
+   The certificate SHA-256 matches the README, the package is `com.armaan730.pagewick` with the new version, and the permissions are exactly these four: MANAGE_EXTERNAL_STORAGE, INTERNET (the update check only), REQUEST_INSTALL_PACKAGES and `com.armaan730.pagewick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by AndroidX). Anything new came from a dependency: find out why before publishing.
+5. **Try it.** Install it over the previous release on the phone: the library and reading positions must still be there. Use it for real reading for a few days before publishing a major version.
+6. **Name and checksum.**
+   ```powershell
+   Copy-Item build\app\outputs\flutter-apk\app-release.apk PageWick-1.0.0.apk
+   (Get-FileHash PageWick-1.0.0.apk -Algorithm SHA256).Hash.ToLower()
+   ```
+7. **Publish.** Commit, then tag and create the release with the APK attached:
+   ```powershell
+   git tag v1.0.0
+   git push origin v1.0.0
+   gh release create v1.0.0 PageWick-1.0.0.apk --title "PageWick 1.0.0" --notes-file notes.md
+   ```
+   `notes.md` holds that version's CHANGELOG section and a line with the APK's SHA-256 checksum. The app shows these notes in its update sheet, as plain text.
+
+   **The APK must be named `PageWick-x.y.z.apk` and the tag `vx.y.z`:** the in-app updater looks for exactly that asset on the latest release and compares the tag with its own version. Don't mark the release as a pre-release or draft, or `releases/latest` won't return it (that's also how to publish a test release nobody gets offered).
+8. **Check the release page:** download the APK on the phone from GitHub and install it once, as a new user would. On a phone with the previous release and update checks on, Settings → Updates → Check for updates should offer the new version and install it over the old one.
