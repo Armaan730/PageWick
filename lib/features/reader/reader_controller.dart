@@ -44,8 +44,10 @@ class ReaderState {
   final bool searchOpen;
 
   /// Everything that changes where pages sit on screen. A saved scroll
-  /// position is only valid for the layout it was saved in.
-  ReaderLayout get layout => (mode, effectiveFit, rotationTurns);
+  /// position is only valid for the layout it was saved in. [twoPages]
+  /// depends on the window's shape, so the screen supplies it.
+  ReaderLayout layoutWith({required bool twoPages}) =>
+      (mode, effectiveFit, rotationTurns, twoPages);
 
   /// In one-page mode a page is always fitted whole, like turning a book page.
   ReaderFit get effectiveFit => mode == ScrollMode.paged ? ReaderFit.page : fit;
@@ -70,7 +72,7 @@ class ReaderState {
   );
 }
 
-typedef ReaderLayout = (ScrollMode, ReaderFit, int);
+typedef ReaderLayout = (ScrollMode, ReaderFit, int, bool);
 
 /// Where the reader was just before a jump (link, contents, go to page),
 /// so Back can return there.

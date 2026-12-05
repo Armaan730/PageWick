@@ -53,6 +53,17 @@ abstract interface class DocumentSource {
   /// Drive, SD card …) and returns the path of a readable copy in the app's
   /// cache, or null when they cancel.
   Future<String?> pickFile({required List<String> mimeTypes});
+
+  /// Opens the system's print dialog for the PDF at [path], named [jobName].
+  /// Returns once the dialog is up; printing goes on without the app. With
+  /// [deleteAfter], the file is deleted when the print job is done with it.
+  /// Throws [DocumentAccessException] if the dialog can't be shown.
+  Future<void> printPdf(
+    String path, {
+    required String jobName,
+    required int pageCount,
+    bool deleteAfter = false,
+  });
 }
 
 /// A PDF somewhere on the device, as listed by [DocumentSource.allPdfs].

@@ -119,7 +119,7 @@ void main() {
     ReaderJump jumpFrom(int page) => ReaderJump(
       pageNumber: page,
       viewMatrix: Matrix4.identity(),
-      layout: state().layout,
+      layout: state().layoutWith(twoPages: false),
     );
 
     test('Back returns through jumps, newest first', () {
@@ -144,7 +144,7 @@ void main() {
       controller().recordJump(jumpFrom(5));
       controller().rotateClockwise();
 
-      expect(controller().popJump()!.layout, isNot(state().layout));
+      expect(controller().popJump()!.layout, isNot(state().layoutWith(twoPages: false)));
     });
   });
 

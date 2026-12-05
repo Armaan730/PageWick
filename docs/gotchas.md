@@ -45,6 +45,8 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Emulator
 
+- **The emulator crashed (exit code 139) twice right after opening Go to page in landscape** (the keyboard coming up sideways), on 2026-12-05. Not the app: the emulator process died. In landscape, move around by swiping or with links instead.
+- **uiautomator dumps don't show SnackBars.** Waiting for a SnackBar's text with `uiautomator dump` times out even though it's on screen. Take a screenshot instead.
 - **Black screenshots from the emulator?** Its screen went to sleep. Run `adb shell input keyevent KEYCODE_WAKEUP` and `adb shell svc power stayon true`.
 - **Toggling All files access from adb needs `--uid`.** Granting it in Settings sets a UID-level app-op that overrides the package-level one. Use `adb shell appops set --uid com.armaan730.pagewick MANAGE_EXTERNAL_STORAGE allow|default` (debug and profile builds are `com.armaan730.pagewick.debug`).
 - **Revoking All files access kills the app.** Android does that on purpose, so the app restarting at the home screen afterwards is expected. Granting it doesn't kill the app; the resume re-check picks it up.
@@ -79,3 +81,5 @@ Pitfalls hit so far, so they only cost time once.
 ## pdfrx
 
 See `docs/pdfrx-notes.md`. The biggest one: don't rebuild the `PdfViewer` widget on every page change, because each rebuild forces a relayout.
+
+- **pdfrx 3.2.0's permission getters read the wrong bits.** `PdfPermissions.allowsPrinting` tests 16 and `allowsCopying` tests 4, but in the PDF spec (table 22) 4 is printing and 16 is copying. So use the raw `permissions` value (`PdfrxPdfService.allowsPrinting` does). pdfrx's own text selection uses `allowsCopying`, so on a PDF that forbids printing but allows copying, long-press selects text but shows no Copy menu (seen on `test_assets/no-printing.pdf`), and a PDF that forbids copying but allows printing can be copied. Not fixed in PageWick yet.

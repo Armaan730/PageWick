@@ -77,6 +77,11 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 
 - `PdfPageView(document:, pageNumber:, maximumDpi: 300, alignment:, decoration:, backgroundColor:, rotationOverride:)`. Use a low `maximumDpi` (the spike used 72) for grids.
 
+## Permissions and saving a copy
+
+- `document.permissions` is null for unencrypted files; otherwise `permissions` holds the raw P value. **Don't use its `allowsPrinting` / `allowsCopying` getters**: they read each other's bits (docs/gotchas.md). Printing is bit 3 (`& 4`).
+- `document.saveTo((Uint8List buffer, int position) async => …, removeSecurity: true)` streams the document as it is open (in-memory page changes such as view rotation included) in 64 KB chunks, without the password. Exported by `package:pdfrx/pdfrx.dart` (extension `PdfDocumentSaving`). `encodePdf()` does the same into one `Uint8List`. Used for printing (2026-12-05, checked on the emulator with the locked sample, rotated).
+
 ## Look
 
 - `backgroundColor` (default `Colors.grey`), `pageDropShadow` (`BoxShadow?`), `pageImageColorFilter` (for night and sepia in Phase 6).

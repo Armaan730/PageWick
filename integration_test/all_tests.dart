@@ -16,6 +16,7 @@ import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/bookmarks_test.dart' as bookmarks;
 import '../test/features/document_info_test.dart' as document_info;
+import '../test/features/document_printer_test.dart' as document_printer;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/library_backup_test.dart' as library_backup;
 import '../test/features/library_repository_test.dart' as library_repository;
@@ -23,6 +24,7 @@ import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/page_export_test.dart' as page_export;
+import '../test/features/page_layouts_test.dart' as page_layouts;
 import '../test/features/page_rail_test.dart' as page_rail;
 import '../test/features/reader_controller_test.dart' as reader_controller;
 import '../test/features/reading_progress_line_test.dart'
@@ -47,6 +49,7 @@ void main() {
   group('all_pdfs', all_pdfs.main);
   group('bookmarks', bookmarks.main);
   group('document_info', document_info.main);
+  group('document_printer', document_printer.main);
   group('folder_listing', folder_listing.main);
   group('library_backup', library_backup.main);
   group('library_repository', library_repository.main);
@@ -54,6 +57,7 @@ void main() {
   group('open_document', open_document.main);
   group('outline_sheet', outline_sheet.main);
   group('page_export', page_export.main);
+  group('page_layouts', page_layouts.main);
   group('page_rail', page_rail.main);
   group('reader_controller', reader_controller.main);
   group('reading_progress_line', reading_progress_line.main);

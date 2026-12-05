@@ -75,6 +75,15 @@ class SettingsStore {
   Future<void> setDefaultFitWidth(bool value) =>
       _prefs.setBool(_defaultFitWidthKey, value);
 
+  static const _twoPagesKey = 'twoPagesWhenWide';
+
+  /// Two pages side by side when the screen is wider than tall (landscape,
+  /// or a tablet held sideways). On by default.
+  bool get twoPagesWhenWide => _prefs.getBool(_twoPagesKey) ?? true;
+
+  Future<void> setTwoPagesWhenWide(bool value) =>
+      _prefs.setBool(_twoPagesKey, value);
+
   static const _updateChecksKey = 'updateChecks';
 
   /// Automatic update checks: null until the user has been asked, then

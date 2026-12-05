@@ -586,6 +586,42 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save this page as an image.'**
   String get pageImageFailed;
 
+  /// No description provided for @printDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get printDocument;
+
+  /// No description provided for @twoPagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages side by side'**
+  String get twoPagesLabel;
+
+  /// No description provided for @twoPagesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When the screen is turned sideways, show pages in pairs like an open book'**
+  String get twoPagesSubtitle;
+
+  /// No description provided for @twoPagesMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Two pages side by side'**
+  String get twoPagesMenu;
+
+  /// No description provided for @printNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF\'s author has turned off printing.'**
+  String get printNotAllowed;
+
+  /// No description provided for @printFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start printing this file.'**
+  String get printFailed;
+
   /// No description provided for @infoName.
   ///
   /// In en, this message translates to:

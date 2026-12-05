@@ -103,6 +103,19 @@ class AndroidDocumentSource implements DocumentSource {
   Future<String?> pickFile({required List<String> mimeTypes}) =>
       _call<String>('pickFile', {'mimeTypes': mimeTypes});
 
+  @override
+  Future<void> printPdf(
+    String path, {
+    required String jobName,
+    required int pageCount,
+    bool deleteAfter = false,
+  }) => _call<void>('printPdf', {
+    'path': path,
+    'jobName': jobName,
+    'pageCount': pageCount,
+    'deleteAfter': deleteAfter,
+  });
+
   /// Invokes a FileBridge method, turning its error codes into
   /// [DocumentAccessException].
   Future<T?> _call<T>(String method, Map<String, Object?> args) async {

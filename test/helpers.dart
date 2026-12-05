@@ -172,6 +172,17 @@ class FakeDocumentSource implements DocumentSource {
     return pickedFile;
   }
 
+  /// Print jobs started: (path, job name, delete after).
+  final printed = <(String, String, bool)>[];
+
+  @override
+  Future<void> printPdf(
+    String path, {
+    required String jobName,
+    required int pageCount,
+    bool deleteAfter = false,
+  }) async => printed.add((path, jobName, deleteAfter));
+
   @override
   Future<bool> hasAllFilesAccess() async => access;
 
@@ -235,6 +246,17 @@ class FakePdfService implements PdfService {
   }) async {
     renderedPages.add(pageNumber);
     return pagePng;
+  }
+
+  /// Paths [writeUnlockedCopy] wrote to; set [copyFails] to make it throw.
+  final unlockedCopies = <String>[];
+  bool copyFails = false;
+
+  @override
+  Future<void> writeUnlockedCopy(PdfDocument document, String path) async {
+    await File(path).writeAsString('%PDF-1.7 unlocked');
+    if (copyFails) throw const PdfException('copy failed');
+    unlockedCopies.add(path);
   }
 }
 

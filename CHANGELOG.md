@@ -8,6 +8,8 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - Bookmarks: bookmark a page from the top bar, and find your bookmarks in a tab beside the table of contents. They're kept when a file is moved or renamed, and included in library backups.
 - Share PDF: send the document you're reading to another app, from the ⋮ menu.
 - Save page as image: save the current page as a PNG in Downloads, from the ⋮ menu.
+- Two pages side by side: turn your phone or tablet sideways to read pages in pairs, like an open book. Turn it off in Settings or the ⋮ menu.
+- Print, from the ⋮ menu, through Android's print dialog (any printer, or Save as PDF). Password-protected files print too, and a rotated view prints rotated.
 
 ### Library
 - Favourites: star a document in Recent to keep it at the top, under Favourites. It stays there even after you remove it from Recent.

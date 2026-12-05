@@ -25,9 +25,11 @@ import '../settings/keep_screen_on_provider.dart';
 import '../settings/reading_defaults_provider.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
+import 'document_printer.dart';
 import 'go_to_page_dialog.dart';
 import 'page_colour_sheet.dart';
 import 'page_export.dart';
+import 'page_layouts.dart';
 import 'page_rail.dart';
 import 'reading_progress_line.dart';
 import 'reader_controller.dart';
@@ -169,6 +171,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     return zoom;
   }
 
+  /// Whether pages show in pairs right now (see [readerPageLayout]).
+  bool get _twoPages =>
+      ref.read(twoPagesProvider) && isWideWindow(MediaQuery.sizeOf(context));
+
   /// Remembers the current place for Back, then runs [go].
   Future<void> _jump(Future<void> Function(PdfViewerController c) go) async {
     final controller = _viewerController.value;
@@ -178,19 +184,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ReaderJump(
         pageNumber: state.pageNumber,
         viewMatrix: controller.value.clone(),
-        layout: state.layout,
+        layout: state.layoutWith(twoPages: _twoPages),
       ),
     );
     await go(controller);
   }
 
   /// Back after a jump: return to exactly where the reader was, or to that
-  /// page if the layout has changed since (mode, fit or rotation).
+  /// page if the layout has changed since (mode, fit, rotation, or pages
+  /// in pairs).
   Future<void> _goBack() async {
     final jump = _reader.popJump();
     final controller = _viewerController.value;
     if (jump == null || controller == null) return;
-    if (jump.layout == ref.read(readerProvider(widget.document)).layout) {
+    final now = ref
+        .read(readerProvider(widget.document))
+        .layoutWith(twoPages: _twoPages);
+    if (jump.layout == now) {
       await controller.goTo(jump.viewMatrix);
     } else {
       await controller.goToPage(pageNumber: jump.pageNumber);
@@ -309,6 +319,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         ),
       ),
     );
+  }
+
+  /// True while a print copy is being written, so a second tap waits.
+  bool _printing = false;
+
+  /// Prints the document as shown (rotation included).
+  Future<void> _print() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!widget.document.pdf.allowsPrinting) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.printNotAllowed)));
+      return;
+    }
+    if (_printing) return;
+    _printing = true;
+    try {
+      await ref
+          .read(documentPrinterProvider)
+          .print(
+            widget.document,
+            rotated:
+                ref.read(readerProvider(widget.document)).rotationTurns != 0,
+          );
+    } on Object catch (e, stack) {
+      _logger.error(e, stack, context: 'print');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.printFailed)));
+    } finally {
+      _printing = false;
+    }
   }
 
   Future<void> _showInfo() async {
@@ -456,6 +495,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShowInfo: _showInfo,
                 onShare: _share,
                 onSavePageImage: _savePageImage,
+                onPrint: _print,
                 onOpenSearch: _openSearch,
                 searchBar: ReaderSearchBar(
                   searcher: _searcher,
@@ -507,7 +547,8 @@ class _BackStepsThroughJumps extends ConsumerWidget {
   }
 }
 
-/// The `PdfViewer`. Rebuilt only when the mode, fit or rotation changes.
+/// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
+/// pages changes, or the window changes size (which relays it out anyway).
 class _Viewer extends ConsumerWidget {
   const _Viewer({
     required this.document,
@@ -535,13 +576,15 @@ class _Viewer extends ConsumerWidget {
     // Rotation changes the pages' shape; a fresh viewer fits them anew
     // (the old one would keep its zoom and cut the page off).
     final turns = ref.watch(provider.select((s) => s.rotationTurns));
+    final twoPages =
+        ref.watch(twoPagesProvider) && isWideWindow(MediaQuery.sizeOf(context));
     // Changing these repaints the pages; it doesn't need a new viewer.
     final pageColour = ref.watch(pageColourProvider);
     return _ViewerInstance(
       // A new key makes a new viewer with its own controller. pdfrx detaches
       // a controller when its old viewer is disposed, so one controller
       // can't be handed from viewer to viewer.
-      key: ValueKey((mode, fit, turns)),
+      key: ValueKey((mode, fit, turns, twoPages)),
       document: document,
       documentRef: documentRef,
       controllerSlot: controllerSlot,
@@ -551,6 +594,7 @@ class _Viewer extends ConsumerWidget {
       paintSearchMatches: paintSearchMatches,
       mode: mode,
       fit: fit,
+      twoPages: twoPages,
       pageColour: pageColour,
       initialPage: ref.read(provider).pageNumber,
     );
@@ -569,6 +613,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.paintSearchMatches,
     required this.mode,
     required this.fit,
+    required this.twoPages,
     required this.pageColour,
     required this.initialPage,
   });
@@ -582,6 +627,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final PdfViewerPagePaintCallback paintSearchMatches;
   final ScrollMode mode;
   final ReaderFit fit;
+  final bool twoPages;
   final PageColour pageColour;
   final int initialPage;
 
@@ -706,11 +752,10 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         backgroundColor: decor.readerBackdrop,
         pageDropShadow: decor.pageShadow,
         pageImageColorFilter: widget.pageColour.filter,
-        layoutStrategy: SequentialPagesLayout(
-          scrollDirection: paged ? Axis.horizontal : Axis.vertical,
-          fitMode: widget.fit == ReaderFit.width
-              ? PdfFitMode.fill
-              : PdfFitMode.fit,
+        layoutStrategy: readerPageLayout(
+          widget.mode,
+          widget.fit,
+          twoPages: widget.twoPages,
         ),
         paging: paged ? const PdfPaging() : null,
         onPageChanged: (page) {
@@ -782,6 +827,7 @@ class _TopBar extends ConsumerWidget {
     required this.onShowInfo,
     required this.onShare,
     required this.onSavePageImage,
+    required this.onPrint,
     required this.onOpenSearch,
     required this.searchBar,
   });
@@ -790,6 +836,7 @@ class _TopBar extends ConsumerWidget {
   final VoidCallback onShowInfo;
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
+  final VoidCallback onPrint;
   final VoidCallback onOpenSearch;
 
   /// Shown instead of the title and buttons while searching.
@@ -834,6 +881,7 @@ class _TopBar extends ConsumerWidget {
                   onShowInfo: onShowInfo,
                   onShare: onShare,
                   onSavePageImage: onSavePageImage,
+                  onPrint: onPrint,
                 ),
               ],
       ),
@@ -1062,7 +1110,7 @@ class _Rail extends ConsumerWidget {
   }
 }
 
-/// View options, rotation, sharing and document info, behind one ⋮ button so
+/// View options, rotation, sharing, printing and document info, behind one ⋮ button so
 /// the top bar stays uncluttered on narrow phones.
 class _MoreButton extends ConsumerWidget {
   const _MoreButton({
@@ -1070,12 +1118,14 @@ class _MoreButton extends ConsumerWidget {
     required this.onShowInfo,
     required this.onShare,
     required this.onSavePageImage,
+    required this.onPrint,
   });
 
   final OpenedDocument document;
   final VoidCallback onShowInfo;
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
+  final VoidCallback onPrint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1114,6 +1164,16 @@ class _MoreButton extends ConsumerWidget {
           child: Text(l10n.fitPage),
         ),
         const PopupMenuDivider(),
+        // Only offered while the screen is turned sideways, where it applies;
+        // Settings has it at any time.
+        if (isWideWindow(MediaQuery.sizeOf(context)))
+          CheckedPopupMenuItem(
+            value: () => ref
+                .read(twoPagesProvider.notifier)
+                .set(!ref.read(twoPagesProvider)),
+            checked: ref.watch(twoPagesProvider),
+            child: Text(l10n.twoPagesMenu),
+          ),
         PopupMenuItem(
           value: controller.rotateClockwise,
           child: ListTile(
@@ -1137,6 +1197,14 @@ class _MoreButton extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.image_outlined),
             title: Text(l10n.savePageImage),
+          ),
+        ),
+        PopupMenuItem(
+          value: onPrint,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.print_outlined),
+            title: Text(l10n.printDocument),
           ),
         ),
         const PopupMenuDivider(),

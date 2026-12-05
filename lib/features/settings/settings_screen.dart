@@ -113,6 +113,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           SwitchListTile(
+            title: Text(l10n.twoPagesLabel),
+            subtitle: Text(l10n.twoPagesSubtitle),
+            value: ref.watch(twoPagesProvider),
+            onChanged: ref.read(twoPagesProvider.notifier).set,
+          ),
+          SwitchListTile(
             title: Text(l10n.keepScreenOnLabel),
             value: ref.watch(keepScreenOnProvider),
             onChanged: ref.read(keepScreenOnProvider.notifier).set,

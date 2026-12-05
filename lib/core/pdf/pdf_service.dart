@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -12,6 +13,7 @@ class OpenedPdf {
     required this.pageCount,
     required this.isEncrypted,
     required this.hasTextLayer,
+    this.allowsPrinting = true,
   });
 
   /// The one shared document for this file (PLAN.md, design rule 3).
@@ -22,6 +24,9 @@ class OpenedPdf {
 
   /// False for scanned PDFs with no text to search or copy (OCR, Phase 12).
   final bool hasTextLayer;
+
+  /// False when the PDF's author turned printing off (its permission flags).
+  final bool allowsPrinting;
 }
 
 /// The user closed the password dialog without opening the file.
@@ -60,6 +65,11 @@ abstract interface class PdfService {
     double dpi,
     int maxSide,
   });
+
+  /// Writes [document] as it is open (view rotation included) to [path],
+  /// without its password, for printing. Streams, so a large file isn't
+  /// held in memory.
+  Future<void> writeUnlockedCopy(PdfDocument document, String path);
 }
 
 class PdfrxPdfService implements PdfService {
@@ -85,7 +95,29 @@ class PdfrxPdfService implements PdfService {
       pageCount: document.pages.length,
       isEncrypted: document.isEncrypted,
       hasTextLayer: await _hasTextLayer(document),
+      allowsPrinting: allowsPrinting(document.permissions),
     );
+  }
+
+  /// Bit 3 of the permission flags (PDF 32000-1, table 22). pdfrx's own
+  /// `allowsPrinting` reads bit 5, which is the copy bit (docs/gotchas.md).
+  /// Unencrypted files have no flags, and opening with the owner password
+  /// sets them all.
+  static bool allowsPrinting(PdfPermissions? permissions) =>
+      permissions == null || permissions.permissions & 4 != 0;
+
+  @override
+  Future<void> writeUnlockedCopy(PdfDocument document, String path) async {
+    final file = await File(path).open(mode: FileMode.write);
+    try {
+      await document.saveTo((buffer, position) async {
+        await file.setPosition(position);
+        await file.writeFrom(buffer);
+        return buffer.length;
+      }, removeSecurity: true);
+    } finally {
+      await file.close();
+    }
   }
 
   @override

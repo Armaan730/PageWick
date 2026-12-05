@@ -11,6 +11,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
+import android.print.PrintManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -28,7 +29,7 @@ import java.util.concurrent.Executors
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
  *
  * - MethodChannel `pagewick/file_bridge`: takeInitialFile, resolvePath, importCopy,
- *   queryAllPdfs, saveToDownloads, pickFile.
+ *   queryAllPdfs, saveToDownloads, pickFile, printPdf.
  * - EventChannel `pagewick/incoming_files`: files that arrive while the app runs.
  * - EventChannel `pagewick/import_progress`: copy progress for importCopy.
  */
@@ -113,6 +114,13 @@ class FileBridge(
                 )
             }
             "pickFile" -> pickFile(call.argument<List<String>>("mimeTypes")!!, result)
+            "printPdf" -> printPdf(
+                File(call.argument<String>("path")!!),
+                call.argument<String>("jobName")!!,
+                call.argument<Int>("pageCount")!!,
+                call.argument<Boolean>("deleteAfter") == true,
+                result,
+            )
             else -> result.notImplemented()
         }
     }
@@ -414,6 +422,29 @@ class FileBridge(
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
     }.getOrNull()
+
+    // ---- printPdf -------------------------------------------------------------
+
+    /** Opens the system print dialog for [file]; see FilePrintAdapter. */
+    private fun printPdf(
+        file: File,
+        jobName: String,
+        pageCount: Int,
+        deleteAfter: Boolean,
+        result: MethodChannel.Result,
+    ) {
+        val activity = context as? Activity
+            ?: return result.error("io", "No screen to show printing on", null)
+        if (!file.canRead()) return result.error("not_found", file.path, null)
+        try {
+            val manager = activity.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            manager.print(jobName, FilePrintAdapter(file, jobName, pageCount, deleteAfter), null)
+            result.success(null)
+        } catch (e: Exception) {
+            if (deleteAfter) file.delete()
+            result.error("io", e.message, null)
+        }
+    }
 
     // ---- Helpers ------------------------------------------------------------
 

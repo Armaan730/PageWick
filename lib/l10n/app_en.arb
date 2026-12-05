@@ -151,6 +151,12 @@
     }
   },
   "pageImageFailed": "Couldn't save this page as an image.",
+  "printDocument": "Print",
+  "twoPagesLabel": "Two pages side by side",
+  "twoPagesSubtitle": "When the screen is turned sideways, show pages in pairs like an open book",
+  "twoPagesMenu": "Two pages side by side",
+  "printNotAllowed": "This PDF's author has turned off printing.",
+  "printFailed": "Couldn't start printing this file.",
   "infoName": "Name",
   "infoPages": "Pages",
   "infoSize": "File size",

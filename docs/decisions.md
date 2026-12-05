@@ -2,6 +2,25 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 8: two pages side by side
+
+- **When the window is wider than tall (a phone turned sideways, a tablet in landscape), pages show in pairs like an open book**: page 1 alone as the cover, then 2–3, 4–5 …, so even pages are on the left. In portrait nothing changes. It's on by default; the switch is in Settings ("Two pages side by side"), and in the reader's ⋮ menu while the screen is sideways (in portrait the menu item would do nothing, so it isn't shown). One setting for all documents, not one per document.
+- **Scrolling** uses pdfrx's `FacingPagesLayout`: a column of pairs; Fit to width makes each page half the width, Fit to page fits the pair. The cover sits right of the middle, as in a book.
+- **One page at a time** turns a pair at a time, swiping left and right like single pages. pdfrx's facing layout pages up and down, so PageWick has its own `SidewaysSpreadsLayout` (`lib/features/reader/page_layouts.dart`): a row of view-sized slots, each pair fitted whole, a page on its own (the cover, an even last page) centred, as pdfrx centres it when turning to it anyway.
+- **The pairing is part of the layout** that Back compares against (`ReaderLayout`), so Back after a link returns to the exact spot only in the same layout, and otherwise to the page. It isn't kept in the reader state: the viewer and the jump history both work it out from the setting and the window's shape, so nothing is changed while the screen is building.
+- Checked on the emulator: pairs in both modes, a landscape page (7) beside a portrait one, the cover, turning the phone with a document open (14 stays in view as 14–15), a link and Back, turning pairs off from the menu, and Settings. Not checked on a real tablet.
+- **The "horizontal scroll option" of PLAN.md** is "One page at a time", which already swipes left and right (since Phase 3). A free-scrolling sideways strip wasn't added.
+- Left out: right-to-left books (manga, Arabic), a choice of "no cover" pairing (1–2, 3–4) for slides, and showing "14–15" in the page counter.
+
+## 2026-12-05 — Phase 8: print (without the `printing` package; changes PLAN.md)
+
+- **Print opens Android's own print dialog, through a small adapter in Kotlin** (`FilePrintAdapter.kt`, behind `DocumentSource.printPdf`), instead of the `printing` package PLAN.md named. The adapter hands the PDF to the print system unchanged, streamed from disk off the main thread. `printing` would have sent the whole file through a platform channel as one block of bytes (memory trouble on a large book), added several dependencies, and its Windows build downloads its own PDFium, next to the one pdfrx already ships. Windows printing (Phase 13) will need its own `printPdf`.
+- **It prints what the reader shows.** An ordinary file goes to the print system as it is. A file with a password can't be read by the print system, and a rotated view isn't in the file, so those print from a copy PDFium writes (`saveTo(removeSecurity: true)`, which keeps the rotation) into the app's private `files/print/`. The adapter deletes it when printing finishes or is cancelled, and the folder is emptied before the next copy anyway.
+- **A PDF whose author turned printing off isn't printed**: the menu item stays, and tapping it says "This PDF's author has turned off printing." Chrome and Acrobat do the same. Opening it with the owner password lifts this.
+- **pdfrx's `allowsPrinting` is wrong** (it reads the copy bit; see docs/gotchas.md), so PageWick reads the bit itself. The same mix-up hides Copy on a PDF that forbids printing but allows copying, and pdfrx's text selection is where that lives. Left for now; worth reporting to pdfrx.
+- New sample `test_assets/no-printing.pdf` (opens without a password, printing off, copying on).
+- **Checked on the emulator:** the 120-page sample shows 120 pages in the preview and prints to "Save as PDF" (120 pages, text intact). The locked sample, rotated, prints rotated from the copy, and Cancel deletes the copy. The no-printing sample shows the message. No new permission and no new dependency.
+
 ## 2026-12-05 — Phase 8: share the PDF, save a page as an image
 
 - **Both are in the reader's ⋮ menu**, between the view options and Document info: "Share PDF" and "Save page as image". The top bar already holds four buttons, so neither earned its own.

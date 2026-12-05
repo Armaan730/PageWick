@@ -34,6 +34,21 @@ final defaultFitWidthProvider = NotifierProvider<DefaultFitWidthNotifier, bool>(
   DefaultFitWidthNotifier.new,
 );
 
+/// Two pages side by side in landscape. Changed from the reader or Settings.
+class TwoPagesNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(settingsStoreProvider).twoPagesWhenWide;
+
+  Future<void> set(bool value) async {
+    state = value;
+    await ref.read(settingsStoreProvider).setTwoPagesWhenWide(value);
+  }
+}
+
+final twoPagesProvider = NotifierProvider<TwoPagesNotifier, bool>(
+  TwoPagesNotifier.new,
+);
+
 /// Normal, sepia or night pages. Changed from the reader or from Settings.
 class PageColourNotifier extends Notifier<PageColour> {
   @override

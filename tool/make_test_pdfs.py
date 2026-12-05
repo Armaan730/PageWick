@@ -70,6 +70,22 @@ writer.encrypt(user_password="xpdf123", owner_password="owner456", algorithm="RC
 with open(out / "locked-xpdf123.pdf", "wb") as f:
     writer.write(f)
 
+# 2b) Printing turned off by the author: opens without a password (only an
+#     owner password), but its permissions leave out printing. Copying stays on.
+from pypdf.constants import UserAccessPermissions as Perm
+
+writer = PdfWriter()
+for page in reader.pages[:3]:
+    writer.add_page(page)
+writer.encrypt(
+    user_password="",
+    owner_password="owner456",
+    algorithm="RC4-128",
+    permissions_flag=Perm.all() & ~Perm.PRINT & ~Perm.PRINT_TO_REPRESENTATION,
+)
+with open(out / "no-printing.pdf", "wb") as f:
+    writer.write(f)
+
 # 3) Damaged: a truncated PDF and a text file renamed to .pdf
 data = long_pdf.read_bytes()
 (out / "damaged.pdf").write_bytes(data[:2000])

@@ -282,6 +282,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageImageFailed => 'Couldn\'t save this page as an image.';
 
   @override
+  String get printDocument => 'Print';
+
+  @override
+  String get twoPagesLabel => 'Two pages side by side';
+
+  @override
+  String get twoPagesSubtitle =>
+      'When the screen is turned sideways, show pages in pairs like an open book';
+
+  @override
+  String get twoPagesMenu => 'Two pages side by side';
+
+  @override
+  String get printNotAllowed => 'This PDF\'s author has turned off printing.';
+
+  @override
+  String get printFailed => 'Couldn\'t start printing this file.';
+
+  @override
   String get infoName => 'Name';
 
   @override
