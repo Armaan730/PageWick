@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 8: share the PDF, save a page as an image
+
+- **Both are in the reader's ⋮ menu**, between the view options and Document info: "Share PDF" and "Save page as image". The top bar already holds four buttons, so neither earned its own.
+- **Share PDF hands the file itself to Android's share sheet** (`share_plus`, BSD-3-Clause), under its own name. `share_plus` copies it into the app cache first, because other apps can't read a path under All files access. Nothing is sent anywhere by PageWick.
+- **Save page as image renders the current page at 200 dpi, longest side capped at 4000 px** (an A4 page comes out 1654 × 2339), and saves it to Downloads as "*name* - page *N*.png" through MediaStore, the same way library backups are saved. It's drawn in the page's real colours, not the Sepia or Night reading mode. It runs at high priority, because the user is waiting for it. The scratch PNG in app storage is deleted whether or not Downloads accepts it.
+- PNG rather than JPEG: text pages stay sharp and are usually smaller. Not added: choosing the resolution, exporting a range of pages, or sharing the image directly (save, then share it from Files or Photos).
+
 ## 2026-12-05 — Phase 8: favourites
 
 - **A star on every Recent entry**, outlined until it's a favourite, then filled in brass. It's one tap and TalkBack reads it ("Add to favourites" / "Remove from favourites"). A long-press menu was the alternative, but it's hidden from people who don't know to look for it.

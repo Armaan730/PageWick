@@ -556,6 +556,36 @@ abstract class AppLocalizations {
   /// **'Document info'**
   String get documentInfo;
 
+  /// No description provided for @sharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF'**
+  String get sharePdf;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t share this file.'**
+  String get shareFailed;
+
+  /// No description provided for @savePageImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save page as image'**
+  String get savePageImage;
+
+  /// No description provided for @pageImageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads as {name}'**
+  String pageImageSaved(String name);
+
+  /// No description provided for @pageImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save this page as an image.'**
+  String get pageImageFailed;
+
   /// No description provided for @infoName.
   ///
   /// In en, this message translates to:

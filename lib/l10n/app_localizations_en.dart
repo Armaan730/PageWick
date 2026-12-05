@@ -265,6 +265,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentInfo => 'Document info';
 
   @override
+  String get sharePdf => 'Share PDF';
+
+  @override
+  String get shareFailed => 'Couldn\'t share this file.';
+
+  @override
+  String get savePageImage => 'Save page as image';
+
+  @override
+  String pageImageSaved(String name) {
+    return 'Saved to Downloads as $name';
+  }
+
+  @override
+  String get pageImageFailed => 'Couldn\'t save this page as an image.';
+
+  @override
   String get infoName => 'Name';
 
   @override

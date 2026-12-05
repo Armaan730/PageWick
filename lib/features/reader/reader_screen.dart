@@ -27,6 +27,7 @@ import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'go_to_page_dialog.dart';
 import 'page_colour_sheet.dart';
+import 'page_export.dart';
 import 'page_rail.dart';
 import 'reading_progress_line.dart';
 import 'reader_controller.dart';
@@ -270,6 +271,46 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (page != null) await _jump((c) => c.goToPage(pageNumber: page));
   }
 
+  Future<void> _share() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await sharePdf(
+        path: widget.document.path,
+        displayName: widget.document.displayName,
+      );
+    } on Object catch (e, stack) {
+      _logger.error(e, stack, context: 'share pdf');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed)));
+    }
+  }
+
+  /// The page being read, as shown (rotation included), in its own colours.
+  Future<void> _savePageImage() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final page = ref.read(readerProvider(widget.document)).pageNumber;
+    String? saved;
+    try {
+      saved = await ref
+          .read(pageImageSaverProvider)
+          .save(
+            widget.document.pdf.document,
+            displayName: widget.document.displayName,
+            page: page,
+          );
+    } on Object catch (e, stack) {
+      _logger.error(e, stack, context: 'save page image');
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          saved != null ? l10n.pageImageSaved(saved) : l10n.pageImageFailed,
+        ),
+      ),
+    );
+  }
+
   Future<void> _showInfo() async {
     final info = await DocumentInfo.of(widget.document);
     if (mounted) await showDocumentInfoSheet(context, info);
@@ -413,6 +454,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               child: _TopBar(
                 document: widget.document,
                 onShowInfo: _showInfo,
+                onShare: _share,
+                onSavePageImage: _savePageImage,
                 onOpenSearch: _openSearch,
                 searchBar: ReaderSearchBar(
                   searcher: _searcher,
@@ -737,12 +780,16 @@ class _TopBar extends ConsumerWidget {
   const _TopBar({
     required this.document,
     required this.onShowInfo,
+    required this.onShare,
+    required this.onSavePageImage,
     required this.onOpenSearch,
     required this.searchBar,
   });
 
   final OpenedDocument document;
   final VoidCallback onShowInfo;
+  final VoidCallback onShare;
+  final VoidCallback onSavePageImage;
   final VoidCallback onOpenSearch;
 
   /// Shown instead of the title and buttons while searching.
@@ -782,7 +829,12 @@ class _TopBar extends ConsumerWidget {
                   tooltip: AppLocalizations.of(context).searchTooltip,
                   onPressed: onOpenSearch,
                 ),
-                _MoreButton(document: document, onShowInfo: onShowInfo),
+                _MoreButton(
+                  document: document,
+                  onShowInfo: onShowInfo,
+                  onShare: onShare,
+                  onSavePageImage: onSavePageImage,
+                ),
               ],
       ),
     );
@@ -1010,13 +1062,20 @@ class _Rail extends ConsumerWidget {
   }
 }
 
-/// View options, rotation and document info, behind one ⋮ button so the top
-/// bar stays uncluttered on narrow phones.
+/// View options, rotation, sharing and document info, behind one ⋮ button so
+/// the top bar stays uncluttered on narrow phones.
 class _MoreButton extends ConsumerWidget {
-  const _MoreButton({required this.document, required this.onShowInfo});
+  const _MoreButton({
+    required this.document,
+    required this.onShowInfo,
+    required this.onShare,
+    required this.onSavePageImage,
+  });
 
   final OpenedDocument document;
   final VoidCallback onShowInfo;
+  final VoidCallback onShare;
+  final VoidCallback onSavePageImage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1063,6 +1122,24 @@ class _MoreButton extends ConsumerWidget {
             title: Text(l10n.rotateView),
           ),
         ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: onShare,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.share_outlined),
+            title: Text(l10n.sharePdf),
+          ),
+        ),
+        PopupMenuItem(
+          value: onSavePageImage,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.image_outlined),
+            title: Text(l10n.savePageImage),
+          ),
+        ),
+        const PopupMenuDivider(),
         PopupMenuItem(
           value: onShowInfo,
           child: ListTile(

@@ -50,6 +50,16 @@ abstract interface class PdfService {
   /// it never delays the page being read (PLAN.md, rule 3). Null when the
   /// page can't be rendered.
   Future<Uint8List?> renderThumbnailPng(PdfDocument document, {int width});
+
+  /// Page [pageNumber] (1-based) as a PNG at [dpi], on white, its longest
+  /// side capped at [maxSide] pixels so a poster-sized page can't run out of
+  /// memory. Null when the page can't be rendered.
+  Future<Uint8List?> renderPagePng(
+    PdfDocument document,
+    int pageNumber, {
+    double dpi,
+    int maxSide,
+  });
 }
 
 class PdfrxPdfService implements PdfService {
@@ -86,11 +96,47 @@ class PdfrxPdfService implements PdfService {
     if (document.pages.isEmpty) return null;
     final page = document.pages.first;
     final height = (width * page.height / page.width).round();
+    return _renderPng(
+      page,
+      width.toDouble(),
+      height.toDouble(),
+      PdfPageRenderPriority.low,
+    );
+  }
+
+  @override
+  Future<Uint8List?> renderPagePng(
+    PdfDocument document,
+    int pageNumber, {
+    double dpi = 200,
+    int maxSide = 4000,
+  }) async {
+    if (pageNumber < 1 || pageNumber > document.pages.length) return null;
+    final page = document.pages[pageNumber - 1];
+    // Page sizes are in points, 72 to the inch.
+    var scale = dpi / 72;
+    final longest = math.max(page.width, page.height) * scale;
+    if (longest > maxSide) scale *= maxSide / longest;
+    return _renderPng(
+      page,
+      (page.width * scale).roundToDouble(),
+      (page.height * scale).roundToDouble(),
+      // Someone tapped and is waiting for it.
+      PdfPageRenderPriority.high,
+    );
+  }
+
+  Future<Uint8List?> _renderPng(
+    PdfPage page,
+    double width,
+    double height,
+    PdfPageRenderPriority priority,
+  ) async {
     final rendered = await page.render(
-      fullWidth: width.toDouble(),
-      fullHeight: height.toDouble(),
+      fullWidth: width,
+      fullHeight: height,
       backgroundColor: 0xffffffff,
-      priority: PdfPageRenderPriority.low,
+      priority: priority,
     );
     if (rendered == null) return null;
     try {

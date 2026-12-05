@@ -6,6 +6,8 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ### Reading
 - Bookmarks: bookmark a page from the top bar, and find your bookmarks in a tab beside the table of contents. They're kept when a file is moved or renamed, and included in library backups.
+- Share PDF: send the document you're reading to another app, from the ⋮ menu.
+- Save page as image: save the current page as a PNG in Downloads, from the ⋮ menu.
 
 ### Library
 - Favourites: star a document in Recent to keep it at the top, under Favourites. It stays there even after you remove it from Recent.

@@ -221,6 +221,21 @@ class FakePdfService implements PdfService {
     PdfDocument document, {
     int width = 160,
   }) async => null;
+
+  /// What [renderPagePng] returns; null means the page couldn't be drawn.
+  Uint8List? pagePng = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+  final renderedPages = <int>[];
+
+  @override
+  Future<Uint8List?> renderPagePng(
+    PdfDocument document,
+    int pageNumber, {
+    double dpi = 200,
+    int maxSide = 4000,
+  }) async {
+    renderedPages.add(pageNumber);
+    return pagePng;
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {

@@ -139,6 +139,18 @@
   "pagesTitle": "Pages",
   "moreTooltip": "More options",
   "documentInfo": "Document info",
+  "sharePdf": "Share PDF",
+  "shareFailed": "Couldn't share this file.",
+  "savePageImage": "Save page as image",
+  "pageImageSaved": "Saved to Downloads as {name}",
+  "@pageImageSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pageImageFailed": "Couldn't save this page as an image.",
   "infoName": "Name",
   "infoPages": "Pages",
   "infoSize": "File size",
