@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## 1.0.0 (not released yet)
+## 1.0.0 (2026-12-05)
 
 The first public release: a complete PDF reader.
 

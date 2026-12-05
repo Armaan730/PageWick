@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 7: the release build on the user's phone
+
+- **Installed** (Redmi K20 Pro, Android 17, 60 Hz). The copy from 2026-12-03 had been signed with the debug key, before the release key existed, so Android refused to update it; it was uninstalled (nothing in it to keep, the user said) and the 14.4 MB build installed fresh. Every later release updates over this one.
+- **Cold start 0.6 s** to onboarding. All files access from onboarding works. The update question appears; after "Turn on", the first real request to GitHub got "no release yet" and Settings shows "Version 1.0.0 is the latest". All eight samples behave: five open, the locked one refuses a wrong password and opens with `xpdf123`, and the damaged and fake files show their messages.
+- **Profile-mode numbers** (`integration_test/perf_test.dart`, 1000-page book, two runs): first page in **703–731 ms** (target about 1 s). Memory (RSS) stays **241–273 MB** across 25 flings (peak 343–360 MB while the book opens), so it's flat. Of about 2,100 frames, **4.5% took longer than 16.7 ms to build** (p99 27 ms, worst 38 ms), and 2–10% to raster (the first run, with shaders still compiling, was the worse one). So scrolling is mostly at 60 fps, with an occasional dropped frame in hard flings, likely when new pages first appear. Not worth chasing before v1.0. The flings reach page 56, so "flat over 1000 pages" is inferred from a flat line over 56 pages rather than measured end to end.
+- **The perf test had fallen behind the app:** it had no theme (the reader needs `PageWickDecor` since Phase 6) and no app storage folder (thumbnails since Phase 5). Both fixed; it uses the blotter light theme and a temp folder.
+- Still for the user to check by hand: shares from Gmail, WhatsApp and Drive, turning access off, double-tap and pinch zoom, zoom restore, and copy and share on their own PDF.
+
 ## 2026-12-05 — Phase 7: release APKs are 64-bit ARM only
 
 - **The release APK holds only `arm64-v8a`: 14.4 MB instead of 40 MB.** x86_64 (Intel/AMD) went first (26.6 MB), then 32-bit ARM. Devices that can't install it now (Android says the app isn't compatible): the few Intel/AMD Chromebooks and tablets, and budget phones whose Android runs 32-bit only, mostly Android Go models on Android 11–13. They can still build from source. Debug and profile builds keep all three, so the emulator still works.

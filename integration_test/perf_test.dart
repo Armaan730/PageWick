@@ -30,6 +30,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/util/logger.dart';
@@ -60,14 +63,20 @@ void main() {
           databaseProvider.overrideWithValue(
             AppDatabase(NativeDatabase.memory()),
           ),
+          // Thumbnails go to a throwaway folder too.
+          appStorageDirProvider.overrideWithValue(
+            Directory.systemTemp.createTempSync('perf_storage'),
+          ),
         ],
-        child: const MaterialApp(
-          localizationsDelegates: [
+        child: MaterialApp(
+          // The app's default look: the reader needs the theme's extension.
+          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          localizationsDelegates: const [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: OpenDocumentScreen(request: OpenPath(bookPath)),
+          home: const OpenDocumentScreen(request: OpenPath(bookPath)),
         ),
       ),
     );
