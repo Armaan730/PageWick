@@ -22,8 +22,8 @@ import '../library/thumbnail_cache.dart';
 /// - `thumbs/<hash>.png`: first-page thumbnails
 ///
 /// Imported copies and settings are not included. Restoring *merges*: it
-/// never deletes anything, and a document in both keeps whichever was read
-/// more recently.
+/// never deletes anything, a document in both keeps whichever was read more
+/// recently, and bookmarks from both are kept.
 class LibraryBackup {
   LibraryBackup({
     required this.db,
@@ -114,11 +114,16 @@ class LibraryBackup {
   /// Adds the documents in [backup] to the library and returns how many
   /// were added or brought up to date.
   Future<int> restore(OpenedBackup backup) async {
-    final rows = await _readDocuments(
+    final (rows, bookmarks) = await _readLibrary(
       File(p.join(backup.directory.path, _databaseName)),
     );
     var restored = 0;
     await db.transaction(() async {
+      for (final bookmark in bookmarks) {
+        await db
+            .into(db.bookmarks)
+            .insert(bookmark, mode: InsertMode.insertOrIgnore);
+      }
       for (final row in rows) {
         final current = await (db.select(
           db.documents,
@@ -167,10 +172,13 @@ class LibraryBackup {
 
   /// Opens the backup's own database with the app's schema, so an older
   /// backup is upgraded through the normal migrations first.
-  Future<List<Document>> _readDocuments(File file) async {
+  Future<(List<Document>, List<Bookmark>)> _readLibrary(File file) async {
     final source = AppDatabase(NativeDatabase(file));
     try {
-      return await source.select(source.documents).get();
+      return (
+        await source.select(source.documents).get(),
+        await source.select(source.bookmarks).get(),
+      );
     } on Object {
       throw const BackupException(BackupFailure.damaged);
     } finally {

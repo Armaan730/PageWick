@@ -91,11 +91,23 @@
   "fitWidth": "Fit to width",
   "fitPage": "Fit to page",
   "keepScreenOnLabel": "Keep the screen on while reading",
-  "contentsTooltip": "Contents",
+  "contentsTooltip": "Contents and bookmarks",
   "contentsTitle": "Contents",
   "contentsEmpty": "This document has no table of contents.",
   "contentsExpand": "Show sections",
   "contentsCollapse": "Hide sections",
+  "bookmarksTitle": "Bookmarks",
+  "bookmarksEmpty": "No bookmarks yet. To bookmark a page, tap the bookmark button at the top while you read it.",
+  "bookmarkAdd": "Bookmark this page",
+  "bookmarkRemove": "Remove bookmark",
+  "bookmarkPage": "Page {page}",
+  "@bookmarkPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "openLinkTitle": "Open in browser?",
   "openLinkBody": "This link leaves PageWick:\n{url}",
   "@openLinkBody": {

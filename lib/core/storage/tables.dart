@@ -48,3 +48,18 @@ class AppState extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// A page the user bookmarked (schema v3). Keyed by the document's hash, like
+/// its reading position, so bookmarks survive moving or renaming the file.
+/// There is no foreign key: the repository moves and deletes bookmarks
+/// together with their document.
+class Bookmarks extends Table {
+  TextColumn get hash => text()();
+
+  /// 1-based, as everywhere else in the app.
+  IntColumn get page => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {hash, page};
+}

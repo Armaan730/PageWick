@@ -186,7 +186,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepScreenOnLabel => 'Keep the screen on while reading';
 
   @override
-  String get contentsTooltip => 'Contents';
+  String get contentsTooltip => 'Contents and bookmarks';
 
   @override
   String get contentsTitle => 'Contents';
@@ -199,6 +199,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentsCollapse => 'Hide sections';
+
+  @override
+  String get bookmarksTitle => 'Bookmarks';
+
+  @override
+  String get bookmarksEmpty =>
+      'No bookmarks yet. To bookmark a page, tap the bookmark button at the top while you read it.';
+
+  @override
+  String get bookmarkAdd => 'Bookmark this page';
+
+  @override
+  String get bookmarkRemove => 'Remove bookmark';
+
+  @override
+  String bookmarkPage(int page) {
+    return 'Page $page';
+  }
 
   @override
   String get openLinkTitle => 'Open in browser?';

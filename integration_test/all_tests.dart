@@ -14,6 +14,7 @@ import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
+import '../test/features/bookmarks_test.dart' as bookmarks;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/library_backup_test.dart' as library_backup;
@@ -43,6 +44,7 @@ void main() {
   group('logger', logger.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
+  group('bookmarks', bookmarks.main);
   group('document_info', document_info.main);
   group('folder_listing', folder_listing.main);
   group('library_backup', library_backup.main);

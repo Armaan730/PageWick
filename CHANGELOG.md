@@ -2,6 +2,11 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Reading
+- Bookmarks: bookmark a page from the top bar, and find your bookmarks in a tab beside the table of contents. They're kept when a file is moved or renamed, and included in library backups.
+
 ## 1.0.0 (2026-12-05)
 
 The first public release: a complete PDF reader.

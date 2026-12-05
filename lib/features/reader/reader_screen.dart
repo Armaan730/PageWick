@@ -15,6 +15,7 @@ import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../bookmarks/bookmarks_controller.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import '../opening/open_document.dart';
@@ -275,10 +276,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _showContents() async {
-    _outline ??= widget.document.pdf.document.loadOutline();
-    final node = await showOutlineSheet(context, outline: _outline!);
-    final dest = node?.dest;
-    if (dest != null) await _jump((c) => c.goToDest(dest));
+    final outline = _outline ??= widget.document.pdf.document.loadOutline();
+    final hash = widget.document.hash;
+    // Without a table of contents, open straight on the bookmarks.
+    final hasOutline = await outline.then(
+      (nodes) => nodes.isNotEmpty,
+      onError: (_) => false,
+    );
+    final hasBookmarks = (await ref.read(bookmarksProvider(hash).future))
+        .isNotEmpty;
+    if (!mounted) return;
+    final choice = await showContentsSheet(
+      context,
+      outline: outline,
+      documentHash: hash,
+      startOnBookmarks: !hasOutline && hasBookmarks,
+    );
+    switch (choice) {
+      case GoToDest(:final dest):
+        await _jump((c) => c.goToDest(dest));
+      case GoToBookmark(:final page):
+        await _jump((c) => c.goToPage(pageNumber: page));
+      case null:
+        break;
+    }
   }
 
   void _onLinkTap(PdfLink link) {
@@ -755,6 +776,7 @@ class _TopBar extends ConsumerWidget {
         actions: searching
             ? null
             : [
+                _BookmarkButton(document: document),
                 IconButton(
                   icon: const Icon(Icons.search),
                   tooltip: AppLocalizations.of(context).searchTooltip,
@@ -763,6 +785,36 @@ class _TopBar extends ConsumerWidget {
                 _MoreButton(document: document, onShowInfo: onShowInfo),
               ],
       ),
+    );
+  }
+}
+
+/// Bookmarks the page being read, or removes its bookmark. Filled in brass
+/// while the page is bookmarked.
+class _BookmarkButton extends ConsumerWidget {
+  const _BookmarkButton({required this.document});
+
+  final OpenedDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final page = ref.watch(
+      readerProvider(document).select((s) => s.pageNumber),
+    );
+    final provider = bookmarksProvider(document.hash);
+    final marked = ref.watch(
+      provider.select((pages) => pages.value?.contains(page) ?? false),
+    );
+    return IconButton(
+      isSelected: marked,
+      icon: const Icon(Icons.bookmark_border),
+      selectedIcon: Icon(
+        Icons.bookmark,
+        color: PageWickDecor.of(context).barMark,
+      ),
+      tooltip: marked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
+      onPressed: () => ref.read(provider.notifier).toggle(page),
     );
   }
 }

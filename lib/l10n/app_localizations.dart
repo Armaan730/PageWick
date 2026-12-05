@@ -415,7 +415,7 @@ abstract class AppLocalizations {
   /// No description provided for @contentsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Contents'**
+  /// **'Contents and bookmarks'**
   String get contentsTooltip;
 
   /// No description provided for @contentsTitle.
@@ -441,6 +441,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide sections'**
   String get contentsCollapse;
+
+  /// No description provided for @bookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get bookmarksTitle;
+
+  /// No description provided for @bookmarksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet. To bookmark a page, tap the bookmark button at the top while you read it.'**
+  String get bookmarksEmpty;
+
+  /// No description provided for @bookmarkAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this page'**
+  String get bookmarkAdd;
+
+  /// No description provided for @bookmarkRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark'**
+  String get bookmarkRemove;
+
+  /// No description provided for @bookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String bookmarkPage(int page);
 
   /// No description provided for @openLinkTitle.
   ///

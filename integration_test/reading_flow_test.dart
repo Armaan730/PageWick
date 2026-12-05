@@ -1,6 +1,7 @@
 // End-to-end check for PLAN.md Phase 7: open a PDF by path from the folder
-// browser, go to a page, search, jump from the contents, then "kill" the app
-// and check it reopens the book where reading stopped.
+// browser, go to a page and bookmark it, search, jump from the bookmarks and
+// the contents, then "kill" the app and check it reopens the book where
+// reading stopped.
 //
 // Runs only on a device or emulator (it uses the real file bridge and
 // PDFium), with the sample pushed and All files access granted to the debug
@@ -76,7 +77,7 @@ void main() {
     return database;
   }
 
-  testWidgets('open, go to page, search, contents, kill, resume', (
+  testWidgets('open, go to page, bookmark, search, contents, kill, resume', (
     tester,
   ) async {
     var database = await startApp(tester);
@@ -94,6 +95,10 @@ void main() {
     await tester.tap(find.text('Go'));
     await _find(tester, find.text('42 / 120'));
 
+    // Bookmark it; the button now offers to remove the bookmark.
+    await tester.tap(find.byTooltip('Bookmark this page'));
+    await _find(tester, find.byTooltip('Remove bookmark'));
+
     // Search for a line in the middle of page 99 (a match near the top of a
     // page is centred, which leaves the page above as the current one).
     await tester.tap(find.byTooltip('Search'));
@@ -104,8 +109,18 @@ void main() {
     await _find(tester, find.text('99 / 120'));
     await tester.tap(find.byTooltip('Close search'));
 
+    // Back to page 42 from the Bookmarks tab.
+    await tester.tap(
+      await _find(tester, find.byTooltip('Contents and bookmarks')),
+    );
+    await tester.tap(await _find(tester, find.text('Bookmarks')));
+    await tester.tap(await _find(tester, find.text('Page 42')));
+    await _find(tester, find.text('42 / 120'));
+
     // Jump to "Part 3: Reference" (page 77) from the contents.
-    await tester.tap(await _find(tester, find.byTooltip('Contents')));
+    await tester.tap(
+      await _find(tester, find.byTooltip('Contents and bookmarks')),
+    );
     await tester.tap(await _find(tester, find.text('Part 3: Reference')));
     await _find(tester, find.text('77 / 120'));
 
@@ -114,6 +129,7 @@ void main() {
     final library = LibraryRepository(database);
     final saved = (await library.appState()).lastOpenDocHash!;
     expect((await library.findByHash(saved))!.lastPage, 77);
+    expect(await library.bookmarkedPages(saved), [42]);
 
     // "Kill": drop the app without leaving the reader. A real kill skips the
     // reader's clean-up, so put back the flag that clean-up clears.

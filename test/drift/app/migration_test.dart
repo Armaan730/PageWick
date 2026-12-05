@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -103,6 +104,55 @@ void main() {
           await newDb.select(newDb.appState).get(),
           expectedNewAppStateData,
         );
+      },
+    );
+  });
+
+  // 1.0.0 shipped with v2: its library must reach v3 untouched.
+  test('migration from v2 to v3 keeps every row and adds bookmarks', () async {
+    final opened = DateTime(2026, 12, 5, 8).millisecondsSinceEpoch ~/ 1000;
+    final oldDocumentsData = [
+      v2.DocumentsData(
+        hash: 'c' * 64,
+        path: '/storage/emulated/0/Download/manual.pdf',
+        sourceKind: 'path',
+        displayName: 'manual.pdf',
+        sizeBytes: 4096,
+        mtime: opened,
+        pageCount: 300,
+        hasTextLayer: 1,
+        isEncrypted: 0,
+        lastOpenedAt: opened,
+        lastPage: 120,
+        lastZoom: 1.25,
+        scrollMode: 'continuous',
+        isFavorite: 0,
+      ),
+    ];
+    final oldAppStateData = [
+      v2.AppStateData(id: 0, lastOpenDocHash: 'c' * 64, wasReading: 0),
+    ];
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.documents, oldDocumentsData);
+        batch.insertAll(oldDb.appState, oldAppStateData);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.documents).get(), [
+          for (final row in oldDocumentsData)
+            v3.DocumentsData.fromJson(row.toJson()),
+        ]);
+        expect(await newDb.select(newDb.appState).get(), [
+          for (final row in oldAppStateData)
+            v3.AppStateData.fromJson(row.toJson()),
+        ]);
+        expect(await newDb.select(newDb.bookmarks).get(), isEmpty);
       },
     );
   });

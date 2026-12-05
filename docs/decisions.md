@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 8: bookmarks
+
+- **One bookmark per page, no names.** A `bookmarks` table (document hash, page, when added; the key is hash and page). It's database v3; the step from v2 (what 1.0.0 shipped) only creates the table, and a migration test checks a 1.0.0 library comes through untouched.
+- **Bookmarks belong to the document's hash, like the reading position.** When a file at a known path changes (new hash), its bookmarks move to the new row, except pages past the new last page. Deleting an imported copy deletes its bookmarks. There's no foreign key; the repository does both, since SQLite foreign keys would need `PRAGMA foreign_keys` on every connection.
+- **Library backups include them** (the backup already copies the whole database). Restoring keeps the bookmarks from both the backup and the phone, in line with "restore never deletes".
+- **In the reader:** a bookmark button in the top bar, left of Search, filled in brass while the current page is bookmarked (the same brass as the progress line, already contrast-checked against the bars). The contents button now opens one sheet with two tabs, Contents and Bookmarks; its tooltip is "Contents and bookmarks". When a document has no table of contents but has bookmarks, the sheet opens on Bookmarks.
+- **Removing a bookmark in the sheet leaves it listed, with an empty icon, until the sheet closes,** so a slip is undone by tapping it again. A SnackBar Undo wouldn't show above a modal sheet.
+- **The sheet is now a fixed 70% of the screen height** instead of a draggable sheet: a draggable sheet's scroll controller can drive only one list, and the two tabs are two lists.
+- **Bug caught on the emulator:** the tab labels were almost invisible (1.08:1), because the blotter theme's tabs are coloured for the green frame. The sheet's tabs now take the paper's colours. Flutter's `textContrastGuideline` didn't flag it (it skips tab labels), so `bookmarks_test.dart` measures the tab colours against the sheet in all four looks, and runs the guidelines with semantics on.
+- Left out for now: names or notes on bookmarks (highlights and notes are Phase 9), and bookmark marks on the page rail.
+
 ## 2026-12-05 — Phase 7: the release build on the user's phone
 
 - **Installed** (Redmi K20 Pro, Android 17, 60 Hz). The copy from 2026-12-03 had been signed with the debug key, before the release key existed, so Android refused to update it; it was uninstalled (nothing in it to keep, the user said) and the 14.4 MB build installed fresh. Every later release updates over this one.

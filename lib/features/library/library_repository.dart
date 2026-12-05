@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 
-/// Reads and writes the `documents` table.
+/// Reads and writes the `documents` table and the bookmarks that belong to
+/// each document.
 class LibraryRepository {
   LibraryRepository(this._db);
 
@@ -29,8 +30,8 @@ class LibraryRepository {
   ///
   /// If a *different* file now sits at [path] (edited in another app, or
   /// replaced), the old row is stale: it is removed, and a brand-new row
-  /// inherits its reading position, so the file doesn't appear twice in
-  /// Recent and the reader still opens where it was.
+  /// inherits its reading position and bookmarks, so the file doesn't appear
+  /// twice in Recent and the reader still opens where it was.
   Future<void> recordOpened({
     required String hash,
     required String path,
@@ -75,9 +76,17 @@ class LibraryRepository {
         .into(_db.documents)
         .insert(row, onConflict: DoUpdate((_) => facts));
     for (final old in stale) {
-      await (_db.delete(
-        _db.documents,
-      )..where((d) => d.hash.equals(old.hash))).go();
+      // Bookmarks beyond the new last page have nowhere to go.
+      for (final bookmark in await _bookmarksOf(old.hash)) {
+        if (bookmark.page > pageCount) continue;
+        await _db
+            .into(_db.bookmarks)
+            .insert(
+              bookmark.copyWith(hash: hash),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      await _deleteDocument(old.hash);
     }
   });
 
@@ -131,8 +140,18 @@ class LibraryRepository {
     final rows = await (_db.select(
       _db.documents,
     )..where((d) => d.path.equals(path))).get();
-    await (_db.delete(_db.documents)..where((d) => d.path.equals(path))).go();
+    await _db.transaction(() async {
+      for (final row in rows) {
+        await _deleteDocument(row.hash);
+      }
+    });
     return [for (final row in rows) row.hash];
+  }
+
+  /// A document and everything keyed by its hash.
+  Future<void> _deleteDocument(String hash) async {
+    await (_db.delete(_db.bookmarks)..where((b) => b.hash.equals(hash))).go();
+    await (_db.delete(_db.documents)..where((d) => d.hash.equals(hash))).go();
   }
 
   Future<void> restoreToRecent(String hash, DateTime openedAt) =>
@@ -157,6 +176,31 @@ class LibraryRepository {
       (_db.update(
         _db.documents,
       )..where((d) => d.hash.equals(hash))).write(values);
+
+  // ---- Bookmarks -----------------------------------------------------------
+
+  /// The bookmarked pages of a document, in page order.
+  Future<List<int>> bookmarkedPages(String hash) async => [
+    for (final bookmark in await _bookmarksOf(hash)) bookmark.page,
+  ];
+
+  Future<List<Bookmark>> _bookmarksOf(String hash) =>
+      (_db.select(_db.bookmarks)
+            ..where((b) => b.hash.equals(hash))
+            ..orderBy([(b) => OrderingTerm.asc(b.page)]))
+          .get();
+
+  /// Bookmarking a page twice keeps the first bookmark.
+  Future<void> addBookmark(String hash, int page, {required DateTime at}) => _db
+      .into(_db.bookmarks)
+      .insert(
+        BookmarksCompanion.insert(hash: hash, page: page, createdAt: at),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  Future<void> removeBookmark(String hash, int page) => (_db.delete(
+    _db.bookmarks,
+  )..where((b) => b.hash.equals(hash) & b.page.equals(page))).go();
 
   // ---- app_state: reopening after Android kills the app ------------------
 

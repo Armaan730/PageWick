@@ -1,80 +1,145 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../bookmarks/bookmarks_list.dart';
 
-/// Shows the table of contents as a bottom sheet. Returns the chosen entry,
-/// or null when the sheet is closed.
-Future<PdfOutlineNode?> showOutlineSheet(
+/// What the reader should go to, chosen in the contents sheet.
+sealed class ContentsChoice {
+  const ContentsChoice();
+}
+
+/// An entry in the table of contents.
+class GoToDest extends ContentsChoice {
+  const GoToDest(this.dest);
+  final PdfDest dest;
+}
+
+/// A bookmarked page.
+class GoToBookmark extends ContentsChoice {
+  const GoToBookmark(this.page);
+  final int page;
+}
+
+/// The table of contents and the bookmarks, as two tabs in a bottom sheet.
+/// Returns what was chosen, or null when the sheet is closed.
+Future<ContentsChoice?> showContentsSheet(
   BuildContext context, {
   required Future<List<PdfOutlineNode>> outline,
-}) => showModalBottomSheet<PdfOutlineNode>(
+  required String documentHash,
+  bool startOnBookmarks = false,
+}) => showModalBottomSheet<ContentsChoice>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  builder: (context) => DraggableScrollableSheet(
-    expand: false,
-    initialChildSize: 0.6,
-    maxChildSize: 0.95,
-    builder: (context, scrollController) => FutureBuilder(
-      future: outline,
-      builder: (context, snapshot) => switch (snapshot) {
-        AsyncSnapshot(:final data?) => OutlineList(
-          nodes: data,
-          scrollController: scrollController,
-          onSelect: (node) => Navigator.of(context).pop(node),
-        ),
-        // A broken outline is treated like a missing one.
-        AsyncSnapshot(hasError: true) => OutlineList(
-          nodes: const [],
-          scrollController: scrollController,
-          onSelect: (_) {},
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+  builder: (context) => SizedBox(
+    // Tall enough for a long outline; each tab scrolls on its own.
+    height: MediaQuery.sizeOf(context).height * 0.7,
+    child: ContentsTabs(
+      outline: outline,
+      documentHash: documentHash,
+      startOnBookmarks: startOnBookmarks,
+      onChoose: (choice) => Navigator.of(context).pop(choice),
     ),
   ),
 );
 
-/// The outline as an expandable tree. Tapping an entry selects it; the arrow
-/// beside an entry with sub-entries shows or hides them.
-class OutlineList extends StatelessWidget {
-  const OutlineList({
+class ContentsTabs extends StatelessWidget {
+  const ContentsTabs({
     super.key,
-    required this.nodes,
-    required this.onSelect,
-    this.scrollController,
+    required this.outline,
+    required this.documentHash,
+    required this.onChoose,
+    this.startOnBookmarks = false,
   });
 
-  final List<PdfOutlineNode> nodes;
-  final ValueChanged<PdfOutlineNode> onSelect;
-  final ScrollController? scrollController;
+  final Future<List<PdfOutlineNode>> outline;
+  final String documentHash;
+  final ValueChanged<ContentsChoice> onChoose;
+  final bool startOnBookmarks;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListView(
-      controller: scrollController,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space4,
-            0,
-            Tokens.space4,
-            Tokens.space2,
+    final scheme = Theme.of(context).colorScheme;
+    final mark = PageWickDecor.of(context).progressFill;
+    return DefaultTabController(
+      length: 2,
+      initialIndex: startOnBookmarks ? 1 : 0,
+      child: Column(
+        children: [
+          // The theme's tabs are drawn for the green frame; these sit on
+          // the sheet's paper, so take the paper's colours.
+          TabBar(
+            labelColor: scheme.onSurface,
+            unselectedLabelColor: scheme.onSurfaceVariant,
+            indicator: UnderlineTabIndicator(
+              borderSide: BorderSide(color: mark, width: 2),
+            ),
+            dividerColor: scheme.outlineVariant,
+            overlayColor: WidgetStatePropertyAll(
+              scheme.onSurface.withValues(alpha: 0.08),
+            ),
+            tabs: [
+              Tab(text: l10n.contentsTitle),
+              Tab(text: l10n.bookmarksTitle),
+            ],
           ),
-          child: Text(l10n.contentsTitle, style: theme.textTheme.titleLarge),
-        ),
-        if (nodes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(Tokens.space4),
-            child: Text(l10n.contentsEmpty),
-          )
-        else
-          for (final node in nodes)
-            _OutlineTile(node: node, depth: 0, onSelect: onSelect),
+          Expanded(
+            child: TabBarView(
+              children: [
+                FutureBuilder(
+                  future: outline,
+                  builder: (context, snapshot) => switch (snapshot) {
+                    AsyncSnapshot(:final data?) => OutlineList(
+                      nodes: data,
+                      onSelect: (node) => onChoose(GoToDest(node.dest!)),
+                    ),
+                    // A broken outline is treated like a missing one.
+                    AsyncSnapshot(hasError: true) => OutlineList(
+                      nodes: const [],
+                      onSelect: (_) {},
+                    ),
+                    _ => const Center(child: CircularProgressIndicator()),
+                  },
+                ),
+                BookmarksList(
+                  documentHash: documentHash,
+                  onSelect: (page) => onChoose(GoToBookmark(page)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The outline as an expandable tree. Tapping an entry selects it; the arrow
+/// beside an entry with sub-entries shows or hides them.
+class OutlineList extends StatelessWidget {
+  const OutlineList({super.key, required this.nodes, required this.onSelect});
+
+  final List<PdfOutlineNode> nodes;
+  final ValueChanged<PdfOutlineNode> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (nodes.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(Tokens.space4),
+        child: Text(l10n.contentsEmpty),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.only(top: Tokens.space2),
+      children: [
+        for (final node in nodes)
+          _OutlineTile(node: node, depth: 0, onSelect: onSelect),
       ],
     );
   }

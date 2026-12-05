@@ -168,4 +168,57 @@ void main() {
     expect(await library.findByHash('a'), isNull);
     expect(await library.findByHash('b'), isNotNull);
   });
+
+  group('bookmarks', () {
+    test('are listed in page order, each page once', () async {
+      await record('a', DateTime(2026, 12, 1));
+      final at = DateTime(2026, 12, 5);
+      await library.addBookmark('a', 9, at: at);
+      await library.addBookmark('a', 2, at: at);
+      await library.addBookmark('a', 9, at: at); // twice keeps one
+      await library.addBookmark('b', 4, at: at); // another document
+
+      expect(await library.bookmarkedPages('a'), [2, 9]);
+
+      await library.removeBookmark('a', 9);
+      expect(await library.bookmarkedPages('a'), [2]);
+    });
+
+    test('move to the new row when the file at a path changes', () async {
+      await record('v1', DateTime(2026, 11, 1)); // 10 pages, at /v1.pdf
+      final at = DateTime(2026, 12, 5);
+      for (final page in [3, 8, 10]) {
+        await library.addBookmark('v1', page, at: at);
+      }
+
+      // Edited elsewhere: a new hash, and two pages fewer.
+      await library.recordOpened(
+        hash: 'v2',
+        path: '/v1.pdf',
+        sourceKind: SourceKind.path,
+        displayName: 'v1.pdf',
+        sizeBytes: 2,
+        mtime: DateTime(2026, 12),
+        pageCount: 8,
+        hasTextLayer: true,
+        isEncrypted: false,
+        openedAt: DateTime(2026, 12, 1),
+      );
+
+      expect(await library.bookmarkedPages('v2'), [3, 8]); // 10 is gone
+      expect(await library.bookmarkedPages('v1'), isEmpty);
+    });
+
+    test('go with a forgotten imported copy', () async {
+      await record('a', DateTime(2026, 12, 1));
+      await record('b', DateTime(2026, 12, 1));
+      await library.addBookmark('a', 1, at: DateTime(2026, 12, 5));
+      await library.addBookmark('b', 1, at: DateTime(2026, 12, 5));
+
+      await library.forgetPath('/a.pdf');
+
+      expect(await library.bookmarkedPages('a'), isEmpty);
+      expect(await library.bookmarkedPages('b'), [1]);
+    });
+  });
 }

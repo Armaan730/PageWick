@@ -31,6 +31,10 @@ Pitfalls hit so far, so they only cost time once.
 - **Tapping a settings entry below the fold needs three steps** (`tapSetting` in `test/features/settings_test.dart`): `scrollUntilVisible` (entries far down aren't built yet, so `ensureVisible` alone finds nothing), then `ensureVisible` (`scrollUntilVisible` stops at a tile that is built but still just below the screen), then `pumpAndSettle` before the tap.
 - **Work that finishes after a SnackBar appears** (a `finally` clean-up) needs `pumpUntil(tester, () => …)` before checking its result.
 - **A `ColoredBox` with no child has no size** inside loose constraints (e.g. under `Container(alignment: …)` or a `FractionallySizedBox` without `heightFactor`), so it draws nothing. Give it `heightFactor: 1` or an explicit size.
+- **`meetsGuideline(...)` checks nothing unless semantics is on.** Call `tester.ensureSemantics()` first and `dispose()` the handle at the end of the test body (a teardown is too late: "A SemanticsHandle was active at the end of the test").
+- **`textContrastGuideline` skips tab labels.** Faint tabs (1.08:1) passed it. Check such colours directly: read the `RichText` under the widget and compare its colour with the background (`contrast()` in `test/app/theme_test.dart`).
+- **The blotter theme's tabs are coloured for the green frame.** A `TabBar` on paper (a sheet, a dialog) must set its own label, indicator and overlay colours.
+- **Riverpod 3's `Override` type is in `package:flutter_riverpod/misc.dart`**, not the main import.
 - **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 
 ## drift
@@ -60,6 +64,7 @@ Pitfalls hit so far, so they only cost time once.
 - **Lazy lists only build visible rows**, so `uiautomator dump` can't see items below the fold. Filter or scroll to an item before checking for it.
 - **`uiautomator dump` doesn't show `SelectableText`.** Take a screenshot instead.
 - **Reading the app's log file:** debug builds allow `adb shell run-as com.armaan730.pagewick.debug cat files/logs/pagewick.log`.
+- **`flutter test` on a device replaces the debug app with its test runner**, and writes the runner over `build/app/outputs/flutter-apk/app-debug.apk` too. Started by hand, the runner sits on the start-up screen waiting for the test tool. Run `flutter build apk --debug` again before installing the debug app.
 - **`flutter test` on a device uninstalls the app afterwards**, taking All files access with it, and the app isn't installed yet when the run starts, so access can't be granted first. Install the debug APK yourself, grant access with `appops`, then run with `--no-uninstall` (see the header of `integration_test/reading_flow_test.dart`).
 - **The emulator's `adb install` hung (both streamed and `--no-streaming`)** until it was cold-booted with `-no-snapshot-load`. A quick-boot snapshot can leave the package manager stuck.
 - **Back after a jump returns to where you were**, and that includes the reader's toolbar arrow. An adb script that goes to a page and then taps Back once is still in the reader, back on the old page. Scroll with `input swipe` instead when a script needs to leave a document on a given page.

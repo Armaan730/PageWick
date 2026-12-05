@@ -130,6 +130,23 @@ void main() {
     expect((await other.repo.findByHash(hashB))!.lastPage, 8);
   });
 
+  test('bookmarks from the backup and the phone are both kept', () async {
+    await phone.add(hashA, openedAt: DateTime(2026, 12, 1));
+    await phone.repo.addBookmark(hashA, 12, at: DateTime(2026, 12, 1));
+    await phone.repo.addBookmark(hashA, 40, at: DateTime(2026, 12, 1));
+    final zip = await phone.backup.create();
+
+    // This phone read A more recently, so its row wins, but bookmarks merge.
+    final other = await freshLibrary();
+    await other.add(hashA, openedAt: DateTime(2026, 12, 3));
+    await other.repo.addBookmark(hashA, 40, at: DateTime(2026, 12, 3));
+    await other.repo.addBookmark(hashA, 77, at: DateTime(2026, 12, 3));
+
+    await other.backup.restore(await other.backup.open(zip.path));
+
+    expect(await other.repo.bookmarkedPages(hashA), [12, 40, 77]);
+  });
+
   test(
     'an imported copy that is gone comes back without showing in Recent',
     () async {
