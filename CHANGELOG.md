@@ -7,6 +7,9 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ### Reading
 - Bookmarks: bookmark a page from the top bar, and find your bookmarks in a tab beside the table of contents. They're kept when a file is moved or renamed, and included in library backups.
 
+### Library
+- Favourites: star a document in Recent to keep it at the top, under Favourites. It stays there even after you remove it from Recent.
+
 ## 1.0.0 (2026-12-05)
 
 The first public release: a complete PDF reader.

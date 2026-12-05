@@ -90,13 +90,21 @@ class LibraryRepository {
     }
   });
 
-  /// Documents opened before, most recent first. Updates live.
+  /// The home screen's list: favourites first, then documents opened
+  /// before, each most recent first. A favourite stays even after it is
+  /// removed from Recent. Updates live.
   Stream<List<Document>> watchRecent({int limit = 50}) =>
       (_db.select(_db.documents)
-            ..where((d) => d.lastOpenedAt.isNotNull())
-            ..orderBy([(d) => OrderingTerm.desc(d.lastOpenedAt)])
+            ..where((d) => d.lastOpenedAt.isNotNull() | d.isFavorite)
+            ..orderBy([
+              (d) => OrderingTerm.desc(d.isFavorite),
+              (d) => OrderingTerm.desc(d.lastOpenedAt),
+            ])
             ..limit(limit))
           .watch();
+
+  Future<void> setFavorite(String hash, bool favorite) =>
+      _updateDocument(hash, DocumentsCompanion(isFavorite: Value(favorite)));
 
   /// Saves where the reader is in a document.
   Future<void> saveReadingPosition(

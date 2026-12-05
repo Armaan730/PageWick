@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 8: favourites
+
+- **A star on every Recent entry**, outlined until it's a favourite, then filled in brass. It's one tap and TalkBack reads it ("Add to favourites" / "Remove from favourites"). A long-press menu was the alternative, but it's hidden from people who don't know to look for it.
+- **Favourites sit at the top of the Recent tab under a "Favourites" heading**, with "Recently opened" below. A document is listed once. With no favourites there are no headings, so the tab looks as it did in 1.0. Headings are marked as headings for TalkBack.
+- **A favourite stays when it's taken off Recent** (swipe or Clear recent). Favourite rows aren't swiped away; they're unstarred. The database query behind Recent now returns favourites too (favourites first, then most recently opened), so both sections come from one live list.
+- No database change: `documents.isFavorite` has been there since Phase 1, and backups already carry it. Not added: a star in the All PDFs and Folders lists, or in the reader. Those can come later if favourites get used.
+
 ## 2026-12-05 — Phase 8: bookmarks
 
 - **One bookmark per page, no names.** A `bookmarks` table (document hash, page, when added; the key is hash and page). It's database v3; the step from v2 (what 1.0.0 shipped) only creates the table, and a migration test checks a 1.0.0 library comes through untouched.

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -24,21 +25,24 @@ const phoneLandscape = Screen('phone landscape', 914, 411);
 const tablet = Screen('tablet', 800, 1280);
 const tabletLandscape = Screen('tablet landscape', 1280, 800);
 
-Document _doc(String name, {int lastPage = 3}) => Document(
-  hash: name,
-  path: '/storage/emulated/0/Download/$name',
-  sourceKind: SourceKind.path,
-  displayName: name,
-  sizeBytes: 1,
-  mtime: DateTime(2026),
-  pageCount: 120,
-  isEncrypted: false,
-  lastOpenedAt: DateTime(2026, 12, 1),
-  lastPage: lastPage,
-  isFavorite: false,
-);
+Document _doc(String name, {int lastPage = 3, bool favourite = false}) =>
+    Document(
+      hash: name,
+      path: '/storage/emulated/0/Download/$name',
+      sourceKind: SourceKind.path,
+      displayName: name,
+      sizeBytes: 1,
+      mtime: DateTime(2026),
+      pageCount: 120,
+      isEncrypted: false,
+      lastOpenedAt: DateTime(2026, 12, 1),
+      lastPage: lastPage,
+      isFavorite: favourite,
+    );
 
 final _recent = [
+  // A favourite, so the section headings and stars are checked too.
+  _doc('Cookbook.pdf', lastPage: 12, favourite: true),
   _doc('A field guide to the birds of the eastern seaboard.pdf', lastPage: 67),
   _doc('Invoice 2026-11.pdf', lastPage: 1),
 ];
@@ -85,7 +89,20 @@ final screens = <String, Future<void> Function(WidgetTester)>{
 /// are opened directly (the reader needs PDFium).
 final overlays = <String, Future<void> Function(WidgetTester)>{
   'the missing-file sheet': (tester) async {
-    await tester.tap(find.text('Invoice 2026-11.pdf'));
+    // At 200% text in landscape it's below the fold.
+    final missing = find.text('Invoice 2026-11.pdf');
+    await tester.scrollUntilVisible(
+      missing,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(RecentList),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(missing);
     await tester.pumpAndSettle();
   },
   'the sort menu': (tester) async {

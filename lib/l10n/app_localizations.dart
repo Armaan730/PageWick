@@ -730,6 +730,30 @@ abstract class AppLocalizations {
   /// **'Removed from Recent'**
   String get recentRemoved;
 
+  /// No description provided for @favouritesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get favouritesTitle;
+
+  /// No description provided for @recentlyOpenedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently opened'**
+  String get recentlyOpenedTitle;
+
+  /// No description provided for @favouriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get favouriteAdd;
+
+  /// No description provided for @favouriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get favouriteRemove;
+
   /// No description provided for @undo.
   ///
   /// In en, this message translates to:

@@ -373,6 +373,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentRemoved => 'Removed from Recent';
 
   @override
+  String get favouritesTitle => 'Favourites';
+
+  @override
+  String get recentlyOpenedTitle => 'Recently opened';
+
+  @override
+  String get favouriteAdd => 'Add to favourites';
+
+  @override
+  String get favouriteRemove => 'Remove from favourites';
+
+  @override
   String get undo => 'Undo';
 
   @override

@@ -50,7 +50,9 @@ String openedAgo(AppLocalizations l10n, DateTime opened, DateTime now) {
 }
 
 /// The Recent tab: first-page thumbnail, name, progress and when it was last
-/// opened. Swipe an entry away to remove it (with Undo).
+/// opened. Favourites come first, under their own heading. The star on each
+/// entry makes it a favourite; swipe a recent entry away to remove it (with
+/// Undo). Favourites aren't swiped away: they're unstarred.
 class RecentList extends ConsumerStatefulWidget {
   const RecentList({super.key, required this.onBrowseFolders});
 
@@ -102,16 +104,38 @@ class _RecentListState extends ConsumerState<RecentList> {
           data: (all) {
             // Forget hidden entries once the database has caught up.
             _hidden.retainAll(all.map((d) => d.hash));
-            final documents = [
+            final favourites = [
               for (final d in all)
-                if (!_hidden.contains(d.hash)) d,
+                if (d.isFavorite) d,
             ];
-            if (documents.isEmpty) return _empty(context, l10n);
+            final recent = [
+              for (final d in all)
+                if (!d.isFavorite &&
+                    d.lastOpenedAt != null &&
+                    !_hidden.contains(d.hash))
+                  d,
+            ];
+            if (favourites.isEmpty && recent.isEmpty) {
+              return _empty(context, l10n);
+            }
             final now = DateTime.now();
             return ListView(
               padding: readableInsets(context),
               children: [
-                for (final document in documents)
+                // Without favourites the list looks as it always did.
+                if (favourites.isNotEmpty) ...[
+                  _SectionHeading(l10n.favouritesTitle),
+                  for (final document in favourites)
+                    _RecentTile(
+                      key: ValueKey(document.hash),
+                      document: document,
+                      now: now,
+                      onRemove: () => _remove(document),
+                    ),
+                  if (recent.isNotEmpty)
+                    _SectionHeading(l10n.recentlyOpenedTitle),
+                ],
+                for (final document in recent)
                   Dismissible(
                     key: ValueKey(document.hash),
                     direction: DismissDirection.endToStart,
@@ -160,8 +184,37 @@ class _RecentListState extends ConsumerState<RecentList> {
   );
 }
 
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Tokens.space4,
+        Tokens.space4,
+        Tokens.space4,
+        Tokens.space1,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RecentTile extends ConsumerStatefulWidget {
   const _RecentTile({
+    super.key,
     required this.document,
     required this.now,
     required this.onRemove,
@@ -312,6 +365,17 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
                 ),
               ],
             ],
+          ),
+          trailing: IconButton(
+            isSelected: document.isFavorite,
+            icon: const Icon(Icons.star_border),
+            selectedIcon: Icon(Icons.star, color: decor.progressFill),
+            tooltip: document.isFavorite
+                ? l10n.favouriteRemove
+                : l10n.favouriteAdd,
+            onPressed: () => ref
+                .read(libraryRepositoryProvider)
+                .setFavorite(document.hash, !document.isFavorite),
           ),
           onTap: missing ? _onMissing : () => _open(document),
         );

@@ -221,4 +221,25 @@ void main() {
       expect(await library.bookmarkedPages('b'), [1]);
     });
   });
+
+  test('favourites come first and stay when removed from Recent', () async {
+    await record('a', DateTime(2026, 12, 1));
+    await record('b', DateTime(2026, 12, 3));
+    await record('c', DateTime(2026, 12, 2));
+
+    await library.setFavorite('a', true);
+    expect((await library.watchRecent().first).map((d) => d.hash), [
+      'a',
+      'b',
+      'c',
+    ]);
+
+    await library.removeFromRecent('a');
+    await library.clearRecent();
+    final rows = await library.watchRecent().first;
+    expect(rows.map((d) => d.hash), ['a'], reason: 'still a favourite');
+
+    await library.setFavorite('a', false);
+    expect(await library.watchRecent().first, isEmpty);
+  });
 }

@@ -230,20 +230,24 @@ void openingTests() {
 }
 
 void recentTests() {
-  Document doc({required String name, int lastPage = 1, int pages = 240}) =>
-      Document(
-        hash: name,
-        path: '/missing/$name',
-        sourceKind: SourceKind.path,
-        displayName: name,
-        sizeBytes: 1,
-        mtime: DateTime(2026),
-        pageCount: pages,
-        isEncrypted: false,
-        lastOpenedAt: DateTime(2026, 12, 1),
-        lastPage: lastPage,
-        isFavorite: false,
-      );
+  Document doc({
+    required String name,
+    int lastPage = 1,
+    int pages = 240,
+    bool favourite = false,
+  }) => Document(
+    hash: name,
+    path: '/missing/$name',
+    sourceKind: SourceKind.path,
+    displayName: name,
+    sizeBytes: 1,
+    mtime: DateTime(2026),
+    pageCount: pages,
+    isEncrypted: false,
+    lastOpenedAt: DateTime(2026, 12, 1),
+    lastPage: lastPage,
+    isFavorite: favourite,
+  );
 
   testWidgets('a missing file says so; Remove takes it off the list', (
     tester,
@@ -351,6 +355,59 @@ void recentTests() {
 
     expect(find.text('Novel.pdf'), findsOneWidget);
     expect(find.textContaining('Page 12 of 240'), findsOneWidget);
+  });
+
+  testWidgets('without favourites there are no section headings', (
+    tester,
+  ) async {
+    await pumpApp(tester, startOnFolders: false, recent: [doc(name: 'A.pdf')]);
+
+    expect(find.text('Favourites'), findsNothing);
+    expect(find.text('Recently opened'), findsNothing);
+    expect(find.byTooltip('Add to favourites'), findsOneWidget);
+  });
+
+  testWidgets('favourites come first, under their own heading', (tester) async {
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [
+        doc(name: 'Cookbook.pdf', favourite: true),
+        doc(name: 'Novel.pdf'),
+      ],
+    );
+
+    final order = [
+      'Favourites',
+      'Cookbook.pdf',
+      'Recently opened',
+      'Novel.pdf',
+    ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
+    expect(order, [...order]..sort());
+    expect(find.byTooltip('Remove from favourites'), findsOneWidget);
+    // Favourites are unstarred, not swiped away.
+    expect(
+      find.ancestor(
+        of: find.text('Cookbook.pdf'),
+        matching: find.byType(Dismissible),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the star saves a document as a favourite', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final novel = doc(name: 'Novel.pdf');
+    await db.into(db.documents).insert(novel);
+    await pumpApp(tester, db: db, startOnFolders: false, recent: [novel]);
+
+    await tester.tap(find.byTooltip('Add to favourites'));
+    await pumpUntil(tester, () => false, attempts: 5);
+
+    final row = await tester.runAsync(
+      () => LibraryRepository(db).findByHash(novel.hash),
+    );
+    expect(row!.isFavorite, isTrue);
   });
 
   testWidgets('an empty Recent tab offers to browse folders', (tester) async {
