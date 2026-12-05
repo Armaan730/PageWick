@@ -112,7 +112,7 @@ Spike UI issue (not a pdfrx problem): the translucent bars let page text show th
 
 ## Performance on the real phone (2026-12-01)
 
-Redmi K20 Pro (Snapdragon 855, 6 GB, 60 Hz), Android 17. Release or profile builds, arm64.
+The user's phone (a high-end model from 2019, 60 Hz), Android 17. Release or profile builds, arm64.
 
 | Measure | Result | How |
 |---|---|---|

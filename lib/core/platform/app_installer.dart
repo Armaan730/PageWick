@@ -42,12 +42,19 @@ class AndroidAppInstaller implements AppInstaller {
   Future<void> openInstallSettings() =>
       _channel.invokeMethod<void>('openInstallSettings');
 
+  /// Never throws: an error from Android (another install still running,
+  /// for example) is a failed install, so the update sheet can offer to try
+  /// again instead of staying on "Installing…".
   @override
   Future<InstallOutcome> install(String apkPath) async {
-    final status = await _channel.invokeMethod<String>('install', {
-      'path': apkPath,
-    });
-    return InstallOutcome.values.asNameMap()[status] ?? InstallOutcome.failed;
+    try {
+      final status = await _channel.invokeMethod<String>('install', {
+        'path': apkPath,
+      });
+      return InstallOutcome.values.asNameMap()[status] ?? InstallOutcome.failed;
+    } on PlatformException {
+      return InstallOutcome.failed;
+    }
   }
 }
 

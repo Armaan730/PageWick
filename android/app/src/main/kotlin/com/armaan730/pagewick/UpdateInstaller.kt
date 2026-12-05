@@ -54,8 +54,15 @@ class UpdateInstaller(
                 }
                 if (confirm == null) {
                     finish("failed")
-                } else {
+                    return
+                }
+                // An exception here would crash the app (this runs in a
+                // broadcast receiver) and leave the install hanging, e.g. on
+                // a device whose policy has no installer screen.
+                try {
                     activity.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    finish("failed")
                 }
                 return
             }
@@ -118,8 +125,10 @@ class UpdateInstaller(
         pending = result
         // Copying the APK into the session is disk work: off the main thread.
         Thread {
+            var installer: PackageInstaller? = null
+            var sessionId: Int? = null
             try {
-                val installer = activity.packageManager.packageInstaller
+                installer = activity.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(
                     PackageInstaller.SessionParams.MODE_FULL_INSTALL,
                 ).apply {
@@ -128,6 +137,7 @@ class UpdateInstaller(
                     setSize(file.length())
                 }
                 val id = installer.createSession(params)
+                sessionId = id
                 installer.openSession(id).use { session ->
                     file.inputStream().use { input ->
                         session.openWrite("update.apk", 0, file.length()).use { output ->
@@ -145,7 +155,11 @@ class UpdateInstaller(
                     session.commit(callback.intentSender)
                 }
             } catch (e: Exception) {
-                main.post { finish(if (e is java.io.IOException) "storage" else "failed") }
+                // Abandoning the session deletes what was copied into it;
+                // otherwise a half-copied APK holds space for days, which
+                // hurts most when the copy failed because the phone is full.
+                sessionId?.let { id -> runCatching { installer?.abandonSession(id) } }
+                finish(if (e is java.io.IOException) "storage" else "failed")
             }
         }.start()
     }

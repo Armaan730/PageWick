@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 
 import '../test/app/page_colour_test.dart' as page_colour;
 import '../test/app/theme_test.dart' as theme;
+import '../test/core/app_installer_test.dart' as app_installer;
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
@@ -42,6 +43,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   group('page_colour', page_colour.main);
   group('theme', theme.main);
+  group('app_installer', app_installer.main);
   group('database', database.main);
   group('file_hash', file_hash.main);
   group('logger', logger.main);

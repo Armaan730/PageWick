@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_controller.dart';
 import 'package:pagewick/features/updates/update_source.dart';
 
@@ -261,6 +263,65 @@ void main() {
         expect(state.step, UpdateStep.failed);
         expect(state.failure, failure);
       }
+    });
+
+    group('a copy kept from an earlier attempt', () {
+      // What the fake download writes, and the release that vouches for it.
+      final good = List.filled(4, 7);
+      final release = AppRelease(
+        version: '1.2.0',
+        apkUrl: Uri.parse('https://example.invalid/PageWick-1.2.0.apk'),
+        apkSize: 4,
+        sha256: sha256.convert(good).toString(),
+        pageUrl: Uri.parse('https://example.invalid/releases/v1.2.0'),
+        notes: '',
+      );
+      File kept() => File('${config.downloadDir.path}/PageWick-1.2.0.apk');
+
+      setUp(() => source.release = release);
+
+      test('is used when its checksum matches', () async {
+        kept()
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(good);
+        final c = await found();
+        await controller(c).downloadAndInstall();
+        expect(source.downloads, 0);
+        expect(installer.installed, hasLength(1));
+      });
+
+      test(
+        'of the right size but different bytes is downloaded again',
+        () async {
+          kept()
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([1, 2, 3, 4]);
+          final c = await found();
+          await controller(c).downloadAndInstall();
+          expect(source.downloads, 1);
+          expect(File(installer.installed.single).readAsBytesSync(), good);
+        },
+      );
+
+      test(
+        'damaged while the user was allowing installs is not installed',
+        () async {
+          installer.allowed = false;
+          final c = await found();
+          await controller(c).downloadAndInstall();
+          expect(
+            c.read(updateControllerProvider).step,
+            UpdateStep.needsPermission,
+          );
+
+          kept().writeAsBytesSync([1, 2, 3, 4]);
+          installer.allowed = true;
+          await controller(c).onResume();
+          expect(installer.installed, isEmpty);
+          expect(kept().existsSync(), isFalse);
+          expect(c.read(updateControllerProvider).step, UpdateStep.available);
+        },
+      );
     });
 
     test('a broken or tampered download is never installed', () async {

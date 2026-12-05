@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -208,7 +209,16 @@ class UpdateController extends Notifier<UpdateState> {
     final release = state.release;
     if (release == null || state.busy) return;
     final file = _apkFile(release);
-    if (!await _isComplete(file, release)) {
+    if (await file.exists()) {
+      // A copy from an earlier tap: "Checking the download…" while it's
+      // checked.
+      state = UpdateState(
+        UpdateStep.downloading,
+        release: release,
+        progress: 1,
+      );
+    }
+    if (!await _isIntact(file, release)) {
       state = UpdateState(UpdateStep.downloading, release: release);
       var shown = 0.0;
       try {
@@ -250,7 +260,14 @@ class UpdateController extends Notifier<UpdateState> {
     final release = state.release;
     if (state.step == UpdateStep.needsPermission && release != null) {
       if (await ref.read(appInstallerProvider).canInstall()) {
-        await _install(release, _apkFile(release));
+        final file = _apkFile(release);
+        if (await _isIntact(file, release)) {
+          await _install(release, file);
+        } else {
+          // Gone or damaged while the user was in Settings: Update again
+          // downloads it afresh.
+          state = _found(release);
+        }
       }
       return;
     }
@@ -311,8 +328,22 @@ class UpdateController extends Notifier<UpdateState> {
   File _apkFile(AppRelease release) =>
       File(p.join(_config.downloadDir.path, 'PageWick-${release.version}.apk'));
 
-  Future<bool> _isComplete(File file, AppRelease release) async =>
-      await file.exists() && await file.length() == release.apkSize;
+  /// Whether [file] is this release's APK, whole and unchanged: the right
+  /// size and, when GitHub gave one, the right SHA-256. A download is checked
+  /// as it arrives, but a copy kept from an earlier attempt could have been
+  /// cut short before its check, or damaged since, so it's checked again
+  /// before it's used. One that fails is deleted. The hash is computed as the
+  /// file streams in, so a 15 MB APK doesn't hold up the screen.
+  Future<bool> _isIntact(File file, AppRelease release) async {
+    if (!await file.exists()) return false;
+    final expected = release.sha256;
+    final intact =
+        await file.length() == release.apkSize &&
+        (expected == null ||
+            (await sha256.bind(file.openRead()).first).toString() == expected);
+    if (!intact) await file.delete();
+    return intact;
+  }
 
   Future<void> _deleteOldDownloads({AppRelease? keep}) async {
     final dir = _config.downloadDir;

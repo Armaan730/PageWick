@@ -4,7 +4,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
 ## The signing key
 
-- Keystore: `C:\Users\armaa\keys\pagewick-release.jks` (alias `pagewick`).
+- Keystore: a `.jks` file in a folder outside the repo (alias `pagewick`). Its location is in `android/key.properties` (`storeFile`).
 - Its password is in `android/key.properties`, which is git-ignored.
 - **Keep two copies of both files away from this PC**, for example on a USB stick and in a password manager. If the key is lost, no one can install an update over their current version without uninstalling it, which loses their library.
 - The certificate's SHA-256 fingerprint is in the README. It must never change.

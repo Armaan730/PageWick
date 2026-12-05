@@ -20,7 +20,7 @@ Current state: **Phase 5 is complete** (Recent upgrade, All PDFs tab, settings/i
 
 ## Commands
 
-Flutter 3.50.1 is at `C:\Users\armaa\flutter\bin`. If a shell doesn't have it on PATH: `export PATH="/c/Users/armaa/flutter/bin:$PATH"`.
+Flutter 3.50.1 is in `%USERPROFILE%\flutter\bin`. If a shell doesn't have it on PATH: `export PATH="$HOME/flutter/bin:$PATH"`.
 
 ```bash
 flutter pub get
