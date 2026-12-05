@@ -82,6 +82,20 @@ android {
     }
 }
 
+// Release APKs are 64-bit ARM only (docs/decisions.md): x86_64 (Intel/AMD)
+// and 32-bit ARM would add 27 MB that most phones never use. Flutter resets
+// `ndk.abiFilters` itself, so the libraries are left out at packaging instead.
+// To try a release build on the x86_64 emulator, build with the environment
+// variable PAGEWICK_X86=1.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.add("lib/armeabi-v7a/**")
+        if (System.getenv("PAGEWICK_X86") == null) {
+            variant.packaging.jniLibs.excludes.add("lib/x86_64/**")
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

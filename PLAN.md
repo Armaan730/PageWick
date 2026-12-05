@@ -12,7 +12,7 @@
 
 | Topic | Decision |
 |---|---|
-| Release **(public)** | **Public app, distributed as signed APKs on GitHub Releases.** No Play Store: Google Play restricts All files access and PDF readers are often refused, which would force a rework of file access. Users install by sideloading, or track releases with Obtainium. F-Droid is possible later only if the closed ML Kit parts can be left out of a build. |
+| Release **(public)** | **Public app, distributed as signed APKs on GitHub Releases.** No Play Store: Google Play restricts All files access and PDF readers are often refused, which would force a rework of file access. Users install by sideloading and get updates through the opt-in check in the app. F-Droid is possible later only if the closed ML Kit parts can be left out of a build. |
 | License **(public)** | **MIT.** Compatible with pdfrx (MIT), PDFium (BSD-3/Apache-2.0) and the closed Google ML Kit libraries. Every dependency must allow redistribution in an open-source app; check its license before adding it. |
 | Name **(public)** | **Pagewick** (chosen 2026-11-30): *page* + *wick*, reading by candlelight. A quick web search found no app or brand with that name. "XPdf" stays as the working name in code until Phase 7, because Xpdf is an established open-source PDF project. Phase 7 runs the full name check, then renames the code and sets the permanent application ID (for example `io.github.<your-username>.pagewick`). |
 | v1 scope | Viewing, plus **text search**, **select & copy**, and **table of contents** |
@@ -114,7 +114,7 @@ README.md  LICENSE  CHANGELOG.md  CONTRIBUTING.md  SECURITY.md  PRIVACY.md   (pu
    - *Changed 2026-12-03 (docs/decisions.md):* INTERNET is declared for one purpose, the update check, which is off until the user agrees and talks only to GitHub's releases API. Nothing else may use the network.
    - **Check the merged release manifest after every new dependency**: no new permissions, and no library that phones home (ML Kit must use bundled models).
    - Links open in the browser through `url_launcher`, which needs an `https` `<queries>` entry.
-   - **(public)** Updates come from GitHub Releases, through the in-app check or Obtainium.
+   - **(public)** Updates come from GitHub Releases, through the in-app check or by downloading them from the releases page.
    - **(public)** Logs never contain document text or passwords. File names in logs are shortened, and "Share logs" shows the log before it is shared.
    - **(public)** `PRIVACY.md` states all of this plainly: what the update check sends, no data collected, everything else stays on the device.
 
@@ -331,7 +331,7 @@ Each phase ends with a **checkpoint**:
   - **(public)** Sign release APKs on this PC, not in CI, so the keystore never leaves it. CI only builds unsigned and debug APKs.
 - Run `flutter build apk --release` and install it on the phone. Confirm the merged manifest has **no INTERNET**.
 - **(public) Repo and release hygiene:**
-  - `README.md`: what the app does, screenshots, install steps (allow installs from unknown sources, or use Obtainium), the signing certificate's SHA-256 fingerprint so users can verify the APK, build-from-source steps, and known limitations.
+  - `README.md`: what the app does, screenshots, install steps (allow installs from unknown sources), the signing certificate's SHA-256 fingerprint so users can verify the APK, build-from-source steps, and known limitations.
   - `CHANGELOG.md`, `CONTRIBUTING.md` (how to build, code style, "open an issue before a big PR"), `SECURITY.md` (report problems privately through GitHub's private vulnerability reporting), `PRIVACY.md`.
   - Issue templates for bugs and feature requests. The bug template asks for device, Android version and app version, and warns: **never attach a private PDF**; share a sample or describe it.
   - Before making the repo public, scan the whole history for secrets, private PDFs and personal details. Nothing deleted later disappears from a public repo's history.

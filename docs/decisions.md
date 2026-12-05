@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Phase 7: release APKs are 64-bit ARM only
+
+- **The release APK holds only `arm64-v8a`: 14.4 MB instead of 40 MB.** x86_64 (Intel/AMD) went first (26.6 MB), then 32-bit ARM. Devices that can't install it now (Android says the app isn't compatible): the few Intel/AMD Chromebooks and tablets, and budget phones whose Android runs 32-bit only, mostly Android Go models on Android 11–13. They can still build from source. Debug and profile builds keep all three, so the emulator still works.
+- **How:** `ndk.abiFilters` doesn't work, because Flutter's Gradle plugin clears and resets it. `build.gradle.kts` instead excludes `lib/x86_64/**` and `lib/armeabi-v7a/**` when packaging the release variant (`androidComponents.onVariants`). Building with the environment variable `PAGEWICK_X86=1` puts x86_64 back, for trying a release build on the emulator.
+- **32-bit ARM was kept on 2026-12-04, then dropped on 2026-12-05 by the user's choice**, knowing it shuts out 32-bit-only phones: every phone from the last several years is 64-bit, and the APK halves. If 32-bit users ask for it, the way back is per-processor APKs with the updater picking the right one, rather than one APK for everyone at twice the size.
+- Still one APK for everyone, so the updater and Obtainium keep looking for a single `PageWick-x.y.z.apk` (the reasons against split-per-ABI APKs are below).
+
 ## 2026-12-03 — Phase 7: an opt-in update check (changes PLAN.md rule 6)
 
 - **Why:** with no Play Store, people on 1.0 would never hear about 1.2 unless they used Obtainium, and the user didn't want PageWick to depend on it. The other options: F-Droid (it builds and signs its own APK, so it would be a separate install that can't update over ours, and review takes months; still possible later), or Play (impossible, because of *All files access*). The user chose a check built into the app.
@@ -12,7 +19,7 @@ Newest first. Each entry says what was decided and why.
 - **Permissions:** `INTERNET` is now declared (the `tools:node="remove"` is gone), plus `REQUEST_INSTALL_PACKAGES`. Since INTERNET is declared anyway, a dependency adding it no longer matters, but nothing else may use the network: Phase 12's OCR must use bundled models only, never downloaded ones.
 - **Only in release builds** (app ID `com.armaan730.pagewick`). Debug and profile builds have the `.debug` ID, so a GitHub release would install beside them, not over them. To test the updater in a debug build, pass `--dart-define=PAGEWICK_UPDATE_URL=…` (see `docs/gotchas.md`).
 - **Checked on the API 37 emulator** with two debug builds and a local server: the question, one request after "Turn on", the bar, the download, the "Install unknown apps" setting, Android's update screen and the install (1.0.0 → 1.0.1, settings and library kept). A release with a wrong checksum was refused with "The download didn't match the published file…", stayed on 1.0.1 and left no APK behind.
-- **Obtainium still works** and the README still mentions it for people who prefer it.
+- **The README doesn't mention Obtainium** (removed 2026-12-05 by the user's choice): the in-app check and the releases page are the two ways to update. Obtainium still works for anyone who uses it, because it reads the same GitHub releases.
 
 ## 2026-12-03 — Phase 7: hardening and release preparation
 

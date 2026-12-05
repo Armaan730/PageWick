@@ -32,7 +32,7 @@ PageWick isn't on Google Play: Play limits the *All files access* permission it 
 
 The first time you open PageWick, it asks whether to check for updates. If you say yes, it asks GitHub about once a day whether there's a newer release, and shows a bar when there is one. One tap downloads it, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm the update. You can turn this off, or check by hand, in Settings → Updates.
 
-If you'd rather PageWick never goes online, say no and use [Obtainium](https://github.com/ImranR98/Obtainium) with `https://github.com/Armaan730/PageWick`, or download new releases yourself.
+If you'd rather PageWick never goes online, say no and download new versions yourself from the [releases page](https://github.com/Armaan730/PageWick/releases).
 
 <details>
 <summary><b>Check that the APK is genuine</b></summary>
@@ -77,7 +77,7 @@ The details are in [PRIVACY.md](PRIVACY.md).
 - **Scanned PDFs can't be searched or copied from**, because they're pictures of text. OCR is planned.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
 - **No highlights, notes or bookmarks yet.** They're on the [roadmap](#roadmap).
-- **Large downloads:** the APK is about 40 MB because it carries the PDF engine for every kind of phone.
+- **64-bit phones only.** The release APK runs on 64-bit ARM, which covers every recent phone. Phones whose Android is 32-bit (some budget Android Go models) and devices with Intel or AMD processors (a few Chromebooks and tablets) can't install it; they can build it from source.
 
 ## Building from source
 

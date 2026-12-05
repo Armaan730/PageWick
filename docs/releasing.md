@@ -12,7 +12,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 ## Steps
 
 1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date.
-2. **Checks.** `flutter analyze` and `flutter test` pass, CI is green on `main`, and the end-to-end test passes on an emulator (see its header).
+2. **Checks.** `flutter analyze` and `flutter test` pass, CI is green on `main`, and the end-to-end test passes on an emulator (see its header). Release APKs are 64-bit ARM only, so to try one on the x86_64 emulator, build it with `$env:PAGEWICK_X86 = '1'` first (and `Remove-Item env:PAGEWICK_X86` before building the APK you publish).
 3. **Build.**
    ```powershell
    flutter build apk --release
@@ -22,9 +22,9 @@ How to publish a new version of PageWick. Releases are built and signed on this 
    ```powershell
    $bt = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
    & "$bt\apksigner.bat" verify --print-certs build\app\outputs\flutter-apk\app-release.apk
-   & "$bt\aapt2.exe" dump badging build\app\outputs\flutter-apk\app-release.apk | Select-String "package:|permission"
+   & "$bt\aapt2.exe" dump badging build\app\outputs\flutter-apk\app-release.apk | Select-String "package:|permission|native-code"
    ```
-   The certificate SHA-256 matches the README, the package is `com.armaan730.pagewick` with the new version, and the permissions are exactly these four: MANAGE_EXTERNAL_STORAGE, INTERNET (the update check only), REQUEST_INSTALL_PACKAGES and `com.armaan730.pagewick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by AndroidX). Anything new came from a dependency: find out why before publishing.
+   The certificate SHA-256 matches the README, the package is `com.armaan730.pagewick` with the new version, `native-code` lists only `arm64-v8a` (about 15 MB), and the permissions are exactly these four: MANAGE_EXTERNAL_STORAGE, INTERNET (the update check only), REQUEST_INSTALL_PACKAGES and `com.armaan730.pagewick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by AndroidX). Anything new came from a dependency: find out why before publishing.
 5. **Try it.** Install it over the previous release on the phone: the library and reading positions must still be there. Use it for real reading for a few days before publishing a major version.
 6. **Name and checksum.**
    ```powershell
