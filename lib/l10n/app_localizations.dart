@@ -766,6 +766,30 @@ abstract class AppLocalizations {
   /// **'Share'**
   String get shareText;
 
+  /// No description provided for @markHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get markHighlight;
+
+  /// No description provided for @markUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get markUnderline;
+
+  /// No description provided for @markStrikeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get markStrikeout;
+
+  /// No description provided for @markFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that. Try again.'**
+  String get markFailed;
+
   /// No description provided for @openedJustNow.
   ///
   /// In en, this message translates to:

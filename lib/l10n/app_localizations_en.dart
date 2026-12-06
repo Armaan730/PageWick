@@ -378,6 +378,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareText => 'Share';
 
   @override
+  String get markHighlight => 'Highlight';
+
+  @override
+  String get markUnderline => 'Underline';
+
+  @override
+  String get markStrikeout => 'Strikethrough';
+
+  @override
+  String get markFailed => 'Couldn\'t save that. Try again.';
+
+  @override
   String get openedJustNow => 'Just now';
 
   @override

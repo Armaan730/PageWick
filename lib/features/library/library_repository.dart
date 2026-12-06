@@ -5,7 +5,8 @@ import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 
 /// Reads and writes the `documents` table and the bookmarks that belong to
-/// each document.
+/// each document. A document's annotations are moved and deleted with it
+/// here too; `AnnotationsRepository` reads and writes them otherwise.
 class LibraryRepository {
   LibraryRepository(this._db);
 
@@ -30,7 +31,7 @@ class LibraryRepository {
   ///
   /// If a *different* file now sits at [path] (edited in another app, or
   /// replaced), the old row is stale: it is removed, and a brand-new row
-  /// inherits its reading position and bookmarks, so the file doesn't appear
+  /// inherits its reading position, bookmarks and annotations, so the file doesn't appear
   /// twice in Recent and the reader still opens where it was.
   Future<void> recordOpened({
     required String hash,
@@ -86,6 +87,13 @@ class LibraryRepository {
               mode: InsertMode.insertOrIgnore,
             );
       }
+      // So do annotations; the rest move with the document.
+      await (_db.update(_db.annotations)..where(
+            (a) =>
+                a.hash.equals(old.hash) &
+                a.page.isSmallerOrEqualValue(pageCount),
+          ))
+          .write(AnnotationsCompanion(hash: Value(hash)));
       await _deleteDocument(old.hash);
     }
   });
@@ -159,6 +167,7 @@ class LibraryRepository {
   /// A document and everything keyed by its hash.
   Future<void> _deleteDocument(String hash) async {
     await (_db.delete(_db.bookmarks)..where((b) => b.hash.equals(hash))).go();
+    await (_db.delete(_db.annotations)..where((a) => a.hash.equals(hash))).go();
     await (_db.delete(_db.documents)..where((d) => d.hash.equals(hash))).go();
   }
 

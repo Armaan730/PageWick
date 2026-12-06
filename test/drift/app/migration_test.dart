@@ -10,6 +10,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -156,4 +157,65 @@ void main() {
       },
     );
   });
+
+  // 1.1.0 shipped with v3: its library and bookmarks must reach v4 untouched.
+  test(
+    'migration from v3 to v4 keeps every row and adds annotations',
+    () async {
+      final opened = DateTime(2026, 12, 6, 9).millisecondsSinceEpoch ~/ 1000;
+      final oldDocumentsData = [
+        v3.DocumentsData(
+          hash: 'd' * 64,
+          path: '/storage/emulated/0/Download/novel.pdf',
+          sourceKind: 'path',
+          displayName: 'novel.pdf',
+          sizeBytes: 8192,
+          mtime: opened,
+          pageCount: 410,
+          hasTextLayer: 1,
+          isEncrypted: 0,
+          lastOpenedAt: opened,
+          lastPage: 77,
+          lastZoom: 1.0,
+          scrollMode: 'paged',
+          isFavorite: 1,
+        ),
+      ];
+      final oldAppStateData = [
+        v3.AppStateData(id: 0, lastOpenDocHash: 'd' * 64, wasReading: 1),
+      ];
+      final oldBookmarksData = [
+        v3.BookmarksData(hash: 'd' * 64, page: 12, createdAt: opened),
+        v3.BookmarksData(hash: 'd' * 64, page: 77, createdAt: opened),
+      ];
+
+      await verifier.testWithDataIntegrity(
+        oldVersion: 3,
+        newVersion: 4,
+        createOld: v3.DatabaseAtV3.new,
+        createNew: v4.DatabaseAtV4.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.documents, oldDocumentsData);
+          batch.insertAll(oldDb.appState, oldAppStateData);
+          batch.insertAll(oldDb.bookmarks, oldBookmarksData);
+        },
+        validateItems: (newDb) async {
+          expect(await newDb.select(newDb.documents).get(), [
+            for (final row in oldDocumentsData)
+              v4.DocumentsData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.appState).get(), [
+            for (final row in oldAppStateData)
+              v4.AppStateData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.bookmarks).get(), [
+            for (final row in oldBookmarksData)
+              v4.BookmarksData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.annotations).get(), isEmpty);
+        },
+      );
+    },
+  );
 }

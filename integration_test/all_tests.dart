@@ -16,6 +16,7 @@ import '../test/core/logger_test.dart' as logger;
 import '../test/core/pdf_service_test.dart' as pdf_service;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
+import '../test/features/annotations_test.dart' as annotations;
 import '../test/features/bookmarks_test.dart' as bookmarks;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/document_printer_test.dart' as document_printer;
@@ -51,6 +52,7 @@ void main() {
   group('pdf_service', pdf_service.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
+  group('annotations', annotations.main);
   group('bookmarks', bookmarks.main);
   group('document_info', document_info.main);
   group('document_printer', document_printer.main);

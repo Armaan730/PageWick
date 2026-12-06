@@ -1,0 +1,283 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../app/theme/app_theme.dart';
+import '../../app/theme/page_colour.dart';
+import '../../core/storage/tables.dart';
+import '../../l10n/app_localizations.dart';
+import '../opening/open_document.dart';
+import '../settings/reading_defaults_provider.dart';
+import 'page_layouts.dart';
+import 'reader_bars.dart';
+import 'reader_controller.dart';
+
+/// Marks the text selected in [selection] as [kind].
+typedef MarkTextCallback = void Function(
+  PdfTextSelectionDelegate selection,
+  AnnotationKind kind,
+);
+
+/// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
+/// pages changes, or the window changes size (which relays it out anyway).
+class ReaderViewer extends ConsumerWidget {
+  const ReaderViewer({
+    super.key,
+    required this.document,
+    required this.documentRef,
+    required this.controllerSlot,
+    required this.onLinkTap,
+    required this.onViewChanged,
+    required this.takeZoomToRestore,
+    required this.paintSearchMatches,
+    required this.paintTextMarks,
+    required this.onMarkText,
+  });
+
+  final OpenedDocument document;
+  final PdfDocumentRef documentRef;
+  final ValueNotifier<PdfViewerController?> controllerSlot;
+  final ValueChanged<PdfLink> onLinkTap;
+  final VoidCallback onViewChanged;
+  final double? Function() takeZoomToRestore;
+  final PdfViewerPagePaintCallback paintSearchMatches;
+
+  /// Draws the highlights, underlines and strikethroughs on each page.
+  final PdfViewerPagePaintCallback paintTextMarks;
+
+  /// Marks the selected text (a menu item was chosen).
+  final MarkTextCallback onMarkText;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = readerProvider(document);
+    final mode = ref.watch(provider.select((s) => s.mode));
+    final fit = ref.watch(provider.select((s) => s.effectiveFit));
+    // Rotation changes the pages' shape; a fresh viewer fits them anew
+    // (the old one would keep its zoom and cut the page off).
+    final turns = ref.watch(provider.select((s) => s.rotationTurns));
+    final twoPages =
+        ref.watch(twoPagesProvider) && isWideWindow(MediaQuery.sizeOf(context));
+    // Changing these repaints the pages; it doesn't need a new viewer.
+    final pageColour = ref.watch(pageColourProvider);
+    return _ViewerInstance(
+      // A new key makes a new viewer with its own controller. pdfrx detaches
+      // a controller when its old viewer is disposed, so one controller
+      // can't be handed from viewer to viewer.
+      key: ValueKey((mode, fit, turns, twoPages)),
+      document: document,
+      documentRef: documentRef,
+      controllerSlot: controllerSlot,
+      onLinkTap: onLinkTap,
+      onViewChanged: onViewChanged,
+      takeZoomToRestore: takeZoomToRestore,
+      paintSearchMatches: paintSearchMatches,
+      paintTextMarks: paintTextMarks,
+      onMarkText: onMarkText,
+      mode: mode,
+      fit: fit,
+      twoPages: twoPages,
+      pageColour: pageColour,
+      initialPage: ref.read(provider).pageNumber,
+    );
+  }
+}
+
+class _ViewerInstance extends ConsumerStatefulWidget {
+  const _ViewerInstance({
+    super.key,
+    required this.document,
+    required this.documentRef,
+    required this.controllerSlot,
+    required this.onLinkTap,
+    required this.onViewChanged,
+    required this.takeZoomToRestore,
+    required this.paintSearchMatches,
+    required this.paintTextMarks,
+    required this.onMarkText,
+    required this.mode,
+    required this.fit,
+    required this.twoPages,
+    required this.pageColour,
+    required this.initialPage,
+  });
+
+  final OpenedDocument document;
+  final PdfDocumentRef documentRef;
+  final ValueNotifier<PdfViewerController?> controllerSlot;
+  final ValueChanged<PdfLink> onLinkTap;
+  final VoidCallback onViewChanged;
+  final double? Function() takeZoomToRestore;
+  final PdfViewerPagePaintCallback paintSearchMatches;
+
+  /// Draws the highlights, underlines and strikethroughs on each page.
+  final PdfViewerPagePaintCallback paintTextMarks;
+
+  /// Marks the selected text (a menu item was chosen).
+  final MarkTextCallback onMarkText;
+  final ScrollMode mode;
+  final ReaderFit fit;
+  final bool twoPages;
+  final PageColour pageColour;
+  final int initialPage;
+
+  @override
+  ConsumerState<_ViewerInstance> createState() => _ViewerInstanceState();
+}
+
+class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
+  final _controller = PdfViewerController();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controllerSlot.value = _controller;
+    _controller.addListener(_onViewMatrixChanged);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onViewMatrixChanged);
+    super.dispose();
+  }
+
+  /// Every scroll or zoom: note the zoom relative to the fit, and let the
+  /// screen schedule a save.
+  void _onViewMatrixChanged() {
+    if (!_controller.isReady) return;
+    final home = _controller.coverScale;
+    if (home > 0) {
+      ref.read(readerProvider(widget.document).notifier).zoomRatio =
+          _controller.currentZoom / home;
+    }
+    widget.onViewChanged();
+  }
+
+  /// Zooms back in to the saved zoom once the first viewer is ready.
+  void _onViewerReady(PdfDocument document, PdfViewerController controller) {
+    final ratio = widget.takeZoomToRestore();
+    if (ratio == null || ratio < 1.05) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final size = controller.viewSize;
+      controller.zoomOnLocalPosition(
+        localPosition: Offset(size.width / 2, size.height / 2),
+        newZoom: controller.coverScale * ratio,
+        duration: Duration.zero,
+      );
+    });
+  }
+
+  /// Long-press selects text (pdfrx). Its menu already has Copy and Select
+  /// all. This adds Highlight first, as the most used, then Share (when the
+  /// PDF allows copying its text), Underline and Strikethrough; Android moves
+  /// what doesn't fit into the menu's overflow.
+  void _customizeMenu(
+    PdfViewerContextMenuBuilderParams params,
+    List<ContextMenuButtonItem> items,
+  ) {
+    final selection = params.textSelectionDelegate;
+    if (!selection.hasSelectedText) return;
+    final l10n = AppLocalizations.of(context);
+    ContextMenuButtonItem mark(String label, AnnotationKind kind) =>
+        ContextMenuButtonItem(
+          label: label,
+          onPressed: () {
+            params.dismissContextMenu();
+            widget.onMarkText(selection, kind);
+          },
+        );
+    items.insert(0, mark(l10n.markHighlight, AnnotationKind.highlight));
+    if (selection.isCopyAllowed) {
+      items.add(
+        ContextMenuButtonItem(
+          label: l10n.shareText,
+          onPressed: () async {
+            final text = await selection.getSelectedText();
+            params.dismissContextMenu();
+            if (text.trim().isEmpty) return;
+            await SharePlus.instance.share(ShareParams(text: text));
+          },
+        ),
+      );
+    }
+    items
+      ..add(mark(l10n.markUnderline, AnnotationKind.underline))
+      ..add(mark(l10n.markStrikeout, AnnotationKind.strikeout));
+  }
+
+  bool _onTap(
+    BuildContext context,
+    PdfViewerController controller,
+    PdfViewerGeneralTapHandlerDetails details,
+  ) {
+    switch (details.type) {
+      case PdfViewerGeneralTapType.tap:
+        // A tap with text selected only clears the selection (returning
+        // true stops pdfrx doing it, so we do it here).
+        final selection = controller.textSelectionDelegate;
+        if (selection.hasSelectedText) {
+          selection.clearTextSelection();
+          return true;
+        }
+        // Links are handled before this is called, so a tap on a link
+        // never toggles the bars. With TalkBack on the bars stay: tapping
+        // the page to bring them back isn't something TalkBack users can
+        // easily do.
+        if (MediaQuery.accessibleNavigationOf(context)) return true;
+        ref.read(readerProvider(widget.document).notifier).toggleBars();
+        return true;
+      case PdfViewerGeneralTapType.doubleTap:
+        // coverScale is the "home" zoom of the current fit.
+        final home = controller.coverScale;
+        final zoomedIn = controller.currentZoom > home * 1.1;
+        controller.zoomOnLocalPosition(
+          localPosition: details.localPosition,
+          newZoom: zoomedIn ? home : home * 2.5,
+        );
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paged = widget.mode == ScrollMode.paged;
+    final decor = PageWickDecor.of(context);
+    // Room for the bars before the first page and after the last, so they
+    // don't cover them.
+    final bars = ReaderInsets.of(context);
+    return PdfViewer(
+      widget.documentRef,
+      controller: _controller,
+      initialPageNumber: widget.initialPage,
+      params: PdfViewerParams(
+        boundaryMargin: paged
+            ? null
+            : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
+        backgroundColor: decor.readerBackdrop,
+        pageDropShadow: decor.pageShadow,
+        pageImageColorFilter: widget.pageColour.filter,
+        layoutStrategy: readerPageLayout(
+          widget.mode,
+          widget.fit,
+          twoPages: widget.twoPages,
+        ),
+        paging: paged ? const PdfPaging() : null,
+        onPageChanged: (page) {
+          if (page != null) {
+            ref.read(readerProvider(widget.document).notifier).setPage(page);
+          }
+        },
+        onGeneralTap: _onTap,
+        onViewerReady: _onViewerReady,
+        // Marks first, so search matches show on top of them.
+        pagePaintCallbacks: [widget.paintTextMarks, widget.paintSearchMatches],
+        customizeContextMenuItems: _customizeMenu,
+        linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
+      ),
+    );
+  }
+}

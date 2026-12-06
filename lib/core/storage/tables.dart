@@ -10,6 +10,25 @@ enum SourceKind {
 
 enum ScrollMode { continuous, paged }
 
+/// What an annotation is (PLAN.md, Phase 9). The names are stored, so never
+/// rename one; add new kinds at the end.
+enum AnnotationKind {
+  /// Marked text, drawn as a coloured band behind it.
+  highlight,
+
+  /// A line under marked text.
+  underline,
+
+  /// A line through marked text.
+  strikeout,
+
+  /// A sticky note placed on the page.
+  note,
+
+  /// Freehand pen strokes.
+  ink,
+}
+
 /// One row per document the user has opened. The key is the SHA-256 of the
 /// file, so moving or renaming a file keeps its reading position
 /// (PLAN.md, design rule 2).
@@ -62,4 +81,38 @@ class Bookmarks extends Table {
 
   @override
   Set<Column> get primaryKey => {hash, page};
+}
+
+/// A highlight, note or drawing (schema v4). Kept in the app, not written
+/// into the PDF (that's an export, Phase 11). Keyed by the document's hash
+/// like bookmarks, so annotations survive moving or renaming the file, and
+/// moved and deleted with their document by the repository.
+///
+/// A mark that runs over several pages is one row per page.
+@DataClassName('Annotation')
+@TableIndex(name: 'annotations_hash_page', columns: {#hash, #page})
+class Annotations extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get hash => text()();
+
+  /// 1-based, as everywhere else in the app.
+  IntColumn get page => integer()();
+  TextColumn get kind => textEnum<AnnotationKind>()();
+
+  /// ARGB, as in Flutter's `Color.toARGB32()`.
+  IntColumn get color => integer()();
+
+  /// The shape, as JSON, in PDF page coordinates (points from the bottom
+  /// left of the unrotated page), so it lines up at any zoom or rotation.
+  /// See `annotation_geometry.dart`.
+  TextColumn get geometry => text()();
+
+  /// The marked text, for the annotations list and export. Null for notes
+  /// and drawings, and when the PDF doesn't allow copying its text.
+  TextColumn get quote => text().nullable()();
+
+  /// The user's own words: a note's text, or a comment on a highlight.
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 }

@@ -201,6 +201,10 @@
   "searchNoMatches": "No matches",
   "searchScanned": "This looks like a scanned PDF, so it has no text to search.",
   "shareText": "Share",
+  "markHighlight": "Highlight",
+  "markUnderline": "Underline",
+  "markStrikeout": "Strikethrough",
+  "markFailed": "Couldn't save that. Try again.",
   "openedJustNow": "Just now",
   "openedMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "@openedMinutesAgo": {

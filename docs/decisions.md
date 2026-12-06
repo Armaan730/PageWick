@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 9, step 1: highlights, underlines and strikethroughs
+
+- **The reader was split before Phase 9.** `reader_screen.dart` had grown to 1241 lines; the `PdfViewer` moved to `reader_viewer.dart` and the bars, rail and their buttons to `reader_bars.dart`, unchanged. Phase 9 adds to both.
+- **Database v4 adds `annotations`**, the columns PLAN.md lists, with an index on (hash, page). The shape (`geometry`) is JSON: one box per line of text, in PDF page coordinates of the unrotated page, rounded to a hundredth of a point. A mark over several pages is one row per page. Like bookmarks, annotations move to the new row when the file at a path changes (dropping pages past the new end) and are deleted with their document.
+- **Marking text is in the selection menu**: Highlight first (the most used), then Copy, Select all, Share, Underline and Strikethrough; Android moves what doesn't fit into the menu's ⋮. Each kind starts in its own colour (yellow, blue, red); choosing colours comes with editing.
+- **The marked text is kept only when the PDF allows copying.** It's for the annotations list and export, which would otherwise hand out text the author locked.
+- **Drawing:** marks are painted through `pagePaintCallbacks`, before search matches, so a search still shows on top. Highlights multiply with the page so text stays dark; on Night pages (light text on dark) multiplying hides them, so there they're 45% see-through instead. Underline and strikethrough lines are worked out in PDF coordinates before mapping, so on a rotated view they still run along the text.
+- Checked on the emulator: one word, several lines, all three kinds, a quarter-turn rotation, Night, zoom at 2.5×, and an app restart.
+
 ## 2026-12-05 — Review fixes: shared copies, text check, large text, printing
 
 A review listed seven possible problems. Checked one by one:
