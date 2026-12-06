@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 10, step 2: arranging the photos
+
+- **Tap a page to select it**: it gets an outline, and the Create PDF button gives way to its tools: "Page 2", Rotate, Move earlier, Move later, Remove and Done (✓). Tapping it again, Done or Back lets go. Tools for one page at a time, as in the reader's annotation tools, rather than small buttons on every thumbnail: the thumbnails stay big enough to recognise a page, and every tool has a full-size, labelled button (TalkBack included).
+- **Hold a page to drag it** to another place; the pages make room as it passes. Move earlier and Move later do the same one step at a time, for TalkBack and for anyone who finds dragging fiddly.
+- **Rotate turns the page a quarter clockwise**, on top of the photo's own EXIF orientation. The page turns with it (a landscape photo turned once gets a portrait page), and the preview shows it. Nothing is written to the photo: the turn is applied while the page is drawn.
+- **Remove** says "Page removed" with Undo, which puts the page back where it was. Removing every page leaves "No photos left. Add some to make a PDF." and Create PDF turns off.
+- **Add photos** (in the top bar) opens the photo picker again and adds the new photos at the end, scrolling down to them. The same photo picked twice gives two pages (each pick is its own copy).
+- **Back with changes asks** "Discard these photos?" (Cancel, Discard), since the photos chosen and arranged would be lost. Back before anything was changed just leaves, as before; with a page selected, Back first lets go of it.
+- **A photo that can't be read** now selects its page and says "Photo 2 couldn't be read. Remove it and try again.", so it can be removed right there.
+- Cropping is step 3.
+- Checked on the emulator: selecting a page, Rotate (the landscape photo's page turning portrait), Done, dragging a page to another place (by hand-made touch events; see docs/gotchas.md), Remove and Undo, Back asking first, Add photos, then Create PDF: four Letter pages in the order shown, the first one the landscape photo turned clockwise, and the photo copies deleted afterwards.
+
 ## 2026-12-06 — Longer flings in the reader
 
 - **A thumb flick now carries the pages about as far as in any Android list.** With pdfrx's default friction (`interactionEndFrictionCoefficient` 0.0000135, which keeps 0.00135% of the speed after a second) a fast flick of about 5000 px/s stopped after about 450 px, half a phone screen, where an Android list goes about 3,200 px; reading a 100-page PDF by hand felt slow. The reader now uses 0.1 (`readerFlingFriction`): a medium flick (3000 px/s) goes about 1,300 px, as in a list, and a fast one about 2,200 px, five times as far as before. pdfrx's friction slows down evenly rather than like Android's lists, so very fast flicks still stop sooner than in a list; the page rail is there for long jumps.

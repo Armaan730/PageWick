@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui';
 
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
@@ -19,13 +20,19 @@ class _FakeRender {
   final Set<String> unreadable;
   final calls = <(String, PageSize, PhotoQuality)>[];
 
+  /// Each page's quarter turns, in the order drawn.
+  final turns = <int>[];
+
   Future<JpegPage> call(
-    String path,
+    PhotoPage page,
     PageSize size,
     PhotoQuality quality,
   ) async {
-    calls.add((path, size, quality));
-    if (unreadable.contains(path)) throw const FormatException('not a picture');
+    calls.add((page.path, size, quality));
+    turns.add(page.quarterTurns);
+    if (unreadable.contains(page.path)) {
+      throw const FormatException('not a picture');
+    }
     final i = calls.length - 1;
     return JpegPage(Uint8List.fromList([i]), width: 100.0 + i, height: 200);
   }
@@ -90,6 +97,17 @@ void main() {
       expect(maxPhotoSide(PhotoQuality.best), 3508);
     });
 
+    test('a page turns a quarter at a time, and its shape with it', () {
+      const page = PhotoPage('a.jpg');
+      expect(page.rotated().quarterTurns, 1);
+      expect(page.rotated().rotated().rotated().rotated(), page);
+      expect(page.turnedSize(const Size(400, 200)), const Size(400, 200));
+      expect(
+        page.rotated().turnedSize(const Size(400, 200)),
+        const Size(200, 400),
+      );
+    });
+
     test('Letter where it is used, A4 everywhere else', () {
       expect(defaultPageSize('US'), PageSize.letter);
       expect(defaultPageSize('CA'), PageSize.letter);
@@ -124,7 +142,7 @@ void main() {
       final progress = <int>[];
 
       final path = await maker.make(
-        ['a.jpg', 'b.jpg', 'c.jpg'],
+        [PhotoPage('a.jpg'), PhotoPage('b.jpg'), PhotoPage('c.jpg')],
         size: PageSize.letter,
         quality: PhotoQuality.best,
         name: 'Photos.pdf',
@@ -154,7 +172,7 @@ void main() {
 
       await expectLater(
         maker.make(
-          ['a.jpg', 'b.jpg', 'c.jpg'],
+          [PhotoPage('a.jpg'), PhotoPage('b.jpg'), PhotoPage('c.jpg')],
           size: PageSize.a4,
           quality: PhotoQuality.standard,
           name: 'x.pdf',
@@ -183,7 +201,7 @@ void main() {
         );
 
         final page = await renderPhotoPage(
-          path,
+          PhotoPage(path),
           PageSize.a4,
           PhotoQuality.standard,
         );
@@ -211,7 +229,7 @@ void main() {
       );
 
       final page = await renderPhotoPage(
-        path,
+        PhotoPage(path),
         PageSize.fit,
         PhotoQuality.smaller,
       );
@@ -231,7 +249,7 @@ void main() {
         ..writeAsBytesSync(img.encodeJpg(image));
 
       final page = await renderPhotoPage(
-        file.path,
+        PhotoPage(file.path),
         PageSize.a4,
         PhotoQuality.standard,
       );
@@ -242,10 +260,53 @@ void main() {
       expect(jpeg.width, 283, reason: 'with white either side');
     });
 
+    test('a turned photo: the page turns with it, the photo too', () async {
+      // Red on the left, blue on the right; a quarter turn clockwise puts
+      // the red at the top.
+      final image = img.Image(width: 400, height: 200);
+      img.fillRect(
+        image,
+        x1: 0,
+        y1: 0,
+        x2: 199,
+        y2: 199,
+        color: img.ColorRgb8(200, 0, 0),
+      );
+      img.fillRect(
+        image,
+        x1: 200,
+        y1: 0,
+        x2: 399,
+        y2: 199,
+        color: img.ColorRgb8(0, 0, 200),
+      );
+      final path = _writePng(dir, 'halves.png', image);
+
+      final page = await renderPhotoPage(
+        PhotoPage(path, quarterTurns: 1),
+        PageSize.a4,
+        PhotoQuality.standard,
+      );
+
+      expect(page.width, closeTo(595.28, 0.01), reason: 'an upright page');
+      final jpeg = img.decodeJpg(page.jpeg)!;
+      expect(jpeg.height, 400);
+      final top = jpeg.getPixel(141, 100);
+      final bottom = jpeg.getPixel(141, 300);
+      expect(top.r, greaterThan(150), reason: 'red at the top');
+      expect(top.b, lessThan(60));
+      expect(bottom.b, greaterThan(150), reason: 'blue at the bottom');
+      expect(bottom.r, lessThan(60));
+    });
+
     test('a file that is not a picture is an error', () async {
       final file = File('${dir.path}/notes.jpg')..writeAsStringSync('hello');
       await expectLater(
-        renderPhotoPage(file.path, PageSize.a4, PhotoQuality.standard),
+        renderPhotoPage(
+          PhotoPage(file.path),
+          PageSize.a4,
+          PhotoQuality.standard,
+        ),
         throwsA(anything),
       );
     });
@@ -356,9 +417,201 @@ void main() {
       await tester.tap(find.text('Create PDF'));
       await pumpUntilFound(tester, find.textContaining("Photo 2 couldn't"));
 
-      expect(find.text('Create PDF'), findsOneWidget);
+      expect(find.text('Page 2'), findsOneWidget, reason: 'its tools');
       expect(find.byType(OpenDocumentScreen), findsNothing);
       expect(source.documents, isEmpty);
+    });
+  });
+
+  group('editing the pages', () {
+    const photos = [
+      '/cache/photos/a.jpg',
+      '/cache/photos/b.jpg',
+      '/cache/photos/c.jpg',
+    ];
+
+    /// Opens New PDF with [photos]; returns the renderer, to see what
+    /// Create PDF drew, and the platform, to pick more.
+    Future<(_FakeRender, FakeDocumentSource)> open(WidgetTester tester) async {
+      final source = FakeDocumentSource()..pickedImages.add(photos);
+      final render = _FakeRender();
+      final work = Directory.systemTemp.createTempSync('pagewick_new');
+      addTearDown(() => work.deleteSync(recursive: true));
+      await pumpApp(
+        tester,
+        source: source,
+        startOnFolders: false,
+        photoPdfMaker: PhotoPdfMaker(
+          pdf: FakePdfService(),
+          source: source,
+          workDir: work,
+          render: render.call,
+        ),
+      );
+      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.pumpAndSettle();
+      return (render, source);
+    }
+
+    Finder pageTile(int n) => find.bySemanticsLabel(RegExp('^Page $n of'));
+
+    Future<void> create(WidgetTester tester) async {
+      await tester.tap(find.text('Create PDF'));
+      await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('tapping a page shows its tools; Done puts them away', (
+      tester,
+    ) async {
+      await open(tester);
+
+      await tester.tap(pageTile(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2'), findsOneWidget);
+      expect(find.byTooltip('Rotate'), findsOneWidget);
+      expect(find.text('Create PDF'), findsNothing);
+
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create PDF'), findsOneWidget);
+    });
+
+    testWidgets('rotate and move: the PDF has them turned and in order', (
+      tester,
+    ) async {
+      final (render, _) = await open(tester);
+
+      await tester.tap(pageTile(3));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Rotate'));
+      await tester.tap(find.byTooltip('Rotate'));
+      await tester.tap(find.byTooltip('Move earlier'));
+      await tester.tap(find.byTooltip('Move earlier'));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 1'), findsOneWidget, reason: 'it went first');
+      final earlier = tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byTooltip('Move earlier'),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(earlier.onPressed, isNull, reason: 'nowhere earlier to go');
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      await create(tester);
+
+      expect(
+        [for (final c in render.calls) c.$1],
+        [photos[2], photos[0], photos[1]],
+      );
+      expect(render.turns, [2, 0, 0]);
+    });
+
+    testWidgets('hold and drag a page to move it', (tester) async {
+      final (render, _) = await open(tester);
+
+      final gesture = await tester.startGesture(tester.getCenter(pageTile(1)));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      await gesture.moveTo(tester.getCenter(pageTile(3)));
+      await tester.pump();
+      await gesture.moveBy(const Offset(4, 4));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await create(tester);
+
+      expect(
+        [for (final c in render.calls) c.$1],
+        [photos[1], photos[2], photos[0]],
+      );
+    });
+
+    testWidgets('remove a page, and Undo puts it back', (tester) async {
+      final (render, _) = await open(tester);
+
+      await tester.tap(pageTile(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 pages'), findsOneWidget);
+      expect(find.text('Page removed'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 pages'), findsOneWidget);
+      await create(tester);
+      expect([for (final c in render.calls) c.$1], photos);
+    });
+
+    testWidgets('remove every page: nothing to create', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(pageTile(1));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Remove'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(
+        find.text('No photos left. Add some to make a PDF.'),
+        findsOneWidget,
+      );
+      final button = tester.widget<FilledButton>(
+        find.ancestor(
+          of: find.text('Create PDF'),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('Add photos puts more at the end', (tester) async {
+      final (render, source) = await open(tester);
+      source.pickedImages.add(['/cache/photos/d.jpg']);
+
+      await tester.tap(find.byTooltip('Add photos'));
+      await tester.pumpAndSettle();
+
+      expect(source.imagePicks, [true, false], reason: 'keeps the first pick');
+      expect(find.text('4 pages'), findsOneWidget);
+      await create(tester);
+      expect(render.calls.last.$1, '/cache/photos/d.jpg');
+    });
+
+    testWidgets('Back lets go of a page first, then asks before discarding', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(pageTile(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Rotate'));
+      await tester.pumpAndSettle();
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Create PDF'), findsOneWidget, reason: 'deselected');
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard these photos?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('New PDF'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('New PDF'), findsNothing);
+    });
+
+    testWidgets('Back without changes just leaves', (tester) async {
+      await open(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard these photos?'), findsNothing);
+      expect(find.text('New PDF'), findsNothing);
     });
   });
 }

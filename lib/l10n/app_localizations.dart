@@ -1909,7 +1909,7 @@ abstract class AppLocalizations {
   /// No description provided for @newPdfPhotoUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'Photo {number} couldn\'t be read. It may not be a picture, or be a kind Android can\'t open.'**
+  /// **'Photo {number} couldn\'t be read. Remove it and try again.'**
   String newPdfPhotoUnreadable(int number);
 
   /// No description provided for @newPdfFailed.
@@ -1923,6 +1923,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t get the photos. Try choosing them again.'**
   String get newPdfPickFailed;
+
+  /// No description provided for @newPdfAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos'**
+  String get newPdfAddPhotos;
+
+  /// No description provided for @newPdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a page to turn, move or remove it. Hold a page to drag it.'**
+  String get newPdfHint;
+
+  /// No description provided for @newPdfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos left. Add some to make a PDF.'**
+  String get newPdfEmpty;
+
+  /// No description provided for @newPdfPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {number}'**
+  String newPdfPageNumber(int number);
+
+  /// No description provided for @newPdfRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get newPdfRotate;
+
+  /// No description provided for @newPdfMoveEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move earlier'**
+  String get newPdfMoveEarlier;
+
+  /// No description provided for @newPdfMoveLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move later'**
+  String get newPdfMoveLater;
+
+  /// No description provided for @newPdfRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get newPdfRemove;
+
+  /// No description provided for @newPdfPageRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Page removed'**
+  String get newPdfPageRemoved;
+
+  /// No description provided for @newPdfDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard these photos?'**
+  String get newPdfDiscardTitle;
+
+  /// No description provided for @newPdfDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF hasn\'t been created yet.'**
+  String get newPdfDiscardBody;
+
+  /// No description provided for @newPdfDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get newPdfDiscard;
 }
 
 class _AppLocalizationsDelegate

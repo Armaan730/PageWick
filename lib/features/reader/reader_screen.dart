@@ -217,7 +217,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_undoMessage != null) {
       final messenger = _messenger;
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => messenger.hideCurrentSnackBar(),
+        // Not if the whole app is going (the messenger goes with it).
+        (_) {
+          if (messenger.mounted) messenger.hideCurrentSnackBar();
+        },
       );
     }
     _lifecycle.dispose();

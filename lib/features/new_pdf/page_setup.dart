@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show immutable;
+
 /// The paper a photo is put on (PLAN.md, Phase 10).
 enum PageSize {
   a4(Size(595.28, 841.89)),
@@ -29,6 +31,39 @@ enum PhotoQuality {
 
   /// JPEG quality, 1–100.
   final int jpegQuality;
+}
+
+/// One photo on its way to becoming a page: the photo, and how far the user
+/// has turned it.
+@immutable
+class PhotoPage {
+  const PhotoPage(this.path, {this.quarterTurns = 0});
+
+  /// A copy of the photo in the app's cache. Each pick gets its own copy,
+  /// so the path also tells pages apart.
+  final String path;
+
+  /// Clockwise quarter turns, 0–3, on top of the photo's own orientation.
+  final int quarterTurns;
+
+  /// The photo turned a further quarter turn clockwise.
+  PhotoPage rotated() => PhotoPage(path, quarterTurns: (quarterTurns + 1) % 4);
+
+  /// [photo] (its size upright as the camera recorded it), as it stands
+  /// after the user's turns.
+  Size turnedSize(Size photo) => quarterTurns.isOdd ? photo.flipped : photo;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PhotoPage &&
+      other.path == path &&
+      other.quarterTurns == quarterTurns;
+
+  @override
+  int get hashCode => Object.hash(path, quarterTurns);
+
+  @override
+  String toString() => 'PhotoPage($path, $quarterTurns)';
 }
 
 /// The long side of a [PageSize.fit] page: as long as an A4 page, so photo

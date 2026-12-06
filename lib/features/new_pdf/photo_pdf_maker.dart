@@ -28,7 +28,7 @@ class PhotoUnreadable implements Exception {
 
 /// Draws one photo onto its page and returns the page as a JPEG.
 typedef PhotoPageRenderer = Future<JpegPage> Function(
-  String path,
+  PhotoPage page,
   PageSize size,
   PhotoQuality quality,
 );
@@ -59,7 +59,7 @@ class PhotoPdfMaker {
   /// how many pages are done. Throws [PhotoUnreadable], or
   /// [DocumentAccessException] when the PDF can't be saved.
   Future<String> make(
-    List<String> photos, {
+    List<PhotoPage> photos, {
     required PageSize size,
     required PhotoQuality quality,
     required String name,
@@ -96,16 +96,17 @@ final photoPdfMakerProvider = Provider<PhotoPdfMaker>(
   ),
 );
 
-/// Decodes the photo at [path] (turned upright as the camera recorded it),
-/// draws it on a white page laid out by [layoutPage], and encodes the page
-/// as a JPEG at [quality]. Android does the decoding and drawing; the JPEG
-/// is encoded on a background isolate, because Flutter can only make PNGs.
+/// Decodes the photo of [photoPage] (upright as the camera recorded it, then
+/// turned as the user chose), draws it on a white page laid out by
+/// [layoutPage], and encodes the page as a JPEG at [quality]. Android does
+/// the decoding and drawing; the JPEG is encoded on a background isolate,
+/// because Flutter can only make PNGs.
 Future<JpegPage> renderPhotoPage(
-  String path,
+  PhotoPage photoPage,
   PageSize size,
   PhotoQuality quality,
 ) async {
-  final bytes = await File(path).readAsBytes();
+  final bytes = await File(photoPage.path).readAsBytes();
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   final limit = maxPhotoSide(quality);
   // Decoding at the size needed, not the camera's 12 or 50 megapixels,
@@ -126,25 +127,35 @@ Future<JpegPage> renderPhotoPage(
     codec.dispose();
   }
   try {
-    final layout = layoutPage(
-      ui.Size(photo.width.toDouble(), photo.height.toDouble()),
-      size,
-    );
-    final scale = pixelsPerPoint(layout, quality, photo.width);
+    final photoSize = ui.Size(photo.width.toDouble(), photo.height.toDouble());
+    final turned = photoPage.turnedSize(photoSize);
+    final layout = layoutPage(turned, size);
+    final scale = pixelsPerPoint(layout, quality, turned.width.round());
     final width = (layout.page.width * scale).round();
     final height = (layout.page.height * scale).round();
+    final target = ui.Rect.fromLTRB(
+      layout.image.left * scale,
+      layout.image.top * scale,
+      layout.image.right * scale,
+      layout.image.bottom * scale,
+    );
+    // Turned about the middle of where it goes: drawn at its unturned
+    // shape, centred on the origin, after turning the canvas.
+    final unturned = photoPage.quarterTurns.isOdd
+        ? target.size.flipped
+        : target.size;
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder)
       ..drawColor(const ui.Color(0xffffffff), ui.BlendMode.src)
+      ..translate(target.center.dx, target.center.dy)
+      ..rotate(photoPage.quarterTurns * math.pi / 2)
       ..drawImageRect(
         photo,
-        ui.Offset.zero &
-            ui.Size(photo.width.toDouble(), photo.height.toDouble()),
-        ui.Rect.fromLTRB(
-          layout.image.left * scale,
-          layout.image.top * scale,
-          layout.image.right * scale,
-          layout.image.bottom * scale,
+        ui.Offset.zero & photoSize,
+        ui.Rect.fromCenter(
+          center: ui.Offset.zero,
+          width: unturned.width,
+          height: unturned.height,
         ),
         ui.Paint()..filterQuality = ui.FilterQuality.medium,
       );

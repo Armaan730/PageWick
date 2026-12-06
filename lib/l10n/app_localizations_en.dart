@@ -1093,7 +1093,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String newPdfPhotoUnreadable(int number) {
-    return 'Photo $number couldn\'t be read. It may not be a picture, or be a kind Android can\'t open.';
+    return 'Photo $number couldn\'t be read. Remove it and try again.';
   }
 
   @override
@@ -1102,4 +1102,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newPdfPickFailed =>
       'Couldn\'t get the photos. Try choosing them again.';
+
+  @override
+  String get newPdfAddPhotos => 'Add photos';
+
+  @override
+  String get newPdfHint =>
+      'Tap a page to turn, move or remove it. Hold a page to drag it.';
+
+  @override
+  String get newPdfEmpty => 'No photos left. Add some to make a PDF.';
+
+  @override
+  String newPdfPageNumber(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get newPdfRotate => 'Rotate';
+
+  @override
+  String get newPdfMoveEarlier => 'Move earlier';
+
+  @override
+  String get newPdfMoveLater => 'Move later';
+
+  @override
+  String get newPdfRemove => 'Remove';
+
+  @override
+  String get newPdfPageRemoved => 'Page removed';
+
+  @override
+  String get newPdfDiscardTitle => 'Discard these photos?';
+
+  @override
+  String get newPdfDiscardBody => 'The PDF hasn\'t been created yet.';
+
+  @override
+  String get newPdfDiscard => 'Discard';
 }

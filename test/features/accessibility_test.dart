@@ -56,7 +56,7 @@ PdfFileInfo _file(String name) => PdfFileInfo(
 );
 
 /// How to reach each screen from a fresh start.
-final screens = <String, Future<void> Function(WidgetTester)>{
+final Map<String, Future<void> Function(WidgetTester)> screens = {
   'Recent': (tester) async {},
   'All PDFs': (tester) async {
     await tester.tap(find.text('All PDFs'));
@@ -94,6 +94,18 @@ final screens = <String, Future<void> Function(WidgetTester)>{
         ),
       ),
     );
+    await tester.pumpAndSettle();
+  },
+  'New PDF, a page selected': (tester) async {
+    await screens['New PDF']!(tester);
+    // At 200% text in landscape the pages start below the fold.
+    final page = find.bySemanticsLabel(RegExp('^Page 2 of'));
+    await tester.scrollUntilVisible(
+      page,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(page);
     await tester.pumpAndSettle();
   },
 };
