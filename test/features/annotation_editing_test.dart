@@ -188,6 +188,31 @@ void main() {
       expect((await all()).single.note, 'a');
     });
 
+    test('a change still saves after the reader has closed', () async {
+      final short = AnnotationHistory(repository);
+      var notified = 0;
+      short.addListener(() => notified++);
+      // Queued while the reader is open, finished after it closed.
+      final saving = short.add(
+        () async => [
+          await repository.addNote(
+            _hash,
+            page: 1,
+            point: const PdfPoint(1, 1),
+            text: 'Kept',
+            color: 0xFFFFD54F,
+            at: _at,
+          ),
+        ],
+      );
+      short.dispose();
+      await saving;
+      expect((await all()).single.note, 'Kept');
+      expect(notified, 0, reason: 'nobody to tell');
+      expect(await short.undo(), isNull, reason: 'nothing undone after close');
+      expect(await all(), hasLength(1));
+    });
+
     test('changes run in order, even when not awaited', () async {
       final id = await addNote('First');
       final changes = [

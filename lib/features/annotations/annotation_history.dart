@@ -32,6 +32,20 @@ class AnnotationHistory extends ChangeNotifier {
   final _redo = <AnnotationChange>[];
   Future<void> _queue = Future.value();
 
+  /// After the reader closes, a change already queued still finishes (the
+  /// stroke is saved), but nobody is listening any more.
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!_disposed) notifyListeners();
+  }
+
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
@@ -61,28 +75,28 @@ class AnnotationHistory extends ChangeNotifier {
 
   /// Takes back the last change, and returns it. Null when there was none.
   Future<AnnotationChange?> undo() => _serial(() async {
-    if (_undo.isEmpty) return null;
+    if (_disposed || _undo.isEmpty) return null;
     final change = _undo.removeLast();
     await _repository.swap(
       remove: change.after.map((a) => a.id),
       restore: change.before,
     );
     _redo.add(change);
-    notifyListeners();
+    _changed();
     return change;
   });
 
   /// Makes the last undone change again, and returns it. Null when there
   /// was none.
   Future<AnnotationChange?> redo() => _serial(() async {
-    if (_redo.isEmpty) return null;
+    if (_disposed || _redo.isEmpty) return null;
     final change = _redo.removeLast();
     await _repository.swap(
       remove: change.before.map((a) => a.id),
       restore: change.after,
     );
     _undo.add(change);
-    notifyListeners();
+    _changed();
     return change;
   });
 
@@ -94,6 +108,6 @@ class AnnotationHistory extends ChangeNotifier {
     _undo.add(change);
     if (_undo.length > limit) _undo.removeAt(0);
     _redo.clear();
-    notifyListeners();
+    _changed();
   }
 }

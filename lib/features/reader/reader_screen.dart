@@ -127,11 +127,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The drawing hint shows until the first touch.
   final _drawHint = ValueNotifier<bool>(false);
 
+  /// Read once, in initState: a change can finish after the reader has
+  /// closed, when `ref` can no longer be used.
+  late final AnnotationsRepository _annotations;
+
   /// Every change to the annotations goes through here, so it can be undone
   /// while the document is open.
-  late final _history = AnnotationHistory(
-    ref.read(annotationsRepositoryProvider),
-  );
+  late final AnnotationHistory _history;
+
+  /// The "… deleted" message with Undo, while it may still be showing; the
+  /// reader takes it away when it closes.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoMessage;
+  late final ScaffoldMessengerState _messenger;
 
   /// The selection outline's colour, from the theme (read in build: the
   /// painter has no context).
@@ -152,6 +159,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _scheduleSave();
     }, fireImmediately: true);
     _readerNotifier = ref.read(readerProvider(widget.document).notifier);
+    _annotations = ref.read(annotationsRepositoryProvider);
+    _history = AnnotationHistory(_annotations);
     // Going to the background may be the last chance before Android kills
     // the app, so save at once.
     _lifecycle = AppLifecycleListener(onHide: _saveNow);
@@ -195,7 +204,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
+  @override
   void dispose() {
+    // The Undo on a "… deleted" message would act on a reader that's gone.
+    // Taken away after this frame: the messenger can't change while the
+    // reader is being taken down.
+    if (_undoMessage != null) {
+      final messenger = _messenger;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => messenger.hideCurrentSnackBar(),
+      );
+    }
     _lifecycle.dispose();
     _saveNow();
     // Leaving the reader on purpose: don't reopen this file on next start.
@@ -403,6 +427,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   void _repaint() {
+    // A change can finish after the reader has closed.
+    if (!mounted) return;
     final viewer = _viewerController.value;
     if (viewer != null && viewer.isReady) viewer.invalidate();
   }
@@ -430,16 +456,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     try {
       final ids = await _history.add(
         () async => [
-          await ref
-              .read(annotationsRepositoryProvider)
-              .addInk(
-                widget.document.hash,
-                page: page,
-                width: stroke.width,
-                points: simplifyStroke(stroke.points, 0.25),
-                color: stroke.color.toARGB32(),
-                at: DateTime.now(),
-              ),
+          await _annotations.addInk(
+            widget.document.hash,
+            page: page,
+            width: stroke.width,
+            points: simplifyStroke(stroke.points, 0.25),
+            color: stroke.color.toARGB32(),
+            at: DateTime.now(),
+          ),
         ],
       );
       unsaved.id = ids.single;
@@ -485,10 +509,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (!keep) return showAgain();
     _saveAnnotation(() async {
       try {
-        await _history.change(
-          sweep,
-          () => ref.read(annotationsRepositoryProvider).deleteAll(sweep),
-        );
+        await _history.change(sweep, () => _annotations.deleteAll(sweep));
       } on Object {
         showAgain();
         rethrow;
@@ -521,15 +542,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ];
       await selection.clearTextSelection();
       await _history.add(
-        () => ref
-            .read(annotationsRepositoryProvider)
-            .addTextMark(
-              widget.document.hash,
-              kind: kind,
-              color: defaultMarkColor(kind).toARGB32(),
-              pieces: pieces,
-              at: DateTime.now(),
-            ),
+        () => _annotations.addTextMark(
+          widget.document.hash,
+          kind: kind,
+          color: defaultMarkColor(kind).toARGB32(),
+          pieces: pieces,
+          at: DateTime.now(),
+        ),
       );
     } on Object catch (e, stack) {
       _logger.error(e, stack, context: 'mark text');
@@ -621,9 +640,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Future<void> _recolour(Annotation row, Color colour) => _saveAnnotation(
     () => _history.change(
       [row.id],
-      () => ref
-          .read(annotationsRepositoryProvider)
-          .setColor([row.id], colour.toARGB32(), at: DateTime.now()),
+      () => _annotations.setColor(
+        [row.id],
+        colour.toARGB32(),
+        at: DateTime.now(),
+      ),
     ),
   );
 
@@ -634,6 +655,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       context,
       text: note == null || note.isEmpty ? null : note,
     );
+    if (!mounted) return;
     final String? text;
     switch (edit) {
       case NoteSaved(text: final saved):
@@ -644,12 +666,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         return;
     }
     await _saveAnnotation(
-      () => _history.change(
-        [row.id],
-        () => ref
-            .read(annotationsRepositoryProvider)
-            .setNote(row.id, text, at: DateTime.now()),
-      ),
+      () => _history.change([
+        row.id,
+      ], () => _annotations.setNote(row.id, text, at: DateTime.now())),
     );
   }
 
@@ -664,23 +683,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final messenger = ScaffoldMessenger.of(context);
     var deleted = false;
     await _saveAnnotation(() async {
-      await _history.change([
-        id,
-      ], () => ref.read(annotationsRepositoryProvider).delete(id));
+      await _history.change([id], () => _annotations.delete(id));
       deleted = true;
     });
-    if (!deleted) return;
-    messenger.showSnackBar(
+    if (!deleted || !mounted) return;
+    final message = messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.annotationDeleted(annotationKindName(l10n, kind))),
-        action: SnackBarAction(label: l10n.undo, onPressed: _undo),
+        action: SnackBarAction(
+          label: l10n.undo,
+          // Never on a reader that has closed (see dispose).
+          onPressed: () {
+            if (mounted) _undo();
+          },
+        ),
       ),
     );
+    _undoMessage = message;
+    message.closed.whenComplete(() {
+      if (identical(_undoMessage, message)) _undoMessage = null;
+    });
   }
 
-  void _undo() => _step(_history.undo, undo: true);
+  void _undo() {
+    if (mounted) _step(_history.undo, undo: true);
+  }
 
-  void _redo() => _step(_history.redo, undo: false);
+  void _redo() {
+    if (mounted) _step(_history.redo, undo: false);
+  }
 
   /// Undoes or redoes one change. Strokes put back may still be hidden as
   /// being erased, and strokes taken out may still be waiting to be saved:
@@ -700,20 +731,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Future<void> _newNote(int page, PdfPoint point) async {
     final edit = await showNoteEditor(context);
-    if (edit is! NoteSaved) return;
+    if (edit is! NoteSaved || !mounted) return;
     await _saveAnnotation(
       () => _history.add(
         () async => [
-          await ref
-              .read(annotationsRepositoryProvider)
-              .addNote(
-                widget.document.hash,
-                page: page,
-                point: point,
-                text: edit.text,
-                color: defaultNoteColor.toARGB32(),
-                at: DateTime.now(),
-              ),
+          await _annotations.addNote(
+            widget.document.hash,
+            page: page,
+            point: point,
+            text: edit.text,
+            color: defaultNoteColor.toARGB32(),
+            at: DateTime.now(),
+          ),
         ],
       ),
     );
@@ -721,15 +750,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   Future<void> _openNote(NoteMark note) async {
     final edit = await showNoteEditor(context, text: note.text);
+    if (!mounted) return;
     switch (edit) {
       case NoteSaved(:final text):
         await _saveAnnotation(
-          () => _history.change(
-            [note.id],
-            () => ref
-                .read(annotationsRepositoryProvider)
-                .setNote(note.id, text, at: DateTime.now()),
-          ),
+          () => _history.change([
+            note.id,
+          ], () => _annotations.setNote(note.id, text, at: DateTime.now())),
         );
       case NoteDeleted():
         await _delete(note.id, AnnotationKind.note);
@@ -738,7 +765,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
-  /// Runs a change to the annotations, saying so if it fails.
+  /// Runs a change to the annotations, saying so if it fails. Called while
+  /// the reader is open; the change itself may finish after it has closed,
+  /// so what's needed from the context is read first.
   Future<void> _saveAnnotation(Future<void> Function() change) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
