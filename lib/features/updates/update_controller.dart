@@ -335,14 +335,21 @@ class UpdateController extends Notifier<UpdateState> {
   /// before it's used. One that fails is deleted. The hash is computed as the
   /// file streams in, so a 15 MB APK doesn't hold up the screen.
   Future<bool> _isIntact(File file, AppRelease release) async {
-    if (!await file.exists()) return false;
-    final expected = release.sha256;
-    final intact =
-        await file.length() == release.apkSize &&
-        (expected == null ||
-            (await sha256.bind(file.openRead()).first).toString() == expected);
-    if (!intact) await file.delete();
-    return intact;
+    try {
+      if (!await file.exists()) return false;
+      final expected = release.sha256;
+      final intact =
+          await file.length() == release.apkSize &&
+          (expected == null ||
+              (await sha256.bind(file.openRead()).first).toString() ==
+                  expected);
+      if (!intact) await file.delete();
+      return intact;
+    } on FileSystemException {
+      // Deleted while being checked (Android clearing the cache, say):
+      // it's downloaded again.
+      return false;
+    }
   }
 
   Future<void> _deleteOldDownloads({AppRelease? keep}) async {

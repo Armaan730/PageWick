@@ -19,6 +19,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.DataInputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -239,11 +240,7 @@ class FileBridge(
 
         val name = safeFileName(displayName ?: uri.lastPathSegment ?: "document.pdf")
         val target = File(dir, name)
-        // The same file shared again: reuse the earlier copy.
-        if (target.isFile && total != null && target.length() == total) return target.path
-
-        val finalTarget = if (target.exists()) uniqueFile(dir, name) else target
-        val partial = File(dir, finalTarget.name + ".part")
+        val partial = File(dir, "$name.part")
         try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw BridgeError("not_found", "No data")
@@ -266,12 +263,43 @@ class FileBridge(
                     reportProgress(uri, copied, total ?: copied)
                 }
             }
+            // The same file shared again: keep the earlier copy instead of a
+            // second one. Name and size alone aren't enough (a new month's
+            // statement can match both), so the bytes must be the same.
+            if (target.isFile && sameBytes(target, partial)) {
+                partial.delete()
+                return target.path
+            }
+            val finalTarget = if (target.exists()) uniqueFile(dir, name) else target
             if (!partial.renameTo(finalTarget)) throw IOException("Rename failed")
             return finalTarget.path
         } catch (e: Exception) {
             partial.delete() // never leave half a file behind
             throw e
         }
+    }
+
+    /** True when the two files hold exactly the same bytes. */
+    private fun sameBytes(a: File, b: File): Boolean {
+        val length = a.length()
+        if (length != b.length()) return false
+        val bufferA = ByteArray(64 * 1024)
+        val bufferB = ByteArray(64 * 1024)
+        DataInputStream(a.inputStream().buffered()).use { inA ->
+            DataInputStream(b.inputStream().buffered()).use { inB ->
+                var left = length
+                while (left > 0) {
+                    val n = minOf(left, bufferA.size.toLong()).toInt()
+                    inA.readFully(bufferA, 0, n)
+                    inB.readFully(bufferB, 0, n)
+                    // Past n both buffers still hold the previous, equal chunk
+                    // (or zeros), so comparing them whole is safe.
+                    if (!bufferA.contentEquals(bufferB)) return false
+                    left -= n
+                }
+            }
+        }
+        return true
     }
 
     private fun querySize(uri: Uri): Long? = runCatching {

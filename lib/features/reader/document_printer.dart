@@ -23,9 +23,14 @@ class DocumentPrinter {
   final PdfService pdf;
   final DocumentSource source;
 
-  /// Holds the copy while it's printed. Emptied before each copy, so one
-  /// left by a print the app didn't see finish doesn't stay.
+  /// Holds the copies while they're printed. Each print job gets its own
+  /// file, which Android's print system deletes when it's done with it, so a
+  /// second job can't overwrite or delete a first one still being read.
   final Directory workDir;
+
+  /// A copy older than this was left by a print the app never saw finish
+  /// (the app was killed), and is deleted.
+  static const staleAfter = Duration(hours: 1);
 
   /// Opens the print dialog. [rotated] is true when the view is rotated.
   Future<void> print(OpenedDocument document, {required bool rotated}) async {
@@ -37,9 +42,14 @@ class DocumentPrinter {
         pageCount: opened.pageCount,
       );
     }
-    if (await workDir.exists()) await workDir.delete(recursive: true);
     await workDir.create(recursive: true);
-    final copy = File(p.join(workDir.path, 'print.pdf'));
+    await _deleteStaleCopies();
+    final copy = File(
+      p.join(
+        workDir.path,
+        'print-${DateTime.now().microsecondsSinceEpoch}.pdf',
+      ),
+    );
     try {
       await pdf.writeUnlockedCopy(opened.document, copy.path);
       await source.printPdf(
@@ -51,6 +61,21 @@ class DocumentPrinter {
     } catch (_) {
       if (await copy.exists()) await copy.delete();
       rethrow;
+    }
+  }
+
+  Future<void> _deleteStaleCopies() async {
+    final now = DateTime.now();
+    await for (final entry in workDir.list()) {
+      if (entry is! File) continue;
+      final modified = (await entry.stat()).modified;
+      if (now.difference(modified) > staleAfter) {
+        try {
+          await entry.delete();
+        } on FileSystemException {
+          // Already gone.
+        }
+      }
     }
   }
 }

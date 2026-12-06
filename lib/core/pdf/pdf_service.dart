@@ -73,8 +73,18 @@ abstract interface class PdfService {
 }
 
 class PdfrxPdfService implements PdfService {
-  /// How many leading pages to sample when checking for a text layer.
-  static const textSamplePages = 3;
+  /// The pages (0-based) checked for text: the first three, then six more
+  /// spread through the document, so a book that opens with a scanned cover
+  /// and title pages still counts as searchable. At most nine pages; the
+  /// check stops at the first one with text, which for most PDFs is page 1.
+  static List<int> textSamplePages(int pageCount) {
+    final pages = <int>{
+      for (var i = 0; i < math.min(3, pageCount); i++) i,
+      for (var k = 1; k <= 6 && pageCount > 0; k++)
+        ((pageCount - 1) * k / 6).round(),
+    };
+    return pages.toList()..sort();
+  }
 
   @override
   Future<OpenedPdf> open(String path, PdfPasswordProvider askPassword) async {
@@ -185,8 +195,7 @@ class PdfrxPdfService implements PdfService {
   }
 
   Future<bool> _hasTextLayer(PdfDocument document) async {
-    final count = math.min(textSamplePages, document.pages.length);
-    for (var i = 0; i < count; i++) {
+    for (final i in textSamplePages(document.pages.length)) {
       final text = await document.pages[i].loadSearchText(ensureLoaded: true);
       if (text != null && text.trim().isNotEmpty) return true;
     }

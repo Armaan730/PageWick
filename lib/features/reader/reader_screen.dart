@@ -933,6 +933,9 @@ class _BottomBar extends ConsumerWidget {
   /// navigation bar below it).
   static const height = _ProgressLine.height + 56;
 
+  /// The wider side of the bar: the gap and two 48 dp buttons on the left.
+  static const _sideWidth = Tokens.space1 + 48.0 * 2;
+
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
@@ -984,7 +987,23 @@ class _BottomBar extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      _PageIndicator(document: document, onTap: onGoToPage),
+                      // Centred, but never under the buttons on either side:
+                      // at 200% text on a narrow phone "1000 / 1000" would
+                      // reach them, so then it shrinks to fit instead.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _sideWidth,
+                        ),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _PageIndicator(
+                              document: document,
+                              onTap: onGoToPage,
+                            ),
+                          ),
+                        ),
+                      ),
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: Padding(

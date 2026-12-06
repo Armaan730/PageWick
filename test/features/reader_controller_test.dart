@@ -144,7 +144,10 @@ void main() {
       controller().recordJump(jumpFrom(5));
       controller().rotateClockwise();
 
-      expect(controller().popJump()!.layout, isNot(state().layoutWith(twoPages: false)));
+      expect(
+        controller().popJump()!.layout,
+        isNot(state().layoutWith(twoPages: false)),
+      );
     });
   });
 

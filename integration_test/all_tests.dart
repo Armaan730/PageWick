@@ -13,6 +13,7 @@ import '../test/core/app_installer_test.dart' as app_installer;
 import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
+import '../test/core/pdf_service_test.dart' as pdf_service;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/bookmarks_test.dart' as bookmarks;
@@ -47,6 +48,7 @@ void main() {
   group('database', database.main);
   group('file_hash', file_hash.main);
   group('logger', logger.main);
+  group('pdf_service', pdf_service.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('bookmarks', bookmarks.main);

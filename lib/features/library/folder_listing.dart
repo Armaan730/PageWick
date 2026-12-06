@@ -33,7 +33,10 @@ Future<List<FolderEntry>> listFolder(String path) async {
     if (isDirectory && _isAppPrivate(entity.path)) continue;
     if (!isDirectory && !(entity is File && _isPdfName(name))) continue;
 
+    // stat() doesn't throw; a file deleted since the listing began comes
+    // back as "not found", with no real date or size.
     final stat = await entity.stat();
+    if (stat.type == FileSystemEntityType.notFound) continue;
     entries.add(
       FolderEntry(
         path: entity.path,

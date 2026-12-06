@@ -56,19 +56,35 @@ void main() {
     test('$what is printed from a copy that is deleted afterwards', () async {
       await printer.print(_document(encrypted: encrypted), rotated: rotated);
 
-      final copy = p.join(work.path, 'print.pdf');
-      expect(pdf.unlockedCopies, [copy]);
+      final copy = pdf.unlockedCopies.single;
+      expect(p.dirname(copy), work.path);
+      expect(p.basename(copy), matches(RegExp(r'^print-\d+\.pdf$')));
       expect(source.printed, [(copy, 'book.pdf', true)]);
     });
   }
 
-  test('a copy left from an earlier print is cleared first', () async {
+  test('each print gets its own copy, so a second job never touches the '
+      'first', () async {
+    await printer.print(_document(encrypted: true), rotated: false);
+    await printer.print(_document(encrypted: true), rotated: true);
+
+    final copies = pdf.unlockedCopies;
+    expect(copies.toSet(), hasLength(2));
+    expect(copies.every((c) => File(c).existsSync()), isTrue);
+  });
+
+  test('a copy left by a print the app never saw finish is cleared', () async {
     work.createSync(recursive: true);
-    File(p.join(work.path, 'old.pdf')).writeAsStringSync('%PDF-1.7 old');
+    final stale = File(p.join(work.path, 'print-1.pdf'))
+      ..writeAsStringSync('%PDF-1.7 old')
+      ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
+    final recent = File(p.join(work.path, 'print-2.pdf'))
+      ..writeAsStringSync('%PDF-1.7 still printing');
 
     await printer.print(_document(encrypted: true), rotated: false);
 
-    expect(work.listSync().map((e) => p.basename(e.path)), ['print.pdf']);
+    expect(stale.existsSync(), isFalse);
+    expect(recent.existsSync(), isTrue, reason: 'may still be printing');
   });
 
   test('when the copy fails, nothing is printed and nothing is left', () async {
@@ -79,7 +95,7 @@ void main() {
       throwsA(isA<PdfException>()),
     );
     expect(source.printed, isEmpty);
-    expect(work.listSync(), isEmpty);
+    expect(work.listSync(), isEmpty, reason: 'the failed copy is deleted');
   });
 
   group('the "printing allowed" flag', () {

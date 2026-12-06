@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-05 — Review fixes: shared copies, text check, large text, printing
+
+A review listed seven possible problems. Checked one by one:
+
+- **Shared files with the same name and size (fixed).** `importCopy` reused an earlier imported copy when the name and byte count matched, so a different PDF with both the same (a new month's statement) opened the old one. Now the file is always copied, and the earlier copy is kept only when the bytes are identical.
+- **Search turned off for books with scanned front pages (fixed).** The text check looked only at pages 1–3, so a scanned cover and title pages marked a whole book "scanned". It now checks the first three pages and six more spread to the end, stopping at the first with text (so a normal PDF still reads one page).
+- **200% text (fixed).** The page rail's bubble had a fixed height and width: "Page 57 of 120" overflowed and was cut off. It now grows with the text, and a test drags the rail at 200%. The bottom bar's page counter wasn't kept clear of the buttons: on a narrow phone "1000 / 1000" at 200% could run under them. It now stays between them and shrinks only if it must. Both checked on the emulator at 200% with the 1000-page book.
+- **Two prints at once (fixed).** Every print of a locked or rotated document used the same `files/print/print.pdf`, and each print emptied the folder, so a second print started quickly could delete or overwrite a copy the first was still reading, and the first job's clean-up could delete the second's. Now each job has its own file, which its adapter deletes, and only copies over an hour old (left by a killed app) are cleared.
+- **The update check meeting a vanished file (fixed).** If Android cleared the cache while the kept APK was being hashed, the exception left the sheet stuck. Now it counts as "not downloaded" and downloads again.
+- **A folder entry that can't be read (not a bug).** Dart's `stat()` doesn't throw; it reports "not found". So one bad entry never failed the listing. Entries that vanish mid-listing are now skipped rather than shown with a 1970 date.
+- **Leaving the reader while page 1's thumbnail renders (not a bug).** pdfrx 3.2.0 closes a document only after renders already running have finished, and refuses new ones, so PDFium never draws from a freed document; the thumbnail code already ignores the result once the screen is gone.
+
 ## 2026-12-05 — Updater: a kept download is checked again before it's installed
 
 - **Reported:** a copy of the update APK kept in `cache/updates/` (after "Not now" on Android's install screen, or a trip to the install setting) was reused if its size was right, without checking its SHA-256 again. A copy cut short between the last byte and the check (the app killed at that moment), damaged on disk, or a release asset replaced at the same size would have gone to Android unchecked. Android would still refuse an APK not signed with PageWick's key, so the harm was an "install failed" rather than a wrong app, but the check should hold everywhere.

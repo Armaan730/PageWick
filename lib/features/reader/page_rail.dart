@@ -166,6 +166,7 @@ class _PageRailState extends State<PageRail> {
       builder: (context, constraints) {
         final height = constraints.maxHeight;
         final top = _topFor(page, height);
+        final bubbleHeight = _bubbleHeight(context);
         return IgnorePointer(
           ignoring: !visible,
           child: AnimatedOpacity(
@@ -177,8 +178,8 @@ class _PageRailState extends State<PageRail> {
                 if (_dragging)
                   Positioned(
                     right: _tabWidth + Tokens.space3,
-                    top: (top + PageRail.handleHeight / 2 - _bubbleHeight / 2)
-                        .clamp(0.0, math.max(0.0, height - _bubbleHeight)),
+                    top: (top + PageRail.handleHeight / 2 - bubbleHeight / 2)
+                        .clamp(0.0, math.max(0.0, height - bubbleHeight)),
                     child: IgnorePointer(child: _bubble(context, page)),
                   ),
                 AnimatedPositioned(
@@ -254,8 +255,21 @@ class _PageRailState extends State<PageRail> {
     ),
   );
 
-  static const _bubbleHeight =
-      _previewHeight + Tokens.space2 * 2 + Tokens.space1 + 20;
+  /// The bubble's label style. Its height grows with the text size.
+  TextStyle? _labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelMedium
+          ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  /// The preview, the gaps and one line of label at the user's text size
+  /// (200% doubles the line).
+  double _bubbleHeight(BuildContext context) {
+    final style = _labelStyle(context);
+    final fontSize = style?.fontSize ?? 12;
+    final line =
+        MediaQuery.textScalerOf(context).scale(fontSize) *
+        (style?.height ?? 1.4);
+    return _previewHeight + Tokens.space2 * 2 + Tokens.space1 + line.ceil() + 2;
+  }
 
   Widget _bubble(BuildContext context, int page) {
     final theme = Theme.of(context);
@@ -266,15 +280,19 @@ class _PageRailState extends State<PageRail> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Tokens.blotterRadius),
       ),
-      child: SizedBox(
-        width: _bubbleWidth,
-        height: _bubbleHeight,
+      // At least the preview's width; wider when large text needs it, so
+      // "Page 57 of 120" is never cut off.
+      child: ConstrainedBox(
+        constraints: BoxConstraints.tightFor(height: _bubbleHeight(context))
+            .copyWith(minWidth: _bubbleWidth),
         child: Padding(
           padding: const EdgeInsets.all(Tokens.space2),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               // PdfPageView draws the page with its own shadow.
               SizedBox(
+                width: _bubbleWidth - Tokens.space2 * 2,
                 height: _previewHeight,
                 child: widget.preview(context, page),
               ),
@@ -283,11 +301,8 @@ class _PageRailState extends State<PageRail> {
                 AppLocalizations.of(context)
                     .pageOfCount(page, widget.pageCount),
                 maxLines: 1,
-                overflow: TextOverflow.fade,
                 softWrap: false,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: _labelStyle(context),
               ),
             ],
           ),

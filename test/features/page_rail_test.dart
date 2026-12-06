@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,10 +23,16 @@ void main() {
     int pageCount = 100,
     int pageNumber = 1,
     bool barsVisible = true,
+    double textScale = 1,
   }) async {
     final log = RailLog();
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         theme: buildTheme(AppStyle.blotter, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
@@ -89,6 +96,35 @@ void main() {
     expect(bubble, findsNothing);
     expect(log.pages.last, inInclusiveRange(49, 51));
     expect(log.starts, 1);
+  });
+
+  testWidgets('at 200% text the bubble holds its whole label', (tester) async {
+    await pumpRail(tester, pageCount: 1000, textScale: 2);
+    final drag = await tester.startGesture(tester.getCenter(tab));
+    await drag.moveBy(const Offset(0, 20));
+    await drag.moveBy(const Offset(0, 300));
+    await tester.pump();
+
+    // A Column that overflows reports an error here.
+    expect(tester.takeException(), isNull);
+    final label = find.descendant(
+      of: bubble,
+      matching: find.textContaining(' of 1000'),
+    );
+    final labelBox = tester.getRect(label);
+    final bubbleBox = tester.getRect(bubble);
+    expect(bubbleBox.contains(labelBox.topLeft), isTrue);
+    expect(bubbleBox.contains(labelBox.bottomRight), isTrue);
+    // The label is laid out at its full width, not faded or cut.
+    final paragraph = tester.renderObject<RenderParagraph>(label);
+    expect(paragraph.didExceedMaxLines, isFalse);
+    expect(
+      paragraph.size.width,
+      greaterThanOrEqualTo(
+        paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5,
+      ),
+    );
+    await drag.up();
   });
 
   testWidgets('while dragging, jumps are throttled', (tester) async {
