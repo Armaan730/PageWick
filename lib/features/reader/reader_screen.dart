@@ -116,8 +116,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// don't blink out while they're saved.
   final _unsavedStrokes = <_UnsavedStroke>[];
 
-  /// Strokes the eraser has touched, hidden while they're deleted.
+  /// Strokes the eraser has touched, hidden until the sweep ends and while
+  /// they're deleted.
   final _erasing = <int>{};
+
+  /// The strokes touched by the eraser sweep under way; deleted, as one
+  /// change, only when the finger lifts.
+  final _sweep = <int>{};
 
   /// The drawing hint shows until the first touch.
   final _drawHint = ValueNotifier<bool>(false);
@@ -127,10 +132,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late final _history = AnnotationHistory(
     ref.read(annotationsRepositoryProvider),
   );
-
-  /// One sweep of the eraser: what it rubs out until the finger lifts is
-  /// undone in one go. Renewed at every touch.
-  Object _eraseSweep = Object();
 
   /// The selection outline's colour, from the theme (read in build: the
   /// painter has no context).
@@ -455,7 +456,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
-  /// Deletes every stroke the eraser touches.
+  /// Hides every stroke the eraser touches, until the sweep ends.
   void _onErase(int page, PdfPoint point, double radius) {
     final touched = [
       for (final stroke in _ink[page] ?? const <InkStroke>[])
@@ -465,15 +466,34 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           stroke.id!,
     ];
     if (touched.isEmpty) return;
+    _sweep.addAll(touched);
     _erasing.addAll(touched);
     _repaint();
-    _saveAnnotation(
-      () => _history.change(
-        touched,
-        () => ref.read(annotationsRepositoryProvider).deleteAll(touched),
-        group: _eraseSweep,
-      ),
-    );
+  }
+
+  /// Deletes what the sweep touched, or (when it was the start of a pinch)
+  /// shows it again.
+  void _onEraseEnd({required bool keep}) {
+    final sweep = _sweep.toList();
+    _sweep.clear();
+    if (sweep.isEmpty) return;
+    void showAgain() {
+      _erasing.removeAll(sweep);
+      _repaint();
+    }
+
+    if (!keep) return showAgain();
+    _saveAnnotation(() async {
+      try {
+        await _history.change(
+          sweep,
+          () => ref.read(annotationsRepositoryProvider).deleteAll(sweep),
+        );
+      } on Object {
+        showAgain();
+        rethrow;
+      }
+    });
   }
 
   /// Saves the selected text as a highlight, underline or strikethrough,
@@ -993,6 +1013,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       readerProvider(widget.document).select((s) => s.selected),
       (_, _) => _repaint(),
     );
+    // Done (or Back) with a finger still on the page: what it was drawing
+    // or erasing is dropped, as when a pinch starts.
+    ref.listen(readerProvider(widget.document).select((s) => s.drawing), (
+      _,
+      drawing,
+    ) {
+      if (drawing) return;
+      _liveStroke = null;
+      _onEraseEnd(keep: false);
+      _repaint();
+    });
     // Full screen while the bars are hidden. `listen` reacts without
     // rebuilding this widget.
     ref.listen(
@@ -1051,10 +1082,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onDrawing: _onDrawing,
                     onDrawn: _onDrawn,
                     onErase: _onErase,
-                    onTouch: () {
-                      _drawHint.value = false;
-                      _eraseSweep = Object();
-                    },
+                    onEraseEnd: _onEraseEnd,
+                    onTouch: () => _drawHint.value = false,
                   );
                 },
               ),

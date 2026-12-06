@@ -7,13 +7,10 @@ import 'annotations_repository.dart';
 /// and as they are after (an added row has no "before", a deleted one no
 /// "after").
 class AnnotationChange {
-  AnnotationChange(this.before, this.after, {this.group});
+  AnnotationChange(this.before, this.after);
 
   final List<Annotation> before;
   final List<Annotation> after;
-
-  /// Changes with the same group (one sweep of the eraser) undo together.
-  final Object? group;
 }
 
 /// Undo and redo for the annotations of the document being read, for as
@@ -54,18 +51,13 @@ class AnnotationHistory extends ChangeNotifier {
       });
 
   /// Changes or deletes the rows [ids] by running [apply].
-  Future<void> change(
-    Iterable<int> ids,
-    Future<void> Function() apply, {
-    Object? group,
-  }) => _serial(() async {
-    final touched = ids.toList();
-    final before = await _repository.rows(touched);
-    await apply();
-    _push(
-      AnnotationChange(before, await _repository.rows(touched), group: group),
-    );
-  });
+  Future<void> change(Iterable<int> ids, Future<void> Function() apply) =>
+      _serial(() async {
+        final touched = ids.toList();
+        final before = await _repository.rows(touched);
+        await apply();
+        _push(AnnotationChange(before, await _repository.rows(touched)));
+      });
 
   /// Takes back the last change, and returns it. Null when there was none.
   Future<AnnotationChange?> undo() => _serial(() async {
@@ -95,17 +87,12 @@ class AnnotationHistory extends ChangeNotifier {
   });
 
   void _push(AnnotationChange change) {
-    final last = _undo.isEmpty ? null : _undo.last;
-    if (change.group != null && last != null && last.group == change.group) {
-      _undo[_undo.length - 1] = AnnotationChange(
-        [...last.before, ...change.before],
-        [...last.after, ...change.after],
-        group: change.group,
-      );
-    } else {
-      _undo.add(change);
-      if (_undo.length > limit) _undo.removeAt(0);
-    }
+    // Nothing was saved or changed (marked text with no boxes on any page,
+    // or rows already gone): there's nothing to undo, so Undo stays as it
+    // was and what can be redone is kept.
+    if (change.before.isEmpty && change.after.isEmpty) return;
+    _undo.add(change);
+    if (_undo.length > limit) _undo.removeAt(0);
     _redo.clear();
     notifyListeners();
   }

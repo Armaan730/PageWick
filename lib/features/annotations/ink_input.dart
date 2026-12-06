@@ -19,6 +19,7 @@ class InkInputLayer extends StatefulWidget {
     required this.onDrawing,
     required this.onDrawn,
     required this.onErase,
+    required this.onEraseEnd,
     required this.onTouch,
   });
 
@@ -34,8 +35,13 @@ class InkInputLayer extends StatefulWidget {
   final void Function(int page, InkStroke stroke) onDrawn;
 
   /// The eraser touched [point] on [page]; anything within [radius] (both
-  /// in PDF points) goes.
+  /// in PDF points) goes when the sweep ends, if it's kept.
   final void Function(int page, PdfPoint point, double radius) onErase;
+
+  /// An eraser sweep ended: kept when the finger lifted, not when a second
+  /// finger came down (it was the start of a pinch) or the touch was
+  /// cancelled. Like a pen stroke, nothing is final until then.
+  final void Function({required bool keep}) onEraseEnd;
 
   /// Any finger came down.
   final VoidCallback onTouch;
@@ -92,7 +98,9 @@ class _InkInputLayerState extends State<InkInputLayer> {
     final stroke = _stroke;
     if (stroke != null && _fingers.isEmpty) {
       _stroke = null;
-      if (cancelled) {
+      if (stroke.tool == PenTool.eraser) {
+        widget.onEraseEnd(keep: !cancelled);
+      } else if (cancelled) {
         widget.onDrawing(stroke.pageNumber, null);
       } else if (stroke.ink != null) {
         widget.onDrawn(stroke.pageNumber, stroke.ink!);
@@ -114,7 +122,7 @@ class _InkInputLayerState extends State<InkInputLayer> {
     final at = _onPage(viewer, local);
     if (at == null) return; // between pages
     final (page, pageRect, point) = at;
-    final stroke = _Stroke(page, pageRect, local);
+    final stroke = _Stroke(widget.pen.tool, page, pageRect, local);
     _stroke = stroke;
     _apply(viewer, stroke, point);
   }
@@ -125,7 +133,7 @@ class _InkInputLayerState extends State<InkInputLayer> {
     final viewer = _viewer;
     if (viewer == null) return;
     stroke.last = local;
-    if (widget.pen.tool == PenTool.eraser) {
+    if (stroke.tool == PenTool.eraser) {
       // The eraser isn't held to the page it started on.
       final at = _onPage(viewer, local);
       if (at == null) return;
@@ -147,7 +155,7 @@ class _InkInputLayerState extends State<InkInputLayer> {
 
   void _apply(PdfViewerController viewer, _Stroke stroke, PdfPoint point) {
     final pen = widget.pen;
-    if (pen.tool == PenTool.eraser) {
+    if (stroke.tool == PenTool.eraser) {
       // The reach is the same on screen at any zoom.
       final pdfPerPixel =
           stroke.page.width / stroke.pageRect.width / viewer.currentZoom;
@@ -172,7 +180,11 @@ class _InkInputLayerState extends State<InkInputLayer> {
     final stroke = _stroke;
     if (stroke == null) return;
     _stroke = null;
-    if (stroke.ink != null) widget.onDrawing(stroke.pageNumber, null);
+    if (stroke.tool == PenTool.eraser) {
+      widget.onEraseEnd(keep: false);
+    } else if (stroke.ink != null) {
+      widget.onDrawing(stroke.pageNumber, null);
+    }
   }
 
   /// The page under [local], its place in the document, and the PDF point.
@@ -240,8 +252,10 @@ class _InkInputLayerState extends State<InkInputLayer> {
 }
 
 class _Stroke {
-  _Stroke(this.page, this.pageRect, this.last);
+  _Stroke(this.tool, this.page, this.pageRect, this.last);
 
+  /// Pen or eraser, as when the finger came down.
+  final PenTool tool;
   PdfPage page;
   Rect pageRect;
 

@@ -287,11 +287,15 @@ void main() {
     late List<(int, InkStroke)> drawn;
     late List<(int, PdfPoint, double)> erased;
 
+    /// How each eraser sweep ended: kept or not.
+    late List<bool> sweeps;
+
     Future<void> pump(WidgetTester tester, {Pen pen = const Pen()}) async {
       viewer = _Viewer();
       drawing = [];
       drawn = [];
       erased = [];
+      sweeps = [];
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -301,6 +305,7 @@ void main() {
             onDrawing: (page, stroke) => drawing.add((page, stroke)),
             onDrawn: (page, stroke) => drawn.add((page, stroke)),
             onErase: (page, point, radius) => erased.add((page, point, radius)),
+            onEraseEnd: ({required keep}) => sweeps.add(keep),
             onTouch: () {},
           ),
         ),
@@ -404,6 +409,74 @@ void main() {
         InkInputLayer.eraserRadius / 2,
       ));
       expect(second.$1, 2, reason: 'the eraser crosses pages');
+      expect(sweeps, [true], reason: 'kept when the finger lifts');
+    });
+
+    testWidgets('a second finger takes back what the eraser touched', (
+      tester,
+    ) async {
+      await pump(tester, pen: const Pen(tool: PenTool.eraser));
+      final a = await tester.startGesture(const Offset(100, 100));
+      expect(erased, hasLength(1), reason: 'touched at once, shown as gone');
+      expect(sweeps, isEmpty, reason: 'but nothing is final yet');
+
+      final b = await tester.startGesture(const Offset(200, 100), pointer: 2);
+      expect(sweeps, [false], reason: 'it was the start of a pinch');
+      await a.moveTo(const Offset(50, 100));
+      await b.moveTo(const Offset(250, 100));
+      await b.up();
+      await a.up();
+      expect(sweeps, [false]);
+      expect(erased, hasLength(1), reason: 'the pinch erases nothing');
+    });
+
+    testWidgets('a cancelled sweep is taken back', (tester) async {
+      await pump(tester, pen: const Pen(tool: PenTool.eraser));
+      final finger = await tester.startGesture(const Offset(100, 100));
+      await finger.cancel();
+      expect(sweeps, [false]);
+    });
+
+    testWidgets('a stroke keeps the tool it started with', (tester) async {
+      Widget layer(Pen pen) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: InkInputLayer(
+          controller: ValueNotifier(viewer),
+          pen: pen,
+          onDrawing: (page, stroke) => drawing.add((page, stroke)),
+          onDrawn: (page, stroke) => drawn.add((page, stroke)),
+          onErase: (page, point, radius) => erased.add((page, point, radius)),
+          onEraseEnd: ({required keep}) => sweeps.add(keep),
+          onTouch: () {},
+        ),
+      );
+      await pump(tester);
+      final finger = await tester.startGesture(const Offset(100, 100));
+      await finger.moveTo(const Offset(150, 100));
+      // Eraser chosen with the other hand, part-way through the line.
+      await tester.pumpWidget(layer(const Pen(tool: PenTool.eraser)));
+      await finger.moveTo(const Offset(200, 100));
+      await finger.up();
+      expect(erased, isEmpty);
+      expect(sweeps, isEmpty);
+      expect(drawn.single.$2.points, hasLength(3), reason: 'still drawing');
+
+      // And the other way round.
+      final second = await tester.startGesture(const Offset(100, 300));
+      await tester.pumpWidget(layer(const Pen()));
+      await second.moveTo(const Offset(200, 300));
+      await second.up();
+      expect(drawn, hasLength(1), reason: 'the eraser drew nothing');
+      expect(erased, hasLength(2));
+      expect(sweeps, [true]);
+    });
+
+    testWidgets('the pen never ends a sweep', (tester) async {
+      await pump(tester);
+      final finger = await tester.startGesture(const Offset(100, 100));
+      await finger.moveTo(const Offset(150, 100));
+      await finger.up();
+      expect(sweeps, isEmpty);
     });
   });
 

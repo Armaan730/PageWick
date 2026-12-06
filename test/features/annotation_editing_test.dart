@@ -127,11 +127,33 @@ void main() {
     test('one eraser sweep undoes in one go', () async {
       final a = await addNote('a');
       final b = await addNote('b');
-      final sweep = Object();
-      await history.change([a], () => repository.delete(a), group: sweep);
-      await history.change([b], () => repository.delete(b), group: sweep);
+      await history.change([a, b], () => repository.deleteAll([a, b]));
+      expect(await all(), isEmpty);
       await history.undo();
       expect((await all()).map((r) => r.id), unorderedEquals([a, b]));
+    });
+
+    test('a change that touched no rows is not one to undo', () async {
+      final id = await addNote('a');
+      await history.undo();
+      expect(history.canRedo, isTrue);
+
+      // Marked text with no boxes: addTextMark saves no rows.
+      final ids = await history.add(
+        () => repository.addTextMark(
+          _hash,
+          kind: AnnotationKind.highlight,
+          color: _yellow,
+          pieces: const [MarkedText(page: 1, lines: [])],
+          at: _at,
+        ),
+      );
+      expect(ids, isEmpty);
+      // A change to a row that's gone.
+      await history.change([id], () => repository.delete(id));
+
+      expect(history.canUndo, isFalse);
+      expect(history.canRedo, isTrue, reason: 'redo is kept');
     });
 
     test('a new change ends what can be redone', () async {
