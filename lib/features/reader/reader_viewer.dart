@@ -38,7 +38,7 @@ class ReaderViewer extends ConsumerWidget {
     required this.onViewChanged,
     required this.takeZoomToRestore,
     required this.paintSearchMatches,
-    required this.paintTextMarks,
+    required this.paintAnnotations,
     required this.onMarkText,
     required this.buildPageOverlays,
     required this.onPageTap,
@@ -52,8 +52,9 @@ class ReaderViewer extends ConsumerWidget {
   final double? Function() takeZoomToRestore;
   final PdfViewerPagePaintCallback paintSearchMatches;
 
-  /// Draws the highlights, underlines and strikethroughs on each page.
-  final PdfViewerPagePaintCallback paintTextMarks;
+  /// Draws the highlights, underlines, strikethroughs and pen strokes on
+  /// each page.
+  final PdfViewerPagePaintCallback paintAnnotations;
 
   /// Marks the selected text (a menu item was chosen).
   final MarkTextCallback onMarkText;
@@ -89,7 +90,7 @@ class ReaderViewer extends ConsumerWidget {
       onViewChanged: onViewChanged,
       takeZoomToRestore: takeZoomToRestore,
       paintSearchMatches: paintSearchMatches,
-      paintTextMarks: paintTextMarks,
+      paintAnnotations: paintAnnotations,
       onMarkText: onMarkText,
       buildPageOverlays: buildPageOverlays,
       onPageTap: onPageTap,
@@ -112,7 +113,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.onViewChanged,
     required this.takeZoomToRestore,
     required this.paintSearchMatches,
-    required this.paintTextMarks,
+    required this.paintAnnotations,
     required this.onMarkText,
     required this.buildPageOverlays,
     required this.onPageTap,
@@ -131,8 +132,9 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   final double? Function() takeZoomToRestore;
   final PdfViewerPagePaintCallback paintSearchMatches;
 
-  /// Draws the highlights, underlines and strikethroughs on each page.
-  final PdfViewerPagePaintCallback paintTextMarks;
+  /// Draws the highlights, underlines, strikethroughs and pen strokes on
+  /// each page.
+  final PdfViewerPagePaintCallback paintAnnotations;
 
   /// Marks the selected text (a menu item was chosen).
   final MarkTextCallback onMarkText;
@@ -303,8 +305,11 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         },
         onGeneralTap: _onTap,
         onViewerReady: _onViewerReady,
-        // Marks first, so search matches show on top of them.
-        pagePaintCallbacks: [widget.paintTextMarks, widget.paintSearchMatches],
+        // Annotations first, so search matches show on top of them.
+        pagePaintCallbacks: [
+          widget.paintAnnotations,
+          widget.paintSearchMatches,
+        ],
         customizeContextMenuItems: _customizeMenu,
         pageOverlaysBuilder: widget.buildPageOverlays,
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),

@@ -4,6 +4,8 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../annotations/annotation_list.dart';
+import '../annotations/annotations_panel.dart';
 import '../bookmarks/bookmarks_list.dart';
 
 /// What the reader should go to, chosen in the contents sheet.
@@ -23,13 +25,30 @@ class GoToBookmark extends ContentsChoice {
   final int page;
 }
 
-/// The table of contents and the bookmarks, as two tabs in a bottom sheet.
-/// Returns what was chosen, or null when the sheet is closed.
+/// An annotation: show [area] (PDF coordinates) on [page].
+class GoToAnnotation extends ContentsChoice {
+  const GoToAnnotation(this.page, this.area);
+  final int page;
+  final PdfRect area;
+}
+
+/// Hand out [entries] (the annotations shown in the list) as [format].
+class ExportAnnotations extends ContentsChoice {
+  const ExportAnnotations(this.format, this.entries);
+  final AnnotationExportFormat format;
+  final List<AnnotationEntry> entries;
+}
+
+/// The tabs of the contents sheet.
+enum ContentsTab { contents, bookmarks, annotations }
+
+/// The table of contents, the bookmarks and the annotations, as tabs in a
+/// bottom sheet. Returns what was chosen, or null when the sheet is closed.
 Future<ContentsChoice?> showContentsSheet(
   BuildContext context, {
   required Future<List<PdfOutlineNode>> outline,
   required String documentHash,
-  bool startOnBookmarks = false,
+  ContentsTab initialTab = ContentsTab.contents,
 }) => showModalBottomSheet<ContentsChoice>(
   context: context,
   isScrollControlled: true,
@@ -40,7 +59,7 @@ Future<ContentsChoice?> showContentsSheet(
     child: ContentsTabs(
       outline: outline,
       documentHash: documentHash,
-      startOnBookmarks: startOnBookmarks,
+      initialTab: initialTab,
       onChoose: (choice) => Navigator.of(context).pop(choice),
     ),
   ),
@@ -52,40 +71,51 @@ class ContentsTabs extends StatelessWidget {
     required this.outline,
     required this.documentHash,
     required this.onChoose,
-    this.startOnBookmarks = false,
+    this.initialTab = ContentsTab.contents,
   });
 
   final Future<List<PdfOutlineNode>> outline;
   final String documentHash;
   final ValueChanged<ContentsChoice> onChoose;
-  final bool startOnBookmarks;
+  final ContentsTab initialTab;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final mark = PageWickDecor.of(context).progressFill;
+    final labels = [
+      l10n.contentsTitle,
+      l10n.bookmarksTitle,
+      l10n.annotationsTitle,
+    ];
     return DefaultTabController(
-      length: 2,
-      initialIndex: startOnBookmarks ? 1 : 0,
+      length: labels.length,
+      initialIndex: initialTab.index,
       child: Column(
         children: [
           // The theme's tabs are drawn for the green frame; these sit on
           // the sheet's paper, so take the paper's colours.
-          TabBar(
-            labelColor: scheme.onSurface,
-            unselectedLabelColor: scheme.onSurfaceVariant,
-            indicator: UnderlineTabIndicator(
-              borderSide: BorderSide(color: mark, width: 2),
-            ),
-            dividerColor: scheme.outlineVariant,
-            overlayColor: WidgetStatePropertyAll(
-              scheme.onSurface.withValues(alpha: 0.08),
-            ),
-            tabs: [
-              Tab(text: l10n.contentsTitle),
-              Tab(text: l10n.bookmarksTitle),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Equal tabs while the names fit; with large text they scroll
+              // rather than cut a name off.
+              final fit = _labelsFit(context, labels, constraints.maxWidth);
+              return TabBar(
+                isScrollable: !fit,
+                tabAlignment: fit ? TabAlignment.fill : TabAlignment.start,
+                labelColor: scheme.onSurface,
+                unselectedLabelColor: scheme.onSurfaceVariant,
+                indicator: UnderlineTabIndicator(
+                  borderSide: BorderSide(color: mark, width: 2),
+                ),
+                dividerColor: scheme.outlineVariant,
+                overlayColor: WidgetStatePropertyAll(
+                  scheme.onSurface.withValues(alpha: 0.08),
+                ),
+                tabs: [for (final label in labels) Tab(text: label)],
+              );
+            },
           ),
           Expanded(
             child: TabBarView(
@@ -109,6 +139,13 @@ class ContentsTabs extends StatelessWidget {
                   documentHash: documentHash,
                   onSelect: (page) => onChoose(GoToBookmark(page)),
                 ),
+                AnnotationsList(
+                  documentHash: documentHash,
+                  onSelect: (entry) =>
+                      onChoose(GoToAnnotation(entry.page, entry.area)),
+                  onExport: (format, entries) =>
+                      onChoose(ExportAnnotations(format, entries)),
+                ),
               ],
             ),
           ),
@@ -116,6 +153,29 @@ class ContentsTabs extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Whether every tab name fits in an equal share of [width].
+bool _labelsFit(BuildContext context, List<String> labels, double width) {
+  final theme = Theme.of(context);
+  final style =
+      theme.tabBarTheme.labelStyle ??
+      theme.textTheme.titleSmall ??
+      const TextStyle();
+  final scaler = MediaQuery.textScalerOf(context);
+  const padding = 2 * 16.0; // a tab's own padding, each side
+  final share = width / labels.length;
+  return labels.every((label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width + padding <= share;
+    painter.dispose();
+    return fits;
+  });
 }
 
 /// The outline as an expandable tree. Tapping an entry selects it; the arrow

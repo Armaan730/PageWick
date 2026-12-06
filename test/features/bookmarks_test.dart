@@ -10,6 +10,7 @@ import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/bookmarks/bookmarks_controller.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/outline/outline_sheet.dart';
@@ -35,6 +36,8 @@ void main() {
     loggerProvider.overrideWithValue(
       AppLogger(Directory.systemTemp.createTempSync('pagewick_log')),
     ),
+    // drift's live queries don't advance on the test clock.
+    annotationsProvider.overrideWith((ref, hash) => Stream.value(const [])),
   ];
 
   group('BookmarksController', () {
@@ -69,9 +72,10 @@ void main() {
 
     Future<List<ContentsChoice>> pumpSheet(
       WidgetTester tester, {
-      bool startOnBookmarks = false,
+      ContentsTab initialTab = ContentsTab.contents,
       AppStyle style = AppStyle.blotter,
       Brightness brightness = Brightness.light,
+      double textScale = 1,
     }) async {
       final chosen = <ContentsChoice>[];
       await tester.pumpWidget(
@@ -80,11 +84,16 @@ void main() {
           child: MaterialApp(
             theme: buildTheme(style, brightness),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              minScaleFactor: textScale,
+              maxScaleFactor: textScale,
+              child: child!,
+            ),
             home: Scaffold(
               body: ContentsTabs(
                 outline: Future.value(outline),
                 documentHash: hash,
-                startOnBookmarks: startOnBookmarks,
+                initialTab: initialTab,
                 onChoose: chosen.add,
               ),
             ),
@@ -99,6 +108,23 @@ void main() {
       final chosen = await pumpSheet(tester);
       await tester.tap(find.text('Chapter 1'));
       expect((chosen.single as GoToDest).dest.pageNumber, 5);
+    });
+
+    testWidgets('equal tabs at normal text; with large text they scroll', (
+      tester,
+    ) async {
+      // The test font draws every letter as a square, wider than real
+      // type, so this uses the test's 800-wide screen; the emulator checks
+      // a phone.
+      await pumpSheet(tester);
+      expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isFalse);
+      expect(find.text('Annotations'), findsOneWidget);
+
+      await pumpSheet(tester, textScale: 2);
+      expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isTrue);
+      await tester.tap(find.text('Annotations'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No highlights'), findsOneWidget);
     });
 
     testWidgets('Bookmarks says how to add one when there are none', (
@@ -116,7 +142,7 @@ void main() {
         await library.addBookmark(hash, 88, at: DateTime(2026, 12, 5));
         await library.addBookmark(hash, 12, at: DateTime(2026, 12, 5));
       });
-      final chosen = await pumpSheet(tester, startOnBookmarks: true);
+      final chosen = await pumpSheet(tester, initialTab: ContentsTab.bookmarks);
       await pumpUntilFound(tester, find.text('Page 12'));
 
       final pages = tester
@@ -134,7 +160,7 @@ void main() {
       await tester.runAsync(
         () => library.addBookmark(hash, 12, at: DateTime(2026, 12, 5)),
       );
-      await pumpSheet(tester, startOnBookmarks: true);
+      await pumpSheet(tester, initialTab: ContentsTab.bookmarks);
       await pumpUntilFound(tester, find.text('Page 12'));
 
       await tester.tap(find.byTooltip('Remove bookmark'));
@@ -176,7 +202,7 @@ void main() {
           final paper =
               theme.bottomSheetTheme.backgroundColor ??
               theme.colorScheme.surfaceContainerLow;
-          for (final label in ['Contents', 'Bookmarks']) {
+          for (final label in ['Contents', 'Bookmarks', 'Annotations']) {
             final text = tester.widget<RichText>(
               find.descendant(
                 of: find.widgetWithText(Tab, label),

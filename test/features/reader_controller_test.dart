@@ -173,6 +173,20 @@ void main() {
     expect(state().barsVisible, isFalse, reason: 'cancelling leaves them');
   });
 
+  test('the pen shows the bars, and replaces placing a note', () {
+    controller().setPlacingNote(true);
+    controller().toggleBars(); // hidden
+    controller().setDrawing(true);
+    expect(state().drawing, isTrue);
+    expect(state().placingNote, isFalse);
+    expect(state().barsVisible, isTrue);
+
+    controller().setPlacingNote(true);
+    expect(state().drawing, isFalse, reason: 'one or the other');
+    controller().setDrawing(false);
+    expect(state().placingNote, isTrue, reason: 'putting it away leaves it');
+  });
+
   test('only web and mail links may leave the app', () {
     expect(isOpenableLink(Uri.parse('https://example.com')), isTrue);
     expect(isOpenableLink(Uri.parse('HTTP://example.com')), isTrue);

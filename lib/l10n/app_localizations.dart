@@ -838,6 +838,222 @@ abstract class AppLocalizations {
   /// **'Note: {text}'**
   String noteLabel(String text);
 
+  /// No description provided for @drawStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get drawStart;
+
+  /// No description provided for @drawDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done drawing'**
+  String get drawDone;
+
+  /// No description provided for @drawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw with one finger. Scroll and zoom with two.'**
+  String get drawHint;
+
+  /// No description provided for @penTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get penTool;
+
+  /// No description provided for @eraserTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get eraserTool;
+
+  /// No description provided for @penColourLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen colour: {colour}'**
+  String penColourLabel(String colour);
+
+  /// No description provided for @penWidthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Line width: {width}'**
+  String penWidthLabel(String width);
+
+  /// No description provided for @penBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get penBlack;
+
+  /// No description provided for @penBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get penBlue;
+
+  /// No description provided for @penRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get penRed;
+
+  /// No description provided for @penGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get penGreen;
+
+  /// No description provided for @penOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get penOrange;
+
+  /// No description provided for @penFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine'**
+  String get penFine;
+
+  /// No description provided for @penMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get penMedium;
+
+  /// No description provided for @penBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get penBold;
+
+  /// No description provided for @annotationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotations'**
+  String get annotationsTitle;
+
+  /// No description provided for @annotationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.'**
+  String get annotationsEmpty;
+
+  /// No description provided for @annotationsNoneOfKind.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these in this document.'**
+  String get annotationsNoneOfKind;
+
+  /// No description provided for @annotationsFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get annotationsFilterAll;
+
+  /// No description provided for @annotationsFilterHighlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get annotationsFilterHighlights;
+
+  /// No description provided for @annotationsFilterUnderlines.
+  ///
+  /// In en, this message translates to:
+  /// **'Underlines'**
+  String get annotationsFilterUnderlines;
+
+  /// No description provided for @annotationsFilterStrikeouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethroughs'**
+  String get annotationsFilterStrikeouts;
+
+  /// No description provided for @annotationsFilterNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get annotationsFilterNotes;
+
+  /// No description provided for @annotationsFilterDrawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings'**
+  String get annotationsFilterDrawings;
+
+  /// No description provided for @annotationDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get annotationDrawing;
+
+  /// No description provided for @annotationQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'“{text}”'**
+  String annotationQuote(String text);
+
+  /// No description provided for @annotationsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get annotationsExport;
+
+  /// No description provided for @annotationsSaveMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as Markdown'**
+  String get annotationsSaveMarkdown;
+
+  /// No description provided for @annotationsShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get annotationsShareText;
+
+  /// No description provided for @annotationsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Downloads as {name}'**
+  String annotationsSaved(String name);
+
+  /// No description provided for @annotationsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the annotations.'**
+  String get annotationsSaveFailed;
+
+  /// No description provided for @annotationsShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t share the annotations.'**
+  String get annotationsShareFailed;
+
+  /// No description provided for @exportHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotations: {name}'**
+  String exportHeading(String name);
+
+  /// No description provided for @exportedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported from PageWick on {date}.'**
+  String exportedOn(String date);
+
+  /// No description provided for @exportItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: {text}'**
+  String exportItem(String kind, String text);
+
+  /// The name of the exported file, without its extension.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} - annotations'**
+  String exportFileName(String name);
+
   /// No description provided for @openedJustNow.
   ///
   /// In en, this message translates to:

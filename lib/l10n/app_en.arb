@@ -218,6 +218,84 @@
       "text": { "type": "String" }
     }
   },
+  "drawStart": "Draw",
+  "drawDone": "Done drawing",
+  "drawHint": "Draw with one finger. Scroll and zoom with two.",
+  "penTool": "Pen",
+  "eraserTool": "Eraser",
+  "penColourLabel": "Pen colour: {colour}",
+  "@penColourLabel": {
+    "placeholders": {
+      "colour": { "type": "String" }
+    }
+  },
+  "penWidthLabel": "Line width: {width}",
+  "@penWidthLabel": {
+    "placeholders": {
+      "width": { "type": "String" }
+    }
+  },
+  "penBlack": "Black",
+  "penBlue": "Blue",
+  "penRed": "Red",
+  "penGreen": "Green",
+  "penOrange": "Orange",
+  "penFine": "Fine",
+  "penMedium": "Medium",
+  "penBold": "Bold",
+  "annotationsTitle": "Annotations",
+  "annotationsEmpty": "No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.",
+  "annotationsNoneOfKind": "None of these in this document.",
+  "annotationsFilterAll": "All",
+  "annotationsFilterHighlights": "Highlights",
+  "annotationsFilterUnderlines": "Underlines",
+  "annotationsFilterStrikeouts": "Strikethroughs",
+  "annotationsFilterNotes": "Notes",
+  "annotationsFilterDrawings": "Drawings",
+  "annotationDrawing": "Drawing",
+  "annotationQuote": "“{text}”",
+  "@annotationQuote": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "annotationsExport": "Export",
+  "annotationsSaveMarkdown": "Save as Markdown",
+  "annotationsShareText": "Share as text",
+  "annotationsSaved": "Saved to Downloads as {name}",
+  "@annotationsSaved": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "annotationsSaveFailed": "Couldn't save the annotations.",
+  "annotationsShareFailed": "Couldn't share the annotations.",
+  "exportHeading": "Annotations: {name}",
+  "@exportHeading": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "exportedOn": "Exported from PageWick on {date}.",
+  "@exportedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "exportItem": "{kind}: {text}",
+  "@exportItem": {
+    "placeholders": {
+      "kind": { "type": "String" },
+      "text": { "type": "String" }
+    }
+  },
+  "exportFileName": "{name} - annotations",
+  "@exportFileName": {
+    "description": "The name of the exported file, without its extension.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "openedJustNow": "Just now",
   "openedMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "@openedMinutesAgo": {

@@ -2,6 +2,26 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 9, step 4: the pen
+
+- **Drawing is a mode**, opened with the Draw button in the bottom bar (beside Add note). The bar's buttons give way to the pen's tools: Pen, Eraser, colour, width, and Done (✓); Back also puts the pen away. A hint, "Draw with one finger. Scroll and zoom with two.", shows until the first touch.
+- **One finger draws, two scroll and zoom.** pdfrx's `panEnabled: false` would free one finger for drawing, but its two-finger gesture then only zooms (a two-finger drag counts as a pan, and pans are off). So while drawing, a layer over the viewer takes every touch (`InkInputLayer`): one finger draws; a second finger drops the stroke just begun (it was the start of a pinch) and moves the viewer through `controller.goTo` until the fingers lift. No fling after a two-finger scroll; leave drawing for long distances.
+- **A stroke stays on the page it starts on** (stopping at its edge); the eraser moves across pages. The eraser removes whole strokes it touches, within 14 dp on screen at any zoom; partial erasing would mean splitting strokes, for little gain on a phone.
+- **Stored one row per stroke** (`kind` ink): `geometry` holds the width and the points in PDF page coordinates (`{"w":3,"p":[x1,y1,…]}`), so strokes follow a rotated view and grow with the zoom like ink. Points closer than 1.5 dp on screen aren't recorded, and on saving, points within 0.25 pt of a straight line are dropped (Ramer–Douglas–Peucker). Drawn as curves through the middles of the segments, with round ends.
+- **The annotations list shows a page's strokes as one entry, "Drawing"**, so a sketch of forty strokes doesn't bury the highlights. Tapping it shows the area all of them cover.
+- **Five colours** (black, blue, red, green, orange) **and three widths** (1.5, 3 and 6 pt: about 1, 2 and 4 dp on a phone with the page fitted to its width). They last until the app closes. Ink goes through the page colour as if printed: black turns light on Night, red stays red.
+- **Undo comes with editing** (step 5); until then the eraser takes back a stroke.
+- Checked on the emulator: drawing a curve, a second colour and width, the eraser, Back, Night, an app restart, the list entry, a quarter-turn rotation (drawing on it too) and zoom. Two-finger scrolling and zooming are checked in widget tests only: `adb` can't send two fingers.
+
+## 2026-12-06 — Phase 9, step 3: annotations list and export
+
+- **The list is a third tab, Annotations, in the contents sheet** (beside Contents and Bookmarks) rather than a screen of its own: it's where a reader already looks for "where was that", and Back from a jump works the same. Without a table of contents or bookmarks, the sheet opens on it. With large text the three tabs scroll instead of cutting a name off.
+- **By page, then down the page**: page headings, then each highlight, underline, strikethrough and note from the top of the page, with the marked text in quotation marks or the note's words. Text marked in a PDF that doesn't allow copying shows as just "Highlight" (its words were never kept).
+- **Tapping one goes to it**: the reader centres it on the screen at the zoom it has (in One page at a time, turns to the page first). Back returns to where reading was.
+- **Filter by kind only**, with chips that appear when the document has more than one kind. **Filtering by colour (PLAN.md) waits for recolouring** (step 5): until then each kind has one colour, so a colour filter would repeat the kind filter.
+- **Export hands out what the list shows** (all, or the chosen kind): "Save as Markdown" puts `<name> - annotations.md` in Downloads, like Save page as image; "Share as text" sends plain text through Android's share sheet (a notes app, email). Both have a heading with the document's name and the date, then each page with a list under it. In Markdown, characters that would format the words are escaped.
+- Checked on the emulator: the tab and chips, a jump from page 10 to page 446 at normal zoom, zoomed in and in One page at a time, Back, the Markdown file in Downloads, the share sheet, and 200% text.
+
 ## 2026-12-06 — Phase 9, step 2: sticky notes
 
 - **A note is placed with a button, then a tap**: the note button in the bottom bar (next to Page colour) shows "Tap where the note goes"; the next tap on a page puts the note there and opens the editor. A tap off the pages keeps waiting; the button again, the ✕ on the hint, or Back cancels. Long-press stays for selecting text, so there's no gesture to learn.

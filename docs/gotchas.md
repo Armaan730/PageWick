@@ -23,7 +23,7 @@ Pitfalls hit so far, so they only cost time once.
 - **Screens that read real files hang `pumpAndSettle`.** The test clock doesn't advance real I/O, and a spinner keeps animating. Use `pumpUntilFound` from `test/helpers.dart`, which alternates short real waits (`runAsync`) with frames.
 - **On a device (integration_test), animations take real time.** Wait for the thing you need to be gone or present (`pumpUntilGone`, `pumpUntilFound`), not for something that was already on screen underneath.
 - **drift stores `DateTime` in whole seconds.** Compare file modified times at second precision.
-- **drift's live queries (`.watch()`) never emit on the widget-test clock**, so a screen waiting on one spins forever and `pumpAndSettle` times out after 10 minutes. `pumpApp` overrides `recentDocumentsProvider` with a fixed list. Run `flutter test --timeout 30s` to fail fast instead of hanging.
+- **drift's live queries (`.watch()`) never emit on the widget-test clock**, so a screen waiting on one spins forever and `pumpAndSettle` times out after 10 minutes. `pumpApp` overrides `recentDocumentsProvider` with a fixed list, and tests of the contents sheet override `annotationsProvider` with `Stream.value(rows)`. (Left un-overridden, the query's clean-up timer also fails the test: "A Timer is still pending even after the widget tree was disposed".) Run `flutter test --timeout 30s` to fail fast instead of hanging.
 - **A stopped `flutter test` can leave `flutter_tester.exe` running**, which locks `build/native_assets/windows/sqlite3.dll`; the next run fails with "Flutter failed to delete file". End the leftover `flutter_tester` (and the `dart` started with it).
 - **Every provider that is "overridden in main()" must be overridden in `pumpApp` too**, or the test fails with `UnimplementedError: Overridden in main()`.
 - **A pushed page is still sliding in after `pumpUntilFound`.** Taps on it can land off-screen ("derived an Offset … that would not hit test"). Call `pumpAndSettle()` once the content is found.
@@ -34,6 +34,8 @@ Pitfalls hit so far, so they only cost time once.
 - **`meetsGuideline(...)` checks nothing unless semantics is on.** Call `tester.ensureSemantics()` first and `dispose()` the handle at the end of the test body (a teardown is too late: "A SemanticsHandle was active at the end of the test").
 - **`textContrastGuideline` skips tab labels.** Faint tabs (1.08:1) passed it. Check such colours directly: read the `RichText` under the widget and compare its colour with the background (`contrast()` in `test/app/theme_test.dart`).
 - **The blotter theme's tabs are coloured for the green frame.** A `TabBar` on paper (a sheet, a dialog) must set its own label, indicator and overlay colours.
+- **The test font draws every letter as a square as wide as the font size**, so text measured in a widget test is far wider than on a phone ("Annotations" at 14 px is 154 px). Logic that measures text (whether the contents sheet's tabs fit) has to be checked on the emulator; tests can use the 800-wide default screen.
+- **A `Stack` whose children are all `Positioned` fills the space it's given; one unpositioned child makes it as small as that child.** A `Consumer` in the reader's `Stack` that returned `SizedBox.shrink()` (when not drawing) shrank the whole reader to nothing: a blank paper screen, no error, no log. Keep `Positioned.fill` outside such a builder.
 - **Riverpod 3's `Override` type is in `package:flutter_riverpod/misc.dart`**, not the main import.
 - **Asset text files must be UTF-8.** `rootBundle.loadString` throws on any other encoding; licence files from upstream projects aren't always UTF-8.
 
@@ -43,7 +45,13 @@ Pitfalls hit so far, so they only cost time once.
 - **"It looks like you've created the database class AppDatabase multiple times"** is printed in debug builds during a restore. It's expected: the backup's own file is opened as a second `AppDatabase` (on a different file, so no race), so its migrations run before merging.
 - **The schema snapshots in `drift_schemas/` are history.** Never edit or delete one; after changing a table, bump `schemaVersion`, run `dart run build_runner build` and then `dart run drift_dev make-migrations`, and write the new `fromXToY` step.
 
+## Android
+
+- **Downloads gives a file the extension of its MIME type.** Saving `notes.md` as `text/plain` through MediaStore makes `notes.md.txt`; save Markdown as `text/markdown`.
+
 ## Emulator
+
+- **`adb shell input` sends one finger only.** Draw a path with `input motionevent DOWN x y`, `MOVE x y` …, `UP x y` in one `adb shell "…; …"` call; pinches can't be sent, so two-finger gestures are tested in widget tests (`tester.startGesture` with a second `pointer`) and on a phone.
 
 - **Running an integration test replaces `build/app/outputs/flutter-apk/app-debug.apk` with the test app.** Installed by hand, that APK sits on the start-up screen forever, waiting for a test runner. Run `flutter build apk --debug` again before installing the app itself.
 - **Starting the emulator with `-no-snapshot-save` throws away everything done in that session.** The next start loads the old snapshot again, with the app data as it was then. Fine for tests; push samples and set up the app again each time.
@@ -86,3 +94,4 @@ See `docs/pdfrx-notes.md`. The biggest one: don't rebuild the `PdfViewer` widget
 
 - **pdfrx 3.2.0's permission getters read the wrong bits.** `PdfPermissions.allowsPrinting` tests 16 and `allowsCopying` tests 4, but in the PDF spec (table 22) 4 is printing and 16 is copying. So use the raw `permissions` value (`PdfrxPdfService.allowsPrinting` does). pdfrx's own text selection uses `allowsCopying`, so on a PDF that forbids printing but allows copying, long-press selects text but shows no Copy menu (seen on `test_assets/no-printing.pdf`), and a PDF that forbids copying but allows printing can be copied. Not fixed in PageWick yet.
 - **`PdfViewerController.invalidate()` throws before the viewer is ready** (it reaches its state with `!`). Check `isReady` first; a viewer that isn't ready paints everything when it first draws anyway.
+- **`goToPage` zooms out to show the whole page, and `ensureVisible` counts the space under PageWick's bars as in view** (the bars sit over the viewer). To bring a spot into view at the reader's zoom, centre it: `controller.goTo(controller.calcMatrixFor(rect.center))` (`goTo` keeps it inside the document's edges).

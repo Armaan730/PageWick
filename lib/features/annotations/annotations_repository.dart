@@ -5,6 +5,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import 'annotation_geometry.dart';
+import 'ink.dart';
 
 /// Text marked on one page: its line boxes (PDF coordinates) and the text.
 class MarkedText {
@@ -86,6 +87,28 @@ class AnnotationsRepository {
         ),
       );
 
+  /// Saves a pen stroke on [page]: its [width] and [points] in PDF points.
+  Future<int> addInk(
+    String hash, {
+    required int page,
+    required double width,
+    required List<PdfPoint> points,
+    required int color,
+    required DateTime at,
+  }) => _db
+      .into(_db.annotations)
+      .insert(
+        AnnotationsCompanion.insert(
+          hash: hash,
+          page: page,
+          kind: AnnotationKind.ink,
+          color: color,
+          geometry: encodeInk(width, points),
+          createdAt: at,
+          updatedAt: at,
+        ),
+      );
+
   /// Changes the words of a note (or a highlight's comment).
   Future<void> setNote(int id, String text, {required DateTime at}) =>
       (_db.update(_db.annotations)..where((a) => a.id.equals(id))).write(
@@ -94,6 +117,10 @@ class AnnotationsRepository {
 
   Future<void> delete(int id) =>
       (_db.delete(_db.annotations)..where((a) => a.id.equals(id))).go();
+
+  /// Deletes several at once (strokes the eraser touched).
+  Future<void> deleteAll(Iterable<int> ids) =>
+      (_db.delete(_db.annotations)..where((a) => a.id.isIn(ids))).go();
 }
 
 final annotationsRepositoryProvider = Provider<AnnotationsRepository>(

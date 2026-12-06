@@ -26,6 +26,7 @@ class ReaderState {
     this.historyDepth = 0,
     this.searchOpen = false,
     this.placingNote = false,
+    this.drawing = false,
   });
 
   final int pageCount;
@@ -47,6 +48,9 @@ class ReaderState {
   /// The next tap on a page places a sticky note there.
   final bool placingNote;
 
+  /// The pen is out: a finger on the page draws (or erases), two scroll.
+  final bool drawing;
+
   /// Everything that changes where pages sit on screen. A saved scroll
   /// position is only valid for the layout it was saved in. [twoPages]
   /// depends on the window's shape, so the screen supplies it.
@@ -65,6 +69,7 @@ class ReaderState {
     int? historyDepth,
     bool? searchOpen,
     bool? placingNote,
+    bool? drawing,
   }) => ReaderState(
     pageCount: pageCount,
     pageNumber: pageNumber ?? this.pageNumber,
@@ -75,6 +80,7 @@ class ReaderState {
     historyDepth: historyDepth ?? this.historyDepth,
     searchOpen: searchOpen ?? this.searchOpen,
     placingNote: placingNote ?? this.placingNote,
+    drawing: drawing ?? this.drawing,
   );
 }
 
@@ -135,7 +141,17 @@ class ReaderController extends Notifier<ReaderState> {
   /// the hint and its Cancel button can be seen.
   void setPlacingNote(bool placing) => state = state.copyWith(
     placingNote: placing,
+    drawing: placing ? false : null,
     barsVisible: placing ? true : null,
+  );
+
+  /// Takes out or puts away the pen. The bars stay while drawing: they hold
+  /// the pen's tools, and a tap on the page draws a dot rather than hiding
+  /// them.
+  void setDrawing(bool drawing) => state = state.copyWith(
+    drawing: drawing,
+    placingNote: drawing ? false : null,
+    barsVisible: drawing ? true : null,
   );
 
   void rotateClockwise() =>

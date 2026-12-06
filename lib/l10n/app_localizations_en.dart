@@ -416,6 +416,131 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get drawStart => 'Draw';
+
+  @override
+  String get drawDone => 'Done drawing';
+
+  @override
+  String get drawHint => 'Draw with one finger. Scroll and zoom with two.';
+
+  @override
+  String get penTool => 'Pen';
+
+  @override
+  String get eraserTool => 'Eraser';
+
+  @override
+  String penColourLabel(String colour) {
+    return 'Pen colour: $colour';
+  }
+
+  @override
+  String penWidthLabel(String width) {
+    return 'Line width: $width';
+  }
+
+  @override
+  String get penBlack => 'Black';
+
+  @override
+  String get penBlue => 'Blue';
+
+  @override
+  String get penRed => 'Red';
+
+  @override
+  String get penGreen => 'Green';
+
+  @override
+  String get penOrange => 'Orange';
+
+  @override
+  String get penFine => 'Fine';
+
+  @override
+  String get penMedium => 'Medium';
+
+  @override
+  String get penBold => 'Bold';
+
+  @override
+  String get annotationsTitle => 'Annotations';
+
+  @override
+  String get annotationsEmpty =>
+      'No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.';
+
+  @override
+  String get annotationsNoneOfKind => 'None of these in this document.';
+
+  @override
+  String get annotationsFilterAll => 'All';
+
+  @override
+  String get annotationsFilterHighlights => 'Highlights';
+
+  @override
+  String get annotationsFilterUnderlines => 'Underlines';
+
+  @override
+  String get annotationsFilterStrikeouts => 'Strikethroughs';
+
+  @override
+  String get annotationsFilterNotes => 'Notes';
+
+  @override
+  String get annotationsFilterDrawings => 'Drawings';
+
+  @override
+  String get annotationDrawing => 'Drawing';
+
+  @override
+  String annotationQuote(String text) {
+    return '“$text”';
+  }
+
+  @override
+  String get annotationsExport => 'Export';
+
+  @override
+  String get annotationsSaveMarkdown => 'Save as Markdown';
+
+  @override
+  String get annotationsShareText => 'Share as text';
+
+  @override
+  String annotationsSaved(String name) {
+    return 'Saved to Downloads as $name';
+  }
+
+  @override
+  String get annotationsSaveFailed => 'Couldn\'t save the annotations.';
+
+  @override
+  String get annotationsShareFailed => 'Couldn\'t share the annotations.';
+
+  @override
+  String exportHeading(String name) {
+    return 'Annotations: $name';
+  }
+
+  @override
+  String exportedOn(String date) {
+    return 'Exported from PageWick on $date.';
+  }
+
+  @override
+  String exportItem(String kind, String text) {
+    return '$kind: $text';
+  }
+
+  @override
+  String exportFileName(String name) {
+    return '$name - annotations';
+  }
+
+  @override
   String get openedJustNow => 'Just now';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -9,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
+import 'draw_tools.dart';
 import 'page_colour_sheet.dart';
 import 'page_layouts.dart';
 import 'page_rail.dart';
@@ -172,20 +174,23 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.onShowContents,
     required this.onShowThumbnails,
     required this.onAddNote,
+    required this.onDraw,
   });
 
   /// The progress line plus the row of buttons (without the system's
   /// navigation bar below it).
   static const height = _ProgressLine.height + 56;
 
-  /// Each side of the bar: the gap and two 48 dp buttons.
-  static const _sideWidth = Tokens.space1 + 48.0 * 2;
+  /// Each side of the bar: the gap and three 48 dp buttons (the right side
+  /// has three; the left is kept as wide so the page number stays centred).
+  static const _sideWidth = Tokens.space1 + 48.0 * 3;
 
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
   final VoidCallback onShowThumbnails;
   final VoidCallback onAddNote;
+  final VoidCallback onDraw;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -193,6 +198,10 @@ class ReaderBottomBar extends ConsumerWidget {
     final decor = PageWickDecor.of(context);
     final visible = ref.watch(
       readerProvider(document).select((s) => s.barsVisible),
+    );
+    // While drawing, the row holds the pen's tools instead.
+    final drawing = ref.watch(
+      readerProvider(document).select((s) => s.drawing),
     );
     return _SlidingBar(
       visible: visible,
@@ -211,69 +220,81 @@ class ReaderBottomBar extends ConsumerWidget {
                 _ProgressLine(document: document),
                 SizedBox(
                   height: height - _ProgressLine.height,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                  child: drawing
+                      ? DrawTools(
+                          onDone: () => ref
+                              .read(readerProvider(document).notifier)
+                              .setDrawing(false),
+                        )
+                      : Stack(
+                          alignment: Alignment.center,
                           children: [
-                            const SizedBox(width: Tokens.space1),
-                            IconButton(
-                              icon: const Icon(Icons.toc),
-                              tooltip: l10n.contentsTooltip,
-                              onPressed: onShowContents,
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(width: Tokens.space1),
+                                  IconButton(
+                                    icon: const Icon(Icons.toc),
+                                    tooltip: l10n.contentsTooltip,
+                                    onPressed: onShowContents,
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.grid_view),
+                                    tooltip: l10n.pagesTooltip,
+                                    onPressed: onShowThumbnails,
+                                  ),
+                                ],
+                              ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.grid_view),
-                              tooltip: l10n.pagesTooltip,
-                              onPressed: onShowThumbnails,
+                            // Centred, but never under the buttons on either side:
+                            // at 200% text on a narrow phone "1000 / 1000" would
+                            // reach them, so then it shrinks to fit instead.
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: _sideWidth,
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _PageIndicator(
+                                    document: document,
+                                    onTap: onGoToPage,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: Tokens.space1,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.draw_outlined),
+                                      tooltip: l10n.drawStart,
+                                      onPressed: onDraw,
+                                    ),
+                                    _AddNoteButton(
+                                      document: document,
+                                      onPressed: onAddNote,
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.contrast),
+                                      tooltip: l10n.pageColourTitle,
+                                      onPressed: () =>
+                                          showPageColourSheet(context),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                      // Centred, but never under the buttons on either side:
-                      // at 200% text on a narrow phone "1000 / 1000" would
-                      // reach them, so then it shrinks to fit instead.
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: _sideWidth,
-                        ),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: _PageIndicator(
-                              document: document,
-                              onTap: onGoToPage,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            end: Tokens.space1,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _AddNoteButton(
-                                document: document,
-                                onPressed: onAddNote,
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.contrast),
-                                tooltip: l10n.pageColourTitle,
-                                onPressed: () => showPageColourSheet(context),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),
@@ -565,6 +586,51 @@ class ReaderNoteHint extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Draw with one finger. Scroll and zoom with two.", above the bottom bar
+/// when the pen comes out, until the first touch.
+class ReaderDrawHint extends ConsumerWidget {
+  const ReaderDrawHint({
+    super.key,
+    required this.document,
+    required this.untouched,
+  });
+
+  final OpenedDocument document;
+  final ValueListenable<bool> untouched;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final drawing = ref.watch(
+      readerProvider(document).select((s) => s.drawing),
+    );
+    if (!drawing) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder(
+      valueListenable: untouched,
+      builder: (context, show, _) => !show
+          ? const SizedBox.shrink()
+          : Center(
+              child: Material(
+                color: scheme.inverseSurface,
+                shape: const StadiumBorder(),
+                elevation: 3,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Tokens.space4,
+                    vertical: Tokens.space3,
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context).drawHint,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.onInverseSurface),
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }
