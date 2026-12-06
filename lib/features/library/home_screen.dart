@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/error_view.dart';
 import '../../core/platform/document_source.dart';
 import '../../l10n/app_localizations.dart';
+import '../new_pdf/photos_to_pdf_screen.dart';
 import '../settings/settings_screen.dart';
 import '../updates/update_ui.dart';
 import 'all_pdfs.dart';
@@ -38,6 +39,13 @@ class HomeScreen extends StatelessWidget {
                       : const SizedBox.shrink(),
                 );
               },
+            ),
+            Consumer(
+              builder: (context, ref, _) => IconButton(
+                icon: const Icon(Icons.note_add_outlined),
+                tooltip: l10n.newPdfTooltip,
+                onPressed: () => startPhotosToPdf(context, ref),
+              ),
             ),
             IconButton(
               icon: const Icon(Icons.settings_outlined),

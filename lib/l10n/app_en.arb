@@ -601,5 +601,55 @@
         "type": "String"
       }
     }
-  }
+  },
+  "newPdfTooltip": "New PDF from photos",
+  "newPdfTitle": "New PDF",
+  "newPdfPageSize": "Page size",
+  "newPdfQuality": "Picture quality",
+  "pageSizeA4": "A4",
+  "pageSizeLetter": "Letter",
+  "pageSizeFit": "Fit photo",
+  "@pageSizeFit": {
+    "description": "Page size: each page takes the shape of its photo."
+  },
+  "qualitySmaller": "Smaller",
+  "@qualitySmaller": {
+    "description": "Picture quality: smaller file, less sharp."
+  },
+  "qualityStandard": "Standard",
+  "qualityBest": "Best",
+  "@qualityBest": {
+    "description": "Picture quality: sharpest, largest file."
+  },
+  "newPdfPageCount": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@newPdfPageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPdfCreate": "Create PDF",
+  "newPdfMaking": "Creating PDF",
+  "newPdfProgress": "{done} of {total} pages",
+  "@newPdfProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "newPdfPhotoUnreadable": "Photo {number} couldn't be read. It may not be a picture, or be a kind Android can't open.",
+  "@newPdfPhotoUnreadable": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "newPdfFailed": "Couldn't create the PDF.",
+  "newPdfPickFailed": "Couldn't get the photos. Try choosing them again."
 }

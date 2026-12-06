@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/features/library/recent_list.dart';
+import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -81,6 +82,18 @@ final screens = <String, Future<void> Function(WidgetTester)>{
     final about = find.text('About');
     await tester.scrollUntilVisible(about, 200);
     await tester.tap(about);
+    await tester.pumpAndSettle();
+  },
+  'New PDF': (tester) async {
+    // Straight in: the photo picker is Android's own screen. Enough photos
+    // for the page grid to scroll.
+    Navigator.of(_context(tester)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotosToPdfScreen(
+          photos: [for (var i = 1; i <= 9; i++) '/cache/photos/$i.jpg'],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
   },
 };

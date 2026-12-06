@@ -32,6 +32,7 @@ import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/page_export_test.dart' as page_export;
 import '../test/features/page_layouts_test.dart' as page_layouts;
+import '../test/features/photos_to_pdf_test.dart' as photos_to_pdf;
 import '../test/features/page_rail_test.dart' as page_rail;
 import '../test/features/reader_controller_test.dart' as reader_controller;
 import '../test/features/reading_progress_line_test.dart'
@@ -72,6 +73,7 @@ void main() {
   group('outline_sheet', outline_sheet.main);
   group('page_export', page_export.main);
   group('page_layouts', page_layouts.main);
+  group('photos_to_pdf', photos_to_pdf.main);
   group('page_rail', page_rail.main);
   group('reader_controller', reader_controller.main);
   group('reading_progress_line', reading_progress_line.main);

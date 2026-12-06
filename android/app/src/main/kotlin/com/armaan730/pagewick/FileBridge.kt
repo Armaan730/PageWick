@@ -1,5 +1,6 @@
 package com.armaan730.pagewick
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentUris
 import android.content.ContentValues
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.ext.SdkExtensions
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
@@ -30,7 +32,7 @@ import java.util.concurrent.Executors
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
  *
  * - MethodChannel `pagewick/file_bridge`: takeInitialFile, resolvePath, importCopy,
- *   queryAllPdfs, saveToDownloads, pickFile, printPdf.
+ *   queryAllPdfs, saveToDownloads, saveToDocuments, pickFile, pickImages, printPdf.
  * - EventChannel `pagewick/incoming_files`: files that arrive while the app runs.
  * - EventChannel `pagewick/import_progress`: copy progress for importCopy.
  */
@@ -114,7 +116,14 @@ class FileBridge(
                     call.argument<String>("mimeType")!!,
                 )
             }
+            "saveToDocuments" -> runInBackground(result) {
+                saveToDocuments(
+                    File(call.argument<String>("path")!!),
+                    call.argument<String>("name")!!,
+                )
+            }
             "pickFile" -> pickFile(call.argument<List<String>>("mimeTypes")!!, result)
+            "pickImages" -> pickImages(call.argument<Boolean>("fresh") == true, result)
             "printPdf" -> printPdf(
                 File(call.argument<String>("path")!!),
                 call.argument<String>("jobName")!!,
@@ -391,6 +400,47 @@ class FileBridge(
             ?: name
     }
 
+    /**
+     * Copies the PDF [source] into Documents/PageWick through MediaStore and
+     * returns the real path of the new file. Like Downloads, an app may add
+     * files to Documents without any permission, and may read back the files
+     * it added by path, so this works with All files access off too. Android
+     * appends " (1)" to [name] when it's taken.
+     */
+    private fun saveToDocuments(source: File, name: String): String {
+        val resolver = context.contentResolver
+        val folder = "${Environment.DIRECTORY_DOCUMENTS}/PageWick"
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, safeFileName(name))
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+            put(MediaStore.MediaColumns.IS_PENDING, 1) // hidden until complete
+        }
+        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val target = resolver.insert(collection, values)
+            ?: throw BridgeError("io", "Documents refused the file")
+        try {
+            val output = resolver.openOutputStream(target)
+                ?: throw BridgeError("io", "Documents refused the file")
+            output.use { out -> source.inputStream().use { it.copyTo(out) } }
+            resolver.update(
+                target,
+                ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
+                null,
+                null,
+            )
+        } catch (e: Exception) {
+            resolver.delete(target, null, null) // never leave half a file behind
+            throw e
+        }
+        val savedName = resolver.query(
+            target, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null,
+        )?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: safeFileName(name)
+        @Suppress("DEPRECATION") // the primary volume's root, for the real path
+        val root = Environment.getExternalStorageDirectory()
+        return File(File(root, folder), savedName).path
+    }
+
     // ---- pickFile -------------------------------------------------------------
 
     /** The Dart call waiting for the system picker to return. */
@@ -422,6 +472,10 @@ class FileBridge(
 
     /** Called from MainActivity.onActivityResult. True when it was ours. */
     fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == REQUEST_PICK_IMAGES) {
+            onImagesPicked(resultCode, data)
+            return true
+        }
         if (requestCode != REQUEST_PICK_FILE) return false
         val result = pendingPick ?: return true
         pendingPick = null
@@ -440,6 +494,91 @@ class FileBridge(
         dir.mkdirs()
         val name = safeFileName(displayName(uri) ?: "picked")
         val target = File(dir, name)
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw BridgeError("not_found", "No data")
+        input.use { inp -> FileOutputStream(target).use { inp.copyTo(it) } }
+        return target.path
+    }
+
+    // ---- pickImages -----------------------------------------------------------
+
+    /** The Dart call waiting for the photo picker to return. */
+    private var pendingImages: MethodChannel.Result? = null
+
+    /** Whether to empty cacheDir/photos/ before copying the next pick. */
+    private var freshImages = false
+
+    /**
+     * Lets the user choose photos: Android's photo picker where the phone has
+     * it (Android 13, or 11 and 12 with a recent Google Play system update),
+     * otherwise the system file picker. The photos are copied into
+     * cacheDir/photos/ in the order they were picked, and their paths
+     * returned; an empty list when the user backs out. With [fresh], copies
+     * from an earlier pick are deleted first.
+     */
+    private fun pickImages(fresh: Boolean, result: MethodChannel.Result) {
+        val activity = context as? Activity
+            ?: return result.error("io", "No screen to show the picker on", null)
+        if (pendingImages != null) return result.error("io", "A picker is already open", null)
+        val intent = if (hasPhotoPicker()) {
+            photoPickerIntent()
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        }
+        pendingImages = result
+        freshImages = fresh
+        try {
+            @Suppress("DEPRECATION") // FlutterActivity has no ActivityResult API
+            activity.startActivityForResult(intent, REQUEST_PICK_IMAGES)
+        } catch (e: Exception) {
+            pendingImages = null
+            result.error("io", e.message, null)
+        }
+    }
+
+    /** The photo picker came to Android 11 and 12 as SDK extension 2. */
+    private fun hasPhotoPicker(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2
+
+    // Only called after hasPhotoPicker(), which lint can't follow.
+    @SuppressLint("NewApi")
+    private fun photoPickerIntent() = Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+        type = "image/*"
+        putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, MediaStore.getPickImagesMaxLimit())
+    }
+
+    private fun onImagesPicked(resultCode: Int, data: Intent?) {
+        val result = pendingImages ?: return
+        pendingImages = null
+        val uris = buildList {
+            val clip = data?.clipData
+            if (clip != null) {
+                for (i in 0 until clip.itemCount) add(clip.getItemAt(i).uri)
+            } else {
+                data?.data?.let(::add)
+            }
+        }
+        if (resultCode != Activity.RESULT_OK || uris.isEmpty()) {
+            result.success(emptyList<String>())
+            return
+        }
+        val fresh = freshImages
+        runInBackground(result) {
+            val dir = File(context.cacheDir, "photos")
+            if (fresh) dir.deleteRecursively()
+            dir.mkdirs()
+            uris.map { uri -> copyImage(uri, dir) }
+        }
+    }
+
+    private fun copyImage(uri: Uri, dir: File): String {
+        val name = safeFileName(displayName(uri) ?: "photo.jpg")
+        val target = File(dir, name).takeUnless { it.exists() } ?: uniqueFile(dir, name)
         val input = context.contentResolver.openInputStream(uri)
             ?: throw BridgeError("not_found", "No data")
         input.use { inp -> FileOutputStream(target).use { inp.copyTo(it) } }
@@ -509,6 +648,7 @@ class FileBridge(
         private const val SPACE_MARGIN = 50L * 1024 * 1024
         private const val PROGRESS_INTERVAL_MS = 100L
         private const val REQUEST_PICK_FILE = 0x5044 // "PD"
+        private const val REQUEST_PICK_IMAGES = 0x5049 // "PI"
 
         fun safeFileName(name: String): String =
             name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").ifBlank { "document.pdf" }

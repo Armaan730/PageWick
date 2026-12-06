@@ -1,0 +1,186 @@
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+
+import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/document_source.dart';
+import '../../core/storage/app_storage.dart';
+import 'page_setup.dart';
+
+/// Photo number [index] (0-based) couldn't be read: not a picture, or a kind
+/// Android can't decode.
+class PhotoUnreadable implements Exception {
+  const PhotoUnreadable(this.index, this.detail);
+
+  final int index;
+  final Object detail;
+
+  @override
+  String toString() => 'PhotoUnreadable($index, $detail)';
+}
+
+/// Draws one photo onto its page and returns the page as a JPEG.
+typedef PhotoPageRenderer = Future<JpegPage> Function(
+  String path,
+  PageSize size,
+  PhotoQuality quality,
+);
+
+/// "Photos 2026-12-06 18.49.pdf".
+String photosPdfName(DateTime time) =>
+    'Photos ${DateFormat('yyyy-MM-dd HH.mm').format(time)}.pdf';
+
+/// Turns photos into a PDF in Documents/PageWick (PLAN.md, Phase 10).
+class PhotoPdfMaker {
+  PhotoPdfMaker({
+    required this.pdf,
+    required this.source,
+    required this.workDir,
+    this.render = renderPhotoPage,
+  });
+
+  final PdfService pdf;
+  final DocumentSource source;
+
+  /// Where the PDF is written before Android copies it into Documents.
+  final Directory workDir;
+
+  final PhotoPageRenderer render;
+
+  /// Makes a PDF with one page per photo in [photos], in order, saves it in
+  /// Documents/PageWick as [name] and returns its path. [onProgress] hears
+  /// how many pages are done. Throws [PhotoUnreadable], or
+  /// [DocumentAccessException] when the PDF can't be saved.
+  Future<String> make(
+    List<String> photos, {
+    required PageSize size,
+    required PhotoQuality quality,
+    required String name,
+    void Function(int done)? onProgress,
+  }) async {
+    await workDir.create(recursive: true);
+    final file = File(p.join(workDir.path, 'new.pdf'));
+    try {
+      await pdf.writeJpegPdf(
+        file.path,
+        pageCount: photos.length,
+        pageAt: (i) async {
+          onProgress?.call(i);
+          try {
+            return await render(photos[i], size, quality);
+          } catch (e) {
+            throw PhotoUnreadable(i, e);
+          }
+        },
+      );
+      onProgress?.call(photos.length);
+      return await source.saveToDocuments(file.path, name);
+    } finally {
+      if (await file.exists()) await file.delete();
+    }
+  }
+}
+
+final photoPdfMakerProvider = Provider<PhotoPdfMaker>(
+  (ref) => PhotoPdfMaker(
+    pdf: ref.watch(pdfServiceProvider),
+    source: ref.watch(documentSourceProvider),
+    workDir: Directory(p.join(ref.watch(appStorageDirProvider).path, 'export')),
+  ),
+);
+
+/// Decodes the photo at [path] (turned upright as the camera recorded it),
+/// draws it on a white page laid out by [layoutPage], and encodes the page
+/// as a JPEG at [quality]. Android does the decoding and drawing; the JPEG
+/// is encoded on a background isolate, because Flutter can only make PNGs.
+Future<JpegPage> renderPhotoPage(
+  String path,
+  PageSize size,
+  PhotoQuality quality,
+) async {
+  final bytes = await File(path).readAsBytes();
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+  final limit = maxPhotoSide(quality);
+  // Decoding at the size needed, not the camera's 12 or 50 megapixels,
+  // keeps memory and time down. Giving one side keeps the shape.
+  final codec = await ui.instantiateImageCodecWithSize(
+    buffer,
+    getTargetSize: (width, height) {
+      if (math.max(width, height) <= limit) return ui.TargetImageSize();
+      return width >= height
+          ? ui.TargetImageSize(width: limit)
+          : ui.TargetImageSize(height: limit);
+    },
+  );
+  final ui.Image photo;
+  try {
+    photo = (await codec.getNextFrame()).image;
+  } finally {
+    codec.dispose();
+  }
+  try {
+    final layout = layoutPage(
+      ui.Size(photo.width.toDouble(), photo.height.toDouble()),
+      size,
+    );
+    final scale = pixelsPerPoint(layout, quality, photo.width);
+    final width = (layout.page.width * scale).round();
+    final height = (layout.page.height * scale).round();
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder)
+      ..drawColor(const ui.Color(0xffffffff), ui.BlendMode.src)
+      ..drawImageRect(
+        photo,
+        ui.Offset.zero &
+            ui.Size(photo.width.toDouble(), photo.height.toDouble()),
+        ui.Rect.fromLTRB(
+          layout.image.left * scale,
+          layout.image.top * scale,
+          layout.image.right * scale,
+          layout.image.bottom * scale,
+        ),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
+    final picture = recorder.endRecording();
+    final ui.Image page;
+    try {
+      page = await picture.toImage(width, height);
+    } finally {
+      picture.dispose();
+    }
+    final ByteData rgba;
+    try {
+      rgba = (await page.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    } finally {
+      page.dispose();
+    }
+    final jpeg = await Isolate.run(
+      () => _encodeJpeg(rgba, width, height, quality.jpegQuality),
+    );
+    return JpegPage(jpeg, width: layout.page.width, height: layout.page.height);
+  } finally {
+    photo.dispose();
+  }
+}
+
+Uint8List _encodeJpeg(ByteData rgba, int width, int height, int quality) =>
+    img.encodeJpg(
+      img.Image.fromBytes(
+        width: width,
+        height: height,
+        bytes: rgba.buffer,
+        bytesOffset: rgba.offsetInBytes,
+        numChannels: 4,
+      ),
+      quality: quality,
+      // Half-resolution colour, as cameras save photos: a much smaller file
+      // that looks the same.
+      chroma: img.JpegChroma.yuv420,
+    );

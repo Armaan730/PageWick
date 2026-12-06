@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
+import '../../features/new_pdf/page_setup.dart';
 import 'tables.dart';
 
 /// Small user preferences, stored with shared_preferences.
@@ -121,6 +122,26 @@ class SettingsStore {
   Future<void> setAvailableUpdate(String? json) => json == null
       ? _prefs.remove(_availableUpdateKey)
       : _prefs.setString(_availableUpdateKey, json);
+
+  static const _newPdfPageSizeKey = 'newPdfPageSize';
+
+  /// The page size last chosen for a PDF made from photos; null until one
+  /// is chosen (the phone's region decides between A4 and Letter).
+  PageSize? get newPdfPageSize =>
+      PageSize.values.asNameMap()[_prefs.getString(_newPdfPageSizeKey)];
+
+  Future<void> setNewPdfPageSize(PageSize size) =>
+      _prefs.setString(_newPdfPageSizeKey, size.name);
+
+  static const _newPdfQualityKey = 'newPdfQuality';
+
+  /// The picture quality last chosen for a PDF made from photos.
+  PhotoQuality get newPdfQuality =>
+      PhotoQuality.values.asNameMap()[_prefs.getString(_newPdfQualityKey)] ??
+      PhotoQuality.standard;
+
+  Future<void> setNewPdfQuality(PhotoQuality quality) =>
+      _prefs.setString(_newPdfQualityKey, quality.name);
 }
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.

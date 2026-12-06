@@ -49,6 +49,18 @@ abstract interface class DocumentSource {
     required String mimeType,
   });
 
+  /// Copies the PDF at [path] into Documents/PageWick as [name] and returns
+  /// the new file's real path (Android adds " (1)" when the name is taken).
+  /// Works without All files access. Throws [DocumentAccessException].
+  Future<String> saveToDocuments(String path, String name);
+
+  /// Lets the user choose photos with Android's photo picker (or the file
+  /// picker on phones without it) and returns the paths of copies in the
+  /// app's cache, in the order they were chosen. Empty when they cancel.
+  /// With [fresh], copies from earlier picks are deleted first.
+  /// Throws [DocumentAccessException] if a photo can't be read.
+  Future<List<String>> pickImages({bool fresh = false});
+
   /// Lets the user choose a file with the system's file picker (Downloads,
   /// Drive, SD card …) and returns the path of a readable copy in the app's
   /// cache, or null when they cancel.

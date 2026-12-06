@@ -1821,6 +1821,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download size: {size}'**
   String updateSize(String size);
+
+  /// No description provided for @newPdfTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'New PDF from photos'**
+  String get newPdfTooltip;
+
+  /// No description provided for @newPdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New PDF'**
+  String get newPdfTitle;
+
+  /// No description provided for @newPdfPageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Page size'**
+  String get newPdfPageSize;
+
+  /// No description provided for @newPdfQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture quality'**
+  String get newPdfQuality;
+
+  /// No description provided for @pageSizeA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4'**
+  String get pageSizeA4;
+
+  /// No description provided for @pageSizeLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get pageSizeLetter;
+
+  /// Page size: each page takes the shape of its photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit photo'**
+  String get pageSizeFit;
+
+  /// Picture quality: smaller file, less sharp.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller'**
+  String get qualitySmaller;
+
+  /// No description provided for @qualityStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get qualityStandard;
+
+  /// Picture quality: sharpest, largest file.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get qualityBest;
+
+  /// No description provided for @newPdfPageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String newPdfPageCount(int count);
+
+  /// No description provided for @newPdfCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create PDF'**
+  String get newPdfCreate;
+
+  /// No description provided for @newPdfMaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating PDF'**
+  String get newPdfMaking;
+
+  /// No description provided for @newPdfProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} pages'**
+  String newPdfProgress(int done, int total);
+
+  /// No description provided for @newPdfPhotoUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number} couldn\'t be read. It may not be a picture, or be a kind Android can\'t open.'**
+  String newPdfPhotoUnreadable(int number);
+
+  /// No description provided for @newPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the PDF.'**
+  String get newPdfFailed;
+
+  /// No description provided for @newPdfPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get the photos. Try choosing them again.'**
+  String get newPdfPickFailed;
 }
 
 class _AppLocalizationsDelegate

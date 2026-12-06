@@ -100,6 +100,15 @@ class AndroidDocumentSource implements DocumentSource {
   }))!;
 
   @override
+  Future<String> saveToDocuments(String path, String name) async =>
+      (await _call<String>('saveToDocuments', {'path': path, 'name': name}))!;
+
+  @override
+  Future<List<String>> pickImages({bool fresh = false}) async =>
+      (await _call<List<Object?>>('pickImages', {'fresh': fresh}))!
+          .cast<String>();
+
+  @override
   Future<String?> pickFile({required List<String> mimeTypes}) =>
       _call<String>('pickFile', {'mimeTypes': mimeTypes});
 

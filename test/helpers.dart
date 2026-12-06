@@ -18,6 +18,7 @@ import 'package:pagewick/core/util/logger.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/recent_list.dart';
+import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_controller.dart';
@@ -162,6 +163,26 @@ class FakeDocumentSource implements DocumentSource {
     return name;
   }
 
+  /// PDFs "saved to Documents/PageWick": name → a copy of the bytes.
+  final documents = <String, List<int>>{};
+
+  @override
+  Future<String> saveToDocuments(String path, String name) async {
+    documents[name] = await File(path).readAsBytes();
+    return '/storage/emulated/0/Documents/PageWick/$name';
+  }
+
+  /// What the photo picker returns, one list per pick; an empty list (or
+  /// none left) = the user cancelled. [imagePicks] records `fresh`.
+  final pickedImages = <List<String>>[];
+  final imagePicks = <bool>[];
+
+  @override
+  Future<List<String>> pickImages({bool fresh = false}) async {
+    imagePicks.add(fresh);
+    return pickedImages.isEmpty ? const [] : pickedImages.removeAt(0);
+  }
+
   /// What the file picker returns; null = the user cancelled.
   String? pickedFile;
   List<String>? pickedMimeTypes;
@@ -258,6 +279,20 @@ class FakePdfService implements PdfService {
     if (copyFails) throw const PdfException('copy failed');
     unlockedCopies.add(path);
   }
+
+  /// The pages of every PDF [writeJpegPdf] made, one list per PDF.
+  final jpegPdfs = <List<JpegPage>>[];
+
+  @override
+  Future<void> writeJpegPdf(
+    String path, {
+    required int pageCount,
+    required Future<JpegPage> Function(int index) pageAt,
+  }) async {
+    final pages = [for (var i = 0; i < pageCount; i++) await pageAt(i)];
+    jpegPdfs.add(pages);
+    await File(path).writeAsString('%PDF-1.7 ${pages.length} pages');
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {
@@ -334,6 +369,8 @@ Future<SharedPreferences> pumpApp(
   UpdaterConfig? updater,
   UpdateSource? updateSource,
   AppInstaller? installer,
+  // Photos → PDF; the real one needs Android's image decoder and PDFium.
+  PhotoPdfMaker? photoPdfMaker,
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -367,6 +404,8 @@ Future<SharedPreferences> pumpApp(
           updateSource ?? FakeUpdateSource(),
         ),
         appInstallerProvider.overrideWithValue(installer ?? FakeAppInstaller()),
+        if (photoPdfMaker != null)
+          photoPdfMakerProvider.overrideWithValue(photoPdfMaker),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(
           OpenDocumentUseCase(

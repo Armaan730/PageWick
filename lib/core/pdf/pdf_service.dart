@@ -43,6 +43,17 @@ class PdfDamaged implements Exception {
   String toString() => 'PdfDamaged($detail)';
 }
 
+/// One page of a PDF made from pictures: a JPEG that fills the whole page.
+class JpegPage {
+  const JpegPage(this.jpeg, {required this.width, required this.height});
+
+  final Uint8List jpeg;
+
+  /// The page's size in points, 72 to the inch.
+  final double width;
+  final double height;
+}
+
 /// Wraps pdfrx for everything except the viewer widget
 /// (PLAN.md, design rule 4). Screens use this, not pdfrx directly.
 abstract interface class PdfService {
@@ -70,6 +81,15 @@ abstract interface class PdfService {
   /// without its password, for printing. Streams, so a large file isn't
   /// held in memory.
   Future<void> writeUnlockedCopy(PdfDocument document, String path);
+
+  /// Writes a new PDF to [path] with [pageCount] pages, asking [pageAt] for
+  /// each one in turn (0-based), so only one page's picture is in memory at
+  /// a time. Throws whatever [pageAt] throws, or [PdfException].
+  Future<void> writeJpegPdf(
+    String path, {
+    required int pageCount,
+    required Future<JpegPage> Function(int index) pageAt,
+  });
 }
 
 class PdfrxPdfService implements PdfService {
@@ -117,14 +137,53 @@ class PdfrxPdfService implements PdfService {
       permissions == null || permissions.permissions & 4 != 0;
 
   @override
-  Future<void> writeUnlockedCopy(PdfDocument document, String path) async {
+  Future<void> writeUnlockedCopy(PdfDocument document, String path) =>
+      _saveTo(document, path, removeSecurity: true);
+
+  @override
+  Future<void> writeJpegPdf(
+    String path, {
+    required int pageCount,
+    required Future<JpegPage> Function(int index) pageAt,
+  }) async {
+    // Source names only need to be unique while the documents are open.
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final document = await PdfDocument.createNew(sourceName: 'new-$stamp');
+    try {
+      for (var i = 0; i < pageCount; i++) {
+        final page = await pageAt(i);
+        final single = await PdfDocument.createFromJpegData(
+          page.jpeg,
+          width: page.width,
+          height: page.height,
+          sourceName: 'new-$stamp-$i',
+        );
+        try {
+          document.pages = [...document.pages, single.pages.first];
+          // Copies the page in, so the one-page document can go.
+          await document.assemble();
+        } finally {
+          await single.dispose();
+        }
+      }
+      await _saveTo(document, path);
+    } finally {
+      await document.dispose();
+    }
+  }
+
+  static Future<void> _saveTo(
+    PdfDocument document,
+    String path, {
+    bool removeSecurity = false,
+  }) async {
     final file = await File(path).open(mode: FileMode.write);
     try {
       await document.saveTo((buffer, position) async {
         await file.setPosition(position);
         await file.writeFrom(buffer);
         return buffer.length;
-      }, removeSecurity: true);
+      }, removeSecurity: removeSecurity);
     } finally {
       await file.close();
     }

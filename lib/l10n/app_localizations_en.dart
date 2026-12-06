@@ -1038,4 +1038,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateSize(String size) {
     return 'Download size: $size';
   }
+
+  @override
+  String get newPdfTooltip => 'New PDF from photos';
+
+  @override
+  String get newPdfTitle => 'New PDF';
+
+  @override
+  String get newPdfPageSize => 'Page size';
+
+  @override
+  String get newPdfQuality => 'Picture quality';
+
+  @override
+  String get pageSizeA4 => 'A4';
+
+  @override
+  String get pageSizeLetter => 'Letter';
+
+  @override
+  String get pageSizeFit => 'Fit photo';
+
+  @override
+  String get qualitySmaller => 'Smaller';
+
+  @override
+  String get qualityStandard => 'Standard';
+
+  @override
+  String get qualityBest => 'Best';
+
+  @override
+  String newPdfPageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get newPdfCreate => 'Create PDF';
+
+  @override
+  String get newPdfMaking => 'Creating PDF';
+
+  @override
+  String newPdfProgress(int done, int total) {
+    return '$done of $total pages';
+  }
+
+  @override
+  String newPdfPhotoUnreadable(int number) {
+    return 'Photo $number couldn\'t be read. It may not be a picture, or be a kind Android can\'t open.';
+  }
+
+  @override
+  String get newPdfFailed => 'Couldn\'t create the PDF.';
+
+  @override
+  String get newPdfPickFailed =>
+      'Couldn\'t get the photos. Try choosing them again.';
 }
