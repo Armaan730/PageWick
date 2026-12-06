@@ -28,6 +28,13 @@ typedef PageTapCallback = bool Function(
 
 /// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
 /// pages changes, or the window changes size (which relays it out anyway).
+
+/// How quickly a fling slows down: the share of its speed left after one
+/// second. pdfrx's default (0.0000135) stops a thumb flick after about half
+/// a screen, where an Android list would go several screens; at 0.1 a
+/// medium flick goes as far as in a list (docs/decisions.md, 2026-12-06).
+const readerFlingFriction = 0.1;
+
 class ReaderViewer extends ConsumerWidget {
   const ReaderViewer({
     super.key,
@@ -291,6 +298,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
             : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
         backgroundColor: decor.readerBackdrop,
         pageDropShadow: decor.pageShadow,
+        interactionEndFrictionCoefficient: readerFlingFriction,
         pageImageColorFilter: widget.pageColour.filter,
         layoutStrategy: readerPageLayout(
           widget.mode,
