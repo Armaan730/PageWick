@@ -37,31 +37,37 @@ class AnnotationsRepository {
           .watch();
 
   /// Saves a highlight, underline or strikethrough: one row per page it
-  /// covers. Pages with no boxes left after merging are skipped.
-  Future<void> addTextMark(
+  /// covers. Pages with no boxes left after merging are skipped. Returns the
+  /// new rows' ids.
+  Future<List<int>> addTextMark(
     String hash, {
     required AnnotationKind kind,
     required int color,
     required Iterable<MarkedText> pieces,
     required DateTime at,
-  }) => _db.batch((batch) {
+  }) => _db.transaction(() async {
+    final ids = <int>[];
     for (final piece in pieces) {
       if (piece.lines.isEmpty) continue;
       final quote = piece.quote?.trim();
-      batch.insert(
-        _db.annotations,
-        AnnotationsCompanion.insert(
-          hash: hash,
-          page: piece.page,
-          kind: kind,
-          color: color,
-          geometry: encodeRects(piece.lines),
-          quote: Value(quote == null || quote.isEmpty ? null : quote),
-          createdAt: at,
-          updatedAt: at,
-        ),
+      ids.add(
+        await _db
+            .into(_db.annotations)
+            .insert(
+              AnnotationsCompanion.insert(
+                hash: hash,
+                page: piece.page,
+                kind: kind,
+                color: color,
+                geometry: encodeRects(piece.lines),
+                quote: Value(quote == null || quote.isEmpty ? null : quote),
+                createdAt: at,
+                updatedAt: at,
+              ),
+            ),
       );
     }
+    return ids;
   });
 
   /// Saves a sticky note at [point] (PDF coordinates) on [page].
@@ -109,14 +115,37 @@ class AnnotationsRepository {
         ),
       );
 
-  /// Changes the words of a note (or a highlight's comment).
-  Future<void> setNote(int id, String text, {required DateTime at}) =>
+  /// Changes the words of a note, or a highlight's comment (null removes
+  /// the comment).
+  Future<void> setNote(int id, String? text, {required DateTime at}) =>
       (_db.update(_db.annotations)..where((a) => a.id.equals(id))).write(
         AnnotationsCompanion(note: Value(text), updatedAt: Value(at)),
       );
 
   Future<void> delete(int id) =>
       (_db.delete(_db.annotations)..where((a) => a.id.equals(id))).go();
+
+  /// Changes the colour of [ids].
+  Future<void> setColor(Iterable<int> ids, int color, {required DateTime at}) =>
+      (_db.update(_db.annotations)..where((a) => a.id.isIn(ids))).write(
+        AnnotationsCompanion(color: Value(color), updatedAt: Value(at)),
+      );
+
+  /// The rows [ids] as they are now (those that still exist).
+  Future<List<Annotation>> rows(Iterable<int> ids) =>
+      (_db.select(_db.annotations)..where((a) => a.id.isIn(ids))).get();
+
+  /// Takes out the rows [remove] and puts back [restore] exactly as they
+  /// were (same ids), in one go: how undo and redo apply a change.
+  Future<void> swap({
+    required Iterable<int> remove,
+    required Iterable<Annotation> restore,
+  }) => _db.transaction(() async {
+    await (_db.delete(_db.annotations)..where((a) => a.id.isIn(remove))).go();
+    for (final row in restore) {
+      await _db.into(_db.annotations).insert(row, mode: InsertMode.replace);
+    }
+  });
 
   /// Deletes several at once (strokes the eraser touched).
   Future<void> deleteAll(Iterable<int> ids) =>

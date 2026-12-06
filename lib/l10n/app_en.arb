@@ -243,6 +243,31 @@
   "penFine": "Fine",
   "penMedium": "Medium",
   "penBold": "Bold",
+  "colourYellow": "Yellow",
+  "colourPink": "Pink",
+  "colourOther": "Other colour",
+  "undo": "Undo",
+  "redo": "Redo",
+  "selectionDone": "Done",
+  "annotationColour": "Colour: {colour}",
+  "@annotationColour": {
+    "placeholders": {
+      "colour": { "type": "String" }
+    }
+  },
+  "noteEdit": "Edit note",
+  "annotationDeleted": "{kind} deleted",
+  "@annotationDeleted": {
+    "placeholders": {
+      "kind": { "type": "String" }
+    }
+  },
+  "annotationSelected": "{kind} selected",
+  "@annotationSelected": {
+    "placeholders": {
+      "kind": { "type": "String" }
+    }
+  },
   "annotationsTitle": "Annotations",
   "annotationsEmpty": "No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.",
   "annotationsNoneOfKind": "None of these in this document.",

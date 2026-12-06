@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 9, step 5: editing, undo and the colour filter
+
+- **Tap a highlight, underline, strikethrough or stroke to select it.** A rounded outline goes round it, and the bottom bar's buttons give way to its tools: its name, Colour, Note (marked text only), Delete and Done (✓). A tap elsewhere on the page, Done or Back lets go. The tap reaches 12 dp past the mark on screen at any zoom; strokes are tried before marks, since they're drawn on top. Notes aren't selected: tapping one opens it, as before.
+- **With TalkBack**, choosing marked text in the Annotations list jumps to it and selects it, so its tools are reachable without aiming a tap. Sighted readers get the outline as a "here it is". A Drawing entry is many strokes, so it isn't selected.
+- **Colours to change to:** five light ones for highlights (yellow, green, blue, pink, orange) and the pen's five for lines and strokes. A colour that isn't on the list is shown as "Other colour" and can be kept.
+- **A highlight's comment** is the same `note` column a note uses, written in the note editor; the list already shows it under the quote. Delete in the editor takes the comment off, not the highlight.
+- **Undo and redo last while the document is open** (`AnnotationHistory`), up to 100 changes; nothing is kept after closing it. Every change goes through it: marking text, notes (added, edited, deleted), strokes, the eraser, colours and comments. Each change keeps the rows as they were before and after, so undo puts back exactly the old rows, ids included (`swap`, in one transaction). One sweep of the eraser is one change. Changes run one after another, so an undo never overtakes the change it undoes.
+- **Where Undo and Redo are:** in the drawing bar (where most quick changes happen), and at the top of the ⋮ menu once something has changed. Deleting shows "Highlight deleted" with Undo.
+- **The colour filter (from step 3) goes by colour name**: a green highlight and a green stroke are both "Green", which is what someone looking for "the green ones" means. The chips are a second row under the kind chips, shown when there's more than one colour; tapping the chosen one again shows them all. Drawings in the list are now one entry per page **and colour**, so the filter can pick them out.
+- Checked on the emulator: selecting a highlight, recolouring it, adding a comment, deleting and Undo from the message, Undo twice from the ⋮ menu, Undo and Redo while drawing, one eraser sweep over two strokes undone at once, selecting and recolouring a stroke, Back letting go of the selection, the colour filter, a jump from the list selecting the highlight, and the outline on a Night page.
+
 ## 2026-12-06 — Phase 9, step 4: the pen
 
 - **Drawing is a mode**, opened with the Draw button in the bottom bar (beside Add note). The bar's buttons give way to the pen's tools: Pen, Eraser, colour, width, and Done (✓); Back also puts the pen away. A hint, "Draw with one finger. Scroll and zoom with two.", shows until the first touch.
@@ -10,7 +21,7 @@ Newest first. Each entry says what was decided and why.
 - **Stored one row per stroke** (`kind` ink): `geometry` holds the width and the points in PDF page coordinates (`{"w":3,"p":[x1,y1,…]}`), so strokes follow a rotated view and grow with the zoom like ink. Points closer than 1.5 dp on screen aren't recorded, and on saving, points within 0.25 pt of a straight line are dropped (Ramer–Douglas–Peucker). Drawn as curves through the middles of the segments, with round ends.
 - **The annotations list shows a page's strokes as one entry, "Drawing"**, so a sketch of forty strokes doesn't bury the highlights. Tapping it shows the area all of them cover.
 - **Five colours** (black, blue, red, green, orange) **and three widths** (1.5, 3 and 6 pt: about 1, 2 and 4 dp on a phone with the page fitted to its width). They last until the app closes. Ink goes through the page colour as if printed: black turns light on Night, red stays red.
-- **Undo comes with editing** (step 5); until then the eraser takes back a stroke.
+- **Undo comes with editing** (step 5, done); until then the eraser takes back a stroke.
 - Checked on the emulator: drawing a curve, a second colour and width, the eraser, Back, Night, an app restart, the list entry, a quarter-turn rotation (drawing on it too) and zoom. Two-finger scrolling and zooming are checked in widget tests only: `adb` can't send two fingers.
 
 ## 2026-12-06 — Phase 9, step 3: annotations list and export

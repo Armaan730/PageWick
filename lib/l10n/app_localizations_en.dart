@@ -465,6 +465,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get penBold => 'Bold';
 
   @override
+  String get colourYellow => 'Yellow';
+
+  @override
+  String get colourPink => 'Pink';
+
+  @override
+  String get colourOther => 'Other colour';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get selectionDone => 'Done';
+
+  @override
+  String annotationColour(String colour) {
+    return 'Colour: $colour';
+  }
+
+  @override
+  String get noteEdit => 'Edit note';
+
+  @override
+  String annotationDeleted(String kind) {
+    return '$kind deleted';
+  }
+
+  @override
+  String annotationSelected(String kind) {
+    return '$kind selected';
+  }
+
+  @override
   String get annotationsTitle => 'Annotations';
 
   @override
@@ -582,9 +618,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favouriteRemove => 'Remove from favourites';
-
-  @override
-  String get undo => 'Undo';
 
   @override
   String get recentMissing => 'File not found';

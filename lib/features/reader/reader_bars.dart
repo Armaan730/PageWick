@@ -7,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
+import '../annotations/annotation_history.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
@@ -74,6 +75,9 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onSavePageImage,
     required this.onPrint,
     required this.onOpenSearch,
+    required this.history,
+    required this.onUndo,
+    required this.onRedo,
     required this.searchBar,
   });
 
@@ -83,6 +87,11 @@ class ReaderTopBar extends ConsumerWidget {
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
   final VoidCallback onOpenSearch;
+
+  /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
+  final AnnotationHistory history;
+  final VoidCallback onUndo;
+  final VoidCallback onRedo;
 
   /// Shown instead of the title and buttons while searching.
   final Widget searchBar;
@@ -127,6 +136,9 @@ class ReaderTopBar extends ConsumerWidget {
                   onShare: onShare,
                   onSavePageImage: onSavePageImage,
                   onPrint: onPrint,
+                  history: history,
+                  onUndo: onUndo,
+                  onRedo: onRedo,
                 ),
               ],
       ),
@@ -175,6 +187,10 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.onShowThumbnails,
     required this.onAddNote,
     required this.onDraw,
+    required this.history,
+    required this.onUndo,
+    required this.onRedo,
+    required this.selectionTools,
   });
 
   /// The progress line plus the row of buttons (without the system's
@@ -192,6 +208,14 @@ class ReaderBottomBar extends ConsumerWidget {
   final VoidCallback onAddNote;
   final VoidCallback onDraw;
 
+  /// Changes to the annotations, for Undo and Redo while drawing.
+  final AnnotationHistory history;
+  final VoidCallback onUndo;
+  final VoidCallback onRedo;
+
+  /// The row shown while the annotation [id] is selected.
+  final Widget Function(int id) selectionTools;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -199,9 +223,13 @@ class ReaderBottomBar extends ConsumerWidget {
     final visible = ref.watch(
       readerProvider(document).select((s) => s.barsVisible),
     );
-    // While drawing, the row holds the pen's tools instead.
+    // While drawing, the row holds the pen's tools instead; while an
+    // annotation is selected, what can be done to it.
     final drawing = ref.watch(
       readerProvider(document).select((s) => s.drawing),
+    );
+    final selected = ref.watch(
+      readerProvider(document).select((s) => s.selected),
     );
     return _SlidingBar(
       visible: visible,
@@ -212,7 +240,10 @@ class ReaderBottomBar extends ConsumerWidget {
           top: false,
           child: IconButtonTheme(
             data: IconButtonThemeData(
-              style: IconButton.styleFrom(foregroundColor: decor.onBar),
+              style: IconButton.styleFrom(
+                foregroundColor: decor.onBar,
+                disabledForegroundColor: decor.onBar.withValues(alpha: 0.38),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -222,10 +253,15 @@ class ReaderBottomBar extends ConsumerWidget {
                   height: height - _ProgressLine.height,
                   child: drawing
                       ? DrawTools(
+                          history: history,
+                          onUndo: onUndo,
+                          onRedo: onRedo,
                           onDone: () => ref
                               .read(readerProvider(document).notifier)
                               .setDrawing(false),
                         )
+                      : selected != null
+                      ? selectionTools(selected)
                       : Stack(
                           alignment: Alignment.center,
                           children: [
@@ -406,8 +442,9 @@ class ReaderRail extends ConsumerWidget {
   }
 }
 
-/// View options, rotation, sharing, printing and document info, behind one ⋮ button so
-/// the top bar stays uncluttered on narrow phones.
+/// Undo and Redo, view options, rotation, sharing, printing and document
+/// info, behind one ⋮ button so the top bar stays uncluttered on narrow
+/// phones.
 class _MoreButton extends ConsumerWidget {
   const _MoreButton({
     required this.document,
@@ -415,6 +452,9 @@ class _MoreButton extends ConsumerWidget {
     required this.onShare,
     required this.onSavePageImage,
     required this.onPrint,
+    required this.history,
+    required this.onUndo,
+    required this.onRedo,
   });
 
   final OpenedDocument document;
@@ -422,6 +462,9 @@ class _MoreButton extends ConsumerWidget {
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
+  final AnnotationHistory history;
+  final VoidCallback onUndo;
+  final VoidCallback onRedo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -435,6 +478,30 @@ class _MoreButton extends ConsumerWidget {
       tooltip: l10n.moreTooltip,
       onSelected: (action) => action(),
       itemBuilder: (_) => [
+        // Only once something has been changed in this document.
+        if (history.canUndo || history.canRedo) ...[
+          PopupMenuItem(
+            value: onUndo,
+            enabled: history.canUndo,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              enabled: history.canUndo,
+              leading: const Icon(Icons.undo),
+              title: Text(l10n.undo),
+            ),
+          ),
+          PopupMenuItem(
+            value: onRedo,
+            enabled: history.canRedo,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              enabled: history.canRedo,
+              leading: const Icon(Icons.redo),
+              title: Text(l10n.redo),
+            ),
+          ),
+          const PopupMenuDivider(),
+        ],
         CheckedPopupMenuItem(
           value: () => controller.setMode(ScrollMode.continuous),
           checked: continuous,

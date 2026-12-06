@@ -6,6 +6,7 @@ import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import 'annotation_list.dart';
 import 'annotations_repository.dart';
+import 'mark_colours.dart';
 
 /// How the annotations are handed out.
 enum AnnotationExportFormat {
@@ -18,8 +19,8 @@ enum AnnotationExportFormat {
 
 /// The Annotations tab of the contents sheet: every highlight, underline,
 /// strikethrough and note, page by page. Tapping one goes to it. Chips show
-/// one kind at a time (when there's more than one kind), and Export hands out
-/// what's shown.
+/// one kind at a time (when there's more than one kind), a second row one
+/// colour (when there's more than one), and Export hands out what's shown.
 class AnnotationsList extends ConsumerStatefulWidget {
   const AnnotationsList({
     super.key,
@@ -44,6 +45,10 @@ class _AnnotationsListState extends ConsumerState<AnnotationsList> {
   /// The kind shown; null for all.
   AnnotationKind? _only;
 
+  /// The colour shown, by name (a green highlight and a green line are both
+  /// green); null for all.
+  String? _colour;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -66,11 +71,36 @@ class _AnnotationsListState extends ConsumerState<AnnotationsList> {
     ];
     // A kind whose last one was deleted elsewhere: show them all again.
     final only = kinds.contains(_only) ? _only : null;
-    final shown = only == null
+    final ofKind = only == null
         ? all
         : [
             for (final e in all)
               if (e.kind == only) e,
+          ];
+    String nameOf(AnnotationEntry e) => colourName(l10n, Color(e.color));
+    // The colours among them, in the order the colour menus list them, each
+    // with the first of its shades to show on the chip.
+    final order = [
+      for (final c in [...highlightColours, ...lineColours]) c.name(l10n),
+    ];
+    final colours = <String, Color>{
+      for (final e in ofKind) nameOf(e): Color(e.color),
+    };
+    final names = colours.keys.toList()
+      ..sort((a, b) {
+        int rank(String name) {
+          final i = order.indexOf(name);
+          return i < 0 ? order.length : i;
+        }
+
+        return rank(a).compareTo(rank(b));
+      });
+    final colour = colours.containsKey(_colour) ? _colour : null;
+    final shown = colour == null
+        ? ofKind
+        : [
+            for (final e in ofKind)
+              if (nameOf(e) == colour) e,
           ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,6 +129,12 @@ class _AnnotationsListState extends ConsumerState<AnnotationsList> {
             ],
           ),
         ),
+        if (names.length > 1)
+          _ColourChips(
+            colours: {for (final name in names) name: colours[name]!},
+            selected: colour,
+            onSelected: (name) => setState(() => _colour = name),
+          ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.only(bottom: Tokens.space4),
@@ -155,6 +191,55 @@ class _KindChips extends StatelessWidget {
               AnnotationKind.note => l10n.annotationsFilterNotes,
               AnnotationKind.ink => l10n.annotationsFilterDrawings,
             }, kind),
+        ],
+      ),
+    );
+  }
+}
+
+/// One chip per colour: tapping one shows only that colour, tapping it
+/// again shows them all.
+class _ColourChips extends StatelessWidget {
+  const _ColourChips({
+    required this.colours,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// Each colour's name, with a shade of it for the chip.
+  final Map<String, Color> colours;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = Theme.of(context).colorScheme.outline;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsetsDirectional.only(
+        start: Tokens.space4,
+        end: Tokens.space2,
+        top: Tokens.space1,
+      ),
+      child: Row(
+        children: [
+          for (final MapEntry(key: name, value: colour) in colours.entries)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: Tokens.space2),
+              child: ChoiceChip(
+                avatar: Container(
+                  decoration: BoxDecoration(
+                    color: colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: outline),
+                  ),
+                ),
+                label: Text(name),
+                showCheckmark: false,
+                selected: selected == name,
+                onSelected: (on) => onSelected(on ? name : null),
+              ),
+            ),
         ],
       ),
     );

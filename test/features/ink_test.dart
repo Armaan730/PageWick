@@ -9,6 +9,7 @@ import 'package:pagewick/app/theme/page_colour.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/annotations/annotation_history.dart';
 import 'package:pagewick/features/annotations/annotation_list.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/annotations/ink.dart';
@@ -407,6 +408,14 @@ void main() {
   });
 
   group('the drawing tools', () {
+    // Never opened: these tests only look at the buttons.
+    late AnnotationHistory history;
+    setUp(() {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      history = AnnotationHistory(AnnotationsRepository(db));
+    });
+
     Future<void> pump(
       WidgetTester tester, {
       AppStyle style = AppStyle.blotter,
@@ -428,7 +437,12 @@ void main() {
                     ),
                     child: SizedBox(
                       height: 56,
-                      child: DrawTools(onDone: () {}),
+                      child: DrawTools(
+                        history: history,
+                        onUndo: () {},
+                        onRedo: () {},
+                        onDone: () {},
+                      ),
                     ),
                   ),
                 ),

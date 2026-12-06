@@ -928,6 +928,66 @@ abstract class AppLocalizations {
   /// **'Bold'**
   String get penBold;
 
+  /// No description provided for @colourYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get colourYellow;
+
+  /// No description provided for @colourPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colourPink;
+
+  /// No description provided for @colourOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other colour'**
+  String get colourOther;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redo;
+
+  /// No description provided for @selectionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get selectionDone;
+
+  /// No description provided for @annotationColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour: {colour}'**
+  String annotationColour(String colour);
+
+  /// No description provided for @noteEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get noteEdit;
+
+  /// No description provided for @annotationDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} deleted'**
+  String annotationDeleted(String kind);
+
+  /// No description provided for @annotationSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} selected'**
+  String annotationSelected(String kind);
+
   /// No description provided for @annotationsTitle.
   ///
   /// In en, this message translates to:
@@ -1107,12 +1167,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from favourites'**
   String get favouriteRemove;
-
-  /// No description provided for @undo.
-  ///
-  /// In en, this message translates to:
-  /// **'Undo'**
-  String get undo;
 
   /// No description provided for @recentMissing.
   ///

@@ -187,6 +187,26 @@ void main() {
     expect(state().placingNote, isTrue, reason: 'putting it away leaves it');
   });
 
+  test('selecting shows the bars; the pen or a new note lets go of it', () {
+    controller().toggleBars(); // hidden
+    controller().select(7);
+    expect(state().selected, 7);
+    expect(state().barsVisible, isTrue);
+
+    controller().setDrawing(true);
+    expect(state().selected, isNull);
+    controller().setDrawing(false);
+
+    controller().select(7);
+    controller().setPlacingNote(true);
+    expect(state().selected, isNull);
+    controller().setPlacingNote(false);
+
+    controller().select(7);
+    controller().select(null);
+    expect(state().selected, isNull);
+  });
+
   test('only web and mail links may leave the app', () {
     expect(isOpenableLink(Uri.parse('https://example.com')), isTrue);
     expect(isOpenableLink(Uri.parse('HTTP://example.com')), isTrue);

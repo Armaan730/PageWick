@@ -25,11 +25,10 @@ class GoToBookmark extends ContentsChoice {
   final int page;
 }
 
-/// An annotation: show [area] (PDF coordinates) on [page].
+/// An annotation: show its area on its page.
 class GoToAnnotation extends ContentsChoice {
-  const GoToAnnotation(this.page, this.area);
-  final int page;
-  final PdfRect area;
+  const GoToAnnotation(this.entry);
+  final AnnotationEntry entry;
 }
 
 /// Hand out [entries] (the annotations shown in the list) as [format].
@@ -141,8 +140,7 @@ class ContentsTabs extends StatelessWidget {
                 ),
                 AnnotationsList(
                   documentHash: documentHash,
-                  onSelect: (entry) =>
-                      onChoose(GoToAnnotation(entry.page, entry.area)),
+                  onSelect: (entry) => onChoose(GoToAnnotation(entry)),
                   onExport: (format, entries) =>
                       onChoose(ExportAnnotations(format, entries)),
                 ),

@@ -27,6 +27,7 @@ class ReaderState {
     this.searchOpen = false,
     this.placingNote = false,
     this.drawing = false,
+    this.selected,
   });
 
   final int pageCount;
@@ -51,6 +52,10 @@ class ReaderState {
   /// The pen is out: a finger on the page draws (or erases), two scroll.
   final bool drawing;
 
+  /// The annotation tapped to change it (its id); the bottom bar holds
+  /// what can be done to it.
+  final int? selected;
+
   /// Everything that changes where pages sit on screen. A saved scroll
   /// position is only valid for the layout it was saved in. [twoPages]
   /// depends on the window's shape, so the screen supplies it.
@@ -70,6 +75,7 @@ class ReaderState {
     bool? searchOpen,
     bool? placingNote,
     bool? drawing,
+    Object? selected = _keep,
   }) => ReaderState(
     pageCount: pageCount,
     pageNumber: pageNumber ?? this.pageNumber,
@@ -81,7 +87,10 @@ class ReaderState {
     searchOpen: searchOpen ?? this.searchOpen,
     placingNote: placingNote ?? this.placingNote,
     drawing: drawing ?? this.drawing,
+    selected: identical(selected, _keep) ? this.selected : selected as int?,
   );
+
+  static const _keep = Object();
 }
 
 typedef ReaderLayout = (ScrollMode, ReaderFit, int, bool);
@@ -142,6 +151,7 @@ class ReaderController extends Notifier<ReaderState> {
   void setPlacingNote(bool placing) => state = state.copyWith(
     placingNote: placing,
     drawing: placing ? false : null,
+    selected: placing ? null : ReaderState._keep,
     barsVisible: placing ? true : null,
   );
 
@@ -151,7 +161,15 @@ class ReaderController extends Notifier<ReaderState> {
   void setDrawing(bool drawing) => state = state.copyWith(
     drawing: drawing,
     placingNote: drawing ? false : null,
+    selected: drawing ? null : ReaderState._keep,
     barsVisible: drawing ? true : null,
+  );
+
+  /// Selects annotation [id] (null to let go). The bars show while one is
+  /// selected: the bottom one holds what can be done to it.
+  void select(int? id) => state = state.copyWith(
+    selected: id,
+    barsVisible: id != null ? true : null,
   );
 
   void rotateClockwise() =>

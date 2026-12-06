@@ -9,11 +9,13 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../annotations/annotation_geometry.dart';
+import '../annotations/annotation_history.dart';
 import '../annotations/annotation_list.dart';
 import '../annotations/annotations_exporter.dart';
 import '../annotations/annotations_panel.dart';
@@ -23,6 +25,7 @@ import '../annotations/ink_input.dart';
 import '../annotations/note_editor.dart';
 import '../annotations/notes.dart';
 import '../annotations/pen.dart';
+import '../annotations/selection.dart';
 import '../annotations/text_marks.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../library/library_repository.dart';
@@ -35,6 +38,7 @@ import '../settings/reading_defaults_provider.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'document_printer.dart';
+import 'draw_tools.dart';
 import 'go_to_page_dialog.dart';
 import 'page_export.dart';
 import 'page_layouts.dart';
@@ -118,6 +122,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The drawing hint shows until the first touch.
   final _drawHint = ValueNotifier<bool>(false);
 
+  /// Every change to the annotations goes through here, so it can be undone
+  /// while the document is open.
+  late final _history = AnnotationHistory(
+    ref.read(annotationsRepositoryProvider),
+  );
+
+  /// One sweep of the eraser: what it rubs out until the finger lifts is
+  /// undone in one go. Renewed at every touch.
+  Object _eraseSweep = Object();
+
+  /// The selection outline's colour, from the theme (read in build: the
+  /// painter has no context).
+  Color _selectionColour = const Color(0xFF1E6FD9);
+
   /// Starting a search is one jump: Back returns to where reading was.
   bool _searchJumpRecorded = false;
 
@@ -148,6 +166,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       final ids = {for (final a in annotations) a.id};
       _unsavedStrokes.removeWhere((s) => ids.contains(s.id));
       _erasing.retainAll(ids);
+      // The selected one was deleted or undone.
+      final selected = ref.read(readerProvider(widget.document)).selected;
+      if (selected != null && !ids.contains(selected)) _reader.select(null);
       // A viewer that isn't ready yet draws them when it first paints.
       final viewer = _viewerController.value;
       if (viewer != null && viewer.isReady) viewer.invalidate();
@@ -185,6 +206,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _searcher.value?.dispose();
     _searcher.dispose();
     _drawHint.dispose();
+    _history.dispose();
     widget.document.pdf.document.dispose();
     super.dispose();
   }
@@ -314,7 +336,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
-  /// Highlights and other text marks, then pen strokes on top.
+  /// Highlights and other text marks, then pen strokes on top, then the
+  /// outline round the selected one.
   void _paintAnnotations(Canvas canvas, Rect pageRect, PdfPage page) {
     final number = page.pageNumber;
     final pageColour = ref.read(pageColourProvider);
@@ -336,8 +359,46 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         if (unsaved.page == number) unsaved.stroke,
       if (live != null && live.$1 == number) live.$2,
     ];
-    if (strokes.isEmpty) return;
-    paintInk(canvas, pageRect, page, strokes, pageColour: pageColour);
+    if (strokes.isNotEmpty) {
+      paintInk(canvas, pageRect, page, strokes, pageColour: pageColour);
+    }
+    final selected = ref.read(readerProvider(widget.document)).selected;
+    if (selected == null) return;
+    final bounds = selectionBounds(
+      selected,
+      marks: marks ?? const [],
+      strokes: _ink[number] ?? const [],
+    );
+    if (bounds == null) return;
+    _paintSelection(
+      canvas,
+      bounds.toRectInDocument(page: page, pageRect: pageRect),
+    );
+  }
+
+  /// A rounded box round [area], the same thickness at any zoom: a light
+  /// line under a coloured one, so it shows on white and Night pages alike.
+  void _paintSelection(Canvas canvas, Rect area) {
+    final zoom = _viewerController.value?.currentZoom ?? 1;
+    final box = RRect.fromRectAndRadius(
+      area.inflate(4 / zoom),
+      Radius.circular(4 / zoom),
+    );
+    canvas
+      ..drawRRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4 / zoom
+          ..color = Colors.white.withValues(alpha: 0.9),
+      )
+      ..drawRRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 / zoom
+          ..color = _selectionColour,
+      );
   }
 
   void _repaint() {
@@ -366,16 +427,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _liveStroke = null;
     _repaint();
     try {
-      unsaved.id = await ref
-          .read(annotationsRepositoryProvider)
-          .addInk(
-            widget.document.hash,
-            page: page,
-            width: stroke.width,
-            points: simplifyStroke(stroke.points, 0.25),
-            color: stroke.color.toARGB32(),
-            at: DateTime.now(),
-          );
+      final ids = await _history.add(
+        () async => [
+          await ref
+              .read(annotationsRepositoryProvider)
+              .addInk(
+                widget.document.hash,
+                page: page,
+                width: stroke.width,
+                points: simplifyStroke(stroke.points, 0.25),
+                color: stroke.color.toARGB32(),
+                at: DateTime.now(),
+              ),
+        ],
+      );
+      unsaved.id = ids.single;
       // Usually the database's update comes after this, and removes it
       // (see initState); if it came first, it's drawn from [_ink] already.
       if (_ink[page]?.any((s) => s.id == unsaved.id) ?? false) {
@@ -402,7 +468,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _erasing.addAll(touched);
     _repaint();
     _saveAnnotation(
-      () => ref.read(annotationsRepositoryProvider).deleteAll(touched),
+      () => _history.change(
+        touched,
+        () => ref.read(annotationsRepositoryProvider).deleteAll(touched),
+        group: _eraseSweep,
+      ),
     );
   }
 
@@ -430,15 +500,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
       ];
       await selection.clearTextSelection();
-      await ref
-          .read(annotationsRepositoryProvider)
-          .addTextMark(
-            widget.document.hash,
-            kind: kind,
-            color: defaultMarkColor(kind).toARGB32(),
-            pieces: pieces,
-            at: DateTime.now(),
-          );
+      await _history.add(
+        () => ref
+            .read(annotationsRepositoryProvider)
+            .addTextMark(
+              widget.document.hash,
+              kind: kind,
+              color: defaultMarkColor(kind).toARGB32(),
+              pieces: pieces,
+              at: DateTime.now(),
+            ),
+      );
     } on Object catch (e, stack) {
       _logger.error(e, stack, context: 'mark text');
       messenger.showSnackBar(SnackBar(content: Text(l10n.markFailed)));
@@ -469,47 +541,178 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _reader.setPlacingNote(true);
   }
 
-  /// A tap on a page while placing a note puts it there.
+  /// A tap on a page while placing a note puts it there. Otherwise a tap
+  /// on a highlight, underline, strikethrough or pen stroke selects it, and
+  /// a tap anywhere else lets go of the selection.
   bool _onPageTap(Offset documentPosition, PdfViewerController controller) {
-    if (!ref.read(readerProvider(widget.document)).placingNote) return false;
+    final state = ref.read(readerProvider(widget.document));
+    if (state.drawing) return false;
     final hit = controller.getPdfPageHitTestResult(
       documentPosition,
       useDocumentLayoutCoordinates: true,
     );
-    // Between pages: keep waiting for a tap on one.
-    if (hit == null) return true;
-    _reader.setPlacingNote(false);
-    _newNote(hit.page.pageNumber, hit.offset);
-    return true;
+    if (state.placingNote) {
+      // Between pages: keep waiting for a tap on one.
+      if (hit == null) return true;
+      _reader.setPlacingNote(false);
+      _newNote(hit.page.pageNumber, hit.offset);
+      return true;
+    }
+    final id = hit == null ? null : _annotationAt(hit.page, hit.offset);
+    if (id != null) {
+      _select(id);
+      return true;
+    }
+    if (state.selected != null) {
+      _select(null);
+      return true;
+    }
+    return false;
   }
+
+  /// The mark or stroke at [point] on [page], if any.
+  int? _annotationAt(PdfPage page, PdfPoint point) {
+    final controller = _viewerController.value;
+    final index = page.pageNumber - 1;
+    final layouts = controller?.layout.pageLayouts;
+    if (controller == null || layouts == null || index >= layouts.length) {
+      return null;
+    }
+    // A fingertip's slack on screen, in the page's points.
+    final pointsPerPixel =
+        page.width / layouts[index].width / controller.currentZoom;
+    return annotationAt(
+      point,
+      marks: _textMarks[page.pageNumber] ?? const [],
+      strokes: [
+        for (final stroke in _ink[page.pageNumber] ?? const <InkStroke>[])
+          if (!_erasing.contains(stroke.id)) stroke,
+      ],
+      reach: selectReach * pointsPerPixel,
+    );
+  }
+
+  void _select(int? id) {
+    _reader.select(id);
+    _repaint();
+  }
+
+  /// Gives the selected mark or stroke a new colour.
+  Future<void> _recolour(Annotation row, Color colour) => _saveAnnotation(
+    () => _history.change(
+      [row.id],
+      () => ref
+          .read(annotationsRepositoryProvider)
+          .setColor([row.id], colour.toARGB32(), at: DateTime.now()),
+    ),
+  );
+
+  /// Adds, changes or removes the comment on marked text.
+  Future<void> _comment(Annotation row) async {
+    final note = row.note?.trim();
+    final edit = await showNoteEditor(
+      context,
+      text: note == null || note.isEmpty ? null : note,
+    );
+    final String? text;
+    switch (edit) {
+      case NoteSaved(text: final saved):
+        text = saved;
+      case NoteDeleted():
+        text = null; // takes the comment off
+      case null:
+        return;
+    }
+    await _saveAnnotation(
+      () => _history.change(
+        [row.id],
+        () => ref
+            .read(annotationsRepositoryProvider)
+            .setNote(row.id, text, at: DateTime.now()),
+      ),
+    );
+  }
+
+  /// Deletes the selected mark or stroke, with Undo on the message.
+  Future<void> _deleteSelected(Annotation row) async {
+    _select(null);
+    await _delete(row.id, row.kind);
+  }
+
+  Future<void> _delete(int id, AnnotationKind kind) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var deleted = false;
+    await _saveAnnotation(() async {
+      await _history.change([
+        id,
+      ], () => ref.read(annotationsRepositoryProvider).delete(id));
+      deleted = true;
+    });
+    if (!deleted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.annotationDeleted(annotationKindName(l10n, kind))),
+        action: SnackBarAction(label: l10n.undo, onPressed: _undo),
+      ),
+    );
+  }
+
+  void _undo() => _step(_history.undo, undo: true);
+
+  void _redo() => _step(_history.redo, undo: false);
+
+  /// Undoes or redoes one change. Strokes put back may still be hidden as
+  /// being erased, and strokes taken out may still be waiting to be saved:
+  /// both are settled here, so the page shows what the database has.
+  Future<void> _step(
+    Future<AnnotationChange?> Function() step, {
+    required bool undo,
+  }) => _saveAnnotation(() async {
+    final change = await step();
+    if (change == null) return;
+    final restored = undo ? change.before : change.after;
+    final removed = {for (final a in undo ? change.after : change.before) a.id};
+    _erasing.removeAll(restored.map((a) => a.id));
+    _unsavedStrokes.removeWhere((s) => removed.contains(s.id));
+    _repaint();
+  });
 
   Future<void> _newNote(int page, PdfPoint point) async {
     final edit = await showNoteEditor(context);
     if (edit is! NoteSaved) return;
     await _saveAnnotation(
-      () => ref
-          .read(annotationsRepositoryProvider)
-          .addNote(
-            widget.document.hash,
-            page: page,
-            point: point,
-            text: edit.text,
-            color: defaultNoteColor.toARGB32(),
-            at: DateTime.now(),
-          ),
+      () => _history.add(
+        () async => [
+          await ref
+              .read(annotationsRepositoryProvider)
+              .addNote(
+                widget.document.hash,
+                page: page,
+                point: point,
+                text: edit.text,
+                color: defaultNoteColor.toARGB32(),
+                at: DateTime.now(),
+              ),
+        ],
+      ),
     );
   }
 
   Future<void> _openNote(NoteMark note) async {
     final edit = await showNoteEditor(context, text: note.text);
-    final annotations = ref.read(annotationsRepositoryProvider);
     switch (edit) {
       case NoteSaved(:final text):
         await _saveAnnotation(
-          () => annotations.setNote(note.id, text, at: DateTime.now()),
+          () => _history.change(
+            [note.id],
+            () => ref
+                .read(annotationsRepositoryProvider)
+                .setNote(note.id, text, at: DateTime.now()),
+          ),
         );
       case NoteDeleted():
-        await _saveAnnotation(() => annotations.delete(note.id));
+        await _delete(note.id, AnnotationKind.note);
       case null:
         break;
     }
@@ -646,8 +849,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         await _jump((c) => c.goToDest(dest));
       case GoToBookmark(:final page):
         await _jump((c) => c.goToPage(pageNumber: page));
-      case GoToAnnotation(:final page, :final area):
-        await _jump((c) => _showArea(c, page, area));
+      case GoToAnnotation(:final entry):
+        await _jump((c) => _showArea(c, entry.page, entry.area));
+        // Marked text is selected too, so it stands out and its tools are
+        // at hand (with TalkBack, the way to reach them). A drawing in the
+        // list is many strokes, so it isn't.
+        if (mounted && textMarkKinds.contains(entry.kind)) _select(entry.id);
       case ExportAnnotations(:final format, :final entries):
         await _exportAnnotations(format, entries);
       case null:
@@ -781,6 +988,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _selectionColour = Theme.of(context).colorScheme.primary;
+    ref.listen(
+      readerProvider(widget.document).select((s) => s.selected),
+      (_, _) => _repaint(),
+    );
     // Full screen while the bars are hidden. `listen` reacts without
     // rebuilding this widget.
     ref.listen(
@@ -804,6 +1016,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       onCloseSearch: _closeSearch,
       onCancelNote: () => _reader.setPlacingNote(false),
       onStopDrawing: () => _reader.setDrawing(false),
+      onDeselect: () => _select(null),
       child: Scaffold(
         body: Stack(
           children: [
@@ -838,7 +1051,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onDrawing: _onDrawing,
                     onDrawn: _onDrawn,
                     onErase: _onErase,
-                    onTouch: () => _drawHint.value = false,
+                    onTouch: () {
+                      _drawHint.value = false;
+                      _eraseSweep = Object();
+                    },
                   );
                 },
               ),
@@ -880,6 +1096,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShowThumbnails: _showThumbnails,
                 onAddNote: _addNote,
                 onDraw: _draw,
+                history: _history,
+                onUndo: _undo,
+                onRedo: _redo,
+                selectionTools: (id) => SelectionTools(
+                  documentHash: widget.document.hash,
+                  id: id,
+                  onColour: _recolour,
+                  onComment: _comment,
+                  onDelete: _deleteSelected,
+                  onDone: () => _select(null),
+                ),
               ),
             ),
             Positioned(
@@ -893,6 +1120,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onSavePageImage: _savePageImage,
                 onPrint: _print,
                 onOpenSearch: _openSearch,
+                history: _history,
+                onUndo: _undo,
+                onRedo: _redo,
                 searchBar: ReaderSearchBar(
                   searcher: _searcher,
                   hasTextLayer: widget.document.pdf.hasTextLayer,
@@ -910,9 +1140,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-/// Back first puts the pen away, cancels placing a note or closes search, then returns through
-/// jumps (to where the reader was before each one), and only then leaves the
-/// reader.
+/// Back first puts the pen away, cancels placing a note, lets go of the
+/// selection or closes search, then returns through jumps (to where the
+/// reader was before each one), and only then leaves the reader.
 class _BackStepsThroughJumps extends ConsumerWidget {
   const _BackStepsThroughJumps({
     required this.document,
@@ -920,6 +1150,7 @@ class _BackStepsThroughJumps extends ConsumerWidget {
     required this.onCloseSearch,
     required this.onCancelNote,
     required this.onStopDrawing,
+    required this.onDeselect,
     required this.child,
   });
 
@@ -928,6 +1159,7 @@ class _BackStepsThroughJumps extends ConsumerWidget {
   final VoidCallback onCloseSearch;
   final VoidCallback onCancelNote;
   final VoidCallback onStopDrawing;
+  final VoidCallback onDeselect;
   final Widget child;
 
   @override
@@ -937,16 +1169,19 @@ class _BackStepsThroughJumps extends ConsumerWidget {
     final searching = ref.watch(provider.select((s) => s.searchOpen));
     final placing = ref.watch(provider.select((s) => s.placingNote));
     final drawing = ref.watch(provider.select((s) => s.drawing));
+    final selecting = ref.watch(provider.select((s) => s.selected != null));
     // [child] is the same widget each time, so this rebuild doesn't reach
     // the PdfViewer inside it.
     return PopScope(
-      canPop: depth == 0 && !searching && !placing && !drawing,
+      canPop: depth == 0 && !searching && !placing && !drawing && !selecting,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (drawing) {
           onStopDrawing();
         } else if (placing) {
           onCancelNote();
+        } else if (selecting) {
+          onDeselect();
         } else if (searching) {
           onCloseSearch();
         } else {

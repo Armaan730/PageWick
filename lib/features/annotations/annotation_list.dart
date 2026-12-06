@@ -42,21 +42,23 @@ const _noteReach = 24.0;
 
 /// The annotations as list entries, by page and then from the top of the
 /// page down (left to right on one line). One whose shape can't be read is
-/// left out. A page's pen strokes are one entry, "Drawing", covering them
-/// all: a drawing is many strokes, and a line for each would bury the rest.
+/// left out. A page's pen strokes of one colour are one entry, "Drawing",
+/// covering them all: a drawing is many strokes, and a line for each would
+/// bury the rest. (By colour too, so the colour filter can pick them out.)
 List<AnnotationEntry> annotationEntries(Iterable<Annotation> annotations) {
   final entries = <AnnotationEntry>[];
-  final drawings = <int, AnnotationEntry>{};
+  final drawings = <(int, int), AnnotationEntry>{};
   for (final a in annotations) {
     final area = _areaOf(a);
     if (area == null) continue;
     if (a.kind == AnnotationKind.ink) {
-      final drawing = drawings[a.page];
-      drawings[a.page] = AnnotationEntry(
+      final key = (a.page, a.color);
+      final drawing = drawings[key];
+      drawings[key] = AnnotationEntry(
         id: drawing == null ? a.id : math.min(drawing.id, a.id),
         page: a.page,
         kind: AnnotationKind.ink,
-        color: drawing?.color ?? a.color,
+        color: a.color,
         area: drawing == null ? area : drawing.area.merge(area),
       );
       continue;
