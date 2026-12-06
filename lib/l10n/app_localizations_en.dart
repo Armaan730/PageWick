@@ -1108,7 +1108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newPdfHint =>
-      'Tap a page to turn, move or remove it. Hold a page to drag it.';
+      'Tap a page to crop, turn, move or remove it. Hold a page to drag it.';
 
   @override
   String get newPdfEmpty => 'No photos left. Add some to make a PDF.';
@@ -1141,4 +1141,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newPdfDiscard => 'Discard';
+
+  @override
+  String get newPdfCrop => 'Crop';
+
+  @override
+  String get cropTitle => 'Crop photo';
+
+  @override
+  String get cropReset => 'Reset';
+
+  @override
+  String get cropUnreadable => 'This photo couldn\'t be read.';
+
+  @override
+  String get cropTopEdge => 'Top edge';
+
+  @override
+  String get cropRightEdge => 'Right edge';
+
+  @override
+  String get cropBottomEdge => 'Bottom edge';
+
+  @override
+  String get cropLeftEdge => 'Left edge';
+
+  @override
+  String cropEdgeValue(int percent) {
+    return '$percent% cut off';
+  }
 }

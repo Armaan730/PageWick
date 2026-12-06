@@ -653,7 +653,7 @@
   "newPdfFailed": "Couldn't create the PDF.",
   "newPdfPickFailed": "Couldn't get the photos. Try choosing them again.",
   "newPdfAddPhotos": "Add photos",
-  "newPdfHint": "Tap a page to turn, move or remove it. Hold a page to drag it.",
+  "newPdfHint": "Tap a page to crop, turn, move or remove it. Hold a page to drag it.",
   "newPdfEmpty": "No photos left. Add some to make a PDF.",
   "newPdfPageNumber": "Page {number}",
   "@newPdfPageNumber": {
@@ -670,5 +670,21 @@
   "newPdfPageRemoved": "Page removed",
   "newPdfDiscardTitle": "Discard these photos?",
   "newPdfDiscardBody": "The PDF hasn't been created yet.",
-  "newPdfDiscard": "Discard"
+  "newPdfDiscard": "Discard",
+  "newPdfCrop": "Crop",
+  "cropTitle": "Crop photo",
+  "cropReset": "Reset",
+  "cropUnreadable": "This photo couldn't be read.",
+  "cropTopEdge": "Top edge",
+  "cropRightEdge": "Right edge",
+  "cropBottomEdge": "Bottom edge",
+  "cropLeftEdge": "Left edge",
+  "cropEdgeValue": "{percent}% cut off",
+  "@cropEdgeValue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

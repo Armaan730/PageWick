@@ -33,11 +33,14 @@ enum PhotoQuality {
   final int jpegQuality;
 }
 
-/// One photo on its way to becoming a page: the photo, and how far the user
-/// has turned it.
+/// One photo on its way to becoming a page: the photo, the part of it to
+/// keep, and how far the user has turned it.
 @immutable
 class PhotoPage {
-  const PhotoPage(this.path, {this.quarterTurns = 0});
+  const PhotoPage(this.path, {this.quarterTurns = 0, this.crop = fullCrop});
+
+  /// The whole photo, uncropped.
+  static const fullCrop = Rect.fromLTRB(0, 0, 1, 1);
 
   /// A copy of the photo in the app's cache. Each pick gets its own copy,
   /// so the path also tells pages apart.
@@ -46,24 +49,70 @@ class PhotoPage {
   /// Clockwise quarter turns, 0–3, on top of the photo's own orientation.
   final int quarterTurns;
 
-  /// The photo turned a further quarter turn clockwise.
-  PhotoPage rotated() => PhotoPage(path, quarterTurns: (quarterTurns + 1) % 4);
+  /// The part of the photo that goes on the page, in fractions (0–1) of the
+  /// photo upright as the camera recorded it, before the user's turns, so
+  /// turning a cropped photo keeps the same part of it.
+  final Rect crop;
 
-  /// [photo] (its size upright as the camera recorded it), as it stands
-  /// after the user's turns.
-  Size turnedSize(Size photo) => quarterTurns.isOdd ? photo.flipped : photo;
+  bool get isCropped => crop != fullCrop;
+
+  /// The photo turned a further quarter turn clockwise.
+  PhotoPage rotated() =>
+      PhotoPage(path, quarterTurns: (quarterTurns + 1) % 4, crop: crop);
+
+  /// The photo cut down to [crop] (see [PhotoPage.crop]).
+  PhotoPage cropped(Rect crop) =>
+      PhotoPage(path, quarterTurns: quarterTurns, crop: crop);
+
+  /// The part of [photo] (its upright size) that goes on the page, in the
+  /// same units.
+  Rect cropIn(Size photo) => partOf(photo, crop);
+
+  /// The shape of what goes on the page: [photo] (its upright size)
+  /// cropped, then turned as the user chose.
+  Size shownSize(Size photo) {
+    final kept = cropIn(photo).size;
+    return quarterTurns.isOdd ? kept.flipped : kept;
+  }
 
   @override
   bool operator ==(Object other) =>
       other is PhotoPage &&
       other.path == path &&
-      other.quarterTurns == quarterTurns;
+      other.quarterTurns == quarterTurns &&
+      other.crop == crop;
 
   @override
-  int get hashCode => Object.hash(path, quarterTurns);
+  int get hashCode => Object.hash(path, quarterTurns, crop);
 
   @override
-  String toString() => 'PhotoPage($path, $quarterTurns)';
+  String toString() => 'PhotoPage($path, $quarterTurns, $crop)';
+}
+
+/// [part], a part of a picture in fractions (0–1) of its size, in the units
+/// of [whole], the picture's size.
+Rect partOf(Size whole, Rect part) => Rect.fromLTRB(
+  part.left * whole.width,
+  part.top * whole.height,
+  part.right * whole.width,
+  part.bottom * whole.height,
+);
+
+/// [part], a part of a picture in fractions (0–1) of its size, as it lies
+/// once the picture is turned [quarterTurns] clockwise. Turning by
+/// `4 - quarterTurns` brings it back.
+Rect turnPart(Rect part, int quarterTurns) {
+  var turned = part;
+  for (var i = 0; i < quarterTurns % 4; i++) {
+    // A clockwise turn takes the point (x, y) to (1 − y, x).
+    turned = Rect.fromLTRB(
+      1 - turned.bottom,
+      turned.left,
+      1 - turned.top,
+      turned.right,
+    );
+  }
+  return turned;
 }
 
 /// The long side of a [PageSize.fit] page: as long as an A4 page, so photo

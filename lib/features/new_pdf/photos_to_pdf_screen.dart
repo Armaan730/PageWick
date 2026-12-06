@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../thumbnails/thumbnails_screen.dart' show ThumbnailGrid;
+import 'crop_screen.dart';
 import 'page_setup.dart';
 import 'photo_pdf_maker.dart';
 
@@ -40,7 +42,7 @@ Future<void> startPhotosToPdf(BuildContext context, WidgetRef ref) async {
 
 /// The photos about to become a PDF, shown as the pages they'll make, with
 /// the page size and quality to make them at (PLAN.md, Phase 10). Tap a
-/// page to turn, move or remove it; hold it to drag it somewhere else.
+/// page to crop, turn, move or remove it; hold it to drag it somewhere else.
 class PhotosToPdfScreen extends ConsumerStatefulWidget {
   const PhotosToPdfScreen({super.key, required this.photos});
 
@@ -124,6 +126,16 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   void _rotate() {
     final i = _selectedIndex;
     _change(() => _pages[i] = _pages[i].rotated());
+  }
+
+  Future<void> _crop() async {
+    final page = _pages[_selectedIndex];
+    final crop = await cropPhoto(context, page);
+    if (crop == null || crop == page.crop || !mounted) return;
+    // Found again by path: nothing else can change while cropping, but
+    // that's cheap to be sure of.
+    final i = _pages.indexWhere((p) => p.path == page.path);
+    if (i >= 0) _change(() => _pages[i] = _pages[i].cropped(crop));
   }
 
   /// Moves the selected page [by] places (-1 earlier, 1 later).
@@ -372,6 +384,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
                   )
                 : _PageTools(
                     number: selected + 1,
+                    onCrop: _crop,
                     onRotate: _rotate,
                     onEarlier: selected > 0 ? () => _step(-1) : null,
                     onLater: selected < count - 1 ? () => _step(1) : null,
@@ -457,6 +470,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
 class _PageTools extends StatelessWidget {
   const _PageTools({
     required this.number,
+    required this.onCrop,
     required this.onRotate,
     required this.onEarlier,
     required this.onLater,
@@ -465,6 +479,7 @@ class _PageTools extends StatelessWidget {
   });
 
   final int number;
+  final VoidCallback onCrop;
   final VoidCallback onRotate;
   final VoidCallback? onEarlier;
   final VoidCallback? onLater;
@@ -474,41 +489,73 @@ class _PageTools extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.newPdfPageNumber(number),
-            style: Theme.of(context).textTheme.titleSmall,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.rotate_right),
-          tooltip: l10n.newPdfRotate,
-          onPressed: onRotate,
-        ),
-        IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: l10n.newPdfMoveEarlier,
-          onPressed: onEarlier,
-        ),
-        IconButton(
-          icon: const Icon(Icons.arrow_forward),
-          tooltip: l10n.newPdfMoveLater,
-          onPressed: onLater,
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: l10n.newPdfRemove,
-          onPressed: onRemove,
-        ),
-        IconButton(
-          icon: const Icon(Icons.check),
-          tooltip: l10n.selectionDone,
-          onPressed: onDone,
-        ),
-      ],
+    final name = l10n.newPdfPageNumber(number);
+    final style = Theme.of(context).textTheme.titleSmall;
+    final label = Text(name, style: style, overflow: TextOverflow.ellipsis);
+    final tools = [
+      IconButton(
+        icon: const Icon(Icons.crop),
+        tooltip: l10n.newPdfCrop,
+        onPressed: onCrop,
+      ),
+      IconButton(
+        icon: const Icon(Icons.rotate_right),
+        tooltip: l10n.newPdfRotate,
+        onPressed: onRotate,
+      ),
+      IconButton(
+        icon: const Icon(Icons.arrow_back),
+        tooltip: l10n.newPdfMoveEarlier,
+        onPressed: onEarlier,
+      ),
+      IconButton(
+        icon: const Icon(Icons.arrow_forward),
+        tooltip: l10n.newPdfMoveLater,
+        onPressed: onLater,
+      ),
+      IconButton(
+        icon: const Icon(Icons.delete_outline),
+        tooltip: l10n.newPdfRemove,
+        onPressed: onRemove,
+      ),
+      IconButton(
+        icon: const Icon(Icons.check),
+        tooltip: l10n.selectionDone,
+        onPressed: onDone,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Six 48 dp buttons leave a narrow phone little room for "Page 12",
+        // more so with large text: then it goes above them.
+        final painter = TextPainter(
+          text: TextSpan(text: name, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final labelWidth = painter.width;
+        painter.dispose();
+        if (labelWidth + Tokens.space2 + tools.length * 48 <= box.maxWidth) {
+          return Row(
+            children: [
+              Expanded(child: label),
+              ...tools,
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            label,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: tools,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -590,6 +637,7 @@ class _PageTile extends StatelessWidget {
         final preview = PagePreview(
           path: page.path,
           quarterTurns: page.quarterTurns,
+          crop: page.crop,
           size: size,
           selected: selected,
         );
@@ -645,20 +693,24 @@ class _PageTile extends StatelessWidget {
 }
 
 /// The page a photo will make: white paper of [size], turned to suit the
-/// photo, with the photo (turned [quarterTurns] times) where [layoutPage]
-/// puts it.
+/// photo, with the photo (cut to [crop], turned [quarterTurns] times) where
+/// [layoutPage] puts it.
 class PagePreview extends StatefulWidget {
   const PagePreview({
     super.key,
     required this.path,
     required this.size,
     this.quarterTurns = 0,
+    this.crop = PhotoPage.fullCrop,
     this.selected = false,
   });
 
   final String path;
   final PageSize size;
   final int quarterTurns;
+
+  /// See [PhotoPage.crop].
+  final Rect crop;
 
   /// Outlined, as the page whose tools are showing.
   final bool selected;
@@ -720,7 +772,8 @@ class _PagePreviewState extends State<PagePreview> {
         : PhotoPage(
             widget.path,
             quarterTurns: widget.quarterTurns,
-          ).turnedSize(Size(image.width.toDouble(), image.height.toDouble()));
+            crop: widget.crop,
+          ).shownSize(Size(image.width.toDouble(), image.height.toDouble()));
     final layout = photo == null ? null : layoutPage(photo, widget.size);
     // Until the photo has loaded, a blank portrait page.
     final page = layout?.page ?? (widget.size.paper ?? PageSize.a4.paper!);
@@ -765,7 +818,9 @@ class _PagePreviewState extends State<PagePreview> {
                       height: rect.height * scale,
                       child: RotatedBox(
                         quarterTurns: widget.quarterTurns,
-                        child: RawImage(image: image, fit: BoxFit.fill),
+                        child: CustomPaint(
+                          painter: PhotoPartPainter(image!, widget.crop),
+                        ),
                       ),
                     ),
                   ],
@@ -777,4 +832,28 @@ class _PagePreviewState extends State<PagePreview> {
       ),
     );
   }
+}
+
+/// Paints [crop] (see [PhotoPage.crop]) of [image], stretched over the
+/// whole canvas.
+class PhotoPartPainter extends CustomPainter {
+  const PhotoPartPainter(this.image, this.crop);
+
+  final ui.Image image;
+  final Rect crop;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whole = Size(image.width.toDouble(), image.height.toDouble());
+    canvas.drawImageRect(
+      image,
+      partOf(whole, crop),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  @override
+  bool shouldRepaint(PhotoPartPainter old) =>
+      old.image != image || old.crop != crop;
 }

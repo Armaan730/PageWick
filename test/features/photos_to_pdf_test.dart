@@ -2,10 +2,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
@@ -23,6 +25,9 @@ class _FakeRender {
   /// Each page's quarter turns, in the order drawn.
   final turns = <int>[];
 
+  /// Each page's crop, in the order drawn.
+  final crops = <Rect>[];
+
   Future<JpegPage> call(
     PhotoPage page,
     PageSize size,
@@ -30,6 +35,7 @@ class _FakeRender {
   ) async {
     calls.add((page.path, size, quality));
     turns.add(page.quarterTurns);
+    crops.add(page.crop);
     if (unreadable.contains(page.path)) {
       throw const FormatException('not a picture');
     }
@@ -37,6 +43,36 @@ class _FakeRender {
     return JpegPage(Uint8List.fromList([i]), width: 100.0 + i, height: 200);
   }
 }
+
+/// 400 × 200, red on the left half and blue on the right.
+img.Image _halves() {
+  final image = img.Image(width: 400, height: 200);
+  img.fillRect(
+    image,
+    x1: 0,
+    y1: 0,
+    x2: 199,
+    y2: 199,
+    color: img.ColorRgb8(200, 0, 0),
+  );
+  img.fillRect(
+    image,
+    x1: 200,
+    y1: 0,
+    x2: 399,
+    y2: 199,
+    color: img.ColorRgb8(0, 0, 200),
+  );
+  return image;
+}
+
+/// Matches a [Rect] with these sides, give or take rounding.
+Matcher _rect(double left, double top, double right, double bottom) =>
+    isA<Rect>()
+        .having((r) => r.left, 'left', closeTo(left, 1e-9))
+        .having((r) => r.top, 'top', closeTo(top, 1e-9))
+        .having((r) => r.right, 'right', closeTo(right, 1e-9))
+        .having((r) => r.bottom, 'bottom', closeTo(bottom, 1e-9));
 
 String _writePng(Directory dir, String name, img.Image image) {
   final file = File('${dir.path}/$name')
@@ -101,10 +137,47 @@ void main() {
       const page = PhotoPage('a.jpg');
       expect(page.rotated().quarterTurns, 1);
       expect(page.rotated().rotated().rotated().rotated(), page);
-      expect(page.turnedSize(const Size(400, 200)), const Size(400, 200));
+      expect(page.shownSize(const Size(400, 200)), const Size(400, 200));
       expect(
-        page.rotated().turnedSize(const Size(400, 200)),
+        page.rotated().shownSize(const Size(400, 200)),
         const Size(200, 400),
+      );
+    });
+
+    test('a cropped page keeps only its part, turned or not', () {
+      const page = PhotoPage('a.jpg', crop: Rect.fromLTRB(0.25, 0, 0.75, 0.5));
+      expect(page.isCropped, isTrue);
+      expect(const PhotoPage('a.jpg').isCropped, isFalse);
+      expect(
+        page.cropIn(const Size(400, 200)),
+        const Rect.fromLTRB(100, 0, 300, 100),
+      );
+      expect(page.shownSize(const Size(400, 200)), const Size(200, 100));
+      final turned = page.rotated();
+      expect(turned.crop, page.crop, reason: 'the same part of the photo');
+      expect(turned.shownSize(const Size(400, 200)), const Size(100, 200));
+      expect(
+        turned.cropped(PhotoPage.fullCrop),
+        const PhotoPage('a.jpg', quarterTurns: 1),
+      );
+    });
+
+    test('a part of a picture turns with the picture', () {
+      const part = Rect.fromLTRB(0.1, 0.2, 0.5, 0.6);
+      // A quarter clockwise: the left side goes to the top.
+      expect(turnPart(part, 1), _rect(0.4, 0.1, 0.8, 0.5));
+      expect(turnPart(part, 2), _rect(0.5, 0.4, 0.9, 0.8));
+      expect(turnPart(part, 0), part);
+      for (final turns in [1, 2, 3]) {
+        expect(
+          turnPart(turnPart(part, turns), 4 - turns),
+          _rect(0.1, 0.2, 0.5, 0.6),
+        );
+      }
+      // The left half of a photo shown turned once is its bottom half.
+      expect(
+        turnPart(const Rect.fromLTRB(0, 0, 0.5, 1), 3),
+        const Rect.fromLTRB(0, 0.5, 1, 1),
       );
     });
 
@@ -263,24 +336,7 @@ void main() {
     test('a turned photo: the page turns with it, the photo too', () async {
       // Red on the left, blue on the right; a quarter turn clockwise puts
       // the red at the top.
-      final image = img.Image(width: 400, height: 200);
-      img.fillRect(
-        image,
-        x1: 0,
-        y1: 0,
-        x2: 199,
-        y2: 199,
-        color: img.ColorRgb8(200, 0, 0),
-      );
-      img.fillRect(
-        image,
-        x1: 200,
-        y1: 0,
-        x2: 399,
-        y2: 199,
-        color: img.ColorRgb8(0, 0, 200),
-      );
-      final path = _writePng(dir, 'halves.png', image);
+      final path = _writePng(dir, 'halves.png', _halves());
 
       final page = await renderPhotoPage(
         PhotoPage(path, quarterTurns: 1),
@@ -297,6 +353,50 @@ void main() {
       expect(top.b, lessThan(60));
       expect(bottom.b, greaterThan(150), reason: 'blue at the bottom');
       expect(bottom.r, lessThan(60));
+    });
+
+    test('a cropped photo: only its part, on a page of its shape', () async {
+      final path = _writePng(dir, 'halves.png', _halves());
+
+      // The blue half, a square.
+      final page = await renderPhotoPage(
+        PhotoPage(path, crop: const Rect.fromLTRB(0.5, 0, 1, 1)),
+        PageSize.fit,
+        PhotoQuality.standard,
+      );
+
+      expect(page.width, closeTo(fitLongSide, 0.01));
+      expect(page.height, closeTo(fitLongSide, 0.01));
+      final jpeg = img.decodeJpg(page.jpeg)!;
+      expect(jpeg.width, 200, reason: 'the half, 1:1');
+      expect(jpeg.height, 200);
+      for (final (x, y) in [(3, 3), (100, 100), (196, 196)]) {
+        final pixel = jpeg.getPixel(x, y);
+        expect(pixel.b, greaterThan(150), reason: 'blue at ($x, $y)');
+        expect(pixel.r, lessThan(60), reason: 'no red at ($x, $y)');
+      }
+    });
+
+    test('cropped and turned: the part kept is turned', () async {
+      final path = _writePng(dir, 'halves.png', _halves());
+
+      // The middle half (red on its left, blue on its right), turned a
+      // quarter: red above blue, on an upright page.
+      final page = await renderPhotoPage(
+        PhotoPage(
+          path,
+          quarterTurns: 1,
+          crop: const Rect.fromLTRB(0.25, 0, 0.75, 1),
+        ),
+        PageSize.fit,
+        PhotoQuality.standard,
+      );
+
+      final jpeg = img.decodeJpg(page.jpeg)!;
+      expect(jpeg.width, 200);
+      expect(jpeg.height, 200);
+      expect(jpeg.getPixel(100, 50).r, greaterThan(150), reason: 'red above');
+      expect(jpeg.getPixel(100, 150).b, greaterThan(150), reason: 'blue below');
     });
 
     test('a file that is not a picture is an error', () async {
@@ -469,6 +569,7 @@ void main() {
       await tester.tap(pageTile(2));
       await tester.pumpAndSettle();
       expect(find.text('Page 2'), findsOneWidget);
+      expect(find.byTooltip('Crop'), findsOneWidget);
       expect(find.byTooltip('Rotate'), findsOneWidget);
       expect(find.text('Create PDF'), findsNothing);
 
@@ -612,6 +713,207 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Discard these photos?'), findsNothing);
       expect(find.text('New PDF'), findsNothing);
+    });
+  });
+
+  group('cropping', () {
+    late Directory dir;
+
+    /// Opens New PDF with the red and blue halves (400 × 200) and a plain
+    /// photo, and returns the renderer, to see what Create PDF drew.
+    Future<_FakeRender> open(WidgetTester tester) async {
+      dir = Directory.systemTemp.createTempSync('pagewick_crop');
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
+      final photos = [
+        _writePng(dir, 'halves.png', _halves()),
+        _writePng(dir, 'plain.png', img.Image(width: 300, height: 400)),
+      ];
+      final source = FakeDocumentSource()..pickedImages.add(photos);
+      final render = _FakeRender();
+      await pumpApp(
+        tester,
+        source: source,
+        startOnFolders: false,
+        photoPdfMaker: PhotoPdfMaker(
+          pdf: FakePdfService(),
+          source: source,
+          workDir: dir,
+          render: render.call,
+        ),
+      );
+      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.pumpAndSettle();
+      return render;
+    }
+
+    Finder pageTile(int n) => find.bySemanticsLabel(RegExp('^Page $n of'));
+
+    /// The photo on the crop screen, as shown (turned or not).
+    final shownPhoto = find.descendant(
+      of: find.byType(CropScreen),
+      matching: find.byType(RotatedBox),
+    );
+
+    Future<void> openCrop(WidgetTester tester, int page) async {
+      await tester.tap(pageTile(page));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Crop'));
+      await tester.pumpAndSettle();
+      // The photo is read from the file for real.
+      await pumpUntilFound(tester, shownPhoto);
+      await tester.pumpAndSettle();
+    }
+
+    /// Done on the crop screen, then on the page, then Create PDF.
+    Future<void> finish(WidgetTester tester) async {
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create PDF'));
+      await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('drag a corner and an edge: the PDF has only that part', (
+      tester,
+    ) async {
+      final render = await open(tester);
+      await openCrop(tester, 1);
+      expect(find.text('Crop photo'), findsOneWidget);
+      final photo = tester.getRect(shownPhoto);
+
+      // The top left corner to the middle of the top...
+      await tester.dragFrom(
+        photo.topLeft + const Offset(2, 2),
+        Offset(photo.width / 2, 0),
+      );
+      await tester.pumpAndSettle();
+      // ...and the bottom edge (its middle is now three quarters across)
+      // a quarter of the way up.
+      await tester.dragFrom(
+        Offset(photo.left + photo.width * 0.75, photo.bottom - 2),
+        Offset(0, -photo.height / 4),
+      );
+      await tester.pumpAndSettle();
+      await finish(tester);
+
+      expect(render.crops, [_rect(0.5, 0, 1, 0.75), PhotoPage.fullCrop]);
+    });
+
+    testWidgets('drag inside to move the frame; it stays on the photo', (
+      tester,
+    ) async {
+      final render = await open(tester);
+      await openCrop(tester, 1);
+      final photo = tester.getRect(shownPhoto);
+
+      // The top edge halfway down, then the frame all the way up and more.
+      await tester.dragFrom(
+        photo.topCenter + const Offset(0, 2),
+        Offset(0, photo.height / 2),
+      );
+      await tester.pumpAndSettle();
+      await tester.dragFrom(
+        photo.center + Offset(0, photo.height / 4),
+        Offset(0, -photo.height),
+      );
+      await tester.pumpAndSettle();
+      await finish(tester);
+
+      expect(render.crops.first, _rect(0, 0, 1, 0.5));
+    });
+
+    testWidgets('Reset takes the frame back to the whole photo; Back keeps '
+        'the crop as it was', (tester) async {
+      final render = await open(tester);
+      await openCrop(tester, 1);
+      final photo = tester.getRect(shownPhoto);
+      await tester.dragFrom(
+        photo.centerRight - const Offset(2, 0),
+        Offset(-photo.width / 2, 0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      // Again: Reset, then Back instead of Done.
+      await tester.tap(find.byTooltip('Crop'));
+      await pumpUntilFound(tester, shownPhoto);
+      await tester.pumpAndSettle();
+      final reset = find.widgetWithText(TextButton, 'Reset');
+      expect(tester.widget<TextButton>(reset).onPressed, isNotNull);
+      await tester.tap(reset);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(reset).onPressed, isNull);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(CropScreen), findsNothing);
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create PDF'));
+      await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(render.crops.first, _rect(0, 0, 0.5, 1));
+    });
+
+    testWidgets('a turned page is cropped as it is shown', (tester) async {
+      final render = await open(tester);
+      await tester.tap(pageTile(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Rotate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Crop'));
+      await pumpUntilFound(tester, shownPhoto);
+      await tester.pumpAndSettle();
+      final photo = tester.getRect(shownPhoto);
+      expect(photo.height, greaterThan(photo.width), reason: 'shown turned');
+
+      // Keep the right half of what's shown...
+      await tester.dragFrom(
+        photo.centerLeft + const Offset(2, 0),
+        Offset(photo.width / 2, 0),
+      );
+      await tester.pumpAndSettle();
+      await finish(tester);
+
+      // ...which, turned back, is the top half of the photo.
+      expect(render.turns.first, 1);
+      expect(render.crops.first, _rect(0, 0, 1, 0.5));
+    });
+
+    testWidgets('with TalkBack, each edge is adjusted by swiping', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final render = await open(tester);
+      await openCrop(tester, 1);
+
+      final top = find.semantics.byLabel('Top edge');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Top edge')),
+        isSemantics(
+          label: 'Top edge',
+          value: '0% cut off',
+          increasedValue: '2% cut off',
+          hasIncreaseAction: true,
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        tester.semantics.performAction(top, SemanticsAction.increase);
+        await tester.pump();
+      }
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Top edge')),
+        isSemantics(value: '10% cut off'),
+      );
+      await finish(tester);
+
+      expect(render.crops.first, _rect(0, 0.1, 1, 1));
+      semantics.dispose();
     });
   });
 }

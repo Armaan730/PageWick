@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/features/library/recent_list.dart';
+import 'package:pagewick/features/new_pdf/crop_screen.dart';
+import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
@@ -106,6 +111,19 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       scrollable: find.byType(Scrollable).last,
     );
     await tester.tap(page);
+    await tester.pumpAndSettle();
+  },
+  'Crop photo': (tester) async {
+    // A real photo: the frame and its edges only show once it's read.
+    final photo = File('${Directory.systemTemp.path}/pagewick_a11y_crop.png')
+      ..writeAsBytesSync(img.encodePng(img.Image(width: 400, height: 300)));
+    Navigator.of(_context(tester)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CropScreen(page: PhotoPage(photo.path)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.bySemanticsLabel('Top edge'));
     await tester.pumpAndSettle();
   },
 };

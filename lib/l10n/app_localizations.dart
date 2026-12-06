@@ -1933,7 +1933,7 @@ abstract class AppLocalizations {
   /// No description provided for @newPdfHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a page to turn, move or remove it. Hold a page to drag it.'**
+  /// **'Tap a page to crop, turn, move or remove it. Hold a page to drag it.'**
   String get newPdfHint;
 
   /// No description provided for @newPdfEmpty.
@@ -1995,6 +1995,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get newPdfDiscard;
+
+  /// No description provided for @newPdfCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get newPdfCrop;
+
+  /// No description provided for @cropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop photo'**
+  String get cropTitle;
+
+  /// No description provided for @cropReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get cropReset;
+
+  /// No description provided for @cropUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo couldn\'t be read.'**
+  String get cropUnreadable;
+
+  /// No description provided for @cropTopEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Top edge'**
+  String get cropTopEdge;
+
+  /// No description provided for @cropRightEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Right edge'**
+  String get cropRightEdge;
+
+  /// No description provided for @cropBottomEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom edge'**
+  String get cropBottomEdge;
+
+  /// No description provided for @cropLeftEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Left edge'**
+  String get cropLeftEdge;
+
+  /// No description provided for @cropEdgeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% cut off'**
+  String cropEdgeValue(int percent);
 }
 
 class _AppLocalizationsDelegate

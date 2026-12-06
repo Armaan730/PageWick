@@ -97,7 +97,7 @@ final photoPdfMakerProvider = Provider<PhotoPdfMaker>(
 );
 
 /// Decodes the photo of [photoPage] (upright as the camera recorded it, then
-/// turned as the user chose), draws it on a white page laid out by
+/// cropped and turned as the user chose), draws it on a white page laid out by
 /// [layoutPage], and encodes the page as a JPEG at [quality]. Android does
 /// the decoding and drawing; the JPEG is encoded on a background isolate,
 /// because Flutter can only make PNGs.
@@ -109,15 +109,19 @@ Future<JpegPage> renderPhotoPage(
   final bytes = await File(photoPage.path).readAsBytes();
   final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
   final limit = maxPhotoSide(quality);
+  // How much of the photo's longer side the crop keeps, at most.
+  final kept = math.max(photoPage.crop.width, photoPage.crop.height);
   // Decoding at the size needed, not the camera's 12 or 50 megapixels,
-  // keeps memory and time down. Giving one side keeps the shape.
+  // keeps memory and time down: big enough that the part kept has [limit]
+  // pixels along its long side. Giving one side keeps the shape.
   final codec = await ui.instantiateImageCodecWithSize(
     buffer,
     getTargetSize: (width, height) {
-      if (math.max(width, height) <= limit) return ui.TargetImageSize();
+      final needed = limit / kept;
+      if (math.max(width, height) <= needed) return ui.TargetImageSize();
       return width >= height
-          ? ui.TargetImageSize(width: limit)
-          : ui.TargetImageSize(height: limit);
+          ? ui.TargetImageSize(width: needed.round())
+          : ui.TargetImageSize(height: needed.round());
     },
   );
   final ui.Image photo;
@@ -128,9 +132,9 @@ Future<JpegPage> renderPhotoPage(
   }
   try {
     final photoSize = ui.Size(photo.width.toDouble(), photo.height.toDouble());
-    final turned = photoPage.turnedSize(photoSize);
-    final layout = layoutPage(turned, size);
-    final scale = pixelsPerPoint(layout, quality, turned.width.round());
+    final shown = photoPage.shownSize(photoSize);
+    final layout = layoutPage(shown, size);
+    final scale = pixelsPerPoint(layout, quality, shown.width.round());
     final width = (layout.page.width * scale).round();
     final height = (layout.page.height * scale).round();
     final target = ui.Rect.fromLTRB(
@@ -151,7 +155,7 @@ Future<JpegPage> renderPhotoPage(
       ..rotate(photoPage.quarterTurns * math.pi / 2)
       ..drawImageRect(
         photo,
-        ui.Offset.zero & photoSize,
+        photoPage.cropIn(photoSize),
         ui.Rect.fromCenter(
           center: ui.Offset.zero,
           width: unturned.width,

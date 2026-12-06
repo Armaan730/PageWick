@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 10, step 3: cropping a photo
+
+- **Crop is one of the selected page's tools** (first in the row, as the tool used most on photos of documents). It opens a Crop photo screen with the photo as it stands on its page, turned as chosen, and a frame round it: drag a corner or an edge to resize it, or inside it to move it. Lines at thirds show while dragging, to line things up by. Reset puts the frame back round the whole photo; Done keeps the crop; Back leaves the page as it was.
+- **Free cropping, no fixed shapes** (A4, square…): the page size already decides the paper, and a crop exists to cut off the table round a document. Straightening a photo taken at an angle is the scanner's job (step 4), which finds the page's corners itself.
+- **The crop is kept in fractions of the upright photo, before the user's turns** (`PhotoPage.crop`), so turning a cropped page keeps the same part of the photo, and cropping a turned page crops what's shown (`turnPart` turns the frame both ways). Nothing is written to the photo; the crop is applied while the page is drawn, which decodes enough of the photo for the part kept to have the quality's pixels.
+- **The handles are in the theme's main colour with a white rim**: white handles disappeared against white paper, which is what most of these photos are of. The dark themes use their darker inverse colour, for the same reason.
+- **With TalkBack**, each edge of the frame is a control to adjust: "Top edge, 10% cut off"; swiping up cuts off 2% more, down 2% less. Fingers drag the frame as before.
+- The frame can't get smaller than 48 dp on screen, and stays on the photo.
+- Checked on the emulator: cutting the brown border off the landscape photo by dragging two corners, the page preview showing only the document, rotating it and reopening Crop (the frame turned with the photo), Back leaving it as it was, then Create PDF: page 1 is the document alone, turned clockwise, filling a portrait Letter page.
+
+## 2026-12-06 — The reader's message field could be set only once
+
+- **A bug in v1.2.0:** the reader keeps a reference to the screen's message bar (for "… deleted / Undo") in a `late final` field set in `didChangeDependencies`. Flutter calls that again whenever something the reader depends on changes, and leaving the app and coming back does that, so each return to a document threw an error (logged; once it showed "Something went wrong" over the whole reader). The field is now set as often as Flutter asks. Found on the emulator while checking cropping; the reader can't be built in widget tests (it needs PDFium), so it was checked by hand: going Home and back three times while reading logs no errors now, where each return logged several before.
+
 ## 2026-12-06 — Phase 10, step 2: arranging the photos
 
 - **Tap a page to select it**: it gets an outline, and the Create PDF button gives way to its tools: "Page 2", Rotate, Move earlier, Move later, Remove and Done (✓). Tapping it again, Done or Back lets go. Tools for one page at a time, as in the reader's annotation tools, rather than small buttons on every thumbnail: the thumbnails stay big enough to recognise a page, and every tool has a full-size, labelled button (TalkBack included).
