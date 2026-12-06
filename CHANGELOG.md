@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.1.0 (2026-12-06)
 
 ### Reading
 - Bookmarks: bookmark a page from the top bar, and find your bookmarks in a tab beside the table of contents. They're kept when a file is moved or renamed, and included in library backups.
@@ -13,6 +13,12 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ### Library
 - Favourites: star a document in Recent to keep it at the top, under Favourites. It stays there even after you remove it from Recent.
+
+### Fixes
+- Books that open with scanned pages (a cover, a title page) are now searchable when the rest of the book has text.
+- At the largest text sizes, the page counter and the page bubble on the edge no longer overflow.
+- A different PDF shared from Gmail or WhatsApp with the same name and size as an earlier one no longer opens the earlier copy.
+- The updater checks a previously downloaded update again before installing it, and reports an installer error instead of stopping.
 
 ## 1.0.0 (2026-12-05)
 
