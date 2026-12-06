@@ -20,7 +20,8 @@ When you tap a web link inside a PDF or on the About screen, PageWick asks first
 
 PageWick keeps the following in its private app storage. Other apps can't read it.
 
-- **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Later versions will add bookmarks and notes here too. Each PDF is identified by a fingerprint (SHA-256) of its contents.
+- **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Each PDF is identified by a fingerprint (SHA-256) of its contents.
+- **Bookmarks and annotations:** the pages you bookmarked, and your highlights, underlines, strikethroughs, notes, comments and drawings. A mark keeps the words it covers (only when the PDF allows copying), so they can be listed and exported. None of this is written into your PDFs.
 - **Thumbnails:** small pictures of the first page, used in the Recent list.
 - **Imported copies:** when another app shares a PDF that PageWick can't open where it is (for example from Gmail or WhatsApp), PageWick keeps a copy. You can see and delete these in Settings → Imported copies.
 - **Settings:** theme, default reading mode and similar preferences, including whether to check for updates and when the last check was.
@@ -31,7 +32,11 @@ Uninstalling PageWick deletes all of this.
 
 ## Library backups
 
-Settings → Back up library saves your library and its thumbnails as a .zip file (not your settings, logs, imported copies or the PDFs themselves) in your Downloads folder. It's an ordinary file: other apps with access to Downloads can read it, it stays when PageWick is uninstalled, and you decide where it goes from there.
+Settings → Back up library saves your library, bookmarks, annotations and thumbnails as a .zip file (not your settings, logs, imported copies or the PDFs themselves) in your Downloads folder. It's an ordinary file: other apps with access to Downloads can read it, it stays when PageWick is uninstalled, and you decide where it goes from there.
+
+## Exported annotations
+
+In a document's Annotations tab, *Save as Markdown* writes your highlights and notes to a file in Downloads, where other apps with access to Downloads can read it. *Share as text* hands them to the app you choose. Nothing is exported unless you ask.
 
 ## Permissions
 

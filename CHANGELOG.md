@@ -2,6 +2,25 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.2.0 (2026-12-06)
+
+Highlights and notes. They're kept in PageWick, not written into the PDF, so other apps don't see them yet.
+
+### Marking up
+- Highlight, underline or strike through text: long-press to select it, then choose from the menu. A mark can run over several lines and pages.
+- Sticky notes: tap the note button in the bottom bar, then the spot on the page. Tap a note to read, change or delete it.
+- Draw on the page with the pen, in five colours and three widths. One finger draws; two fingers still scroll and zoom. The eraser removes whole strokes.
+- Tap a highlight, underline, strikethrough or drawing to select it, then change its colour, add a comment to marked text, or delete it.
+- Undo and Redo for every change while the document is open: in the drawing tools, in the ⋮ menu, and on the "deleted" message.
+
+### Finding them again
+- An Annotations tab beside Contents and Bookmarks lists them all, page by page, with the marked text and your notes. Tap one to go to it.
+- Show only one kind (highlights, notes, drawings…) or one colour.
+- Export what's listed as a Markdown file in Downloads, or share it as plain text.
+
+### Library
+- Annotations move with a document when it's moved or renamed, and are included in library backups. Restoring a backup adds its annotations without duplicating ones you already have.
+
 ## 1.1.0 (2026-12-06)
 
 ### Reading

@@ -56,13 +56,16 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 | **Search** | Find text anywhere in the document, with every match highlighted |
 | **Select and copy** | Long-press to select text, then copy or share it |
 | **Find your way** | Table of contents, a page grid, go to page, a page scrubber, and working links |
+| **Highlights and notes** | Highlight, underline or strike through text, add sticky notes and comments, change colours, and undo any change |
+| **Draw on the page** | A pen in five colours and three widths, and an eraser. Two fingers still scroll and zoom |
+| **All your annotations in one list** | Page by page, filtered by kind or colour. Tap one to go to it, or export them as Markdown or text |
 | **Bookmarks and favourites** | Bookmark pages to come back to, and star documents to keep them at the top of Recent |
 | **Two pages side by side** | Turn the phone or tablet sideways to read pages in pairs, like an open book |
 | **Print, share and save** | Print through Android's print dialog, send the PDF to another app, or save a page as an image |
 | **Resume** | Reopens every document where you left off, even after you move or rename the file |
 | **Easy on the eyes** | Light and dark themes, Normal, Sepia and Night page colours, and two styles to choose from |
 | **Password PDFs** | Opens encrypted files. Passwords are never saved. |
-| **Your library, backed up** | Save Recent, your favourites, bookmarks and reading positions to a .zip, and restore it on a new phone |
+| **Your library, backed up** | Save Recent, your favourites, bookmarks, annotations and reading positions to a .zip, and restore it on a new phone |
 
 PageWick is checked with TalkBack and at 200% text size, and lays out for tablets and landscape.
 
@@ -79,7 +82,7 @@ The details are in [PRIVACY.md](PRIVACY.md).
 - **Android 11 or newer only.** Windows is planned.
 - **Scanned PDFs can't be searched or copied from**, because they're pictures of text. OCR is planned.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
-- **No highlights or notes yet.** They're next on the [roadmap](#roadmap).
+- **Highlights, notes and drawings stay in PageWick.** They aren't written into the PDF, so other apps (and PageWick on another phone, unless you restore a backup) don't see them. Writing them into the PDF is on the [roadmap](#roadmap); until then, export them as Markdown or text, or back up your library.
 - **64-bit phones only.** The release APK runs on 64-bit ARM, which covers every recent phone. Phones whose Android is 32-bit (some budget Android Go models) and devices with Intel or AMD processors (a few Chromebooks and tablets) can't install it; they can build it from source.
 
 ## Building from source
@@ -104,9 +107,9 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 |---|---|---|
 | **v1.0** | The reader: opening, reading, search, copy, resume, page colours and library backup | ✅ Released |
 | **v1.1** | Bookmarks, favourites, two-page view, print, share, save a page as an image | ✅ Released |
-| **Next** | Highlights, underlines, notes and freehand drawing | In progress |
-| **Later** | Document scanner, and photos → PDF | Planned |
-| | Page tools: reorder, rotate, delete, merge and split; export highlights into the PDF | Planned |
+| **v1.2** | Highlights, underlines, notes and freehand drawing, with undo, a list of them all, and export | ✅ Released |
+| **Next** | Document scanner, and photos → PDF | Planned |
+| **Later** | Page tools: reorder, rotate, delete, merge and split; export highlights into the PDF | Planned |
 | | OCR, to search and copy text in scanned PDFs | Planned |
 | | A Windows version | Planned |
 
