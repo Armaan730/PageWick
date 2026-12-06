@@ -138,7 +138,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The "… deleted" message with Undo, while it may still be showing; the
   /// reader takes it away when it closes.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoMessage;
-  late final ScaffoldMessengerState _messenger;
+  /// Set again whenever the dependencies change (leaving the app and coming
+  /// back does that), so not `final`.
+  late ScaffoldMessengerState _messenger;
 
   /// The selection outline's colour, from the theme (read in build: the
   /// painter has no context).
