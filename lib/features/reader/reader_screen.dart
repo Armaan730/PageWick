@@ -15,6 +15,8 @@ import '../../l10n/app_localizations.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../annotations/annotation_geometry.dart';
 import '../annotations/annotations_repository.dart';
+import '../annotations/note_editor.dart';
+import '../annotations/notes.dart';
 import '../annotations/text_marks.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../library/library_repository.dart';
@@ -91,6 +93,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The highlights, underlines and strikethroughs, by page.
   Map<int, List<TextMark>> _textMarks = const {};
 
+  /// The sticky notes, by page.
+  Map<int, List<NoteMark>> _notes = const {};
+
   /// Starting a search is one jump: Back returns to where reading was.
   bool _searchJumpRecorded = false;
 
@@ -115,6 +120,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       final annotations = next.value;
       if (annotations == null) return;
       _textMarks = textMarksByPage(annotations);
+      _notes = notesByPage(annotations);
       // A viewer that isn't ready yet draws them when it first paints.
       final viewer = _viewerController.value;
       if (viewer != null && viewer.isReady) viewer.invalidate();
@@ -331,6 +337,88 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
+  /// The sticky notes of one page, as icons on it.
+  List<Widget> _buildPageOverlays(
+    BuildContext context,
+    Rect pageRect,
+    PdfPage page,
+  ) {
+    final notes = _notes[page.pageNumber];
+    if (notes == null) return const [];
+    return noteIcons(page, pageRect, notes, onOpen: _openNote);
+  }
+
+  /// Add note: wait for a tap that says where. With TalkBack, tapping a spot
+  /// on the page is hard, so the note goes in the top corner of the page
+  /// being read instead, and can be read and changed from there.
+  void _addNote() {
+    if (MediaQuery.accessibleNavigationOf(context)) {
+      final number = ref.read(readerProvider(widget.document)).pageNumber;
+      final page = widget.document.pdf.document.pages[number - 1];
+      _newNote(number, cornerNotePoint(page));
+      return;
+    }
+    _reader.setPlacingNote(true);
+  }
+
+  /// A tap on a page while placing a note puts it there.
+  bool _onPageTap(Offset documentPosition, PdfViewerController controller) {
+    if (!ref.read(readerProvider(widget.document)).placingNote) return false;
+    final hit = controller.getPdfPageHitTestResult(
+      documentPosition,
+      useDocumentLayoutCoordinates: true,
+    );
+    // Between pages: keep waiting for a tap on one.
+    if (hit == null) return true;
+    _reader.setPlacingNote(false);
+    _newNote(hit.page.pageNumber, hit.offset);
+    return true;
+  }
+
+  Future<void> _newNote(int page, PdfPoint point) async {
+    final edit = await showNoteEditor(context);
+    if (edit is! NoteSaved) return;
+    await _saveAnnotation(
+      () => ref
+          .read(annotationsRepositoryProvider)
+          .addNote(
+            widget.document.hash,
+            page: page,
+            point: point,
+            text: edit.text,
+            color: defaultNoteColor.toARGB32(),
+            at: DateTime.now(),
+          ),
+    );
+  }
+
+  Future<void> _openNote(NoteMark note) async {
+    final edit = await showNoteEditor(context, text: note.text);
+    final annotations = ref.read(annotationsRepositoryProvider);
+    switch (edit) {
+      case NoteSaved(:final text):
+        await _saveAnnotation(
+          () => annotations.setNote(note.id, text, at: DateTime.now()),
+        );
+      case NoteDeleted():
+        await _saveAnnotation(() => annotations.delete(note.id));
+      case null:
+        break;
+    }
+  }
+
+  /// Runs a change to the annotations, saying so if it fails.
+  Future<void> _saveAnnotation(Future<void> Function() change) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await change();
+    } on Object catch (e, stack) {
+      _logger.error(e, stack, context: 'annotations');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.markFailed)));
+    }
+  }
+
   /// Draws the search highlights on each page (yellow; the current match
   /// orange). The viewer calls this; the searcher may be replaced.
   void _paintSearchMatches(Canvas canvas, Rect pageRect, PdfPage page) =>
@@ -514,6 +602,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       document: widget.document,
       onBack: _goBack,
       onCloseSearch: _closeSearch,
+      onCancelNote: () => _reader.setPlacingNote(false),
       child: Scaffold(
         body: Stack(
           children: [
@@ -528,6 +617,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 paintSearchMatches: _paintSearchMatches,
                 paintTextMarks: _paintTextMarks,
                 onMarkText: _markText,
+                buildPageOverlays: _buildPageOverlays,
+                onPageTap: _onPageTap,
               ),
             ),
             Positioned(
@@ -542,6 +633,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
             ),
             Positioned(
+              left: Tokens.space4,
+              right: Tokens.space4,
+              bottom: ReaderInsets.of(context).bottom + Tokens.space4,
+              child: ReaderNoteHint(document: widget.document),
+            ),
+            Positioned(
               left: 0,
               right: 0,
               bottom: 0,
@@ -550,6 +647,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onGoToPage: _goToPage,
                 onShowContents: _showContents,
                 onShowThumbnails: _showThumbnails,
+                onAddNote: _addNote,
               ),
             ),
             Positioned(
@@ -580,19 +678,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-/// Back first closes search, then returns through jumps (to where the
-/// reader was before each one), and only then leaves the reader.
+/// Back first cancels placing a note or closes search, then returns through
+/// jumps (to where the reader was before each one), and only then leaves the
+/// reader.
 class _BackStepsThroughJumps extends ConsumerWidget {
   const _BackStepsThroughJumps({
     required this.document,
     required this.onBack,
     required this.onCloseSearch,
+    required this.onCancelNote,
     required this.child,
   });
 
   final OpenedDocument document;
   final VoidCallback onBack;
   final VoidCallback onCloseSearch;
+  final VoidCallback onCancelNote;
   final Widget child;
 
   @override
@@ -600,13 +701,20 @@ class _BackStepsThroughJumps extends ConsumerWidget {
     final provider = readerProvider(document);
     final depth = ref.watch(provider.select((s) => s.historyDepth));
     final searching = ref.watch(provider.select((s) => s.searchOpen));
+    final placing = ref.watch(provider.select((s) => s.placingNote));
     // [child] is the same widget each time, so this rebuild doesn't reach
     // the PdfViewer inside it.
     return PopScope(
-      canPop: depth == 0 && !searching,
+      canPop: depth == 0 && !searching && !placing,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        searching ? onCloseSearch() : onBack();
+        if (placing) {
+          onCancelNote();
+        } else if (searching) {
+          onCloseSearch();
+        } else {
+          onBack();
+        }
       },
       child: child,
     );

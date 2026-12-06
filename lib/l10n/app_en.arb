@@ -205,6 +205,19 @@
   "markUnderline": "Underline",
   "markStrikeout": "Strikethrough",
   "markFailed": "Couldn't save that. Try again.",
+  "noteAdd": "Add note",
+  "notePlaceHint": "Tap where the note goes",
+  "notePlaceCancel": "Cancel adding a note",
+  "noteTitle": "Note",
+  "noteHint": "Write a note",
+  "noteSave": "Save",
+  "noteDelete": "Delete",
+  "noteLabel": "Note: {text}",
+  "@noteLabel": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
   "openedJustNow": "Just now",
   "openedMinutesAgo": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
   "@openedMinutesAgo": {

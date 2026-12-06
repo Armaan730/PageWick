@@ -25,6 +25,7 @@ class ReaderState {
     this.rotationTurns = 0,
     this.historyDepth = 0,
     this.searchOpen = false,
+    this.placingNote = false,
   });
 
   final int pageCount;
@@ -43,6 +44,9 @@ class ReaderState {
   /// The top bar shows the search field instead of the title.
   final bool searchOpen;
 
+  /// The next tap on a page places a sticky note there.
+  final bool placingNote;
+
   /// Everything that changes where pages sit on screen. A saved scroll
   /// position is only valid for the layout it was saved in. [twoPages]
   /// depends on the window's shape, so the screen supplies it.
@@ -60,6 +64,7 @@ class ReaderState {
     int? rotationTurns,
     int? historyDepth,
     bool? searchOpen,
+    bool? placingNote,
   }) => ReaderState(
     pageCount: pageCount,
     pageNumber: pageNumber ?? this.pageNumber,
@@ -69,6 +74,7 @@ class ReaderState {
     rotationTurns: rotationTurns ?? this.rotationTurns,
     historyDepth: historyDepth ?? this.historyDepth,
     searchOpen: searchOpen ?? this.searchOpen,
+    placingNote: placingNote ?? this.placingNote,
   );
 }
 
@@ -124,6 +130,13 @@ class ReaderController extends Notifier<ReaderState> {
 
   void setSearchOpen(bool open) =>
       state = state.copyWith(searchOpen: open, barsVisible: true);
+
+  /// Starts or stops waiting for a tap that places a note. The bars stay, so
+  /// the hint and its Cancel button can be seen.
+  void setPlacingNote(bool placing) => state = state.copyWith(
+    placingNote: placing,
+    barsVisible: placing ? true : null,
+  );
 
   void rotateClockwise() =>
       state = state.copyWith(rotationTurns: (state.rotationTurns + 1) % 4);

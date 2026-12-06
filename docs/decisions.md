@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 9, step 2: sticky notes
+
+- **A note is placed with a button, then a tap**: the note button in the bottom bar (next to Page colour) shows "Tap where the note goes"; the next tap on a page puts the note there and opens the editor. A tap off the pages keeps waiting; the button again, the ✕ on the hint, or Back cancels. Long-press stays for selecting text, so there's no gesture to learn.
+- **With TalkBack** there's no way to aim a tap, so the button puts the note straight at the top left corner of the page in view (half an inch in, worked out from the page as shown, so it's the corner on screen even on a rotated view).
+- **Stored as a point** (the middle of the icon, PDF coordinates) in `geometry`, with the words in `note`; `kind` is `note`. Empty notes aren't saved: Save is off until there's text.
+- **Icons are widgets over the pages, not painted on them** (pdfrx's `pageOverlaysBuilder`), so they keep their size at any zoom, stay upright on a rotated view and are real buttons for TalkBack. Each sits in a `PdfOverlayInteractionRegion`, which passes the tap to the note but leaves scrolling, zooming and text selection to the viewer. The 48 dp touch target holds a 28 dp icon. Each needs its own semantics node (`container: true`); without it the label merged into the viewer's node and TalkBack's focus box covered the screen.
+- **The editor** opens with the keyboard for a new note, and without it for an existing one (usually opened to read). It has Delete for an existing note; 2000 characters at most, with no counter.
+- Checked on the emulator: placing, the hint and Back, editing, a zoom, a quarter-turn rotation, an app restart, deleting, and TalkBack's focus box.
+
 ## 2026-12-06 — Phase 9, step 1: highlights, underlines and strikethroughs
 
 - **The reader was split before Phase 9.** `reader_screen.dart` had grown to 1241 lines; the `PdfViewer` moved to `reader_viewer.dart` and the bars, rail and their buttons to `reader_bars.dart`, unchanged. Phase 9 adds to both.

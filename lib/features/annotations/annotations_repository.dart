@@ -63,6 +63,35 @@ class AnnotationsRepository {
     }
   });
 
+  /// Saves a sticky note at [point] (PDF coordinates) on [page].
+  Future<int> addNote(
+    String hash, {
+    required int page,
+    required PdfPoint point,
+    required String text,
+    required int color,
+    required DateTime at,
+  }) => _db
+      .into(_db.annotations)
+      .insert(
+        AnnotationsCompanion.insert(
+          hash: hash,
+          page: page,
+          kind: AnnotationKind.note,
+          color: color,
+          geometry: encodePoint(point),
+          note: Value(text),
+          createdAt: at,
+          updatedAt: at,
+        ),
+      );
+
+  /// Changes the words of a note (or a highlight's comment).
+  Future<void> setNote(int id, String text, {required DateTime at}) =>
+      (_db.update(_db.annotations)..where((a) => a.id.equals(id))).write(
+        AnnotationsCompanion(note: Value(text), updatedAt: Value(at)),
+      );
+
   Future<void> delete(int id) =>
       (_db.delete(_db.annotations)..where((a) => a.id.equals(id))).go();
 }

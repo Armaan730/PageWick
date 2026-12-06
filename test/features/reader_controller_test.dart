@@ -161,6 +161,18 @@ void main() {
     expect(state().searchOpen, isFalse);
   });
 
+  test('placing a note shows the bars until it is placed or cancelled', () {
+    controller().toggleBars(); // hidden
+    controller().setPlacingNote(true);
+    expect(state().placingNote, isTrue);
+    expect(state().barsVisible, isTrue);
+
+    controller().toggleBars();
+    controller().setPlacingNote(false);
+    expect(state().placingNote, isFalse);
+    expect(state().barsVisible, isFalse, reason: 'cancelling leaves them');
+  });
+
   test('only web and mail links may leave the app', () {
     expect(isOpenableLink(Uri.parse('https://example.com')), isTrue);
     expect(isOpenableLink(Uri.parse('HTTP://example.com')), isTrue);

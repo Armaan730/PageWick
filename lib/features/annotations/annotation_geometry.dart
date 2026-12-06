@@ -71,3 +71,26 @@ num _round(double v) {
   final r = (v * 100).round() / 100;
   return r == r.roundToDouble() ? r.round() : r;
 }
+
+/// Saves a point for the `geometry` column of a note: `[x, y]` in PDF
+/// points, to a hundredth of a point.
+String encodePoint(PdfPoint point) =>
+    jsonEncode([_round(point.x), _round(point.y)]);
+
+/// Reads a point saved by [encodePoint], or null when it isn't one.
+PdfPoint? decodePoint(String geometry) {
+  try {
+    final decoded = jsonDecode(geometry);
+    if (decoded is List &&
+        decoded.length == 2 &&
+        decoded.every((v) => v is num)) {
+      return PdfPoint(
+        (decoded[0] as num).toDouble(),
+        (decoded[1] as num).toDouble(),
+      );
+    }
+  } on FormatException {
+    // Falls through: not a point.
+  }
+  return null;
+}

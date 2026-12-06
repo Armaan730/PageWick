@@ -171,19 +171,21 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.onGoToPage,
     required this.onShowContents,
     required this.onShowThumbnails,
+    required this.onAddNote,
   });
 
   /// The progress line plus the row of buttons (without the system's
   /// navigation bar below it).
   static const height = _ProgressLine.height + 56;
 
-  /// The wider side of the bar: the gap and two 48 dp buttons on the left.
+  /// Each side of the bar: the gap and two 48 dp buttons.
   static const _sideWidth = Tokens.space1 + 48.0 * 2;
 
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
   final VoidCallback onShowThumbnails;
+  final VoidCallback onAddNote;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -254,10 +256,19 @@ class ReaderBottomBar extends ConsumerWidget {
                           padding: const EdgeInsetsDirectional.only(
                             end: Tokens.space1,
                           ),
-                          child: IconButton(
-                            icon: const Icon(Icons.contrast),
-                            tooltip: l10n.pageColourTitle,
-                            onPressed: () => showPageColourSheet(context),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _AddNoteButton(
+                                document: document,
+                                onPressed: onAddNote,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.contrast),
+                                tooltip: l10n.pageColourTitle,
+                                onPressed: () => showPageColourSheet(context),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -481,6 +492,79 @@ class _MoreButton extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Starts placing a sticky note, or cancels it. Highlighted while the reader
+/// waits for the tap that places the note.
+class _AddNoteButton extends ConsumerWidget {
+  const _AddNoteButton({required this.document, required this.onPressed});
+
+  final OpenedDocument document;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = readerProvider(document);
+    final placing = ref.watch(provider.select((s) => s.placingNote));
+    return IconButton(
+      isSelected: placing,
+      icon: const Icon(Icons.sticky_note_2_outlined),
+      selectedIcon: Icon(
+        Icons.sticky_note_2,
+        color: PageWickDecor.of(context).barMark,
+      ),
+      tooltip: placing ? l10n.notePlaceCancel : l10n.noteAdd,
+      onPressed: placing
+          ? () => ref.read(provider.notifier).setPlacingNote(false)
+          : onPressed,
+    );
+  }
+}
+
+/// "Tap where the note goes", above the bottom bar while a note is being
+/// placed, with a button to cancel.
+class ReaderNoteHint extends ConsumerWidget {
+  const ReaderNoteHint({super.key, required this.document});
+
+  final OpenedDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = readerProvider(document);
+    final placing = ref.watch(provider.select((s) => s.placingNote));
+    if (!placing) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Material(
+        color: scheme.inverseSurface,
+        shape: const StadiumBorder(),
+        elevation: 3,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: Tokens.space4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  l10n.notePlaceHint,
+                  style: TextStyle(color: scheme.onInverseSurface),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close),
+                color: scheme.onInverseSurface,
+                tooltip: l10n.notePlaceCancel,
+                onPressed: () =>
+                    ref.read(provider.notifier).setPlacingNote(false),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

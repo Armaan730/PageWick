@@ -790,6 +790,54 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save that. Try again.'**
   String get markFailed;
 
+  /// No description provided for @noteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get noteAdd;
+
+  /// No description provided for @notePlaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap where the note goes'**
+  String get notePlaceHint;
+
+  /// No description provided for @notePlaceCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel adding a note'**
+  String get notePlaceCancel;
+
+  /// No description provided for @noteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteTitle;
+
+  /// No description provided for @noteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note'**
+  String get noteHint;
+
+  /// No description provided for @noteSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get noteSave;
+
+  /// No description provided for @noteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get noteDelete;
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {text}'**
+  String noteLabel(String text);
+
   /// No description provided for @openedJustNow.
   ///
   /// In en, this message translates to:

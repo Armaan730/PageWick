@@ -19,6 +19,13 @@ typedef MarkTextCallback = void Function(
   AnnotationKind kind,
 );
 
+/// A tap at [documentPosition] (the viewer's document coordinates). Returns
+/// true when it was used.
+typedef PageTapCallback = bool Function(
+  Offset documentPosition,
+  PdfViewerController controller,
+);
+
 /// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
 /// pages changes, or the window changes size (which relays it out anyway).
 class ReaderViewer extends ConsumerWidget {
@@ -33,6 +40,8 @@ class ReaderViewer extends ConsumerWidget {
     required this.paintSearchMatches,
     required this.paintTextMarks,
     required this.onMarkText,
+    required this.buildPageOverlays,
+    required this.onPageTap,
   });
 
   final OpenedDocument document;
@@ -48,6 +57,13 @@ class ReaderViewer extends ConsumerWidget {
 
   /// Marks the selected text (a menu item was chosen).
   final MarkTextCallback onMarkText;
+
+  /// Widgets on each page, such as sticky notes.
+  final PdfPageOverlaysBuilder buildPageOverlays;
+
+  /// A tap on a page (not on a link or a note). Returns true when the screen
+  /// used it, for example to place a note; otherwise the bars toggle.
+  final PageTapCallback onPageTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,6 +91,8 @@ class ReaderViewer extends ConsumerWidget {
       paintSearchMatches: paintSearchMatches,
       paintTextMarks: paintTextMarks,
       onMarkText: onMarkText,
+      buildPageOverlays: buildPageOverlays,
+      onPageTap: onPageTap,
       mode: mode,
       fit: fit,
       twoPages: twoPages,
@@ -96,6 +114,8 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.paintSearchMatches,
     required this.paintTextMarks,
     required this.onMarkText,
+    required this.buildPageOverlays,
+    required this.onPageTap,
     required this.mode,
     required this.fit,
     required this.twoPages,
@@ -116,6 +136,13 @@ class _ViewerInstance extends ConsumerStatefulWidget {
 
   /// Marks the selected text (a menu item was chosen).
   final MarkTextCallback onMarkText;
+
+  /// Widgets on each page, such as sticky notes.
+  final PdfPageOverlaysBuilder buildPageOverlays;
+
+  /// A tap on a page (not on a link or a note). Returns true when the screen
+  /// used it, for example to place a note; otherwise the bars toggle.
+  final PageTapCallback onPageTap;
   final ScrollMode mode;
   final ReaderFit fit;
   final bool twoPages;
@@ -221,6 +248,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           selection.clearTextSelection();
           return true;
         }
+        if (widget.onPageTap(details.documentPosition, controller)) {
+          return true;
+        }
         // Links are handled before this is called, so a tap on a link
         // never toggles the bars. With TalkBack on the bars stay: tapping
         // the page to bring them back isn't something TalkBack users can
@@ -276,6 +306,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         // Marks first, so search matches show on top of them.
         pagePaintCallbacks: [widget.paintTextMarks, widget.paintSearchMatches],
         customizeContextMenuItems: _customizeMenu,
+        pageOverlaysBuilder: widget.buildPageOverlays,
         linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
       ),
     );

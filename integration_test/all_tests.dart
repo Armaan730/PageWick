@@ -23,6 +23,7 @@ import '../test/features/document_printer_test.dart' as document_printer;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/library_backup_test.dart' as library_backup;
 import '../test/features/library_repository_test.dart' as library_repository;
+import '../test/features/notes_test.dart' as notes;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
@@ -59,6 +60,7 @@ void main() {
   group('folder_listing', folder_listing.main);
   group('library_backup', library_backup.main);
   group('library_repository', library_repository.main);
+  group('notes', notes.main);
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);
   group('outline_sheet', outline_sheet.main);

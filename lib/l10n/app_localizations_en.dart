@@ -390,6 +390,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markFailed => 'Couldn\'t save that. Try again.';
 
   @override
+  String get noteAdd => 'Add note';
+
+  @override
+  String get notePlaceHint => 'Tap where the note goes';
+
+  @override
+  String get notePlaceCancel => 'Cancel adding a note';
+
+  @override
+  String get noteTitle => 'Note';
+
+  @override
+  String get noteHint => 'Write a note';
+
+  @override
+  String get noteSave => 'Save';
+
+  @override
+  String get noteDelete => 'Delete';
+
+  @override
+  String noteLabel(String text) {
+    return 'Note: $text';
+  }
+
+  @override
   String get openedJustNow => 'Just now';
 
   @override
