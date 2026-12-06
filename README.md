@@ -64,8 +64,6 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 | **Password PDFs** | Opens encrypted files. Passwords are never saved. |
 | **Your library, backed up** | Save Recent, your favourites, bookmarks and reading positions to a .zip, and restore it on a new phone |
 
-<p align="center"><img src="docs/images/two-pages.png" width="90%" alt="A phone turned sideways, showing pages 54 and 55 side by side like an open book"></p>
-
 PageWick is checked with TalkBack and at 200% text size, and lays out for tablets and landscape.
 
 ## Privacy

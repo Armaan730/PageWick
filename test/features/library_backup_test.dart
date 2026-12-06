@@ -6,8 +6,11 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/annotations/annotations_repository.dart';
+import 'package:pagewick/features/annotations/ink.dart';
 import 'package:pagewick/features/backup/library_backup.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/thumbnail_cache.dart';
@@ -33,6 +36,16 @@ class _Library {
   late final LibraryBackup backup;
 
   LibraryRepository get repo => LibraryRepository(db);
+  AnnotationsRepository get annotations => AnnotationsRepository(db);
+
+  /// Every annotation, without the ids (they differ from phone to phone).
+  Future<List<String>> annotationSummary() async => [
+    for (final a in await (db.select(
+      db.annotations,
+    )..orderBy([(a) => OrderingTerm(expression: a.createdAt)])).get())
+      '${a.hash.substring(0, 1)} p${a.page} ${a.kind.name} '
+          '${a.color.toRadixString(16)} ${a.geometry} ${a.quote} ${a.note}',
+  ];
 
   Future<void> add(
     String hash, {
@@ -94,7 +107,7 @@ void main() {
     expect(opened.documentCount, 2);
     expect(opened.createdAt, DateTime(2026, 12, 2, 7, 15));
 
-    expect(await reinstalled.backup.restore(opened), 2);
+    expect((await reinstalled.backup.restore(opened)).documents, 2);
     await reinstalled.backup.cleanUp();
 
     final a = (await reinstalled.repo.findByHash(hashA))!;
@@ -125,7 +138,7 @@ void main() {
       await other.backup.open(zip.path),
     );
 
-    expect(restored, 1); // only B
+    expect(restored.documents, 1); // only B
     expect((await other.repo.findByHash(hashA))!.lastPage, 99);
     expect((await other.repo.findByHash(hashB))!.lastPage, 8);
   });
@@ -167,6 +180,133 @@ void main() {
       expect(row.lastPage, 12); // sharing the same file again resumes here
     },
   );
+
+  group('annotations', () {
+    Future<void> annotate(_Library library) async {
+      final r = library.annotations;
+      await r.addTextMark(
+        hashA,
+        kind: AnnotationKind.highlight,
+        color: 0xFFFFDD55,
+        pieces: const [
+          MarkedText(
+            page: 3,
+            lines: [PdfRect(72, 700, 300, 688)],
+            quote: 'Marked',
+          ),
+        ],
+        at: DateTime(2026, 12, 6, 9),
+      );
+      await r.addNote(
+        hashA,
+        page: 4,
+        point: const PdfPoint(72, 600),
+        text: 'A thought',
+        color: 0xFFFFD54F,
+        at: DateTime(2026, 12, 6, 10),
+      );
+      await r.addInk(
+        hashB,
+        page: 1,
+        width: 3,
+        points: const [PdfPoint(1, 2), PdfPoint(3, 4)],
+        color: 0xFF202124,
+        at: DateTime(2026, 12, 6, 11),
+      );
+    }
+
+    test('come back after backup → reinstall → restore', () async {
+      await phone.add(hashA, openedAt: DateTime(2026, 12, 1));
+      await phone.add(hashB, openedAt: DateTime(2026, 12, 2));
+      await annotate(phone);
+      final zip = await phone.backup.create();
+
+      final reinstalled = await freshLibrary();
+      final restored = await reinstalled.backup.restore(
+        await reinstalled.backup.open(zip.path),
+      );
+
+      expect(restored.annotations, 3);
+      expect(
+        await reinstalled.annotationSummary(),
+        await phone.annotationSummary(),
+      );
+      expect(
+        decodeInk(
+          (await reinstalled.annotations.watch(hashB).first).single.geometry,
+        )!.points,
+        const [PdfPoint(1, 2), PdfPoint(3, 4)],
+      );
+    });
+
+    test('restoring twice adds nothing twice', () async {
+      await phone.add(hashA, openedAt: DateTime(2026, 12, 1));
+      await phone.add(hashB, openedAt: DateTime(2026, 12, 2));
+      await annotate(phone);
+      final zip = await phone.backup.create();
+
+      final restored = await phone.backup.restore(
+        await phone.backup.open(zip.path),
+      );
+
+      expect(restored.annotations, 0);
+      expect(await phone.annotationSummary(), hasLength(3));
+    });
+
+    test("both phones' annotations are kept; the newer edit wins", () async {
+      await phone.add(hashA, openedAt: DateTime(2026, 12, 1));
+      await phone.add(hashB, openedAt: DateTime(2026, 12, 1));
+      await annotate(phone);
+      final zip = await phone.backup.create();
+
+      // The same library on another phone, where one note was changed
+      // later, one highlight recoloured earlier, and a note added.
+      final other = await freshLibrary();
+      await other.backup.restore(await other.backup.open(zip.path));
+      final [highlight, note] = await other.annotations.watch(hashA).first;
+      await other.annotations.setNote(
+        note.id,
+        'Changed later',
+        at: DateTime(2026, 12, 7),
+      );
+      await phone.annotations.setColor(
+        [(await phone.annotations.watch(hashA).first).first.id],
+        0xFF9BE07A,
+        at: DateTime(2026, 12, 6, 12),
+      );
+      await other.annotations.setColor(
+        [highlight.id],
+        0xFFFF9EC7,
+        at: DateTime(2026, 12, 6, 13),
+      );
+      await other.annotations.addNote(
+        hashA,
+        page: 9,
+        point: const PdfPoint(10, 10),
+        text: 'Only here',
+        color: 0xFFFFD54F,
+        at: DateTime(2026, 12, 8),
+      );
+      final newer = await phone.backup.create();
+
+      final restored = await other.backup.restore(
+        await other.backup.open(newer.path),
+      );
+
+      expect(restored.annotations, 0, reason: 'this phone is newer in both');
+      final rows = await other.annotations.watch(hashA).first;
+      expect(rows.map((a) => a.note), [null, 'Changed later', 'Only here']);
+      expect(rows.first.color, 0xFFFF9EC7);
+
+      // And the other way round: the phone takes the newer edits.
+      final back = await other.backup.create();
+      final toPhone = await phone.backup.restore(
+        await phone.backup.open(back.path),
+      );
+      expect(toPhone.annotations, 3); // the note, the colour, the new note
+      expect(await phone.annotationSummary(), await other.annotationSummary());
+    });
+  });
 
   group('refuses', () {
     Future<BackupFailure?> failureOf(String path) async {
@@ -323,7 +463,8 @@ void main() {
       await phone.backup.open(zip.path),
     );
 
-    expect(restored, 1);
+    expect(restored.documents, 1);
+    expect(restored.annotations, 0, reason: 'v1 had no annotations');
     expect((await phone.repo.findByHash(hashA))!.lastPage, 33);
   });
 }

@@ -1477,7 +1477,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Save Recent, reading positions and thumbnails as a .zip in Downloads'**
+  /// **'Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads'**
   String get backupSubtitle;
 
   /// No description provided for @backupWorking.
@@ -1507,7 +1507,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Add the documents from a PageWick backup'**
+  /// **'Add the documents, bookmarks and annotations from a PageWick backup'**
   String get restoreSubtitle;
 
   /// No description provided for @restoreConfirmTitle.
@@ -1519,7 +1519,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently.'**
+  /// **'Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently. Bookmarks and annotations from both are kept.'**
   String restoreConfirmBody(String date, int count);
 
   /// No description provided for @restoreConfirm.
@@ -1539,6 +1539,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Nothing new in this backup} =1{Restored 1 document} other{Restored {count} documents}}'**
   String restoreDone(int count);
+
+  /// No description provided for @restoreDoneWithAnnotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {documents, plural, =1{1 document} other{{documents} documents}} and {annotations, plural, =1{1 annotation} other{{annotations} annotations}}'**
+  String restoreDoneWithAnnotations(int documents, int annotations);
+
+  /// No description provided for @restoreDoneAnnotations.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restored 1 annotation} other{Restored {count} annotations}}'**
+  String restoreDoneAnnotations(int count);
 
   /// No description provided for @backupNotBackup.
   ///

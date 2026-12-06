@@ -444,7 +444,7 @@
   "logsNote": "File locations are shortened to the file name. Nothing is sent unless you share it.",
   "logsShare": "Share",
   "backupTitle": "Back up library",
-  "backupSubtitle": "Save Recent, reading positions and thumbnails as a .zip in Downloads",
+  "backupSubtitle": "Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads",
   "backupWorking": "Backing up…",
   "backupSaved": "Saved to Downloads as {name}",
   "@backupSaved": {
@@ -456,9 +456,9 @@
   },
   "backupFailed": "The backup couldn't be saved.",
   "restoreTitle": "Restore from backup",
-  "restoreSubtitle": "Add the documents from a PageWick backup",
+  "restoreSubtitle": "Add the documents, bookmarks and annotations from a PageWick backup",
   "restoreConfirmTitle": "Restore this backup?",
-  "restoreConfirmBody": "Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey're added to your library. A document that's in both keeps whichever was read more recently.",
+  "restoreConfirmBody": "Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey're added to your library. A document that's in both keeps whichever was read more recently. Bookmarks and annotations from both are kept.",
   "@restoreConfirmBody": {
     "placeholders": {
       "date": {
@@ -473,6 +473,25 @@
   "restoreWorking": "Restoring…",
   "restoreDone": "{count, plural, =0{Nothing new in this backup} =1{Restored 1 document} other{Restored {count} documents}}",
   "@restoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreDoneWithAnnotations": "Restored {documents, plural, =1{1 document} other{{documents} documents}} and {annotations, plural, =1{1 annotation} other{{annotations} annotations}}",
+  "@restoreDoneWithAnnotations": {
+    "placeholders": {
+      "documents": {
+        "type": "int"
+      },
+      "annotations": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreDoneAnnotations": "{count, plural, =1{Restored 1 annotation} other{Restored {count} annotations}}",
+  "@restoreDoneAnnotations": {
     "placeholders": {
       "count": {
         "type": "int"

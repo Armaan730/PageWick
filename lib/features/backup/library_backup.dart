@@ -13,8 +13,8 @@ import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import '../library/thumbnail_cache.dart';
 
-/// Saves the library (documents table and thumbnails) as one .zip and adds a
-/// backup's documents back (PLAN.md, Phase 5).
+/// Saves the library (documents, bookmarks, annotations and thumbnails) as
+/// one .zip and adds a backup's contents back (PLAN.md, Phases 5 and 9).
 ///
 /// A backup holds:
 /// - `manifest.json`: `{"app": "pagewick", "format": 1, "schemaVersion": …}`
@@ -23,7 +23,8 @@ import '../library/thumbnail_cache.dart';
 ///
 /// Imported copies and settings are not included. Restoring *merges*: it
 /// never deletes anything, a document in both keeps whichever was read more
-/// recently, and bookmarks from both are kept.
+/// recently, and bookmarks and annotations from both are kept (one in both
+/// keeps whichever was changed more recently).
 class LibraryBackup {
   LibraryBackup({
     required this.db,
@@ -70,6 +71,7 @@ class LibraryBackup {
       'schemaVersion': db.schemaVersion,
       'createdAt': time.toUtc().toIso8601String(),
       'documents': await db.documents.count().getSingle(),
+      'annotations': await db.annotations.count().getSingle(),
     });
     final zip = p.join(dir.path, fileName(time));
     final thumbsDir = thumbnails.directory.path;
@@ -111,14 +113,19 @@ class LibraryBackup {
     );
   }
 
-  /// Adds the documents in [backup] to the library and returns how many
-  /// were added or brought up to date.
-  Future<int> restore(OpenedBackup backup) async {
-    final (rows, bookmarks) = await _readLibrary(
+  /// Adds the documents, bookmarks and annotations in [backup] to the
+  /// library, and says how many documents and annotations were added or
+  /// brought up to date.
+  Future<RestoreResult> restore(OpenedBackup backup) async {
+    final (rows, bookmarks, annotations) = await _readLibrary(
       File(p.join(backup.directory.path, _databaseName)),
     );
     var restored = 0;
+    var restoredAnnotations = 0;
     await db.transaction(() async {
+      for (final annotation in annotations) {
+        if (await _restoreAnnotation(annotation)) restoredAnnotations++;
+      }
       for (final bookmark in bookmarks) {
         await db
             .into(db.bookmarks)
@@ -162,7 +169,44 @@ class LibraryBackup {
         restored++;
       }
     });
-    return restored;
+    return RestoreResult(documents: restored, annotations: restoredAnnotations);
+  }
+
+  /// Adds [annotation] unless this phone has it already, and returns whether
+  /// anything changed. Ids differ from phone to phone, so "the same one"
+  /// means the same document, page, kind and shape, made at the same moment.
+  /// When both have it, the one changed more recently (colour, note) wins.
+  Future<bool> _restoreAnnotation(Annotation annotation) async {
+    final same =
+        await (db.select(db.annotations)..where(
+              (a) =>
+                  a.hash.equals(annotation.hash) &
+                  a.page.equals(annotation.page) &
+                  a.kind.equalsValue(annotation.kind) &
+                  a.createdAt.equals(annotation.createdAt) &
+                  a.geometry.equals(annotation.geometry),
+            ))
+            .get();
+    if (same.isEmpty) {
+      await db
+          .into(db.annotations)
+          .insert(
+            annotation.toCompanion(false).copyWith(id: const Value.absent()),
+          );
+      return true;
+    }
+    final current = same.first;
+    if (!annotation.updatedAt.isAfter(current.updatedAt)) return false;
+    await (db.update(
+      db.annotations,
+    )..where((a) => a.id.equals(current.id))).write(
+      AnnotationsCompanion(
+        color: Value(annotation.color),
+        note: Value(annotation.note),
+        updatedAt: Value(annotation.updatedAt),
+      ),
+    );
+    return true;
   }
 
   /// Deletes the scratch files of [create] and [open].
@@ -172,12 +216,17 @@ class LibraryBackup {
 
   /// Opens the backup's own database with the app's schema, so an older
   /// backup is upgraded through the normal migrations first.
-  Future<(List<Document>, List<Bookmark>)> _readLibrary(File file) async {
+  Future<(List<Document>, List<Bookmark>, List<Annotation>)> _readLibrary(
+    File file,
+  ) async {
     final source = AppDatabase(NativeDatabase(file));
     try {
       return (
         await source.select(source.documents).get(),
         await source.select(source.bookmarks).get(),
+        // Empty in a backup made before annotations (the migration adds the
+        // table).
+        await source.select(source.annotations).get(),
       );
     } on Object {
       throw const BackupException(BackupFailure.damaged);
@@ -197,6 +246,14 @@ class LibraryBackup {
     if (await dir.exists()) await dir.delete(recursive: true);
     return dir.create(recursive: true);
   }
+}
+
+/// What a restore added or brought up to date.
+class RestoreResult {
+  const RestoreResult({required this.documents, required this.annotations});
+
+  final int documents;
+  final int annotations;
 }
 
 /// A backup that passed [LibraryBackup.open], unpacked and ready to restore.

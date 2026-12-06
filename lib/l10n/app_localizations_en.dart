@@ -799,7 +799,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupSubtitle =>
-      'Save Recent, reading positions and thumbnails as a .zip in Downloads';
+      'Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads';
 
   @override
   String get backupWorking => 'Backing up…';
@@ -816,7 +816,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreTitle => 'Restore from backup';
 
   @override
-  String get restoreSubtitle => 'Add the documents from a PageWick backup';
+  String get restoreSubtitle =>
+      'Add the documents, bookmarks and annotations from a PageWick backup';
 
   @override
   String get restoreConfirmTitle => 'Restore this backup?';
@@ -829,7 +830,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count documents',
       one: '1 document',
     );
-    return 'Made $date, with $_temp0.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently.';
+    return 'Made $date, with $_temp0.\n\nThey\'re added to your library. A document that\'s in both keeps whichever was read more recently. Bookmarks and annotations from both are kept.';
   }
 
   @override
@@ -846,6 +847,34 @@ class AppLocalizationsEn extends AppLocalizations {
       other: 'Restored $count documents',
       one: 'Restored 1 document',
       zero: 'Nothing new in this backup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreDoneWithAnnotations(int documents, int annotations) {
+    String _temp0 = intl.Intl.pluralLogic(
+      documents,
+      locale: localeName,
+      other: '$documents documents',
+      one: '1 document',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      annotations,
+      locale: localeName,
+      other: '$annotations annotations',
+      one: '1 annotation',
+    );
+    return 'Restored $_temp0 and $_temp1';
+  }
+
+  @override
+  String restoreDoneAnnotations(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count annotations',
+      one: 'Restored 1 annotation',
     );
     return '$_temp0';
   }

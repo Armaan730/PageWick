@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-06 — Phase 9, step 6: annotations in backup and restore
+
+- **Backups already held the annotations** (the zip carries a copy of the whole database); restore now adds them back. The manifest also counts them (`"annotations"`), which older apps ignore, so the backup format stays 1.
+- **Restore merges, as it does for bookmarks**: nothing on the phone is deleted, and an annotation deleted on the phone comes back if the backup has it. Ids differ from phone to phone, so "the same annotation" is the same document, page, kind and shape, made at the same moment. When both have it, the one changed more recently wins (its colour and note). Restoring the same backup twice adds nothing.
+- **A backup made before annotations** restores as before: its database goes through the normal migrations, which add an empty annotations table.
+- **The message says what came back**: "Restored 6 documents and 2 annotations", "Restored 2 annotations", or as before when there are none. The Back up and Restore descriptions and the confirm dialog now mention bookmarks and annotations.
+- Checked on the emulator: a highlight with a comment and a stroke, backup → uninstall → reinstall → restore ("Restored 6 documents and 2 annotations", both back with the comment), the same backup again ("Nothing new in this backup"), and the 2026-12-02 backup from before annotations.
+
 ## 2026-12-06 — Phase 9, step 5: editing, undo and the colour filter
 
 - **Tap a highlight, underline, strikethrough or stroke to select it.** A rounded outline goes round it, and the bottom bar's buttons give way to its tools: its name, Colour, Note (marked text only), Delete and Done (✓). A tap elsewhere on the page, Done or Back lets go. The tap reaches 12 dp past the mark on screen at any zoom; strokes are tried before marks, since they're drawn on top. Notes aren't selected: tapping one opens it, as before.

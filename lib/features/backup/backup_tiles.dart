@@ -117,7 +117,7 @@ class BackupTiles extends ConsumerWidget {
       );
       if (confirmed != true || !context.mounted) return;
 
-      final count = await _whileBusy(context, l10n.restoreWorking, () async {
+      final result = await _whileBusy(context, l10n.restoreWorking, () async {
         try {
           return await backup.restore(opened);
         } on BackupException catch (e) {
@@ -127,11 +127,16 @@ class BackupTiles extends ConsumerWidget {
           return const BackupException(BackupFailure.damaged);
         }
       });
-      say(
-        count is int
-            ? l10n.restoreDone(count)
-            : _message(l10n, (count! as BackupException).failure),
-      );
+      say(switch (result) {
+        RestoreResult(:final documents, annotations: 0) => l10n.restoreDone(
+          documents,
+        ),
+        RestoreResult(documents: 0, :final annotations) =>
+          l10n.restoreDoneAnnotations(annotations),
+        RestoreResult(:final documents, :final annotations) =>
+          l10n.restoreDoneWithAnnotations(documents, annotations),
+        _ => _message(l10n, (result! as BackupException).failure),
+      });
     } finally {
       await backup.cleanUp();
       // The picker's copy is only needed until now.
