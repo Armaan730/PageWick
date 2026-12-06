@@ -11,7 +11,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
 ## Steps
 
-1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date.
+1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date. Update the README: new rows under Features, anything no longer true under Known limitations, and the Roadmap status.
 2. **Checks.** `flutter analyze` and `flutter test` pass, CI is green on `main`, and the end-to-end test passes on an emulator (see its header). Release APKs are 64-bit ARM only, so to try one on the x86_64 emulator, build it with `$env:PAGEWICK_X86 = '1'` first (and `Remove-Item env:PAGEWICK_X86` before building the APK you publish).
 3. **Build.**
    ```powershell
