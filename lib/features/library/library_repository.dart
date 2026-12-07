@@ -235,6 +235,26 @@ class LibraryRepository {
     annotations: await _annotationsOf(hash),
   );
 
+  /// Whether [hash] has [annotation] on [page] already: the same mark, made
+  /// at the same moment, as restoring a library backup judges it.
+  Future<bool> _hasAnnotation(
+    String hash,
+    int page,
+    Annotation annotation,
+  ) async =>
+      await (_db.select(_db.annotations)
+            ..where(
+              (a) =>
+                  a.hash.equals(hash) &
+                  a.page.equals(page) &
+                  a.kind.equalsValue(annotation.kind) &
+                  a.createdAt.equals(annotation.createdAt) &
+                  a.geometry.equals(annotation.geometry),
+            )
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
+
   Future<List<Annotation>> _annotationsOf(String hash) =>
       (_db.select(_db.annotations)
             ..where((a) => a.hash.equals(hash))
@@ -249,6 +269,12 @@ class LibraryRepository {
   ///
   /// With [keepOld] (Save as copy) the old document keeps everything and the
   /// copy gets its own; the copy isn't in Recent until it's opened.
+  ///
+  /// [newHash] may already be in the library: another file with the very
+  /// same bytes. A copy then leaves that document's data as it is (as
+  /// `DocumentSaver.saveBackupCopy` does). A saved file takes the document
+  /// over, keeping it a favourite if it was one, and none of its annotations
+  /// is added twice.
   Future<void> carryOver({
     required String oldHash,
     required String newHash,
@@ -268,6 +294,8 @@ class LibraryRepository {
       return;
     }
     final old = await findByHash(oldHash);
+    final existing = await findByHash(newHash);
+    if (keepOld && existing != null) return;
     final facts = DocumentsCompanion(
       hash: Value(newHash),
       path: Value(path),
@@ -293,7 +321,11 @@ class LibraryRepository {
                 lastPage: Value(pages.newPageFor(old.lastPage)),
                 // A copy is its own document: not opened, not a favourite.
                 lastOpenedAt: keepOld ? const Value(null) : null,
-                isFavorite: keepOld ? const Value(false) : null,
+                isFavorite: keepOld
+                    ? const Value(false)
+                    : existing?.isFavorite ?? false
+                    ? const Value(true)
+                    : null,
               );
     await _db.into(_db.documents).insertOnConflictUpdate(row);
 
@@ -311,12 +343,16 @@ class LibraryRepository {
     final annotations = keepOld && !withAnnotations
         ? const <Annotation>[]
         : await _annotationsOf(oldHash);
+    // Only when the document of [newHash] was there before: it may have
+    // these annotations already.
+    Future<bool> isThere(Annotation annotation, int page) async =>
+        existing != null && await _hasAnnotation(newHash, page, annotation);
     for (final annotation in annotations) {
       final moved = pages.newPagesOf(annotation.page);
       // Moving keeps the row (and its id) for the first copy.
       final copies = keepOld ? moved : moved.skip(1);
       if (!keepOld) {
-        if (moved.isEmpty) {
+        if (moved.isEmpty || await isThere(annotation, moved.first)) {
           await (_db.delete(
             _db.annotations,
           )..where((a) => a.id.equals(annotation.id))).go();
@@ -329,6 +365,7 @@ class LibraryRepository {
         );
       }
       for (final page in copies) {
+        if (await isThere(annotation, page)) continue;
         await _db
             .into(_db.annotations)
             .insert(

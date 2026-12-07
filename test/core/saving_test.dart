@@ -187,6 +187,57 @@ void main() {
       expect(await annotationsOf('new'), [(1, 'two'), (2, 'three')]);
     });
 
+    test('a copy with the same bytes as an earlier one leaves that one as it '
+        'was', () async {
+      await carry('old', const PageMap([2, 3]), keepOld: true);
+      await library.setFavorite('new', true);
+      await annotate('new', 1, 'added to the first copy');
+
+      // The same copy again: same bytes, so the same hash.
+      await library.carryOver(
+        oldHash: 'old',
+        newHash: 'new',
+        path: '/docs/new (1).pdf',
+        displayName: 'new (1).pdf',
+        sizeBytes: 9,
+        mtime: DateTime(2026, 12, 8),
+        pages: const PageMap([2, 3]),
+        keepOld: true,
+      );
+
+      final copy = (await library.findByHash('new'))!;
+      expect(copy.path, '/docs/new.pdf');
+      expect(copy.isFavorite, isTrue);
+      expect(await annotationsOf('new'), [
+        (1, 'added to the first copy'),
+        (1, 'two'),
+        (2, 'three'),
+      ]);
+      expect(await library.bookmarkedPages('new'), [2]);
+    });
+
+    test('a file saved to match another document adds nothing twice', () async {
+      // Another file with the bytes the save will produce, already in the
+      // library with one of the same annotations.
+      await record('new', path: '/docs/other.pdf');
+      await library.setFavorite('old', false);
+      await library.setFavorite('new', true);
+      await annotate('new', 1, 'one');
+
+      await carry('old', PageMap.identity(3));
+
+      final row = (await library.findByHash('new'))!;
+      expect(row.path, '/docs/new.pdf');
+      expect(row.isFavorite, isTrue);
+      expect(await annotationsOf('new'), [
+        (1, 'one'),
+        (2, 'two'),
+        (3, 'three'),
+      ]);
+      expect(await annotationsOf('old'), isEmpty);
+      expect(await library.findByHash('old'), isNull);
+    });
+
     test('an unchanged file only gets its new size and date', () async {
       await library.carryOver(
         oldHash: 'old',
