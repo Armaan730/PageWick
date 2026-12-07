@@ -602,7 +602,7 @@
       }
     }
   },
-  "newPdfTooltip": "New PDF from photos",
+  "newPdfTooltip": "New PDF",
   "newPdfTitle": "New PDF",
   "newPdfPageSize": "Page size",
   "newPdfQuality": "Picture quality",
@@ -686,5 +686,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "newPdfScan": "Scan with camera",
+  "newPdfChoosePhotos": "Choose photos",
+  "newPdfScanMore": "Scan more pages",
+  "newPdfScanFailed": "The scanner couldn't start. It needs Google Play services, and the first time, a moment to download."
 }

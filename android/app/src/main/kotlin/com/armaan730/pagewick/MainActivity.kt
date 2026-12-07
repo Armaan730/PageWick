@@ -8,6 +8,7 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterActivity() {
     private var bridge: FileBridge? = null
     private var installer: UpdateInstaller? = null
+    private var scanner: DocumentScanner? = null
 
     /**
      * True when the launch intent was already handled before this activity
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
             if (launchIntentConsumed) null else intent,
         )
         installer = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
+        scanner = DocumentScanner(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -39,6 +41,8 @@ class MainActivity : FlutterActivity() {
         bridge = null
         installer?.dispose()
         installer = null
+        scanner?.dispose()
+        scanner = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -48,10 +52,13 @@ class MainActivity : FlutterActivity() {
         bridge?.onNewIntent(intent)
     }
 
-    // The system file picker (FileBridge.pickFile) reports back here.
+    // The system file picker, the photo picker (FileBridge) and the scanner
+    // (DocumentScanner) report back here.
     @Deprecated("FlutterActivity still delivers results this way")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (bridge?.onActivityResult(requestCode, resultCode, data) != true) {
+        val handled = bridge?.onActivityResult(requestCode, resultCode, data) == true ||
+            scanner?.onActivityResult(requestCode, resultCode, data) == true
+        if (!handled) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
         }

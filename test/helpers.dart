@@ -11,6 +11,7 @@ import 'package:pagewick/app/app.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/platform/scanner_service.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
@@ -62,6 +63,28 @@ class FakeUpdateSource implements UpdateSource {
     await target.writeAsBytes(List.filled(release.apkSize, 7));
     onProgress?.call(0.5);
     onProgress?.call(1);
+  }
+}
+
+/// The camera scanner: hands back [scans] one at a time (each a list of
+/// page paths), and records each call's `fresh`. Unavailable unless
+/// [available]; [fails] makes the next scan throw [ScannerUnavailable].
+class FakeScanner implements ScannerService {
+  FakeScanner({this.available = false});
+
+  bool available;
+  bool fails = false;
+  final scans = <List<String>>[];
+  final calls = <bool>[];
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<List<String>> scan({bool fresh = false}) async {
+    calls.add(fresh);
+    if (fails) throw const ScannerUnavailable('test');
+    return scans.isEmpty ? const [] : scans.removeAt(0);
   }
 }
 
@@ -371,6 +394,8 @@ Future<SharedPreferences> pumpApp(
   AppInstaller? installer,
   // Photos → PDF; the real one needs Android's image decoder and PDFium.
   PhotoPdfMaker? photoPdfMaker,
+  // The camera scanner; none unless a test passes one.
+  ScannerService? scanner,
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -406,6 +431,7 @@ Future<SharedPreferences> pumpApp(
         appInstallerProvider.overrideWithValue(installer ?? FakeAppInstaller()),
         if (photoPdfMaker != null)
           photoPdfMakerProvider.overrideWithValue(photoPdfMaker),
+        scannerServiceProvider.overrideWithValue(scanner ?? FakeScanner()),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(
           OpenDocumentUseCase(

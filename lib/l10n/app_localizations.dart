@@ -1825,7 +1825,7 @@ abstract class AppLocalizations {
   /// No description provided for @newPdfTooltip.
   ///
   /// In en, this message translates to:
-  /// **'New PDF from photos'**
+  /// **'New PDF'**
   String get newPdfTooltip;
 
   /// No description provided for @newPdfTitle.
@@ -2049,6 +2049,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% cut off'**
   String cropEdgeValue(int percent);
+
+  /// No description provided for @newPdfScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with camera'**
+  String get newPdfScan;
+
+  /// No description provided for @newPdfChoosePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photos'**
+  String get newPdfChoosePhotos;
+
+  /// No description provided for @newPdfScanMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan more pages'**
+  String get newPdfScanMore;
+
+  /// No description provided for @newPdfScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The scanner couldn\'t start. It needs Google Play services, and the first time, a moment to download.'**
+  String get newPdfScanFailed;
 }
 
 class _AppLocalizationsDelegate

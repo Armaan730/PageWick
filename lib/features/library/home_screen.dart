@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../new_pdf/photos_to_pdf_screen.dart';
 import '../settings/settings_screen.dart';
@@ -41,11 +42,42 @@ class HomeScreen extends StatelessWidget {
               },
             ),
             Consumer(
-              builder: (context, ref, _) => IconButton(
-                icon: const Icon(Icons.note_add_outlined),
-                tooltip: l10n.newPdfTooltip,
-                onPressed: () => startPhotosToPdf(context, ref),
-              ),
+              builder: (context, ref, _) {
+                // Without the scanner, straight to the photos.
+                final canScan =
+                    ref.watch(scannerAvailableProvider).value ?? false;
+                if (!canScan) {
+                  return IconButton(
+                    icon: const Icon(Icons.note_add_outlined),
+                    tooltip: l10n.newPdfTooltip,
+                    onPressed: () => startPhotosToPdf(context, ref),
+                  );
+                }
+                return PopupMenuButton<bool>(
+                  icon: const Icon(Icons.note_add_outlined),
+                  tooltip: l10n.newPdfTooltip,
+                  onSelected: (scan) =>
+                      startPhotosToPdf(context, ref, scan: scan),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: true,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.document_scanner_outlined),
+                        title: Text(l10n.newPdfScan),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: false,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.photo_library_outlined),
+                        title: Text(l10n.newPdfChoosePhotos),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             IconButton(
               icon: const Icon(Icons.settings_outlined),

@@ -131,6 +131,10 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
 /// Dialogs and sheets, opened over the home screen. The reader's own ones
 /// are opened directly (the reader needs PDFium).
 final overlays = <String, Future<void> Function(WidgetTester)>{
+  'the New PDF menu': (tester) async {
+    await tester.tap(find.byTooltip('New PDF'));
+    await tester.pumpAndSettle();
+  },
   'the missing-file sheet': (tester) async {
     // At 200% text in landscape it's below the fold.
     final missing = find.text('Invoice 2026-11.pdf');
@@ -243,6 +247,9 @@ Future<void> _start(
     // The updater on, as in the release app, but not checking by itself.
     updater: enabledUpdater(),
     updateSource: FakeUpdateSource(release: testRelease()),
+    // A phone with Google Play services: New PDF is a menu, and the New PDF
+    // screen has Scan more pages.
+    scanner: FakeScanner(available: true),
     prefsValues: {
       'updateChecks': false,
       'onboardingDone': !onboarding,

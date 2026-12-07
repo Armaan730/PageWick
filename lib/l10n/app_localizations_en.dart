@@ -1040,7 +1040,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newPdfTooltip => 'New PDF from photos';
+  String get newPdfTooltip => 'New PDF';
 
   @override
   String get newPdfTitle => 'New PDF';
@@ -1170,4 +1170,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String cropEdgeValue(int percent) {
     return '$percent% cut off';
   }
+
+  @override
+  String get newPdfScan => 'Scan with camera';
+
+  @override
+  String get newPdfChoosePhotos => 'Choose photos';
+
+  @override
+  String get newPdfScanMore => 'Scan more pages';
+
+  @override
+  String get newPdfScanFailed =>
+      'The scanner couldn\'t start. It needs Google Play services, and the first time, a moment to download.';
 }

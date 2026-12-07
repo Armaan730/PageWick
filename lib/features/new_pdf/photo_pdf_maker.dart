@@ -33,9 +33,10 @@ typedef PhotoPageRenderer = Future<JpegPage> Function(
   PhotoQuality quality,
 );
 
-/// "Photos 2026-12-06 18.49.pdf".
-String photosPdfName(DateTime time) =>
-    'Photos ${DateFormat('yyyy-MM-dd HH.mm').format(time)}.pdf';
+/// "Photos 2026-12-06 18.49.pdf", or with [scan] "Scan 2026-12-06 18.49.pdf".
+String photosPdfName(DateTime time, {bool scan = false}) =>
+    '${scan ? 'Scan' : 'Photos'} '
+    '${DateFormat('yyyy-MM-dd HH.mm').format(time)}.pdf';
 
 /// Turns photos into a PDF in Documents/PageWick (PLAN.md, Phase 10).
 class PhotoPdfMaker {

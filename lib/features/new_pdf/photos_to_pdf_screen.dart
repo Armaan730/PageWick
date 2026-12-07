@@ -10,6 +10,7 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/scanner_service.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,35 +21,71 @@ import 'crop_screen.dart';
 import 'page_setup.dart';
 import 'photo_pdf_maker.dart';
 
-/// Home → New PDF: lets the user pick photos, then opens [PhotosToPdfScreen]
-/// with them. Does nothing if they pick none.
-Future<void> startPhotosToPdf(BuildContext context, WidgetRef ref) async {
-  final l10n = AppLocalizations.of(context);
+/// Home → New PDF: lets the user pick photos, or with [scan] scan pages
+/// with the camera, then opens [PhotosToPdfScreen] with them. Does nothing
+/// if they come back with none.
+Future<void> startPhotosToPdf(
+  BuildContext context,
+  WidgetRef ref, {
+  bool scan = false,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  final List<String> photos;
+  final photos = await _getPhotos(
+    ref,
+    AppLocalizations.of(context),
+    messenger,
+    scan: scan,
+    fresh: true,
+  );
+  if (photos.isEmpty) return;
+  await navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => PhotosToPdfScreen(photos: photos, scanned: scan),
+    ),
+  );
+}
+
+/// Photos from the photo picker, or with [scan] pages from the scanner, as
+/// copies in the cache (the old ones deleted first when [fresh]). Empty when
+/// the user backs out, or when it failed, which [messenger] says.
+Future<List<String>> _getPhotos(
+  WidgetRef ref,
+  AppLocalizations l10n,
+  ScaffoldMessengerState messenger, {
+  required bool scan,
+  bool fresh = false,
+}) async {
   try {
-    photos = await ref.read(documentSourceProvider).pickImages(fresh: true);
+    return scan
+        ? await ref.read(scannerServiceProvider).scan(fresh: fresh)
+        : await ref.read(documentSourceProvider).pickImages(fresh: fresh);
+  } on ScannerUnavailable catch (e, stack) {
+    ref.read(loggerProvider).error(e, stack, context: 'scan');
+    messenger.showSnackBar(SnackBar(content: Text(l10n.newPdfScanFailed)));
   } on DocumentAccessException catch (e, stack) {
     ref.read(loggerProvider).error(e, stack, context: 'pick photos');
     messenger.showSnackBar(SnackBar(content: Text(l10n.newPdfPickFailed)));
-    return;
   }
-  if (photos.isEmpty) return;
-  await navigator.push(
-    MaterialPageRoute<void>(builder: (_) => PhotosToPdfScreen(photos: photos)),
-  );
+  return const [];
 }
 
 /// The photos about to become a PDF, shown as the pages they'll make, with
 /// the page size and quality to make them at (PLAN.md, Phase 10). Tap a
 /// page to crop, turn, move or remove it; hold it to drag it somewhere else.
 class PhotosToPdfScreen extends ConsumerStatefulWidget {
-  const PhotosToPdfScreen({super.key, required this.photos});
+  const PhotosToPdfScreen({
+    super.key,
+    required this.photos,
+    this.scanned = false,
+  });
 
   /// Copies of the chosen photos in the app's cache. They, and any added
   /// later, are deleted when the screen closes.
   final List<String> photos;
+
+  /// Started from the scanner: the PDF is called "Scan …", not "Photos …".
+  final bool scanned;
 
   @override
   ConsumerState<PhotosToPdfScreen> createState() => _PhotosToPdfScreenState();
@@ -177,16 +214,16 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
       );
   }
 
-  Future<void> _add() async {
-    final l10n = AppLocalizations.of(context);
-    final List<String> added;
-    try {
-      added = await ref.read(documentSourceProvider).pickImages();
-    } on DocumentAccessException catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'add photos');
-      _messenger?.showSnackBar(SnackBar(content: Text(l10n.newPdfPickFailed)));
-      return;
-    }
+  /// Adds photos, or with [scan] scanned pages, at the end.
+  Future<void> _add({bool scan = false}) async {
+    final messenger = _messenger;
+    if (messenger == null) return;
+    final added = await _getPhotos(
+      ref,
+      AppLocalizations.of(context),
+      messenger,
+      scan: scan,
+    );
     if (added.isEmpty || !mounted) return;
     _copies.addAll(added);
     _change(() {
@@ -248,6 +285,12 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
         appBar: AppBar(
           title: Text(l10n.newPdfTitle),
           actions: [
+            if (ref.watch(scannerAvailableProvider).value ?? false)
+              IconButton(
+                icon: const Icon(Icons.document_scanner_outlined),
+                tooltip: l10n.newPdfScanMore,
+                onPressed: () => _add(scan: true),
+              ),
             IconButton(
               icon: const Icon(Icons.add_photo_alternate_outlined),
               tooltip: l10n.newPdfAddPhotos,
@@ -435,7 +478,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
             pages,
             size: _size,
             quality: _quality,
-            name: photosPdfName(DateTime.now()),
+            name: photosPdfName(DateTime.now(), scan: widget.scanned),
             onProgress: (n) => done.value = n,
           );
     } on PhotoUnreadable catch (e, stack) {

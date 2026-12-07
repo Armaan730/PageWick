@@ -195,6 +195,10 @@ void main() {
       photosPdfName(DateTime(2026, 12, 6, 18, 49)),
       'Photos 2026-12-06 18.49.pdf',
     );
+    expect(
+      photosPdfName(DateTime(2026, 12, 7, 8, 5), scan: true),
+      'Scan 2026-12-07 08.05.pdf',
+    );
   });
 
   group('PhotoPdfMaker', () {
@@ -419,7 +423,7 @@ void main() {
       final source = FakeDocumentSource()..pickedImages.add(photos);
       await pumpApp(tester, source: source, startOnFolders: false);
 
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true], reason: 'a fresh pick');
@@ -432,7 +436,7 @@ void main() {
       final source = FakeDocumentSource();
       await pumpApp(tester, source: source, startOnFolders: false);
 
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true]);
@@ -448,7 +452,7 @@ void main() {
         source: source,
         startOnFolders: false,
       );
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Fit photo'));
@@ -478,7 +482,7 @@ void main() {
           render: render.call,
         ),
       );
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Smaller'));
@@ -511,7 +515,7 @@ void main() {
           render: _FakeRender(unreadable: {photos[1]}).call,
         ),
       );
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Create PDF'));
@@ -548,7 +552,7 @@ void main() {
           render: render.call,
         ),
       );
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
       return (render, source);
     }
@@ -743,7 +747,7 @@ void main() {
           render: render.call,
         ),
       );
-      await tester.tap(find.byTooltip('New PDF from photos'));
+      await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
       return render;
     }
@@ -914,6 +918,126 @@ void main() {
 
       expect(render.crops.first, _rect(0, 0.1, 1, 1));
       semantics.dispose();
+    });
+  });
+
+  group('scanning', () {
+    const scanned = ['/cache/photos/Scan.jpg', '/cache/photos/Scan (1).jpg'];
+
+    Future<(FakeScanner, FakeDocumentSource)> start(
+      WidgetTester tester, {
+      bool available = true,
+    }) async {
+      final scanner = FakeScanner(available: available);
+      final source = FakeDocumentSource();
+      final work = Directory.systemTemp.createTempSync('pagewick_scan');
+      addTearDown(() => work.deleteSync(recursive: true));
+      await pumpApp(
+        tester,
+        source: source,
+        scanner: scanner,
+        startOnFolders: false,
+        photoPdfMaker: PhotoPdfMaker(
+          pdf: FakePdfService(),
+          source: source,
+          workDir: work,
+          render: _FakeRender().call,
+        ),
+      );
+      return (scanner, source);
+    }
+
+    testWidgets('a PDF made from a scan is called "Scan …"', (tester) async {
+      final (scanner, source) = await start(tester);
+      scanner.scans.add(scanned);
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan with camera'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Create PDF'));
+      await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(source.documents.keys.single, startsWith('Scan 20'));
+    });
+
+    testWidgets('New PDF offers the scanner; scanned pages become pages', (
+      tester,
+    ) async {
+      final (scanner, source) = await start(tester);
+      scanner.scans.add(scanned);
+
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose photos'), findsOneWidget);
+      await tester.tap(find.text('Scan with camera'));
+      await tester.pumpAndSettle();
+
+      expect(scanner.calls, [true], reason: 'a fresh scan');
+      expect(source.imagePicks, isEmpty);
+      expect(find.text('2 pages'), findsOneWidget);
+    });
+
+    testWidgets('Choose photos in the menu opens the photo picker', (
+      tester,
+    ) async {
+      final (scanner, source) = await start(tester);
+      source.pickedImages.add(scanned);
+
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
+      await tester.pumpAndSettle();
+
+      expect(source.imagePicks, [true]);
+      expect(scanner.calls, isEmpty);
+      expect(find.text('2 pages'), findsOneWidget);
+    });
+
+    testWidgets('Scan more pages adds them at the end', (tester) async {
+      final (scanner, source) = await start(tester);
+      source.pickedImages.add(['/cache/photos/a.jpg']);
+      scanner.scans.add(scanned);
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.pumpAndSettle();
+
+      expect(scanner.calls, [false], reason: 'keeps the photos so far');
+      expect(find.text('3 pages'), findsOneWidget);
+    });
+
+    testWidgets('a scanner that cannot start says so, and nothing opens', (
+      tester,
+    ) async {
+      final (scanner, _) = await start(tester);
+      scanner.fails = true;
+
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan with camera'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining("The scanner couldn't start"), findsOneWidget);
+      expect(find.text('Page size'), findsNothing);
+    });
+
+    testWidgets('without the scanner: no menu, no Scan more pages', (
+      tester,
+    ) async {
+      final (_, source) = await start(tester, available: false);
+      source.pickedImages.add(scanned);
+
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Scan with camera'), findsNothing);
+      expect(source.imagePicks, [true], reason: 'straight to the photos');
+      expect(find.byTooltip('Scan more pages'), findsNothing);
     });
   });
 }

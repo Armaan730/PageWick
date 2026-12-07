@@ -105,3 +105,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // The camera scanner (DocumentScanner.kt): Google's ML Kit Document
+    // Scanner, through Google Play services. Its usage logging is taken out
+    // in AndroidManifest.xml (docs/decisions.md, 2026-12-07).
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+}

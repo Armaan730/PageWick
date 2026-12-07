@@ -14,6 +14,12 @@ You can turn automatic checks off at any time in Settings → Updates.
 
 There are no ads, no analytics, no crash reporting services and no accounts.
 
+## Scanning documents
+
+*New PDF → Scan with camera* uses Google's document scanner, which is part of Google Play services on your phone. While you scan, you're in Google's scanner, not in PageWick: it uses the camera on Google Play services' behalf (PageWick has no camera permission), and the first time, Google Play services downloads the scanner. PageWick only receives the pages you keep. What Google Play services itself sends to Google is covered by Google's privacy policy: <https://policies.google.com/privacy>.
+
+The scanner comes with a usage-reporting component that would send details about your phone and the app to Google from inside PageWick. PageWick removes it, so PageWick itself still sends nothing. Without Google Play services, New PDF only offers your photos.
+
 When you tap a web link inside a PDF or on the About screen, PageWick asks first and then hands the link to your browser. From then on, what happens is up to that browser.
 
 ## What stays on your phone
@@ -23,6 +29,7 @@ PageWick keeps the following in its private app storage. Other apps can't read i
 - **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Each PDF is identified by a fingerprint (SHA-256) of its contents.
 - **Bookmarks and annotations:** the pages you bookmarked, and your highlights, underlines, strikethroughs, notes, comments and drawings. A mark keeps the words it covers (only when the PDF allows copying), so they can be listed and exported. None of this is written into your PDFs.
 - **Thumbnails:** small pictures of the first page, used in the Recent list.
+- **Photos and scans for a new PDF:** while you arrange them on the New PDF screen, PageWick works on copies, which it deletes when you leave that screen. The PDF you create is saved in Documents/PageWick, where other apps with access to your files can read it.
 - **Imported copies:** when another app shares a PDF that PageWick can't open where it is (for example from Gmail or WhatsApp), PageWick keeps a copy. You can see and delete these in Settings → Imported copies.
 - **Settings:** theme, default reading mode and similar preferences, including whether to check for updates and when the last check was.
 - **Downloaded updates:** an update's APK, kept until it's installed, then deleted.

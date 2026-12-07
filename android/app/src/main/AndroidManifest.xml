@@ -13,6 +13,11 @@
     <!-- Lets PageWick hand a downloaded update to Android's installer, which
          asks the user and only accepts PageWick signed with the same key. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Asked for by Google's usage logging, which comes with the camera
+         scanner (ML Kit) and is taken out below. Nothing else needs it. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
@@ -59,6 +64,15 @@
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
         </activity>
+        <!-- The camera scanner (ML Kit, DocumentScanner.kt) brings Google's
+             usage logging into the app, which would send device, app and
+             performance details to Google (docs/decisions.md, 2026-12-07).
+             This service is how the logging finds its way to send: without
+             it, every log event is dropped before it's stored or scheduled,
+             so PageWick sends nothing. The scanner works the same. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
