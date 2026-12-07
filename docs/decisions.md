@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-07 — Phase 11, step 5: annotation export spike
+
+- **PDFium is the writer** (PLAN.md option A), called directly through `pdfium_dart` on pdfrx's own PDFium worker (`PdfrxEntryFunctions.instance.compute`), like the page tools. It's MIT/BSD, already in the app, and will work on Windows too. `syncfusion_flutter_pdf` (option B) wasn't needed, so its proprietary licence never had to be accepted by people building PageWick from source.
+- **`lib/core/pdf/annotation_writer.dart`, `writeAnnotatedPdf`,** copies a PDF with a list of `PdfMark`s added as real annotations: Highlight, Underline and StrikeOut with QuadPoints over the marked text, Text (a sticky note) and Ink (a pen stroke, with its InkList and width). Comments go in `/Contents` (any Unicode), and each mark can carry a name (`/NM`) and a modified date (`/M`), so a later import can recognise PageWick's own annotations. Annotations already in the PDF stay. It saves like Organise (`FPDF_SaveAsCopy`, not incremental), so a protected PDF keeps its password.
+- **Every annotation gets its own appearance stream** (`FPDFAnnot_SetAP`), written by PageWick: filled bands for highlights and lines for underline and strikethrough, the stroke for ink, and a small note icon (a sheet with a folded corner). PLAN.md's question was whether other viewers show the highlights; without an appearance each viewer makes one up, or shows nothing. PDFium's own generator only runs when PDFium draws the page, so it can't be relied on for the file.
+- **Highlights are see-through, not multiplied.** In the app they're drawn with multiply, so the text stays black. `FPDFAnnot_SetAP` can't set a blend mode: it adds the opacity as an `/ExtGState` with `/BM /Normal`. The export uses 40% opacity, which keeps the text readable in every viewer, at the cost of a slightly paler yellow than in the app.
+- **Positions are shifted back to the page's own coordinates.** pdfrx measures from the corner of the page's visible box (its crop box), and PageWick stores annotations that way. A PDF annotation is placed in the page's full coordinate space, so the writer adds the box's corner back (`FPDF_GetPageBoundingBox`). Turned pages need nothing: pdfrx's text boxes and PDF annotations are both on the unturned page.
+- **A PDF whose author forbids annotating is refused** (`AnnotatingNotAllowed`, from the permission bit 0x20), as printing is. The export screen will say so.
+- **Checked three ways** (`test/core/annotation_writer_test.dart`, on the field guide, `cropped-box.pdf`, a page turned with Organise, the locked sample and `no-annotating.pdf`):
+  1. PDFium reads back each annotation's kind, quads, text and appearance, and renders the highlight over its words (pixel test).
+  2. pypdf shows the expected `/Rect`, `/QuadPoints`, `/C`, `/CA`, `/AP` and UTF-16 `/Contents`.
+  3. **pdf.js** (Firefox's viewer, which shares no code with PDFium) draws every mark in the right place, on the cropped and the turned page too, and lists the comments. Chrome uses PDFium, so it isn't an independent check.
+  Adobe Acrobat hasn't been tried on this PC yet; sample exports were handed to the user to open in it.
+- **Next (step 6):** *Export annotated copy* maps the database annotations to `PdfMark`s (using the app's own underline and strikeout shapes) and saves through `DocumentSaver.saveCopy`.
+
 ## 2026-12-07 — Phase 11, step 4: earlier versions
 
 - **Called "Earlier versions", not backups**: Settings already has "Back up library" and "Restore library" for the library zip, and two kinds of backup in one Settings list would be confusing. The files are still the step 1 backups in `filesDir/backups/`.

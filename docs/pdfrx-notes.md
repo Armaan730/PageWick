@@ -95,6 +95,16 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 - **`PdfrxEntryFunctions.instance.compute(callback, message)`** runs a function on pdfrx's own PDFium worker isolate, so direct PDFium calls never run at the same time as pdfrx's (PDFium isn't thread-safe). Inside it, `getPdfium(modulePath: Pdfrx.pdfiumModulePath)` from `package:pdfium_dart` gives the bindings; pass the module path in the message. The functions must be static or top level. This is also the way in for annotation export (Phase 11, step 5).
 - Re-check when updating pdfrx: if a newer pdfrx_engine fixes the arranger, `writeArranged` could go back to `pages =` + `saveTo`.
 
+## Writing annotations (checked 2026-12-07)
+
+pdfrx 0.10.0 reads no annotations and writes none (it only renders them: `annotationRenderingMode`). `lib/core/pdf/annotation_writer.dart` uses PDFium directly, on pdfrx's worker as above.
+- **pdfrx's coordinates start at the page's visible box.** Text boxes (`loadText().charRects`), links and `PdfPage.width/height` are shifted by `FPDF_GetPageBoundingBox`'s left and bottom (`bbLeft`/`bbBottom` in `pdfrx_pdfium.dart`). PDF annotations use the page's full space, so add that corner back when writing, and subtract it when reading. They're on the unturned page, y up, both in pdfrx and in the PDF.
+- `FPDFPage_CreateAnnot(page, FPDF_ANNOT_HIGHLIGHT / UNDERLINE / STRIKEOUT / TEXT / INK)`, then `FPDFAnnot_SetRect`, `FPDFAnnot_SetColor` (its alpha becomes `/CA`), `FPDFAnnot_AppendAttachmentPoints` (an `FS_QUADPOINTSF`; upper left, upper right, lower left, lower right is the order Acrobat expects), `FPDFAnnot_AddInkStroke`, `FPDFAnnot_SetBorder(annot, 0, 0, width)`, `FPDFAnnot_SetStringValue` (UTF-16 with a terminating zero; `Contents`, `NM`, `M`), `FPDFAnnot_SetFlags`, and always `FPDFPage_CloseAnnot`.
+- **`FPDFAnnot_SetAP(annot, FPDF_ANNOT_APPEARANCEMODE_NORMAL, stream)`** makes the appearance a form XObject with the annotation's rect as its `/BBox`, so the stream draws in page coordinates. When `/CA` is below 1 it adds `/ExtGState << /GS << /CA /ca /BM /Normal >> >>`: start the stream with `/GS gs`. There's no way to choose another blend mode (no multiply).
+- `FPDF_GetDocPermissions(document) & 0x20` is the "add or change annotations" permission.
+- Reading back for tests: `FPDFPage_GetAnnotCount`, `FPDFPage_GetAnnot`, `FPDFAnnot_GetSubtype`, `FPDFAnnot_GetStringValue` (call once for the length in bytes), `FPDFAnnot_GetAP`, `FPDFAnnot_CountAttachmentPoints`. Links are annotations too (subtype 2).
+- Rendering with `annotationRenderingMode: PdfAnnotationRenderingMode.annotation` draws them; `PdfImage.pixels` is BGRA, top row first. `PdfRect.toRect(page:, scaledPageSize:)` maps a pdfrx box to pixels on a turned page.
+
 ## Look
 
 - `backgroundColor` (default `Colors.grey`), `pageDropShadow` (`BoxShadow?`), `pageImageColorFilter` (for night and sepia in Phase 6).

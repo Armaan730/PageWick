@@ -86,6 +86,31 @@ writer.encrypt(
 with open(out / "no-printing.pdf", "wb") as f:
     writer.write(f)
 
+# 2c) Annotating turned off by the author: opens without a password, but its
+#     permissions leave out adding or changing annotations (Phase 11's export).
+writer = PdfWriter()
+for page in reader.pages[:2]:
+    writer.add_page(page)
+writer.encrypt(
+    user_password="",
+    owner_password="owner456",
+    algorithm="RC4-128",
+    permissions_flag=Perm.all() & ~Perm.ADD_OR_MODIFY,
+)
+with open(out / "no-annotating.pdf", "wb") as f:
+    writer.write(f)
+
+# 2d) A page whose visible box doesn't start at 0,0: page 2 cropped by 50 pt
+#     on the left and 60 pt at the bottom. Viewers measure from the crop box's
+#     corner, PDF annotations from the page's own origin.
+from pypdf.generic import RectangleObject
+
+writer = PdfWriter()
+writer.add_page(reader.pages[1])
+writer.pages[0].cropbox = RectangleObject([50, 60, 545, 780])
+with open(out / "cropped-box.pdf", "wb") as f:
+    writer.write(f)
+
 # 3) Damaged: a truncated PDF and a text file renamed to .pdf
 data = long_pdf.read_bytes()
 (out / "damaged.pdf").write_bytes(data[:2000])

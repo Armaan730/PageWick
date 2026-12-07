@@ -12,6 +12,8 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 |---|---|
 | `field-guide-120.pdf` | Long document (120 pages). Page 1 has internal links to pages 10, 42, 77 and 120 and a web link to example.com. Page 7 is landscape (mixed page sizes). Has a two-level outline (table of contents). |
 | `locked-xpdf123.pdf` | Encrypted (RC4-128). User password `xpdf123`, owner password `owner456`. 5 pages. |
+| `no-annotating.pdf` | Opens without a password, but its author turned off adding annotations (owner password `owner456`). 3 pages. Export annotated copy says it isn't allowed. |
+| `cropped-box.pdf` | Page 2 of the field guide with a crop box of [50 60 545 780] inside its A4 media box: positions measured from the visible corner must be shifted back when written into the file. 1 page. |
 | `no-printing.pdf` | Opens without a password, but its author turned printing off (owner password `owner456`; copying is still allowed). 3 pages. Print says it isn't allowed. |
 | `damaged.pdf` | The first 2000 bytes of a real PDF (truncated / corrupt). |
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |

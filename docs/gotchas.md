@@ -5,6 +5,7 @@ Pitfalls hit so far, so they only cost time once.
 ## Tooling (Windows)
 
 - **`FPDF_GetLastError()` returns 0 in tests on Windows.** PDFium keeps its last error in Windows' own last-error slot there, and the Dart runtime's calls overwrite it before it can be read. On Android it's a plain variable and works. `page_arranger.dart` treats an unknown load error with a password as a wrong password.
+- **Checking an exported PDF in another viewer:** Chrome and Edge render with PDFium, like PageWick, so they don't count as a second opinion. Firefox (pdf.js) does. `firefox -headless --screenshot` captures before pdf.js has drawn note icons (they get their own canvas in the annotation layer), so render with `pdfjs-dist` in node instead, with `intent: 'print'` so every annotation goes onto one canvas (and `@napi-rs/canvas`; in a scratch folder, never in the repo). Text shows as boxes there unless the standard fonts load; the annotations are what matter.
 - **`adb shell input draganddrop` doesn't start a Flutter `LongPressDraggable`.** Hold with raw events instead: `input motionevent DOWN x y`, wait over a second, a few `MOVE`s, then `UP`.
 - **`adb shell rm` with a file name containing brackets fails** ("syntax error: unexpected '('"): the device shell parses them. Quote the path again inside the command, `adb shell "rm '/sdcard/Documents/PageWick/Book (edited).pdf'"`.
 

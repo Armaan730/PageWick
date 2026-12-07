@@ -38,7 +38,7 @@ Future<void> arrangePdfPages({
   ));
   if (failure == null) return;
   final (step, code) = failure;
-  throw _exceptionFor(step, code, outPath: outPath, password: password);
+  throw pdfiumFailure(step, code, outPath: outPath, password: password);
 }
 
 /// Writes one new PDF to [outPath] with every page of each of [sources]
@@ -60,7 +60,7 @@ Future<void> combinePdfs({
   ));
   if (failure == null) return;
   final (step, code, index) = failure;
-  throw _exceptionFor(
+  throw pdfiumFailure(
     step,
     code,
     outPath: outPath,
@@ -68,7 +68,10 @@ Future<void> combinePdfs({
   );
 }
 
-Exception _exceptionFor(
+/// The exception for a failed PDFium job: [step] is where it failed
+/// ("load", "write", …) and [code] PDFium's or the system's error code.
+/// For this folder's direct PDFium work only.
+Exception pdfiumFailure(
   String step,
   int code, {
   required String outPath,
@@ -141,7 +144,7 @@ typedef _CombineJob = ({
           pdfium.FPDF_CloseDocument(source);
         }
       }
-      final failure = _save(pdfium, combined, job.out, arena);
+      final failure = savePdfium(pdfium, combined, job.out, arena);
       return failure == null ? null : (failure.$1, failure.$2, -1);
     } finally {
       pdfium.FPDF_CloseDocument(combined);
@@ -224,14 +227,17 @@ typedef _WriteBlock = Int Function(
         pdfium.FPDF_ClosePage(page);
       }
 
-      return _save(pdfium, document, job.out, arena);
+      return savePdfium(pdfium, document, job.out, arena);
     } finally {
       pdfium.FPDF_CloseDocument(document);
     }
   });
 }
 
-(String, int)? _save(
+/// Saves [document] to [path] as a whole new file (no incremental update),
+/// which keeps its security. On pdfrx's PDFium worker only. Returns null
+/// when done, else the step that failed and an error code.
+(String, int)? savePdfium(
   pdfium_bindings.PDFium pdfium,
   pdfium_bindings.FPDF_DOCUMENT document,
   String path,
