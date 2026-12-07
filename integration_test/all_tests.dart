@@ -14,6 +14,7 @@ import '../test/core/database_test.dart' as database;
 import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
 import '../test/core/pdf_service_test.dart' as pdf_service;
+import '../test/core/saving_test.dart' as saving;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/annotation_editing_test.dart' as annotation_editing;
@@ -55,6 +56,7 @@ void main() {
   group('file_hash', file_hash.main);
   group('logger', logger.main);
   group('pdf_service', pdf_service.main);
+  group('saving', saving.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('annotations', annotations.main);

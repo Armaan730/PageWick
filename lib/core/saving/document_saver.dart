@@ -1,0 +1,392 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
+import '../../features/library/library_repository.dart';
+import '../../features/library/recent_list.dart' show hashFileProvider;
+import '../pdf/pdf_service.dart';
+import '../platform/document_source.dart';
+import '../storage/app_storage.dart';
+import '../util/logger.dart';
+import 'page_map.dart';
+
+/// Why a save didn't happen. The original file is untouched in every case.
+enum SaveFailure {
+  /// The folder can't be written to (no All files access, read-only card).
+  noAccess,
+
+  /// The phone is out of space.
+  noSpace,
+
+  /// The new file was written but didn't open again as the right PDF.
+  verifyFailed,
+
+  /// Anything else that went wrong with the file.
+  io,
+}
+
+class SaveFailed implements Exception {
+  const SaveFailed(this.failure, [this.detail]);
+
+  final SaveFailure failure;
+  final Object? detail;
+
+  @override
+  String toString() => 'SaveFailed(${failure.name}: $detail)';
+}
+
+/// A PDF that was saved, and where its old version was kept.
+class SavedFile {
+  const SavedFile({required this.path, required this.hash, this.backup});
+
+  final String path;
+  final String hash;
+
+  /// The folder in the backups holding the version that was replaced; null
+  /// for a copy, which replaces nothing.
+  final String? backup;
+}
+
+/// The version of a document that a save replaced, kept so it can be put
+/// back (PLAN.md, design rule 9).
+class DocumentBackup {
+  const DocumentBackup({
+    required this.folder,
+    required this.file,
+    required this.originalPath,
+    required this.savedAt,
+    required this.hash,
+    required this.library,
+  });
+
+  /// The backup's own folder: the old file plus `backup.json`.
+  final String folder;
+
+  /// The old file itself, under its original name.
+  final String file;
+
+  /// Where the file was when it was saved over.
+  final String originalPath;
+  final DateTime savedAt;
+
+  /// The old file's fingerprint.
+  final String hash;
+
+  /// Its bookmarks, annotations and reading position at the time.
+  final LibrarySnapshot library;
+}
+
+/// Saves changed PDFs without ever risking the original (PLAN.md, rule 9):
+/// the new version is written next to it, opened again to check it, the
+/// original is copied into the backups, and only then is the new file
+/// renamed over the original. The library data then follows its pages to
+/// the new file's fingerprint.
+class DocumentSaver {
+  DocumentSaver({
+    required this.pdf,
+    required this.library,
+    required this.source,
+    required this.hashFile,
+    required this.backupsDir,
+    required this.workDir,
+    this.log,
+    DateTime Function()? now,
+    this.keepBackups = 20,
+    this.maxBackupBytes = 512 * 1024 * 1024,
+  }) : _now = now ?? DateTime.now;
+
+  final PdfService pdf;
+  final LibraryRepository library;
+  final DocumentSource source;
+  final Future<String> Function(String path) hashFile;
+  final Directory backupsDir;
+
+  /// Where copies are made before they go to Documents.
+  final Directory workDir;
+  final AppLogger? log;
+  final DateTime Function() _now;
+
+  /// At most this many backups are kept, newest first…
+  final int keepBackups;
+
+  /// …and no more than this many bytes of them, though the newest one is
+  /// always kept whatever its size.
+  final int maxBackupBytes;
+
+  /// The ending of the file written next to the original before it replaces
+  /// it. A leftover one (the app was killed mid-save) is never opened.
+  static const tempSuffix = '.pagewick-tmp';
+
+  /// Replaces the PDF at [path] (fingerprint [oldHash]) with what [write]
+  /// writes to the path it's given. [pages] says where each old page went;
+  /// [password] opens the new file to check it when it's encrypted.
+  /// Throws [SaveFailed]; the original is then untouched.
+  Future<SavedFile> replace({
+    required String path,
+    required String oldHash,
+    required PageMap pages,
+    required Future<void> Function(String tempPath) write,
+    String? password,
+  }) async {
+    final temp = File('$path$tempSuffix');
+    Directory? backup;
+    try {
+      await _writeAndVerify(temp, pages, write, password);
+      backup = await _backUp(path, oldHash);
+      try {
+        await temp.rename(path);
+      } on FileSystemException catch (e) {
+        throw _failureOf(e);
+      }
+    } catch (_) {
+      await _deleteQuietly(temp);
+      if (backup != null) await _deleteQuietly(backup);
+      rethrow;
+    }
+    // From here the new file is in place: nothing below may undo that.
+    await _rescan(path);
+    final saved = await _record(
+      path: path,
+      oldHash: oldHash,
+      pages: pages,
+      keepOld: false,
+    );
+    await _trimBackups();
+    return SavedFile(path: path, hash: saved, backup: backup.path);
+  }
+
+  /// Saves what [write] writes as a new PDF called [name] in
+  /// Documents/PageWick, leaving the document of [oldHash] as it is. Its
+  /// bookmarks and annotations are copied to the new file along [pages].
+  /// Throws [SaveFailed].
+  Future<SavedFile> saveCopy({
+    required String name,
+    required String oldHash,
+    required PageMap pages,
+    required Future<void> Function(String tempPath) write,
+    String? password,
+  }) async {
+    await workDir.create(recursive: true);
+    final temp = File(p.join(workDir.path, 'copy.pdf'));
+    try {
+      await _writeAndVerify(temp, pages, write, password);
+      final String path;
+      try {
+        path = await source.saveToDocuments(temp.path, name);
+      } on DocumentAccessException catch (e) {
+        throw SaveFailed(switch (e.failure) {
+          DocumentAccessFailure.noSpace => SaveFailure.noSpace,
+          DocumentAccessFailure.permission => SaveFailure.noAccess,
+          _ => SaveFailure.io,
+        }, e);
+      }
+      final hash = await _record(
+        path: path,
+        oldHash: oldHash,
+        pages: pages,
+        keepOld: true,
+        // The copy has the same bytes; Documents may not be readable by path
+        // on every phone, the work folder always is.
+        statOf: temp.path,
+      );
+      return SavedFile(path: path, hash: hash);
+    } finally {
+      await _deleteQuietly(temp);
+    }
+  }
+
+  Future<void> _writeAndVerify(
+    File temp,
+    PageMap pages,
+    Future<void> Function(String tempPath) write,
+    String? password,
+  ) async {
+    await _deleteQuietly(temp); // a leftover from an interrupted save
+    try {
+      await write(temp.path);
+    } on FileSystemException catch (e) {
+      throw _failureOf(e);
+    } on SaveFailed {
+      rethrow;
+    } catch (e) {
+      throw SaveFailed(SaveFailure.io, e);
+    }
+    try {
+      var asked = false;
+      final opened = await pdf.open(temp.path, () async {
+        // One try with the document's own password; a second ask means the
+        // file came out wrong.
+        if (asked) return null;
+        asked = true;
+        return password;
+      });
+      try {
+        if (opened.pageCount != pages.pageCount) {
+          throw SaveFailed(
+            SaveFailure.verifyFailed,
+            '${opened.pageCount} pages, expected ${pages.pageCount}',
+          );
+        }
+      } finally {
+        await opened.document.dispose();
+      }
+    } on SaveFailed {
+      rethrow;
+    } catch (e) {
+      throw SaveFailed(SaveFailure.verifyFailed, e);
+    }
+  }
+
+  /// Copies the file at [path] into a new folder in the backups, with a
+  /// note of where it came from and its library data. Throws [SaveFailed].
+  Future<Directory> _backUp(String path, String hash) async {
+    final savedAt = _now();
+    final folder = Directory(p.join(backupsDir.path, _stamp(savedAt)));
+    try {
+      await folder.create(recursive: true);
+      final name = p.basename(path);
+      await File(path).copy(p.join(folder.path, name));
+      final info = {
+        'originalPath': path,
+        'name': name,
+        'savedAt': savedAt.toIso8601String(),
+        'hash': hash,
+        'library': (await library.snapshot(hash)).toJson(),
+      };
+      await File(p.join(folder.path, _infoName))
+          .writeAsString(jsonEncode(info), flush: true);
+      return folder;
+    } on FileSystemException catch (e) {
+      await _deleteQuietly(folder);
+      throw _failureOf(e);
+    }
+  }
+
+  static const _infoName = 'backup.json';
+
+  /// Every backup, newest first. Folders that can't be read are skipped.
+  Future<List<DocumentBackup>> backups() async {
+    if (!await backupsDir.exists()) return const [];
+    final found = <DocumentBackup>[];
+    await for (final entry in backupsDir.list()) {
+      if (entry is! Directory) continue;
+      try {
+        final info = jsonDecode(
+          await File(p.join(entry.path, _infoName)).readAsString(),
+        ) as Map<String, Object?>;
+        found.add(
+          DocumentBackup(
+            folder: entry.path,
+            file: p.join(entry.path, info['name']! as String),
+            originalPath: info['originalPath']! as String,
+            savedAt: DateTime.parse(info['savedAt']! as String),
+            hash: info['hash']! as String,
+            library: LibrarySnapshot.fromJson(
+              (info['library']! as Map).cast<String, Object?>(),
+            ),
+          ),
+        );
+      } catch (e, stack) {
+        log?.error(e, stack, context: 'backups');
+      }
+    }
+    found.sort((a, b) => b.savedAt.compareTo(a.savedAt));
+    return found;
+  }
+
+  Future<void> _trimBackups() async {
+    try {
+      final all = await backups();
+      var bytes = 0;
+      for (var i = 0; i < all.length; i++) {
+        bytes += await File(all[i].file).length();
+        if (i == 0) continue; // the newest is always kept
+        if (i >= keepBackups || bytes > maxBackupBytes) {
+          await _deleteQuietly(Directory(all[i].folder));
+        }
+      }
+    } catch (e, stack) {
+      log?.error(e, stack, context: 'trim backups');
+    }
+  }
+
+  /// Hashes the file at [path] and moves or copies the library data of
+  /// [oldHash] to it. Returns the new hash.
+  Future<String> _record({
+    required String path,
+    required String oldHash,
+    required PageMap pages,
+    required bool keepOld,
+    String? statOf,
+  }) async {
+    final measured = statOf ?? path;
+    final hash = await hashFile(measured);
+    final stat = await File(measured).stat();
+    var mtime = stat.modified;
+    if (statOf != null) {
+      try {
+        mtime = (await File(path).stat()).modified;
+      } on FileSystemException {
+        // Keep the work copy's time; it's only used to skip re-hashing.
+      }
+    }
+    await library.carryOver(
+      oldHash: oldHash,
+      newHash: hash,
+      path: path,
+      displayName: p.basename(path),
+      sizeBytes: stat.size,
+      mtime: mtime,
+      pages: pages,
+      keepOld: keepOld,
+    );
+    return hash;
+  }
+
+  /// Tells Android the file changed, so other apps see the new version.
+  Future<void> _rescan(String path) async {
+    try {
+      await source.scanFile(path);
+    } catch (e, stack) {
+      log?.error(e, stack, context: 'rescan');
+    }
+  }
+
+  static SaveFailed _failureOf(FileSystemException e) =>
+      SaveFailed(switch (e.osError?.errorCode) {
+        1 || 13 || 30 => SaveFailure.noAccess, // EPERM, EACCES, EROFS
+        28 => SaveFailure.noSpace, // ENOSPC
+        _ => SaveFailure.io,
+      }, e);
+
+  static String _stamp(DateTime time) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${time.year}${two(time.month)}${two(time.day)}-'
+        '${two(time.hour)}${two(time.minute)}${two(time.second)}-'
+        '${time.millisecond.toString().padLeft(3, '0')}'
+        '${time.microsecond.toString().padLeft(3, '0')}';
+  }
+
+  static Future<void> _deleteQuietly(FileSystemEntity entity) async {
+    try {
+      if (await entity.exists()) await entity.delete(recursive: true);
+    } on FileSystemException {
+      // A leftover temp file is harmless; it's never opened.
+    }
+  }
+}
+
+final documentSaverProvider = Provider<DocumentSaver>((ref) {
+  final storage = ref.watch(appStorageDirProvider).path;
+  return DocumentSaver(
+    pdf: ref.watch(pdfServiceProvider),
+    library: ref.watch(libraryRepositoryProvider),
+    source: ref.watch(documentSourceProvider),
+    hashFile: ref.watch(hashFileProvider),
+    backupsDir: Directory(p.join(storage, 'backups')),
+    workDir: Directory(p.join(storage, 'save-work')),
+    log: ref.watch(loggerProvider),
+  );
+});

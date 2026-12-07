@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-07 — Phase 11, step 1: how a PDF is saved
+
+- **One saver for every change PageWick makes to a PDF** (`DocumentSaver` in `lib/core/saving/`), following PLAN.md rule 9: the new version is written next to the original as `name.pdf.pagewick-tmp`, opened again and its page count checked, the original is copied into the backups, and only then is the new file renamed over it. Any failure before the rename deletes the temp file (and the backup just made), so the original is never touched. A temp file left by a killed app is deleted by the next save of that file and never opened.
+- **Encrypted files are checked with the password they were opened with**; the saver asks for it once, so a file that comes out wanting a different one fails the check. Whether page tools keep the encryption is for step 2 to find out on a real file.
+- **Each backup is a folder** in the app's `backups/`, named by the time it was made, with the old file under its own name and `backup.json`: where it was, when, its fingerprint, and **a copy of its library data** (reading position, bookmarks, annotations). Restoring it (step 4) can then put the annotations back exactly as they were, which re-mapping pages backwards couldn't do after a deletion.
+- **At most 20 backups and 512 MB of them**, oldest deleted first, but the newest is always kept whatever its size, so the last save can always be undone. Not a setting for now.
+- **The library data follows its pages** through a `PageMap` (for each new page, the old page it was, or none): the reading position goes to the first copy of its page, or the nearest page kept before it; a bookmark goes to the first copy; an annotation is moved to the first copy and copied onto the others; those on deleted pages are deleted. Turning a page needs nothing, since annotations are kept in the unturned page's coordinates. `ocr_pages` (Phase 12) will have to join `carryOver`.
+- **Save as copy** writes and checks the file in the app's own folder, then hands it to Documents/PageWick like New PDF does, so it works without All files access; the copy gets its own copy of the library data and isn't in Recent until opened.
+- **After a save, Android's media index is told** (`MediaScannerConnection.scanFile`), so other apps and All PDFs see the new size and date. If that fails it's logged, not reported: the file is saved.
+- No screen uses it yet; it's covered by unit tests (`test/core/saving_test.dart`) with the fake PDF service.
+
 ## 2026-12-07 — Phase 10, step 4: the camera scanner, without Google's usage logging
 
 - **The scanner is Google's ML Kit Document Scanner**, as planned: it finds the page's edges, straightens it, offers filters and clean-up, takes several pages, and can also find the page in a photo from the gallery. Its screens and models are part of Google Play services, so it adds little to PageWick (the release APK went from about 15.0 to 15.2 MB). The first time, Play services downloads it and shows its own progress screen.

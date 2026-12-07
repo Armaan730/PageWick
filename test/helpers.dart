@@ -195,6 +195,12 @@ class FakeDocumentSource implements DocumentSource {
     return '/storage/emulated/0/Documents/PageWick/$name';
   }
 
+  /// Paths passed to [scanFile].
+  final scannedFiles = <String>[];
+
+  @override
+  Future<void> scanFile(String path) async => scannedFiles.add(path);
+
   /// What the photo picker returns, one list per pick; an empty list (or
   /// none left) = the user cancelled. [imagePicks] records `fresh`.
   final pickedImages = <List<String>>[];
@@ -245,11 +251,14 @@ class FakeDocumentSource implements DocumentSource {
 
 /// Stands in for pdfrx: no PDFium, just the password flow and outcomes.
 class FakePdfService implements PdfService {
-  FakePdfService({this.password, this.damaged = false});
+  FakePdfService({this.password, this.damaged = false, this.pageCount = 3});
 
   /// When set, the file is "encrypted" and opens only with this password.
   final String? password;
-  final bool damaged;
+  bool damaged;
+
+  /// How many pages every file has.
+  int pageCount;
   int opens = 0;
 
   @override
@@ -265,7 +274,7 @@ class FakePdfService implements PdfService {
     }
     return OpenedPdf(
       FakePdfDocument(),
-      pageCount: 3,
+      pageCount: pageCount,
       isEncrypted: password != null,
       hasTextLayer: true,
     );

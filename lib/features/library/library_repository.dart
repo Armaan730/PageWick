@@ -1,8 +1,46 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/saving/page_map.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
+
+/// A document's library data at one moment: its row, bookmarks and
+/// annotations. A backup of a file keeps one, so restoring the file brings
+/// back exactly what went with it.
+class LibrarySnapshot {
+  const LibrarySnapshot({
+    required this.document,
+    required this.bookmarks,
+    required this.annotations,
+  });
+
+  factory LibrarySnapshot.fromJson(Map<String, Object?> json) =>
+      LibrarySnapshot(
+        document: json['document'] == null
+            ? null
+            : Document.fromJson(json['document']! as Map<String, Object?>),
+        bookmarks: [
+          for (final b in json['bookmarks']! as List)
+            Bookmark.fromJson(b as Map<String, Object?>),
+        ],
+        annotations: [
+          for (final a in json['annotations']! as List)
+            Annotation.fromJson(a as Map<String, Object?>),
+        ],
+      );
+
+  /// Null when the library didn't know the file.
+  final Document? document;
+  final List<Bookmark> bookmarks;
+  final List<Annotation> annotations;
+
+  Map<String, Object?> toJson() => {
+    'document': document?.toJson(),
+    'bookmarks': [for (final b in bookmarks) b.toJson()],
+    'annotations': [for (final a in annotations) a.toJson()],
+  };
+}
 
 /// Reads and writes the `documents` table and the bookmarks that belong to
 /// each document. A document's annotations are moved and deleted with it
@@ -188,6 +226,184 @@ class LibraryRepository {
       mtime: Value(mtime),
     ),
   );
+
+  /// Everything the library keeps for [hash].
+  Future<LibrarySnapshot> snapshot(String hash) async => LibrarySnapshot(
+    document: await findByHash(hash),
+    bookmarks: await _bookmarksOf(hash),
+    annotations: await _annotationsOf(hash),
+  );
+
+  Future<List<Annotation>> _annotationsOf(String hash) =>
+      (_db.select(_db.annotations)
+            ..where((a) => a.hash.equals(hash))
+            ..orderBy([(a) => OrderingTerm.asc(a.id)]))
+          .get();
+
+  /// The file of [oldHash] was saved with changes as the file at [path],
+  /// now [newHash]; [pages] says where each old page went. The library data
+  /// follows its pages: the reading position, bookmarks and annotations.
+  /// Those on deleted pages are deleted; a duplicated page gets copies of its
+  /// annotations, while a bookmark stays with its first copy.
+  ///
+  /// With [keepOld] (Save as copy) the old document keeps everything and the
+  /// copy gets its own; the copy isn't in Recent until it's opened.
+  Future<void> carryOver({
+    required String oldHash,
+    required String newHash,
+    required String path,
+    required String displayName,
+    required int sizeBytes,
+    required DateTime mtime,
+    required PageMap pages,
+    bool keepOld = false,
+  }) => _db.transaction(() async {
+    if (oldHash == newHash) {
+      await _updateDocument(
+        newHash,
+        DocumentsCompanion(sizeBytes: Value(sizeBytes), mtime: Value(mtime)),
+      );
+      return;
+    }
+    final old = await findByHash(oldHash);
+    final facts = DocumentsCompanion(
+      hash: Value(newHash),
+      path: Value(path),
+      displayName: Value(displayName),
+      sizeBytes: Value(sizeBytes),
+      mtime: Value(mtime),
+      pageCount: Value(pages.pageCount),
+      // A new picture of page 1 is made when it's next opened.
+      thumbPath: const Value(null),
+    );
+    final row = old == null
+        ? facts.copyWith(sourceKind: const Value(SourceKind.path))
+        : old
+              .toCompanion(false)
+              .copyWith(
+                hash: facts.hash,
+                path: facts.path,
+                displayName: facts.displayName,
+                sizeBytes: facts.sizeBytes,
+                mtime: facts.mtime,
+                pageCount: facts.pageCount,
+                thumbPath: facts.thumbPath,
+                lastPage: Value(pages.newPageFor(old.lastPage)),
+                // A copy is its own document: not opened, not a favourite.
+                lastOpenedAt: keepOld ? const Value(null) : null,
+                isFavorite: keepOld ? const Value(false) : null,
+              );
+    await _db.into(_db.documents).insertOnConflictUpdate(row);
+
+    for (final bookmark in await _bookmarksOf(oldHash)) {
+      final moved = pages.newPagesOf(bookmark.page);
+      if (moved.isEmpty) continue;
+      await _db
+          .into(_db.bookmarks)
+          .insert(
+            bookmark.copyWith(hash: newHash, page: moved.first),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+    for (final annotation in await _annotationsOf(oldHash)) {
+      final moved = pages.newPagesOf(annotation.page);
+      // Moving keeps the row (and its id) for the first copy.
+      final copies = keepOld ? moved : moved.skip(1);
+      if (!keepOld) {
+        if (moved.isEmpty) {
+          await (_db.delete(
+            _db.annotations,
+          )..where((a) => a.id.equals(annotation.id))).go();
+          continue;
+        }
+        await (_db.update(
+          _db.annotations,
+        )..where((a) => a.id.equals(annotation.id))).write(
+          AnnotationsCompanion(hash: Value(newHash), page: Value(moved.first)),
+        );
+      }
+      for (final page in copies) {
+        await _db
+            .into(_db.annotations)
+            .insert(
+              annotation
+                  .toCompanion(false)
+                  .copyWith(
+                    id: const Value.absent(),
+                    hash: Value(newHash),
+                    page: Value(page),
+                  ),
+            );
+      }
+    }
+    if (keepOld) return;
+    await (_db.delete(_db.bookmarks)..where((b) => b.hash.equals(oldHash))).go();
+    await (_db.delete(
+      _db.documents,
+    )..where((d) => d.hash.equals(oldHash))).go();
+    await (_db.update(_db.appState)
+          ..where((s) => s.lastOpenDocHash.equals(oldHash)))
+        .write(AppStateCompanion(lastOpenDocHash: Value(newHash)));
+  });
+
+  /// Puts [snapshot] back as the library data of the file at [path], now
+  /// [hash] again (a backup was restored over it), in place of the data of
+  /// [replacedHash], the file it replaced.
+  Future<void> restoreSnapshot(
+    LibrarySnapshot snapshot, {
+    required String hash,
+    required String replacedHash,
+    required String path,
+    required int sizeBytes,
+    required DateTime mtime,
+  }) => _db.transaction(() async {
+    final replaced = await findByHash(replacedHash);
+    if (replacedHash != hash) await _deleteDocument(replacedHash);
+    await _deleteDocument(hash);
+    final document = snapshot.document;
+    if (document != null) {
+      await _db
+          .into(_db.documents)
+          .insert(
+            document
+                .toCompanion(false)
+                .copyWith(
+                  hash: Value(hash),
+                  path: Value(path),
+                  sizeBytes: Value(sizeBytes),
+                  mtime: Value(mtime),
+                  thumbPath: const Value(null),
+                  // Still where the user left it, as a favourite or not.
+                  lastOpenedAt: Value(
+                    replaced?.lastOpenedAt ?? document.lastOpenedAt,
+                  ),
+                  isFavorite: Value(
+                    replaced?.isFavorite ?? document.isFavorite,
+                  ),
+                ),
+          );
+    }
+    for (final bookmark in snapshot.bookmarks) {
+      await _db
+          .into(_db.bookmarks)
+          .insert(
+            bookmark.copyWith(hash: hash),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
+    for (final annotation in snapshot.annotations) {
+      await _db
+          .into(_db.annotations)
+          .insert(
+            annotation
+                .toCompanion(false)
+                .copyWith(id: const Value.absent(), hash: Value(hash)),
+          );
+    }
+    await (_db.update(_db.appState)
+          ..where((s) => s.lastOpenDocHash.equals(replacedHash)))
+        .write(AppStateCompanion(lastOpenDocHash: Value(hash)));
+  });
 
   Future<void> _updateDocument(String hash, DocumentsCompanion values) =>
       (_db.update(

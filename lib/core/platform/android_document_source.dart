@@ -104,6 +104,11 @@ class AndroidDocumentSource implements DocumentSource {
       (await _call<String>('saveToDocuments', {'path': path, 'name': name}))!;
 
   @override
+  Future<void> scanFile(String path) async {
+    await _call<Object?>('scanFile', {'path': path});
+  }
+
+  @override
   Future<List<String>> pickImages({bool fresh = false}) async =>
       (await _call<List<Object?>>('pickImages', {'fresh': fresh}))!
           .cast<String>();

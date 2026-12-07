@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -121,6 +122,13 @@ class FileBridge(
                     File(call.argument<String>("path")!!),
                     call.argument<String>("name")!!,
                 )
+            }
+            "scanFile" -> {
+                // Fire and forget: the index catches up in the background.
+                MediaScannerConnection.scanFile(
+                    context, arrayOf(call.argument<String>("path")!!), null, null,
+                )
+                result.success(null)
             }
             "pickFile" -> pickFile(call.argument<List<String>>("mimeTypes")!!, result)
             "pickImages" -> pickImages(call.argument<Boolean>("fresh") == true, result)

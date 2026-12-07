@@ -1,0 +1,455 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pagewick/core/saving/document_saver.dart';
+import 'package:pagewick/core/saving/page_map.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/library/library_repository.dart';
+import 'package:path/path.dart' as p;
+
+import '../helpers.dart';
+
+void main() {
+  group('PageMap', () {
+    test('identity keeps every page where it was', () {
+      final map = PageMap.identity(3);
+      expect(map.sources, [1, 2, 3]);
+      expect(map.newPagesOf(2), [2]);
+      expect(map.newPageFor(3), 3);
+    });
+
+    test('follows moved, duplicated and deleted pages', () {
+      // Old page 2 deleted, page 3 moved first, page 1 duplicated.
+      const map = PageMap([3, 1, 1, null]);
+      expect(map.pageCount, 4);
+      expect(map.newPagesOf(1), [2, 3]);
+      expect(map.newPagesOf(2), isEmpty);
+      expect(map.newPagesOf(3), [1]);
+      expect(map.newPageFor(1), 2);
+      // Deleted: the nearest kept page before it.
+      expect(map.newPageFor(2), 2);
+    });
+
+    test('a deleted first page goes to the next kept page', () {
+      const map = PageMap([null, 3, 2]);
+      expect(map.newPageFor(1), 3); // old page 2 is now page 3
+    });
+
+    test('with nothing of the old pages left, page 1', () {
+      expect(const PageMap([null, null]).newPageFor(5), 1);
+    });
+
+    test('equal maps are equal', () {
+      expect(const PageMap([1, 2]), PageMap.identity(2));
+      expect(const PageMap([2, 1]), isNot(PageMap.identity(2)));
+    });
+  });
+
+  late AppDatabase db;
+  late LibraryRepository library;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    library = LibraryRepository(db);
+  });
+  tearDown(() => db.close());
+
+  Future<void> record(
+    String hash, {
+    String? path,
+    int pageCount = 3,
+    int lastPage = 1,
+  }) async {
+    await library.recordOpened(
+      hash: hash,
+      path: path ?? '/docs/$hash.pdf',
+      sourceKind: SourceKind.path,
+      displayName: '$hash.pdf',
+      sizeBytes: 1,
+      mtime: DateTime(2026),
+      pageCount: pageCount,
+      hasTextLayer: true,
+      isEncrypted: false,
+      openedAt: DateTime(2026, 12, 1),
+    );
+    await library.saveReadingPosition(
+      hash,
+      page: lastPage,
+      zoomRatio: 1,
+      mode: ScrollMode.continuous,
+    );
+  }
+
+  Future<void> annotate(String hash, int page, String note) => db
+      .into(db.annotations)
+      .insert(
+        AnnotationsCompanion.insert(
+          hash: hash,
+          page: page,
+          kind: AnnotationKind.note,
+          color: 0xFFFFEB3B,
+          geometry: '{}',
+          note: Value(note),
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        ),
+      );
+
+  Future<List<(int, String)>> annotationsOf(String hash) async {
+    final rows = await (db.select(
+      db.annotations,
+    )..where((a) => a.hash.equals(hash))).get();
+    return [for (final a in rows) (a.page, a.note!)]
+      ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2.compareTo(b.$2));
+  }
+
+  Future<void> carry(String oldHash, PageMap pages, {bool keepOld = false}) =>
+      library.carryOver(
+        oldHash: oldHash,
+        newHash: 'new',
+        path: '/docs/new.pdf',
+        displayName: 'new.pdf',
+        sizeBytes: 9,
+        mtime: DateTime(2026, 12, 7),
+        pages: pages,
+        keepOld: keepOld,
+      );
+
+  group('carryOver', () {
+    setUp(() async {
+      await record('old', lastPage: 3);
+      await library.setFavorite('old', true);
+      await library.addBookmark('old', 1, at: DateTime(2026));
+      await library.addBookmark('old', 3, at: DateTime(2026));
+      await annotate('old', 1, 'one');
+      await annotate('old', 2, 'two');
+      await annotate('old', 3, 'three');
+      await library.setReading('old');
+    });
+
+    test('moves everything along a reorder', () async {
+      await carry('old', const PageMap([3, 1, 2]));
+
+      expect(await library.findByHash('old'), isNull);
+      final row = (await library.findByHash('new'))!;
+      expect(row.path, '/docs/new.pdf');
+      expect(row.pageCount, 3);
+      expect(row.lastPage, 1); // old page 3 is now first
+      expect(row.isFavorite, isTrue);
+      expect(row.thumbPath, isNull);
+      expect(await library.bookmarkedPages('new'), [1, 2]);
+      expect(await library.bookmarkedPages('old'), isEmpty);
+      expect(await annotationsOf('new'), [
+        (1, 'three'),
+        (2, 'one'),
+        (3, 'two'),
+      ]);
+      expect(await annotationsOf('old'), isEmpty);
+      expect((await library.appState()).lastOpenDocHash, 'new');
+    });
+
+    test('deletes what was on deleted pages and copies duplicates', () async {
+      // Page 2 deleted, page 1 twice.
+      await carry('old', const PageMap([1, 1, 3]));
+
+      expect(await annotationsOf('new'), [
+        (1, 'one'),
+        (2, 'one'),
+        (3, 'three'),
+      ]);
+      // A bookmark stays with the first copy only.
+      expect(await library.bookmarkedPages('new'), [1, 3]);
+    });
+
+    test('a copy leaves the original as it was', () async {
+      await carry('old', const PageMap([2, 3]), keepOld: true);
+
+      final old = (await library.findByHash('old'))!;
+      expect(old.lastPage, 3);
+      expect(old.isFavorite, isTrue);
+      expect(await library.bookmarkedPages('old'), [1, 3]);
+      expect(await annotationsOf('old'), [
+        (1, 'one'),
+        (2, 'two'),
+        (3, 'three'),
+      ]);
+      expect((await library.appState()).lastOpenDocHash, 'old');
+
+      final copy = (await library.findByHash('new'))!;
+      expect(copy.lastPage, 2);
+      expect(copy.lastOpenedAt, isNull); // not in Recent until opened
+      expect(copy.isFavorite, isFalse);
+      expect(await library.bookmarkedPages('new'), [2]);
+      expect(await annotationsOf('new'), [(1, 'two'), (2, 'three')]);
+    });
+
+    test('an unchanged file only gets its new size and date', () async {
+      await library.carryOver(
+        oldHash: 'old',
+        newHash: 'old',
+        path: '/docs/old.pdf',
+        displayName: 'old.pdf',
+        sizeBytes: 42,
+        mtime: DateTime(2026, 12, 7),
+        pages: PageMap.identity(3),
+      );
+
+      final row = (await library.findByHash('old'))!;
+      expect(row.sizeBytes, 42);
+      expect(row.lastPage, 3);
+      expect(await annotationsOf('old'), hasLength(3));
+    });
+
+    test('a snapshot puts it all back', () async {
+      final before = await library.snapshot('old');
+      expect(
+        LibrarySnapshot.fromJson(
+          jsonDecode(jsonEncode(before.toJson())) as Map<String, Object?>,
+        ).annotations,
+        hasLength(3),
+      );
+      await carry('old', const PageMap([2]));
+
+      await library.restoreSnapshot(
+        before,
+        hash: 'old',
+        replacedHash: 'new',
+        path: '/docs/old.pdf',
+        sizeBytes: 1,
+        mtime: DateTime(2026),
+      );
+
+      expect(await library.findByHash('new'), isNull);
+      expect((await library.findByHash('old'))!.lastPage, 3);
+      expect(await library.bookmarkedPages('old'), [1, 3]);
+      expect(await annotationsOf('old'), [
+        (1, 'one'),
+        (2, 'two'),
+        (3, 'three'),
+      ]);
+      expect((await library.appState()).lastOpenDocHash, 'old');
+    });
+  });
+
+  group('DocumentSaver', () {
+    late Directory dir;
+    late FakePdfService pdf;
+    late FakeDocumentSource source;
+    late File original;
+    var clock = DateTime(2026, 12, 7, 10);
+
+    DocumentSaver saver({int keepBackups = 20, int maxBytes = 1 << 30}) =>
+        DocumentSaver(
+          pdf: pdf,
+          library: library,
+          source: source,
+          // The "fingerprint" is the content, so tests can read it.
+          hashFile: (path) async => File(path).readAsStringSync(),
+          backupsDir: Directory(p.join(dir.path, 'backups')),
+          workDir: Directory(p.join(dir.path, 'work')),
+          now: () => clock = clock.add(const Duration(minutes: 1)),
+          keepBackups: keepBackups,
+          maxBackupBytes: maxBytes,
+        );
+
+    Future<void> writeV2(String path) async =>
+        File(path).writeAsString('%PDF v2');
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync('pagewick_save');
+      pdf = FakePdfService(pageCount: 2);
+      source = FakeDocumentSource();
+      original = File(p.join(dir.path, 'Book.pdf'))
+        ..writeAsStringSync('%PDF v1');
+      await record('%PDF v1', path: original.path, lastPage: 3);
+      await annotate('%PDF v1', 3, 'kept');
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    List<String> folder() =>
+        dir.listSync().map((e) => p.basename(e.path)).toList()..sort();
+
+    test('replaces the file, keeps a backup and moves the library', () async {
+      final saved = await saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([3, 1]),
+        write: writeV2,
+      );
+
+      expect(original.readAsStringSync(), '%PDF v2');
+      expect(saved.hash, '%PDF v2');
+      expect(folder(), ['Book.pdf', 'backups']); // no temp file left
+      expect(source.scannedFiles, [original.path]);
+
+      final row = (await library.findByHash('%PDF v2'))!;
+      expect(row.pageCount, 2);
+      expect(row.lastPage, 1);
+      expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+      expect(await library.findByHash('%PDF v1'), isNull);
+
+      final backups = await saver().backups();
+      expect(backups, hasLength(1));
+      final backup = backups.single;
+      expect(backup.folder, saved.backup);
+      expect(File(backup.file).readAsStringSync(), '%PDF v1');
+      expect(p.basename(backup.file), 'Book.pdf');
+      expect(backup.originalPath, original.path);
+      expect(backup.hash, '%PDF v1');
+      expect(backup.library.document!.lastPage, 3);
+      expect(backup.library.annotations.single.page, 3);
+    });
+
+    test('a file that comes out wrong leaves everything alone', () async {
+      pdf.pageCount = 5; // not the 2 pages expected
+
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: writeV2,
+        ),
+        throwsA(
+          isA<SaveFailed>().having(
+            (e) => e.failure,
+            'failure',
+            SaveFailure.verifyFailed,
+          ),
+        ),
+      );
+
+      expect(original.readAsStringSync(), '%PDF v1');
+      expect(folder(), ['Book.pdf']);
+      expect(await annotationsOf('%PDF v1'), [(3, 'kept')]);
+      expect(source.scannedFiles, isEmpty);
+    });
+
+    test('a file that won\'t open counts as wrong', () async {
+      pdf.damaged = true;
+
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: writeV2,
+        ),
+        throwsA(isA<SaveFailed>()),
+      );
+      expect(original.readAsStringSync(), '%PDF v1');
+      expect(folder(), ['Book.pdf']);
+    });
+
+    test('a failed write says why and leaves no temp file', () async {
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: (path) async {
+            await File(path).writeAsString('%PDF half');
+            throw const FileSystemException(
+              'write',
+              '',
+              OSError('No space left on device', 28),
+            );
+          },
+        ),
+        throwsA(
+          isA<SaveFailed>().having(
+            (e) => e.failure,
+            'failure',
+            SaveFailure.noSpace,
+          ),
+        ),
+      );
+      expect(original.readAsStringSync(), '%PDF v1');
+      expect(folder(), ['Book.pdf']);
+    });
+
+    test('an encrypted file is checked with its password', () async {
+      pdf = FakePdfService(password: 'secret', pageCount: 2);
+
+      await saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([1, 2]),
+        write: writeV2,
+        password: 'secret',
+      );
+      expect(original.readAsStringSync(), '%PDF v2');
+
+      // A file that wants a different password isn't accepted.
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v2',
+          pages: const PageMap([1, 2]),
+          write: (path) async => File(path).writeAsString('%PDF v3'),
+          password: 'wrong',
+        ),
+        throwsA(isA<SaveFailed>()),
+      );
+      expect(original.readAsStringSync(), '%PDF v2');
+    });
+
+    test('keeps only the newest backups', () async {
+      for (var version = 2; version <= 5; version++) {
+        await saver(keepBackups: 2).replace(
+          path: original.path,
+          oldHash: '%PDF v${version - 1}',
+          pages: const PageMap([1, 2]),
+          write: (path) async => File(path).writeAsString('%PDF v$version'),
+        );
+      }
+
+      final backups = await saver().backups();
+      expect(
+        [for (final b in backups) File(b.file).readAsStringSync()],
+        ['%PDF v4', '%PDF v3'],
+      );
+    });
+
+    test('keeps backups under the size limit, but always the newest', () async {
+      for (var version = 2; version <= 3; version++) {
+        await saver(maxBytes: 1).replace(
+          path: original.path,
+          oldHash: '%PDF v${version - 1}',
+          pages: const PageMap([1, 2]),
+          write: (path) async => File(path).writeAsString('%PDF v$version'),
+        );
+      }
+
+      final backups = await saver().backups();
+      expect(backups, hasLength(1));
+      expect(File(backups.single.file).readAsStringSync(), '%PDF v2');
+    });
+
+    test('saves a copy in Documents and leaves the original', () async {
+      final saved = await saver().saveCopy(
+        name: 'Book (pages).pdf',
+        oldHash: '%PDF v1',
+        pages: const PageMap([3, 1]),
+        write: writeV2,
+      );
+
+      expect(saved.path, endsWith('/Documents/PageWick/Book (pages).pdf'));
+      expect(saved.hash, '%PDF v2');
+      expect(saved.backup, isNull);
+      expect(utf8.decode(source.documents['Book (pages).pdf']!), '%PDF v2');
+      expect(original.readAsStringSync(), '%PDF v1');
+      expect(Directory(p.join(dir.path, 'work')).listSync(), isEmpty);
+
+      expect(await annotationsOf('%PDF v1'), [(3, 'kept')]);
+      expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+      final copy = (await library.findByHash('%PDF v2'))!;
+      expect(copy.path, saved.path);
+      expect(copy.lastOpenedAt, isNull);
+    });
+  });
+}

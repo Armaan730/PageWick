@@ -54,6 +54,10 @@ abstract interface class DocumentSource {
   /// Works without All files access. Throws [DocumentAccessException].
   Future<String> saveToDocuments(String path, String name);
 
+  /// Tells the system's media index that the file at [path] changed, so
+  /// other apps (and [allPdfs]) see its new size and date.
+  Future<void> scanFile(String path);
+
   /// Lets the user choose photos with Android's photo picker (or the file
   /// picker on phones without it) and returns the paths of copies in the
   /// app's cache, in the order they were chosen. Empty when they cancel.
