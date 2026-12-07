@@ -47,9 +47,16 @@ Future<void> startPhotosToPdf(
   );
 }
 
+/// True while the photo picker or the scanner is open (or opening).
+bool _gettingPhotos = false;
+
 /// Photos from the photo picker, or with [scan] pages from the scanner, as
 /// copies in the cache (the old ones deleted first when [fresh]). Empty when
 /// the user backs out, or when it failed, which [messenger] says.
+///
+/// Empty, quietly, while one is already open: a second tap before Android
+/// has shown the first would otherwise be refused ("already open") and
+/// reported as a failure.
 Future<List<String>> _getPhotos(
   WidgetRef ref,
   AppLocalizations l10n,
@@ -57,6 +64,8 @@ Future<List<String>> _getPhotos(
   required bool scan,
   bool fresh = false,
 }) async {
+  if (_gettingPhotos) return const [];
+  _gettingPhotos = true;
   try {
     return scan
         ? await ref.read(scannerServiceProvider).scan(fresh: fresh)
@@ -67,6 +76,8 @@ Future<List<String>> _getPhotos(
   } on DocumentAccessException catch (e, stack) {
     ref.read(loggerProvider).error(e, stack, context: 'pick photos');
     messenger.showSnackBar(SnackBar(content: Text(l10n.newPdfPickFailed)));
+  } finally {
+    _gettingPhotos = false;
   }
   return const [];
 }

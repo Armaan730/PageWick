@@ -82,11 +82,23 @@ class FakeScanner implements ScannerService {
   @override
   Future<bool> isAvailable() async => available;
 
+  /// When set, the scanner stays open until it completes.
+  Completer<void>? hold;
+  bool _open = false;
+
   @override
   Future<List<String>> scan({bool fresh = false}) async {
+    // As DocumentScanner.kt: one scan at a time.
+    if (_open) throw const ScannerUnavailable('already open');
     calls.add(fresh);
     if (fails) throw const ScannerUnavailable('test');
-    return scans.isEmpty ? const [] : scans.removeAt(0);
+    _open = true;
+    try {
+      await hold?.future;
+      return scans.isEmpty ? const [] : scans.removeAt(0);
+    } finally {
+      _open = false;
+    }
   }
 }
 
@@ -208,10 +220,27 @@ class FakeDocumentSource implements DocumentSource {
   final pickedImages = <List<String>>[];
   final imagePicks = <bool>[];
 
+  /// When set, the picker stays open until it completes.
+  Completer<void>? holdImages;
+  bool _imagesOpen = false;
+
   @override
   Future<List<String>> pickImages({bool fresh = false}) async {
+    // As FileBridge.kt: one picker at a time.
+    if (_imagesOpen) {
+      throw const DocumentAccessException(
+        DocumentAccessFailure.io,
+        'A picker is already open',
+      );
+    }
     imagePicks.add(fresh);
-    return pickedImages.isEmpty ? const [] : pickedImages.removeAt(0);
+    _imagesOpen = true;
+    try {
+      await holdImages?.future;
+      return pickedImages.isEmpty ? const [] : pickedImages.removeAt(0);
+    } finally {
+      _imagesOpen = false;
+    }
   }
 
   /// What the file picker returns; null = the user cancelled.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -696,6 +697,25 @@ void main() {
       expect(render.calls.last.$1, '/cache/photos/d.jpg');
     });
 
+    testWidgets('a second tap while the picker opens does nothing', (
+      tester,
+    ) async {
+      final (_, source) = await open(tester);
+      source.pickedImages.add(['/cache/photos/d.jpg']);
+      final hold = source.holdImages = Completer();
+
+      await tester.tap(find.byTooltip('Add photos'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add photos'));
+      await tester.pump();
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(source.imagePicks, [true, false]);
+      expect(find.textContaining("Couldn't get the photos"), findsNothing);
+      expect(find.text('4 pages'), findsOneWidget);
+    });
+
     testWidgets('Back lets go of a page first, then asks before discarding', (
       tester,
     ) async {
@@ -1022,6 +1042,30 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(scanner.calls, [false], reason: 'keeps the photos so far');
+      expect(find.text('3 pages'), findsOneWidget);
+    });
+
+    testWidgets('a second tap while the scanner opens does nothing', (
+      tester,
+    ) async {
+      final (scanner, source) = await start(tester);
+      source.pickedImages.add(['/cache/photos/a.jpg']);
+      scanner.scans.add(scanned);
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
+      await tester.pumpAndSettle();
+      final hold = scanner.hold = Completer();
+
+      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.pump();
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(scanner.calls, [false]);
+      expect(find.textContaining("The scanner couldn't start"), findsNothing);
       expect(find.text('3 pages'), findsOneWidget);
     });
 
