@@ -51,6 +51,7 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 
 | | |
 |---|---|
+| **Make a PDF** | Scan pages with the camera (on phones with Google Play services) or pick photos, then crop, turn and order the pages before saving |
 | **Open from anywhere** | Browse folders, see every PDF on the phone, or open files from "Open with" and Share |
 | **Comfortable reading** | Scroll continuously or one page at a time, pinch and double-tap zoom, fit to width or to page, rotate the view |
 | **Search** | Find text anywhere in the document, with every match highlighted |
@@ -59,6 +60,9 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 | **Highlights and notes** | Highlight, underline or strike through text, add sticky notes and comments, change colours, and undo any change |
 | **Draw on the page** | A pen in five colours and three widths, and an eraser. Two fingers still scroll and zoom |
 | **All your annotations in one list** | Page by page, filtered by kind or colour. Tap one to go to it, or export them as Markdown or text |
+| **Annotations other apps can see** | Save a copy of the PDF with your highlights, notes and drawings written into it |
+| **Page tools** | Reorder, turn, duplicate and delete pages; extract pages, split a PDF or combine several. Bookmarks and annotations move with their pages |
+| **Earlier versions** | Saving over a PDF keeps the version it replaced, so you can restore it |
 | **Bookmarks and favourites** | Bookmark pages to come back to, and star documents to keep them at the top of Recent |
 | **Two pages side by side** | Turn the phone or tablet sideways to read pages in pairs, like an open book |
 | **Print, share and save** | Print through Android's print dialog, send the PDF to another app, or save a page as an image |
@@ -72,6 +76,7 @@ PageWick is checked with TalkBack and at 200% text size, and lays out for tablet
 ## Privacy
 
 - **Online only for updates, and only if you agree.** PageWick's one connection is the update check: a request to GitHub for the latest release, at most once a day, and only if you turned it on or tapped *Check for updates*. It sends nothing about you or your files. Links in a PDF open in your browser, and only after you confirm.
+- **The camera scanner is Google's.** *Scan with camera* opens the document scanner in Google Play services, which uses the camera on its own behalf; PageWick has no camera permission and strips the scanner's usage reporting.
 - **No ads, no tracking, no accounts.** No analytics or crash-reporting services. Logs stay on your phone unless you choose to share them.
 - **Your files stay where they are.** PageWick reads PDFs in place. Only files shared from apps like Gmail or WhatsApp are copied in, and you can delete those copies in Settings.
 
@@ -82,7 +87,7 @@ The details are in [PRIVACY.md](PRIVACY.md).
 - **Android 11 or newer only.** Windows is planned.
 - **Scanned PDFs can't be searched or copied from**, because they're pictures of text. OCR is planned.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
-- **Highlights, notes and drawings stay in PageWick.** They aren't written into the PDF, so other apps (and PageWick on another phone, unless you restore a backup) don't see them. Writing them into the PDF is on the [roadmap](#roadmap); until then, export them as Markdown or text, or back up your library.
+- **Annotations made in other apps can't be edited in PageWick.** It shows them, but only its own highlights, notes and drawings can be changed. Likewise, once saved into a copy with *Save a copy with annotations*, PageWick's annotations are part of that copy and are edited in the original.
 - **64-bit phones only.** The release APK runs on 64-bit ARM, which covers every recent phone. Phones whose Android is 32-bit (some budget Android Go models) and devices with Intel or AMD processors (a few Chromebooks and tablets) can't install it; they can build it from source.
 
 ## Building from source
@@ -108,10 +113,9 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.0** | The reader: opening, reading, search, copy, resume, page colours and library backup | ✅ Released |
 | **v1.1** | Bookmarks, favourites, two-page view, print, share, save a page as an image | ✅ Released |
 | **v1.2** | Highlights, underlines, notes and freehand drawing, with undo, a list of them all, and export | ✅ Released |
-| **Next** | Document scanner, and photos → PDF | Planned |
-| **Later** | Page tools: reorder, rotate, delete, merge and split; export highlights into the PDF | Planned |
-| | OCR, to search and copy text in scanned PDFs | Planned |
-| | A Windows version | Planned |
+| **v1.3** | Document scanner and photos → PDF; page tools: reorder, turn, delete, extract, split and combine; earlier versions; annotations saved into the PDF | ✅ Released |
+| **Next** | OCR, to search and copy text in scanned PDFs | Planned |
+| **Later** | A Windows version | Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 

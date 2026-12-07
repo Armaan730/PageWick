@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.3.0 (2026-12-07)
 
 Make a PDF from photos, or by scanning pages with the camera; rearrange the pages of any PDF; take pages out of a PDF, split it into several, or combine several into one; save a copy with your highlights and notes in it, for other apps to show.
 

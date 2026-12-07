@@ -27,9 +27,11 @@ When you tap a web link inside a PDF or on the About screen, PageWick asks first
 PageWick keeps the following in its private app storage. Other apps can't read it.
 
 - **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Each PDF is identified by a fingerprint (SHA-256) of its contents.
-- **Bookmarks and annotations:** the pages you bookmarked, and your highlights, underlines, strikethroughs, notes, comments and drawings. A mark keeps the words it covers (only when the PDF allows copying), so they can be listed and exported. None of this is written into your PDFs.
+- **Bookmarks and annotations:** the pages you bookmarked, and your highlights, underlines, strikethroughs, notes, comments and drawings. A mark keeps the words it covers (only when the PDF allows copying), so they can be listed and exported. None of this is written into your PDFs unless you save a copy with annotations (see below).
 - **Thumbnails:** small pictures of the first page, used in the Recent list.
 - **Photos and scans for a new PDF:** while you arrange them on the New PDF screen, PageWick works on copies, which it deletes when you leave that screen. The PDF you create is saved in Documents/PageWick, where other apps with access to your files can read it.
+- **PDFs being combined:** *Combine PDFs* copies each PDF you pick while you put them in order, and deletes the copies when you leave that screen.
+- **Earlier versions of your PDFs:** when PageWick saves changes over a PDF (for example after *Organise pages*), it first keeps a copy of the version it replaces, with its bookmarks and annotations, so you can restore it. It keeps the 20 newest, up to 512 MB in all. Settings → Earlier versions of PDFs lists them and deletes them.
 - **Imported copies:** when another app shares a PDF that PageWick can't open where it is (for example from Gmail or WhatsApp), PageWick keeps a copy. You can see and delete these in Settings → Imported copies.
 - **Settings:** theme, default reading mode and similar preferences, including whether to check for updates and when the last check was.
 - **Downloaded updates:** an update's APK, kept until it's installed, then deleted.
@@ -43,7 +45,7 @@ Settings → Back up library saves your library, bookmarks, annotations and thum
 
 ## Exported annotations
 
-In a document's Annotations tab, *Save as Markdown* writes your highlights and notes to a file in Downloads, where other apps with access to Downloads can read it. *Share as text* hands them to the app you choose. Nothing is exported unless you ask.
+In a document's Annotations tab, *Save as Markdown* writes your highlights and notes to a file in Downloads, where other apps with access to Downloads can read it. *Share as text* hands them to the app you choose. *Save a copy with annotations* (also in the reader's ⋮ menu) writes them into a new copy of the PDF in Documents/PageWick, where anyone you give the file to, and any app that opens it, can see them, including the text of your notes and comments. Nothing is exported unless you ask.
 
 ## Permissions
 
