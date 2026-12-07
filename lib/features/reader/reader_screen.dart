@@ -898,6 +898,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         ref.invalidate(earlierVersionsProvider);
         // As a Recent document, so an imported copy stays one.
         final row = hash == null ? null : await _library.findByHash(hash);
+        if (!mounted) return;
         await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
       case OrganiseCopied(:final path):
         _offerToOpen([path]);
@@ -943,6 +944,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
     // As a Recent document, so an imported copy stays one.
     final row = await _library.findByPath(path);
+    if (!mounted) return;
     await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
   }
 
@@ -1028,6 +1030,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ? ContentsTab.annotations
           : ContentsTab.contents,
     );
+    if (!mounted) return;
     switch (choice) {
       case GoToDest(:final dest):
         await _jump((c) => c.goToDest(dest));
@@ -1139,8 +1142,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_savingAnnotated || annotations == null || annotations.isEmpty) {
       return;
     }
+    // Everything needed is read now: the reader may be closed while the
+    // copy is written, and the copy is still saved and announced.
     final l10n = AppLocalizations.of(context);
     final messenger = _messenger;
+    final saver = ref.read(documentSaverProvider);
+    final pdf = ref.read(pdfServiceProvider);
+    final document = widget.document;
     _savingAnnotated = true;
     messenger
       ..removeCurrentSnackBar()
@@ -1156,9 +1164,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       // The copy takes the reading position along.
       await _flushPosition();
       saved = await saveAnnotatedCopy(
-        saver: ref.read(documentSaverProvider),
-        pdf: ref.read(pdfServiceProvider),
-        document: widget.document,
+        saver: saver,
+        pdf: pdf,
+        document: document,
         annotations: annotations,
       );
     } on AnnotatingNotAllowed {
@@ -1170,12 +1178,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           : l10n.annotatedCopyFailed;
     } finally {
       _savingAnnotated = false;
-      messenger.removeCurrentSnackBar();
+      // Gone only when the whole app is.
+      if (messenger.mounted) messenger.removeCurrentSnackBar();
     }
-    if (saved != null) {
-      if (mounted) _offerToOpen([saved]);
-    } else {
-      messenger.showSnackBar(SnackBar(content: Text(failure!)));
+    if (mounted) {
+      if (saved != null) return _offerToOpen([saved]);
+    } else if (saved != null && messenger.mounted) {
+      // The reader has closed: say where it went, without Open (which would
+      // replace a reader that isn't there).
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.organiseCopySaved(p.basename(saved)))),
+      );
+      return;
+    }
+    if (failure != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
     }
   }
 
