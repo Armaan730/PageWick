@@ -61,6 +61,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Android
 
+- **R8 full mode drops constructors that only reflection uses, in the release build only.** Since AGP 8, a rule like `-keep class * implements X` keeps the class but no longer its no-argument constructor. ML Kit's own rule (in `firebase-components`) is written that way, and ML Kit creates its `CommonComponentRegistrar` by reflection, so in v1.3.0 the scanner crashed with a NullPointerException in `getClient` while the debug build worked. `android/app/proguard-rules.pro` (Flutter adds it to the release build when it exists) keeps the constructors. A `ComponentDiscovery: Could not instantiate …` warning at start-up in logcat is the sign. Try every feature that uses a Google or other reflective library in the release build, not just the debug one.
 - **Downloads gives a file the extension of its MIME type.** Saving `notes.md` as `text/plain` through MediaStore makes `notes.md.txt`; save Markdown as `text/markdown`.
 
 ## Emulator

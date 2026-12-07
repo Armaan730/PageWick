@@ -77,10 +77,15 @@ class DocumentScanner(
             .setGalleryImportAllowed(true)
             .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .build()
+        val start = try {
+            GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
+        } catch (e: Exception) {
+            // Not yet waiting, so the next tap can try again.
+            return result.error("unavailable", e.message, null)
+        }
         pending = result
         this.fresh = fresh
-        GmsDocumentScanning.getClient(options)
-            .getStartScanIntent(activity)
+        start
             .addOnSuccessListener { sender ->
                 try {
                     @Suppress("DEPRECATION") // FlutterActivity has no ActivityResult API

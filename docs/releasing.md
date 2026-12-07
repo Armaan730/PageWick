@@ -25,7 +25,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
    & "$bt\aapt2.exe" dump badging build\app\outputs\flutter-apk\app-release.apk | Select-String "package:|permission|native-code"
    ```
    The certificate SHA-256 matches the README, the package is `com.armaan730.pagewick` with the new version, `native-code` lists only `arm64-v8a` (about 15 MB), and the permissions are exactly these four: MANAGE_EXTERNAL_STORAGE, INTERNET (the update check only), REQUEST_INSTALL_PACKAGES and `com.armaan730.pagewick.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by AndroidX). Anything new came from a dependency: find out why before publishing.
-5. **Try it.** Install it over the previous release on the phone: the library and reading positions must still be there. Use it for real reading for a few days before publishing a major version.
+5. **Try it.** Install it over the previous release on the phone: the library and reading positions must still be there. Then use each feature the release adds in this build, not only in a debug build: R8 shrinks only the release build and can break code that libraries reach by reflection (v1.3.0's scanner; docs/gotchas.md). Use it for real reading for a few days before publishing a major version.
 6. **Name and checksum.**
    ```powershell
    Copy-Item build\app\outputs\flutter-apk\app-release.apk PageWick-1.0.0.apk
