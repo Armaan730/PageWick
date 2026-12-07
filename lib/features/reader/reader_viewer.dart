@@ -243,6 +243,43 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       ..add(mark(l10n.markStrikeout, AnnotationKind.strikeout));
   }
 
+  /// Where the last finger came down on the viewer (global coordinates).
+  Offset? _lastDown;
+
+  /// pdfrx counts every annotation with a comment or a date as a link, even
+  /// one that goes nowhere, such as a highlight made in another app
+  /// (docs/gotchas.md). Only links that go somewhere are links here.
+  static bool _goesSomewhere(PdfLink link) =>
+      link.dest != null || link.url != null;
+
+  /// Real links in the usual tint; the others aren't links.
+  static void _paintLinks(
+    Canvas canvas,
+    Rect pageRect,
+    PdfPage page,
+    List<PdfLink> links,
+  ) {
+    final paint = Paint()..color = Colors.blue.withAlpha(50);
+    for (final link in links) {
+      if (!_goesSomewhere(link)) continue;
+      for (final rect in link.rects) {
+        canvas.drawRect(
+          rect.toRectInDocument(page: page, pageRect: pageRect),
+          paint,
+        );
+      }
+    }
+  }
+
+  /// pdfrx takes a tap on any "link" for itself, so a tap on one that goes
+  /// nowhere is passed on as a tap on the page.
+  void _onLinkTap(PdfLink link) {
+    if (_goesSomewhere(link)) return widget.onLinkTap(link);
+    final down = _lastDown;
+    final position = down == null ? null : _controller.globalToDocument(down);
+    if (position != null) _onPageTap(context, _controller, position);
+  }
+
   bool _onTap(
     BuildContext context,
     PdfViewerController controller,
@@ -250,23 +287,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   ) {
     switch (details.type) {
       case PdfViewerGeneralTapType.tap:
-        // A tap with text selected only clears the selection (returning
-        // true stops pdfrx doing it, so we do it here).
-        final selection = controller.textSelectionDelegate;
-        if (selection.hasSelectedText) {
-          selection.clearTextSelection();
-          return true;
-        }
-        if (widget.onPageTap(details.documentPosition, controller)) {
-          return true;
-        }
-        // Links are handled before this is called, so a tap on a link
-        // never toggles the bars. With TalkBack on the bars stay: tapping
-        // the page to bring them back isn't something TalkBack users can
-        // easily do.
-        if (MediaQuery.accessibleNavigationOf(context)) return true;
-        ref.read(readerProvider(widget.document).notifier).toggleBars();
-        return true;
+        return _onPageTap(context, controller, details.documentPosition);
       case PdfViewerGeneralTapType.doubleTap:
         // coverScale is the "home" zoom of the current fit.
         final home = controller.coverScale;
@@ -281,6 +302,27 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     }
   }
 
+  bool _onPageTap(
+    BuildContext context,
+    PdfViewerController controller,
+    Offset documentPosition,
+  ) {
+    // A tap with text selected only clears the selection (returning true
+    // stops pdfrx doing it, so we do it here).
+    final selection = controller.textSelectionDelegate;
+    if (selection.hasSelectedText) {
+      selection.clearTextSelection();
+      return true;
+    }
+    if (widget.onPageTap(documentPosition, controller)) return true;
+    // Links are handled before this is called, so a tap on a link never
+    // toggles the bars. With TalkBack on the bars stay: tapping the page to
+    // bring them back isn't something TalkBack users can easily do.
+    if (MediaQuery.accessibleNavigationOf(context)) return true;
+    ref.read(readerProvider(widget.document).notifier).toggleBars();
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final paged = widget.mode == ScrollMode.paged;
@@ -288,39 +330,45 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     // Room for the bars before the first page and after the last, so they
     // don't cover them.
     final bars = ReaderInsets.of(context);
-    return PdfViewer(
-      widget.documentRef,
-      controller: _controller,
-      initialPageNumber: widget.initialPage,
-      params: PdfViewerParams(
-        boundaryMargin: paged
-            ? null
-            : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
-        backgroundColor: decor.readerBackdrop,
-        pageDropShadow: decor.pageShadow,
-        interactionEndFrictionCoefficient: readerFlingFriction,
-        pageImageColorFilter: widget.pageColour.filter,
-        layoutStrategy: readerPageLayout(
-          widget.mode,
-          widget.fit,
-          twoPages: widget.twoPages,
+    return Listener(
+      onPointerDown: (event) => _lastDown = event.position,
+      child: PdfViewer(
+        widget.documentRef,
+        controller: _controller,
+        initialPageNumber: widget.initialPage,
+        params: PdfViewerParams(
+          boundaryMargin: paged
+              ? null
+              : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
+          backgroundColor: decor.readerBackdrop,
+          pageDropShadow: decor.pageShadow,
+          interactionEndFrictionCoefficient: readerFlingFriction,
+          pageImageColorFilter: widget.pageColour.filter,
+          layoutStrategy: readerPageLayout(
+            widget.mode,
+            widget.fit,
+            twoPages: widget.twoPages,
+          ),
+          paging: paged ? const PdfPaging() : null,
+          onPageChanged: (page) {
+            if (page != null) {
+              ref.read(readerProvider(widget.document).notifier).setPage(page);
+            }
+          },
+          onGeneralTap: _onTap,
+          onViewerReady: _onViewerReady,
+          // Annotations first, so search matches show on top of them.
+          pagePaintCallbacks: [
+            widget.paintAnnotations,
+            widget.paintSearchMatches,
+          ],
+          customizeContextMenuItems: _customizeMenu,
+          pageOverlaysBuilder: widget.buildPageOverlays,
+          linkHandlerParams: PdfLinkHandlerParams(
+            onLinkTap: _onLinkTap,
+            customPainter: _paintLinks,
+          ),
         ),
-        paging: paged ? const PdfPaging() : null,
-        onPageChanged: (page) {
-          if (page != null) {
-            ref.read(readerProvider(widget.document).notifier).setPage(page);
-          }
-        },
-        onGeneralTap: _onTap,
-        onViewerReady: _onViewerReady,
-        // Annotations first, so search matches show on top of them.
-        pagePaintCallbacks: [
-          widget.paintAnnotations,
-          widget.paintSearchMatches,
-        ],
-        customizeContextMenuItems: _customizeMenu,
-        pageOverlaysBuilder: widget.buildPageOverlays,
-        linkHandlerParams: PdfLinkHandlerParams(onLinkTap: widget.onLinkTap),
       ),
     );
   }

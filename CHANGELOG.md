@@ -4,7 +4,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
-Make a PDF from photos, or by scanning pages with the camera; rearrange the pages of any PDF; take pages out of a PDF, split it into several, or combine several into one.
+Make a PDF from photos, or by scanning pages with the camera; rearrange the pages of any PDF; take pages out of a PDF, split it into several, or combine several into one; save a copy with your highlights and notes in it, for other apps to show.
 
 ### Starting a new PDF
 - New PDF is in the top bar of the home screen, beside Settings. It offers *Scan with camera* (on phones with Google Play services), *Choose photos* and *Combine PDFs*.
@@ -69,10 +69,17 @@ Make a PDF from photos, or by scanning pages with the camera; rearrange the page
 - **Save as copy** saves the version as "Book (earlier version).pdf" in Documents/PageWick, leaving the file as it is.
 - **Delete this version**, or *Delete all*, frees the space. PageWick keeps the 20 newest versions, up to 512 MB in all; the oldest go first.
 
+### Highlights and notes in other apps
+- *Save a copy with annotations*, in the reader's ⋮ menu (when the document has some) and in the Export menu of the Annotations list, saves "Book (annotated).pdf" in Documents/PageWick with your highlights, underlines, strikethroughs, notes and drawings written into the PDF. Other apps, such as Chrome, Firefox or Adobe Acrobat, show them, and list the notes and comments.
+- In other apps highlights are a see-through yellow, so the text under them stays readable.
+- The copy keeps your bookmarks and reading position, and a password-protected PDF keeps its password. The document itself stays as it is.
+- Some PDFs' authors don't allow annotations to be added; PageWick says so and saves nothing. You can still save the annotations as Markdown.
+
 ### Reading
 - Flicking through a document now carries the pages much further: a quick flick moves about six pages where it used to move one or two, about as far as a list scrolls in other apps. A slow drag still stops where your finger lifts, and *One page at a time* still turns one page per flick.
 
 ### Fixes
+- Highlights, notes and other annotations made in other apps were drawn with a blue box like a link, and tapping them did nothing. They now look as their app made them, and a tap on one works like a tap on the page (for example to show the bars or place a note).
 - Coming back to PageWick while a document was open (after switching to another app, or from the home screen) could replace the page with "Something went wrong". The document now stays as you left it.
 
 ### Privacy

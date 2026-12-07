@@ -106,6 +106,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## pdfrx
 
+- **Annotations from other apps count as links in pdfrx.** Any annotation with a comment, author or date comes back from `loadLinks` with no page and no address, so the default link painter tints it blue and a tap on it never reaches `onGeneralTap`. The reader filters them out (pdfrx-notes.md, Taps and links). Anything new that uses `PdfLink`s should skip links whose `dest` and `url` are both null.
 See `docs/pdfrx-notes.md`. The biggest one: don't rebuild the `PdfViewer` widget on every page change, because each rebuild forces a relayout.
 
 - **Rearranging a document's own pages with pdfrx (`pages =`, then `saveTo`) silently drops moves, deletions and duplicates** in pdfrx_engine 0.10.0; only turns survive, and the file still saves. Found while testing Organise pages against real PDFium. PageWick calls PDFium directly for it (`page_arranger.dart`); details in `docs/pdfrx-notes.md`. Always check saved files' page order in a test with real PDFium, not only the fake.

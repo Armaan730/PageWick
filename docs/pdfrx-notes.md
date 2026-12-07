@@ -61,6 +61,7 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 - **Link taps are dispatched before `onGeneralTap`** (via the overlay hit tester), so using a single tap to toggle the bars doesn't break links.
 - `linkHandlerParams: PdfLinkHandlerParams(onLinkTap: (PdfLink link) {...}, linkColor:, enableAutoLinkDetection: true)`. `PdfLink` has `url` (`Uri?`), `dest` (`PdfDest?`), `rects`, `annotation`. Use `controller.goToDest(link.dest)` for internal links.
 - Auto link detection is **on by default**: plain text that looks like a URL becomes tappable.
+- ⚠️ **Every annotation with a `/Contents`, `/T`, `/M`, `/CreationDate` or `/Subj` comes back as a `PdfLink`** (`_loadAnnotLinks`), with `dest` and `url` null and only `annotation` set: highlights and notes from Acrobat, and PageWick's exported copies. The default painter tints them like links, and a tap on one goes to `onLinkTap` instead of `onGeneralTap`. The reader paints only links with a `dest` or `url` (`customPainter`) and turns a tap on any other into a page tap, using the last pointer-down position and `controller.globalToDocument` (`reader_viewer.dart`).
 
 ## Rotation (view only)
 

@@ -15,6 +15,8 @@ import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/saving/document_saver.dart';
+import '../annotations/annotated_copy.dart';
 import '../annotations/annotation_geometry.dart';
 import '../annotations/annotation_history.dart';
 import '../annotations/annotation_list.dart';
@@ -1120,6 +1122,60 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             SnackBar(content: Text(l10n.annotationsShareFailed)),
           );
         }
+      case AnnotationExportFormat.pdf:
+        await _saveAnnotatedCopy();
+    }
+  }
+
+  /// True while an annotated copy is being written, so a second tap waits.
+  bool _savingAnnotated = false;
+
+  /// Saves a copy in Documents/PageWick with the annotations written into
+  /// the PDF, so other apps show them, and offers to open it.
+  Future<void> _saveAnnotatedCopy() async {
+    final annotations = ref
+        .read(annotationsProvider(widget.document.hash))
+        .value;
+    if (_savingAnnotated || annotations == null || annotations.isEmpty) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final messenger = _messenger;
+    _savingAnnotated = true;
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.annotatedCopySaving),
+          duration: const Duration(minutes: 5),
+        ),
+      );
+    String? failure;
+    String? saved;
+    try {
+      // The copy takes the reading position along.
+      await _flushPosition();
+      saved = await saveAnnotatedCopy(
+        saver: ref.read(documentSaverProvider),
+        pdf: ref.read(pdfServiceProvider),
+        document: widget.document,
+        annotations: annotations,
+      );
+    } on AnnotatingNotAllowed {
+      failure = l10n.annotatedCopyNotAllowed;
+    } catch (e, stack) {
+      _logger.error(e, stack, context: 'annotated copy');
+      failure = e is SaveFailed && e.failure == SaveFailure.noSpace
+          ? l10n.saveFailedNoSpace
+          : l10n.annotatedCopyFailed;
+    } finally {
+      _savingAnnotated = false;
+      messenger.removeCurrentSnackBar();
+    }
+    if (saved != null) {
+      if (mounted) _offerToOpen([saved]);
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(failure!)));
     }
   }
 
@@ -1309,6 +1365,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShowInfo: _showInfo,
                 onShare: _share,
                 onSavePageImage: _savePageImage,
+                onSaveAnnotated: _saveAnnotatedCopy,
                 onPrint: _print,
                 onOrganise: _organise,
                 onExtract: _extract,

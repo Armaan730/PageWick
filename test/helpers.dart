@@ -369,6 +369,25 @@ class FakePdfService implements PdfService {
     _unlocked.add(path);
     await File(path).writeAsString('%PDF-1.7 combined ${sources.length}');
   }
+
+  /// Every [writeAnnotated] call: the marks and the password it was given.
+  final annotated = <(List<PdfMark>, String?)>[];
+
+  /// Set to make [writeAnnotated] throw.
+  Object? annotateError;
+
+  @override
+  Future<void> writeAnnotated(
+    String sourcePath,
+    String path,
+    List<PdfMark> marks, {
+    String? password,
+  }) async {
+    if (annotateError case final error?) throw error;
+    annotated.add((marks, password));
+    _written[path] = _written[sourcePath] ?? pageCount;
+    await File(path).writeAsString('%PDF-1.7 annotated ${marks.length}');
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {

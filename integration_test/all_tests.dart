@@ -18,6 +18,7 @@ import '../test/core/pdf_service_test.dart' as pdf_service;
 import '../test/core/saving_test.dart' as saving;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
+import '../test/features/annotated_copy_test.dart' as annotated_copy;
 import '../test/features/annotation_editing_test.dart' as annotation_editing;
 import '../test/features/annotations_panel_test.dart' as annotations_panel;
 import '../test/features/annotations_test.dart' as annotations;
@@ -66,6 +67,7 @@ void main() {
   group('saving', saving.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
+  group('annotated_copy', annotated_copy.main);
   group('annotations', annotations.main);
   group('annotation_editing', annotation_editing.main);
   group('annotations_panel', annotations_panel.main);

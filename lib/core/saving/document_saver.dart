@@ -176,14 +176,16 @@ class DocumentSaver {
 
   /// Saves what [write] writes as a new PDF called [name] in
   /// Documents/PageWick, leaving the document of [oldHash] as it is. Its
-  /// bookmarks and annotations are copied to the new file along [pages].
-  /// Throws [SaveFailed].
+  /// bookmarks and annotations are copied to the new file along [pages];
+  /// without [withAnnotations], only the bookmarks (for a copy that has the
+  /// annotations written into it). Throws [SaveFailed].
   Future<SavedFile> saveCopy({
     required String name,
     required String oldHash,
     required PageMap pages,
     required Future<void> Function(String tempPath) write,
     String? password,
+    bool withAnnotations = true,
   }) async {
     await workDir.create(recursive: true);
     final temp = File(p.join(workDir.path, 'copy.pdf'));
@@ -197,6 +199,7 @@ class DocumentSaver {
           oldHash: oldHash,
           pages: pages,
           keepOld: true,
+          withAnnotations: withAnnotations,
           // The copy has the same bytes; Documents may not be readable by
           // path on every phone, the work folder always is.
           statOf: temp.path,
@@ -464,6 +467,7 @@ class DocumentSaver {
     required String oldHash,
     required PageMap pages,
     required bool keepOld,
+    bool withAnnotations = true,
     String? statOf,
   }) async {
     final measured = statOf ?? path;
@@ -486,6 +490,7 @@ class DocumentSaver {
       mtime: mtime,
       pages: pages,
       keepOld: keepOld,
+      withAnnotations: withAnnotations,
     );
     return hash;
   }

@@ -2577,6 +2577,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earlier versions deleted'**
   String get earlierVersionsDeletedAll;
+
+  /// Reader ⋮ menu and the Annotations list's Export menu: saves a new PDF in Documents/PageWick with the highlights, notes and drawings written into it, so other apps show them.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy with annotations'**
+  String get annotatedCopyMenu;
+
+  /// No description provided for @annotatedCopySaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a copy with annotations…'**
+  String get annotatedCopySaving;
+
+  /// No description provided for @annotatedCopyNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The author of this PDF doesn\'t allow annotations to be added to it. You can still save them as Markdown from the Annotations list.'**
+  String get annotatedCopyNotAllowed;
+
+  /// No description provided for @annotatedCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the copy with annotations.'**
+  String get annotatedCopyFailed;
 }
 
 class _AppLocalizationsDelegate

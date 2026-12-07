@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-07 — Phase 11, step 6: Save a copy with annotations
+
+- **One action, two ways in:** *Save a copy with annotations* in the reader's ⋮ menu (only when the document has annotations, like *Earlier versions*) and in the Annotations list's Export menu, beside Markdown and text. From the list it writes **all** the annotations, drawings included, whatever chips are chosen: the list leaves drawings out, and a PDF with half its marks would be a surprise.
+- **Always a copy**, "Book (annotated).pdf" in Documents/PageWick, through `DocumentSaver.saveCopy` (checked before it's kept), never over the file: once in the PDF, PageWick's own annotations can't be edited there (that needs the optional import, not done), so the original keeps the editable ones.
+- **The copy takes the bookmarks and reading position, not the annotations.** The reader draws a PDF's own annotations (pdfrx renders them), so copying the rows too would draw every mark twice. `saveCopy` and `carryOver` gained `withAnnotations`.
+- **Marks are written as the reader draws them:** the same line boxes, underline and strikethrough thickness (`underlineOf`, `strikeoutOf`), colours and pen widths; highlights at 40% (step 5). Each gets `/NM` "pagewick-<row id>" and its last change as `/M`, for a future import. Rows whose shape can't be read are skipped (`pdfMarksOf` in `lib/features/annotations/annotated_copy.dart`).
+- **Progress and failures as messages:** "Saving a copy with annotations…" while it works, then the usual "Saved as … in Documents/PageWick" with Open (the copy opens with the same password). A PDF that forbids annotating gets "The author of this PDF doesn't allow annotations to be added to it…", pointing to Markdown; nothing is saved.
+- **Fixed on the way: other apps' annotations looked like links.** pdfrx 0.10.0 lists every annotation that has a comment, author or date as a `PdfLink` with no target, so the reader painted a blue link box over them and swallowed taps on them (a note couldn't be placed there, the bars didn't toggle). The reader now paints only links with a page or web address (`customPainter`), and passes a tap on a target-less one on as a page tap (`reader_viewer.dart`). This affected any PDF annotated in Acrobat, not only PageWick's copies.
+- Checked on the emulator: the field guide with a highlight, underline, note and stroke → the copy (88 KB) opens in PageWick with the marks drawn from the file and no blue boxes; taps on them toggle the bars; its links still work; pdf.js draws the pulled file the same; the locked sample's copy keeps its password and note; `no-annotating.pdf` shows the message and saves nothing.
+
 ## 2026-12-07 — Phase 11, step 5: annotation export spike
 
 - **PDFium is the writer** (PLAN.md option A), called directly through `pdfium_dart` on pdfrx's own PDFium worker (`PdfrxEntryFunctions.instance.compute`), like the page tools. It's MIT/BSD, already in the app, and will work on Windows too. `syncfusion_flutter_pdf` (option B) wasn't needed, so its proprietary licence never had to be accepted by people building PageWick from source.

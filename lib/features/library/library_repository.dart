@@ -258,6 +258,7 @@ class LibraryRepository {
     required DateTime mtime,
     required PageMap pages,
     bool keepOld = false,
+    bool withAnnotations = true,
   }) => _db.transaction(() async {
     if (oldHash == newHash) {
       await _updateDocument(
@@ -306,7 +307,11 @@ class LibraryRepository {
             mode: InsertMode.insertOrIgnore,
           );
     }
-    for (final annotation in await _annotationsOf(oldHash)) {
+    // A copy with its annotations written into the file shows them already.
+    final annotations = keepOld && !withAnnotations
+        ? const <Annotation>[]
+        : await _annotationsOf(oldHash);
+    for (final annotation in annotations) {
       final moved = pages.newPagesOf(annotation.page);
       // Moving keeps the row (and its id) for the first copy.
       final copies = keepOld ? moved : moved.skip(1);

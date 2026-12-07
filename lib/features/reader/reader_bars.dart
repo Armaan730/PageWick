@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
+import '../annotations/annotations_repository.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../earlier_versions/earlier_versions_screen.dart';
 import '../opening/open_document.dart';
@@ -74,6 +75,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onShowInfo,
     required this.onShare,
     required this.onSavePageImage,
+    this.onSaveAnnotated,
     required this.onPrint,
     required this.onOrganise,
     required this.onExtract,
@@ -90,6 +92,9 @@ class ReaderTopBar extends ConsumerWidget {
   final VoidCallback onShowInfo;
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
+
+  /// Shown only when the document has annotations.
+  final VoidCallback? onSaveAnnotated;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
@@ -146,6 +151,7 @@ class ReaderTopBar extends ConsumerWidget {
                   onShowInfo: onShowInfo,
                   onShare: onShare,
                   onSavePageImage: onSavePageImage,
+                  onSaveAnnotated: onSaveAnnotated,
                   onPrint: onPrint,
                   onOrganise: onOrganise,
                   onExtract: onExtract,
@@ -466,6 +472,7 @@ class _MoreButton extends ConsumerWidget {
     required this.onShowInfo,
     required this.onShare,
     required this.onSavePageImage,
+    this.onSaveAnnotated,
     required this.onPrint,
     required this.onOrganise,
     required this.onExtract,
@@ -480,6 +487,9 @@ class _MoreButton extends ConsumerWidget {
   final VoidCallback onShowInfo;
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
+
+  /// Shown only when the document has annotations.
+  final VoidCallback? onSaveAnnotated;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
@@ -500,6 +510,10 @@ class _MoreButton extends ConsumerWidget {
     final continuous = state.mode == ScrollMode.continuous;
     final hasEarlierVersions =
         ref.watch(hasEarlierVersionsProvider(document.path)).value ?? false;
+    final hasAnnotations = ref.watch(
+      annotationsProvider(document.hash)
+          .select((annotations) => annotations.value?.isNotEmpty ?? false),
+    );
     return PopupMenuButton<VoidCallback>(
       icon: const Icon(Icons.more_vert),
       tooltip: l10n.moreTooltip,
@@ -623,6 +637,15 @@ class _MoreButton extends ConsumerWidget {
             title: Text(l10n.savePageImage),
           ),
         ),
+        if ((onSaveAnnotated, hasAnnotations) case (final save?, true))
+          PopupMenuItem(
+            value: save,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.border_color_outlined),
+              title: Text(l10n.annotatedCopyMenu),
+            ),
+          ),
         PopupMenuItem(
           value: onPrint,
           child: ListTile(

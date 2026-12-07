@@ -1521,4 +1521,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earlierVersionsDeletedAll => 'Earlier versions deleted';
+
+  @override
+  String get annotatedCopyMenu => 'Save a copy with annotations';
+
+  @override
+  String get annotatedCopySaving => 'Saving a copy with annotations…';
+
+  @override
+  String get annotatedCopyNotAllowed =>
+      'The author of this PDF doesn\'t allow annotations to be added to it. You can still save them as Markdown from the Annotations list.';
+
+  @override
+  String get annotatedCopyFailed => 'Couldn\'t save the copy with annotations.';
 }

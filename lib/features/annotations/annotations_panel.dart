@@ -15,6 +15,10 @@ enum AnnotationExportFormat {
 
   /// Plain text through Android's share sheet (into a notes app, an email…).
   text,
+
+  /// A copy of the PDF with all its annotations written in, whatever is
+  /// shown, drawings too.
+  pdf,
 }
 
 /// The Annotations tab of the contents sheet: every highlight, underline,
@@ -265,6 +269,11 @@ class _ExportButton extends StatelessWidget {
           leadingIcon: const Icon(Icons.share),
           onPressed: () => onExport(AnnotationExportFormat.text),
           child: Text(l10n.annotationsShareText),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.border_color_outlined),
+          onPressed: () => onExport(AnnotationExportFormat.pdf),
+          child: Text(l10n.annotatedCopyMenu),
         ),
       ],
       builder: (context, menu, _) => TextButton.icon(

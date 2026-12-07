@@ -7,7 +7,10 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'annotation_writer.dart';
 import 'page_arranger.dart';
+
+export 'annotation_writer.dart' show AnnotatingNotAllowed, PdfMark, PdfMarkKind;
 
 /// A PDF opened by [PdfService], plus what was learned while opening it.
 class OpenedPdf {
@@ -132,6 +135,17 @@ abstract interface class PdfService {
   /// Writes one PDF to [path] with all the pages of each of [sources], in
   /// order. The result has no password. Throws as [writeArranged] does.
   Future<void> writeCombined(String path, List<PdfSource> sources);
+
+  /// Writes the PDF at [sourcePath] to [path] with [marks] added as PDF
+  /// annotations, which other apps show too. A password-protected file
+  /// stays protected. Throws [AnnotatingNotAllowed] when the PDF's author
+  /// turned annotating off, and otherwise as [writeArranged] does.
+  Future<void> writeAnnotated(
+    String sourcePath,
+    String path,
+    List<PdfMark> marks, {
+    String? password,
+  });
 }
 
 /// A PDF to read pages from, with its password when it has one.
@@ -241,6 +255,19 @@ class PdfrxPdfService implements PdfService {
     outPath: path,
     sources: [for (final page in pages) page.source],
     turns: [for (final page in pages) page.quarterTurns],
+    password: password,
+  );
+
+  @override
+  Future<void> writeAnnotated(
+    String sourcePath,
+    String path,
+    List<PdfMark> marks, {
+    String? password,
+  }) => writeAnnotatedPdf(
+    sourcePath: sourcePath,
+    outPath: path,
+    marks: marks,
     password: password,
   );
 

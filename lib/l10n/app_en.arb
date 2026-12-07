@@ -907,5 +907,12 @@
       }
     }
   },
-  "earlierVersionsDeletedAll": "Earlier versions deleted"
+  "earlierVersionsDeletedAll": "Earlier versions deleted",
+  "annotatedCopyMenu": "Save a copy with annotations",
+  "@annotatedCopyMenu": {
+    "description": "Reader ⋮ menu and the Annotations list's Export menu: saves a new PDF in Documents/PageWick with the highlights, notes and drawings written into it, so other apps show them."
+  },
+  "annotatedCopySaving": "Saving a copy with annotations…",
+  "annotatedCopyNotAllowed": "The author of this PDF doesn't allow annotations to be added to it. You can still save them as Markdown from the Annotations list.",
+  "annotatedCopyFailed": "Couldn't save the copy with annotations."
 }

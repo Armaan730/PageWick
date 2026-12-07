@@ -250,6 +250,20 @@ void main() {
       expect(find.text('“Marked”'), findsOneWidget);
     });
 
+    testWidgets('Export offers a copy of the PDF with them', (tester) async {
+      final rows = [
+        _mark(1, 3, [const PdfRect(72, 700, 300, 688)], quote: 'Marked'),
+      ];
+      final result = await pump(tester, rows);
+      await pumpUntilFound(tester, find.text('“Marked”'));
+
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save a copy with annotations'));
+      await tester.pumpAndSettle();
+      expect(result.exported.single.$1, AnnotationExportFormat.pdf);
+    });
+
     testWidgets('no chips when there is only one kind', (tester) async {
       final rows = [
         _mark(1, 3, [const PdfRect(72, 700, 300, 688)], quote: 'Marked'),
