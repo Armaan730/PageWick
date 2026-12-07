@@ -182,16 +182,7 @@ class DocumentSaver {
     final temp = File(p.join(workDir.path, 'copy.pdf'));
     try {
       await _writeAndVerify(temp, pages, write, password);
-      final String path;
-      try {
-        path = await source.saveToDocuments(temp.path, name);
-      } on DocumentAccessException catch (e) {
-        throw SaveFailed(switch (e.failure) {
-          DocumentAccessFailure.noSpace => SaveFailure.noSpace,
-          DocumentAccessFailure.permission => SaveFailure.noAccess,
-          _ => SaveFailure.io,
-        }, e);
-      }
+      final path = await _toDocuments(temp, name);
       String? hash;
       try {
         hash = await _record(
@@ -210,6 +201,43 @@ class DocumentSaver {
       return SavedFile(path: path, hash: hash);
     } finally {
       await _deleteQuietly(temp);
+    }
+  }
+
+  /// Saves what [write] writes as a new PDF called [name] in
+  /// Documents/PageWick, checking first that it opens with [pageCount]
+  /// pages. For PDFs made from several others (Combine), which have no one
+  /// document's library data to bring along. Returns the new file's path.
+  /// Throws [SaveFailed].
+  Future<String> saveNew({
+    required String name,
+    required int pageCount,
+    required Future<void> Function(String tempPath) write,
+  }) async {
+    await workDir.create(recursive: true);
+    final temp = File(p.join(workDir.path, 'new.pdf'));
+    try {
+      await _writeAndVerify(
+        temp,
+        PageMap(List.filled(pageCount, null)),
+        write,
+        null,
+      );
+      return await _toDocuments(temp, name);
+    } finally {
+      await _deleteQuietly(temp);
+    }
+  }
+
+  Future<String> _toDocuments(File temp, String name) async {
+    try {
+      return await source.saveToDocuments(temp.path, name);
+    } on DocumentAccessException catch (e) {
+      throw SaveFailed(switch (e.failure) {
+        DocumentAccessFailure.noSpace => SaveFailure.noSpace,
+        DocumentAccessFailure.permission => SaveFailure.noAccess,
+        _ => SaveFailure.io,
+      }, e);
     }
   }
 

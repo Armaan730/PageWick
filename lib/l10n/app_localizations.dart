@@ -2187,6 +2187,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There isn\'t enough free space to save. Free up some space and try again.'**
   String get saveFailedNoSpace;
+
+  /// No description provided for @extractMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract or split pages'**
+  String get extractMenu;
+
+  /// No description provided for @extractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract or split'**
+  String get extractTitle;
+
+  /// No description provided for @extractModeExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract pages'**
+  String get extractModeExtract;
+
+  /// No description provided for @extractModeSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get extractModeSplit;
+
+  /// No description provided for @extractHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save some of the {count} pages as a new PDF, in the order you type them. This document stays as it is.'**
+  String extractHint(int count);
+
+  /// No description provided for @extractPagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get extractPagesLabel;
+
+  /// No description provided for @pageRangesExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1-3, 7, 10-12'**
+  String get pageRangesExample;
+
+  /// No description provided for @pageRangesNotUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'Type page numbers or ranges, separated by commas: 1-3, 7'**
+  String get pageRangesNotUnderstood;
+
+  /// No description provided for @pageRangesOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages go from 1 to {count}.'**
+  String pageRangesOutOfRange(int count);
+
+  /// No description provided for @splitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all {count} pages as several PDFs. This document stays as it is.'**
+  String splitHint(int count);
+
+  /// No description provided for @splitEveryN.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few pages'**
+  String get splitEveryN;
+
+  /// No description provided for @splitByRanges.
+  ///
+  /// In en, this message translates to:
+  /// **'By ranges'**
+  String get splitByRanges;
+
+  /// No description provided for @splitSizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages in each PDF'**
+  String get splitSizeLabel;
+
+  /// No description provided for @splitSizeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a whole number, 1 or more.'**
+  String get splitSizeInvalid;
+
+  /// No description provided for @splitRangesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranges, one PDF each'**
+  String get splitRangesLabel;
+
+  /// No description provided for @splitRangesExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example 1-10, 11-30, 31-120'**
+  String get splitRangesExample;
+
+  /// No description provided for @extractSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Makes a PDF with 1 page.} other{Makes a PDF with {count} pages.}}'**
+  String extractSummary(int count);
+
+  /// No description provided for @splitSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Makes 1 PDF.} other{Makes {count} PDFs.}}'**
+  String splitSummary(int count);
+
+  /// No description provided for @extractWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in Documents/PageWick, with the bookmarks and annotations of their pages.'**
+  String get extractWhere;
+
+  /// No description provided for @extractSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Documents'**
+  String get extractSave;
+
+  /// No description provided for @extractProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {done} of {total}'**
+  String extractProgress(int done, int total);
+
+  /// No description provided for @extractFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the pages.'**
+  String get extractFailed;
+
+  /// No description provided for @extractSavedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF was saved before that.} other{{count} PDFs were saved before that.}}'**
+  String extractSavedBefore(int count);
+
+  /// No description provided for @extractSavedMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} PDFs in Documents/PageWick'**
+  String extractSavedMany(int count);
+
+  /// No description provided for @combineMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine with other PDFs'**
+  String get combineMenu;
+
+  /// No description provided for @newPdfCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine PDFs'**
+  String get newPdfCombine;
+
+  /// No description provided for @combineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine PDFs'**
+  String get combineTitle;
+
+  /// No description provided for @combineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the PDFs to combine. Their pages go into one new PDF, in the order listed.'**
+  String get combineEmpty;
+
+  /// No description provided for @combineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a PDF by its handle to change the order. The PDFs themselves stay as they are.'**
+  String get combineHint;
+
+  /// No description provided for @combineSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{files, plural, =1{1 PDF} other{{files} PDFs}}, {pages, plural, =1{1 page} other{{pages} pages}}'**
+  String combineSummary(int files, int pages);
+
+  /// No description provided for @combineNoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The combined PDF won\'t have a password.'**
+  String get combineNoPassword;
+
+  /// No description provided for @combineDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get combineDragHandle;
+
+  /// No description provided for @combineRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String combineRemove(String name);
+
+  /// No description provided for @combineAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PDF'**
+  String get combineAdd;
+
+  /// No description provided for @combineAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine'**
+  String get combineAction;
+
+  /// No description provided for @combineSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Combining…'**
+  String get combineSaving;
+
+  /// No description provided for @combineAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that PDF.'**
+  String get combineAddFailed;
+
+  /// No description provided for @combineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t combine the PDFs.'**
+  String get combineFailed;
+
+  /// No description provided for @combineDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this list?'**
+  String get combineDiscardTitle;
+
+  /// No description provided for @combineDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDFs haven\'t been combined yet.'**
+  String get combineDiscardBody;
 }
 
 class _AppLocalizationsDelegate

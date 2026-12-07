@@ -262,13 +262,16 @@ class FakePdfService implements PdfService {
 
   /// The page count of each file [writeArranged] wrote, by path.
   final _written = <String, int>{};
+
+  /// Files [writeCombined] wrote: they have no password, like the real ones.
+  final _unlocked = <String>{};
   int opens = 0;
 
   @override
   Future<OpenedPdf> open(String path, PdfPasswordProvider askPassword) async {
     opens++;
     if (damaged) throw const PdfDamaged('fake damage');
-    if (password != null) {
+    if (password != null && !_unlocked.contains(path)) {
       while (true) {
         final attempt = await askPassword();
         if (attempt == null) throw const PasswordCancelled();
@@ -279,7 +282,7 @@ class FakePdfService implements PdfService {
     return OpenedPdf(
       FakePdfDocument(pageCount: pages),
       pageCount: pages,
-      isEncrypted: password != null,
+      isEncrypted: password != null && !_unlocked.contains(path),
       hasTextLayer: true,
     );
   }
@@ -347,6 +350,22 @@ class FakePdfService implements PdfService {
     arranged.add((pages, password));
     _written[path] = pages.length;
     await File(path).writeAsString('%PDF-1.7 arranged $pages');
+  }
+
+  /// Every [writeCombined] call's sources.
+  final combined = <List<PdfSource>>[];
+
+  @override
+  Future<void> writeCombined(String path, List<PdfSource> sources) async {
+    if (arrangeError case final error?) throw error;
+    combined.add(sources);
+    var pages = 0;
+    for (final source in sources) {
+      pages += _written[source.path] ?? pageCount;
+    }
+    _written[path] = pages;
+    _unlocked.add(path);
+    await File(path).writeAsString('%PDF-1.7 combined ${sources.length}');
   }
 }
 

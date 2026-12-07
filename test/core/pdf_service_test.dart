@@ -117,6 +117,39 @@ void main() {
       }
     }, skip: !guide.existsSync());
 
+    test(
+      'combines PDFs, the protected one with its password, into one without',
+      () async {
+        final out = p.join(dir.path, 'combined.pdf');
+        await PdfrxPdfService().writeCombined(out, [
+          PdfSource(locked.path, password: 'xpdf123'),
+          PdfSource(guide.path),
+        ]);
+
+        // No password now: it opens as it is.
+        final combined = await PdfDocument.openFile(out);
+        try {
+          expect(combined.isEncrypted, isFalse);
+          expect(combined.pages, hasLength(5 + 120));
+          Future<String?> chapterOf(int index) async =>
+              RegExp(r'Chapter page \d+')
+                  .firstMatch(
+                    (await combined.pages[index].loadText())?.fullText ?? '',
+                  )
+                  ?.group(0);
+          expect(
+            await chapterOf(4),
+            'Chapter page 5',
+          ); // the locked file's last
+          expect(await chapterOf(5), 'Chapter page 1'); // the guide's first
+          expect(await chapterOf(124), 'Chapter page 120');
+        } finally {
+          await combined.dispose();
+        }
+      },
+      skip: !locked.existsSync() || !guide.existsSync(),
+    );
+
     test('a wrong password is refused', () async {
       await expectLater(
         PdfrxPdfService().writeArranged(

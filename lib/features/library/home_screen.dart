@@ -5,6 +5,7 @@ import '../../app/error_view.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../combine/combine_screen.dart';
 import '../new_pdf/photos_to_pdf_screen.dart';
 import '../settings/settings_screen.dart';
 import '../updates/update_ui.dart';
@@ -43,36 +44,45 @@ class HomeScreen extends StatelessWidget {
             ),
             Consumer(
               builder: (context, ref, _) {
-                // Without the scanner, straight to the photos.
                 final canScan =
                     ref.watch(scannerAvailableProvider).value ?? false;
-                if (!canScan) {
-                  return IconButton(
-                    icon: const Icon(Icons.note_add_outlined),
-                    tooltip: l10n.newPdfTooltip,
-                    onPressed: () => startPhotosToPdf(context, ref),
-                  );
-                }
-                return PopupMenuButton<bool>(
+                return PopupMenuButton<_NewPdf>(
                   icon: const Icon(Icons.note_add_outlined),
                   tooltip: l10n.newPdfTooltip,
-                  onSelected: (scan) =>
-                      startPhotosToPdf(context, ref, scan: scan),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: true,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.document_scanner_outlined),
-                        title: Text(l10n.newPdfScan),
+                  onSelected: (choice) => switch (choice) {
+                    _NewPdf.scan => startPhotosToPdf(context, ref, scan: true),
+                    _NewPdf.photos => startPhotosToPdf(context, ref),
+                    _NewPdf.combine => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CombineScreen(),
                       ),
                     ),
+                  },
+                  itemBuilder: (_) => [
+                    // Only with Google Play services (PLAN.md, rule 10).
+                    if (canScan)
+                      PopupMenuItem(
+                        value: _NewPdf.scan,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.document_scanner_outlined),
+                          title: Text(l10n.newPdfScan),
+                        ),
+                      ),
                     PopupMenuItem(
-                      value: false,
+                      value: _NewPdf.photos,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.photo_library_outlined),
                         title: Text(l10n.newPdfChoosePhotos),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _NewPdf.combine,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.library_add_outlined),
+                        title: Text(l10n.newPdfCombine),
                       ),
                     ),
                   ],
@@ -147,3 +157,6 @@ class _StorageFolders extends ConsumerWidget {
         );
   }
 }
+
+/// The ways to make a new PDF, in the New PDF menu.
+enum _NewPdf { scan, photos, combine }

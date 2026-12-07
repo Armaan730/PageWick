@@ -719,5 +719,121 @@
   "organiseOpenCopy": "Open",
   "saveFailed": "Couldn't save the changes. The file is as it was.",
   "saveFailedNoAccess": "PageWick can't change files in this folder. Use Save as copy instead.",
-  "saveFailedNoSpace": "There isn't enough free space to save. Free up some space and try again."
+  "saveFailedNoSpace": "There isn't enough free space to save. Free up some space and try again.",
+  "extractMenu": "Extract or split pages",
+  "extractTitle": "Extract or split",
+  "extractModeExtract": "Extract pages",
+  "extractModeSplit": "Split",
+  "extractHint": "Save some of the {count} pages as a new PDF, in the order you type them. This document stays as it is.",
+  "@extractHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extractPagesLabel": "Pages",
+  "pageRangesExample": "For example 1-3, 7, 10-12",
+  "pageRangesNotUnderstood": "Type page numbers or ranges, separated by commas: 1-3, 7",
+  "pageRangesOutOfRange": "Pages go from 1 to {count}.",
+  "@pageRangesOutOfRange": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitHint": "Save all {count} pages as several PDFs. This document stays as it is.",
+  "@splitHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitEveryN": "Every few pages",
+  "splitByRanges": "By ranges",
+  "splitSizeLabel": "Pages in each PDF",
+  "splitSizeInvalid": "Type a whole number, 1 or more.",
+  "splitRangesLabel": "Ranges, one PDF each",
+  "splitRangesExample": "For example 1-10, 11-30, 31-120",
+  "extractSummary": "{count, plural, =1{Makes a PDF with 1 page.} other{Makes a PDF with {count} pages.}}",
+  "@extractSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitSummary": "{count, plural, =1{Makes 1 PDF.} other{Makes {count} PDFs.}}",
+  "@splitSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extractWhere": "Saved in Documents/PageWick, with the bookmarks and annotations of their pages.",
+  "extractSave": "Save to Documents",
+  "extractProgress": "Saved {done} of {total}",
+  "@extractProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "extractFailed": "Couldn't save the pages.",
+  "extractSavedBefore": "{count, plural, =1{1 PDF was saved before that.} other{{count} PDFs were saved before that.}}",
+  "@extractSavedBefore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extractSavedMany": "Saved {count} PDFs in Documents/PageWick",
+  "@extractSavedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "combineMenu": "Combine with other PDFs",
+  "newPdfCombine": "Combine PDFs",
+  "combineTitle": "Combine PDFs",
+  "combineEmpty": "Add the PDFs to combine. Their pages go into one new PDF, in the order listed.",
+  "combineHint": "Drag a PDF by its handle to change the order. The PDFs themselves stay as they are.",
+  "combineSummary": "{files, plural, =1{1 PDF} other{{files} PDFs}}, {pages, plural, =1{1 page} other{{pages} pages}}",
+  "@combineSummary": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "combineNoPassword": "The combined PDF won't have a password.",
+  "combineDragHandle": "Drag to reorder",
+  "combineRemove": "Remove {name}",
+  "@combineRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "combineAdd": "Add PDF",
+  "combineAction": "Combine",
+  "combineSaving": "Combining…",
+  "combineAddFailed": "Couldn't open that PDF.",
+  "combineFailed": "Couldn't combine the PDFs.",
+  "combineDiscardTitle": "Discard this list?",
+  "combineDiscardBody": "The PDFs haven't been combined yet."
 }

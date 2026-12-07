@@ -33,11 +33,13 @@ import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
+import '../combine/combine_screen.dart';
 import '../organise/organise_pages_screen.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
 import '../settings/keep_screen_on_provider.dart';
 import '../settings/reading_defaults_provider.dart';
+import '../split/extract_pages_screen.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'document_printer.dart';
@@ -878,7 +880,48 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final messenger = _messenger;
-    // The reading position follows its page, so it must be up to date.
+    await _flushPosition();
+    if (!mounted) return;
+    final result = await navigator.push<OrganiseResult>(
+      MaterialPageRoute(
+        builder: (_) => OrganisePagesScreen(document: widget.document),
+      ),
+    );
+    if (!mounted || result == null) return;
+    switch (result) {
+      case OrganiseSaved(:final path, :final hash):
+        messenger.showSnackBar(SnackBar(content: Text(l10n.organiseSaved)));
+        // As a Recent document, so an imported copy stays one.
+        final row = hash == null ? null : await _library.findByHash(hash);
+        await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
+      case OrganiseCopied(:final path):
+        _offerToOpen([path]);
+    }
+  }
+
+  /// Extract or split pages into new PDFs; the document stays as it is.
+  Future<void> _extract() async {
+    final navigator = Navigator.of(context);
+    await _flushPosition();
+    if (!mounted) return;
+    final saved = await navigator.push<List<String>>(
+      MaterialPageRoute(
+        builder: (_) => ExtractPagesScreen(document: widget.document),
+      ),
+    );
+    if (mounted && saved != null && saved.isNotEmpty) _offerToOpen(saved);
+  }
+
+  /// Combine this document with others into a new PDF, which opens on top.
+  Future<void> _combine() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CombineScreen(first: widget.document),
+    ),
+  );
+
+  /// Saves the reading position now: copies and saved files take it along,
+  /// moved with its page.
+  Future<void> _flushPosition() async {
     _saveTimer?.cancel();
     try {
       await _library.saveReadingPosition(
@@ -890,41 +933,41 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     } catch (e, stack) {
       _logger.error(e, stack, context: 'reader');
     }
-    if (!mounted) return;
-    final result = await navigator.push<OrganiseResult>(
-      MaterialPageRoute(
-        builder: (_) => OrganisePagesScreen(document: widget.document),
-      ),
-    );
-    if (!mounted || result == null) return;
-    Future<void> open(OpenRequest request) => navigator.pushReplacement(
-      MaterialPageRoute<void>(
-        // The saved file has the same password, if it has one.
-        builder: (_) => OpenDocumentScreen(
-          request: request,
-          password: widget.document.password,
+  }
+
+  /// Replaces the reader with a file it saved, opened afresh. The file has
+  /// this document's password, if it has one.
+  Future<void> _openSaved(OpenRequest request) =>
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => OpenDocumentScreen(
+            request: request,
+            password: widget.document.password,
+          ),
+        ),
+      );
+
+  /// Says where new PDFs went; one of them can be opened from the message.
+  void _offerToOpen(List<String> paths) {
+    final l10n = AppLocalizations.of(context);
+    if (paths.length > 1) {
+      _messenger.showSnackBar(
+        SnackBar(content: Text(l10n.extractSavedMany(paths.length))),
+      );
+      return;
+    }
+    final path = paths.single;
+    _messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.organiseCopySaved(p.basename(path))),
+        action: SnackBarAction(
+          label: l10n.organiseOpenCopy,
+          onPressed: () {
+            if (mounted) _openSaved(OpenPath(path));
+          },
         ),
       ),
     );
-    switch (result) {
-      case OrganiseSaved(:final path, :final hash):
-        messenger.showSnackBar(SnackBar(content: Text(l10n.organiseSaved)));
-        // As a Recent document, so an imported copy stays one.
-        final row = hash == null ? null : await _library.findByHash(hash);
-        await open(row == null ? OpenPath(path) : OpenRecent(row));
-      case OrganiseCopied(:final path):
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.organiseCopySaved(p.basename(path))),
-            action: SnackBarAction(
-              label: l10n.organiseOpenCopy,
-              onPressed: () {
-                if (mounted) open(OpenPath(path));
-              },
-            ),
-          ),
-        );
-    }
   }
 
   Future<void> _showInfo() async {
@@ -1243,6 +1286,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onSavePageImage: _savePageImage,
                 onPrint: _print,
                 onOrganise: _organise,
+                onExtract: _extract,
+                onCombine: _combine,
                 onOpenSearch: _openSearch,
                 history: _history,
                 onUndo: _undo,

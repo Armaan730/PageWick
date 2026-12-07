@@ -75,6 +75,8 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onSavePageImage,
     required this.onPrint,
     required this.onOrganise,
+    required this.onExtract,
+    required this.onCombine,
     required this.onOpenSearch,
     required this.history,
     required this.onUndo,
@@ -88,6 +90,8 @@ class ReaderTopBar extends ConsumerWidget {
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
+  final VoidCallback onExtract;
+  final VoidCallback onCombine;
   final VoidCallback onOpenSearch;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
@@ -139,6 +143,8 @@ class ReaderTopBar extends ConsumerWidget {
                   onSavePageImage: onSavePageImage,
                   onPrint: onPrint,
                   onOrganise: onOrganise,
+                  onExtract: onExtract,
+                  onCombine: onCombine,
                   history: history,
                   onUndo: onUndo,
                   onRedo: onRedo,
@@ -456,6 +462,8 @@ class _MoreButton extends ConsumerWidget {
     required this.onSavePageImage,
     required this.onPrint,
     required this.onOrganise,
+    required this.onExtract,
+    required this.onCombine,
     required this.history,
     required this.onUndo,
     required this.onRedo,
@@ -467,6 +475,8 @@ class _MoreButton extends ConsumerWidget {
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
+  final VoidCallback onExtract;
+  final VoidCallback onCombine;
   final AnnotationHistory history;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -557,6 +567,22 @@ class _MoreButton extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.dashboard_customize_outlined),
             title: Text(l10n.organiseMenu),
+          ),
+        ),
+        PopupMenuItem(
+          value: onExtract,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.call_split),
+            title: Text(l10n.extractMenu),
+          ),
+        ),
+        PopupMenuItem(
+          value: onCombine,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.library_add_outlined),
+            title: Text(l10n.combineMenu),
           ),
         ),
         const PopupMenuDivider(),

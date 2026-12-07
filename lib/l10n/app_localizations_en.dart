@@ -1245,4 +1245,178 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get saveFailedNoSpace =>
       'There isn\'t enough free space to save. Free up some space and try again.';
+
+  @override
+  String get extractMenu => 'Extract or split pages';
+
+  @override
+  String get extractTitle => 'Extract or split';
+
+  @override
+  String get extractModeExtract => 'Extract pages';
+
+  @override
+  String get extractModeSplit => 'Split';
+
+  @override
+  String extractHint(int count) {
+    return 'Save some of the $count pages as a new PDF, in the order you type them. This document stays as it is.';
+  }
+
+  @override
+  String get extractPagesLabel => 'Pages';
+
+  @override
+  String get pageRangesExample => 'For example 1-3, 7, 10-12';
+
+  @override
+  String get pageRangesNotUnderstood =>
+      'Type page numbers or ranges, separated by commas: 1-3, 7';
+
+  @override
+  String pageRangesOutOfRange(int count) {
+    return 'Pages go from 1 to $count.';
+  }
+
+  @override
+  String splitHint(int count) {
+    return 'Save all $count pages as several PDFs. This document stays as it is.';
+  }
+
+  @override
+  String get splitEveryN => 'Every few pages';
+
+  @override
+  String get splitByRanges => 'By ranges';
+
+  @override
+  String get splitSizeLabel => 'Pages in each PDF';
+
+  @override
+  String get splitSizeInvalid => 'Type a whole number, 1 or more.';
+
+  @override
+  String get splitRangesLabel => 'Ranges, one PDF each';
+
+  @override
+  String get splitRangesExample => 'For example 1-10, 11-30, 31-120';
+
+  @override
+  String extractSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Makes a PDF with $count pages.',
+      one: 'Makes a PDF with 1 page.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String splitSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Makes $count PDFs.',
+      one: 'Makes 1 PDF.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get extractWhere =>
+      'Saved in Documents/PageWick, with the bookmarks and annotations of their pages.';
+
+  @override
+  String get extractSave => 'Save to Documents';
+
+  @override
+  String extractProgress(int done, int total) {
+    return 'Saved $done of $total';
+  }
+
+  @override
+  String get extractFailed => 'Couldn\'t save the pages.';
+
+  @override
+  String extractSavedBefore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs were saved before that.',
+      one: '1 PDF was saved before that.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String extractSavedMany(int count) {
+    return 'Saved $count PDFs in Documents/PageWick';
+  }
+
+  @override
+  String get combineMenu => 'Combine with other PDFs';
+
+  @override
+  String get newPdfCombine => 'Combine PDFs';
+
+  @override
+  String get combineTitle => 'Combine PDFs';
+
+  @override
+  String get combineEmpty =>
+      'Add the PDFs to combine. Their pages go into one new PDF, in the order listed.';
+
+  @override
+  String get combineHint =>
+      'Drag a PDF by its handle to change the order. The PDFs themselves stay as they are.';
+
+  @override
+  String combineSummary(int files, int pages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      files,
+      locale: localeName,
+      other: '$files PDFs',
+      one: '1 PDF',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get combineNoPassword => 'The combined PDF won\'t have a password.';
+
+  @override
+  String get combineDragHandle => 'Drag to reorder';
+
+  @override
+  String combineRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get combineAdd => 'Add PDF';
+
+  @override
+  String get combineAction => 'Combine';
+
+  @override
+  String get combineSaving => 'Combining…';
+
+  @override
+  String get combineAddFailed => 'Couldn\'t open that PDF.';
+
+  @override
+  String get combineFailed => 'Couldn\'t combine the PDFs.';
+
+  @override
+  String get combineDiscardTitle => 'Discard this list?';
+
+  @override
+  String get combineDiscardBody => 'The PDFs haven\'t been combined yet.';
 }

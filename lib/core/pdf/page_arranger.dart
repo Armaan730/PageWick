@@ -38,20 +38,54 @@ Future<void> arrangePdfPages({
   ));
   if (failure == null) return;
   final (step, code) = failure;
-  throw switch (step) {
-    // On Windows PDFium keeps its error where Dart's own calls overwrite
-    // it, so an unknown error with a password counts as a password one.
-    'load' when code == _errPassword || (code == 0 && password != null) =>
-      const PasswordCancelled(),
-    'load' => PdfDamaged('PDFium error $code'),
-    'write' => FileSystemException(
-      'Could not write the PDF',
-      outPath,
-      OSError('', code),
-    ),
-    _ => PdfException('Arranging pages failed at $step ($code)'),
-  };
+  throw _exceptionFor(step, code, outPath: outPath, password: password);
 }
+
+/// Writes one new PDF to [outPath] with every page of each of [sources]
+/// (a path and its password, or null) in turn. Like [arrangePdfPages] it
+/// runs on pdfrx's PDFium worker. The new PDF has no password, and only
+/// the pages are copied: not the sources' tables of contents.
+///
+/// Throws as [arrangePdfPages] does.
+Future<void> combinePdfs({
+  required String outPath,
+  required List<({String path, String? password})> sources,
+}) async {
+  assert(sources.isNotEmpty);
+  final failure = await PdfrxEntryFunctions.instance.compute(_combine, (
+    modulePath: Pdfrx.pdfiumModulePath,
+    out: outPath,
+    paths: [for (final source in sources) source.path],
+    passwords: [for (final source in sources) source.password],
+  ));
+  if (failure == null) return;
+  final (step, code, index) = failure;
+  throw _exceptionFor(
+    step,
+    code,
+    outPath: outPath,
+    password: index < 0 ? null : sources[index].password,
+  );
+}
+
+Exception _exceptionFor(
+  String step,
+  int code, {
+  required String outPath,
+  String? password,
+}) => switch (step) {
+  // On Windows PDFium keeps its error where Dart's own calls overwrite it,
+  // so an unknown error with a password counts as a password one.
+  'load' when code == _errPassword || (code == 0 && password != null) =>
+    const PasswordCancelled(),
+  'load' => PdfDamaged('PDFium error $code'),
+  'write' => FileSystemException(
+    'Could not write the PDF',
+    outPath,
+    OSError('', code),
+  ),
+  _ => PdfException('Writing the PDF failed at $step ($code)'),
+};
 
 const _errPassword = 4; // FPDF_ERR_PASSWORD
 const _noIncremental = 2; // FPDF_NO_INCREMENTAL: keeps the security
@@ -64,6 +98,56 @@ typedef _Job = ({
   List<int> turns,
   String? password,
 });
+
+typedef _CombineJob = ({
+  String? modulePath,
+  String out,
+  List<String> paths,
+  List<String?> passwords,
+});
+
+/// On pdfrx's worker isolate. Returns null when done, else the step that
+/// failed, an error code and which source it was (-1 for none).
+(String, int, int)? _combine(_CombineJob job) {
+  final pdfium = pdfium_bindings.getPdfium(modulePath: job.modulePath);
+  return using((arena) {
+    final combined = pdfium.FPDF_CreateNewDocument();
+    if (combined == nullptr) return ('create', 0, -1);
+    try {
+      for (var i = 0; i < job.paths.length; i++) {
+        final password = job.passwords[i];
+        final source = pdfium.FPDF_LoadDocument(
+          job.paths[i].toNativeUtf8(allocator: arena).cast(),
+          password == null
+              ? nullptr
+              : password.toNativeUtf8(allocator: arena).cast(),
+        );
+        if (source == nullptr) return ('load', pdfium.FPDF_GetLastError(), i);
+        try {
+          if (i == 0) pdfium.FPDF_CopyViewerPreferences(combined, source);
+          // No page list: every page, added after those already there.
+          final at = pdfium.FPDF_GetPageCount(combined);
+          if (pdfium.FPDF_ImportPagesByIndex(
+                combined,
+                source,
+                nullptr,
+                0,
+                at,
+              ) ==
+              0) {
+            return ('copy', 0, i);
+          }
+        } finally {
+          pdfium.FPDF_CloseDocument(source);
+        }
+      }
+      final failure = _save(pdfium, combined, job.out, arena);
+      return failure == null ? null : (failure.$1, failure.$2, -1);
+    } finally {
+      pdfium.FPDF_CloseDocument(combined);
+    }
+  });
+}
 
 typedef _WriteBlock = Int Function(
   Pointer<pdfium_bindings.FPDF_FILEWRITE>,

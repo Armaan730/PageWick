@@ -451,5 +451,32 @@ void main() {
       expect(copy.path, saved.path);
       expect(copy.lastOpenedAt, isNull);
     });
+
+    test('saves a new PDF in Documents after checking its pages', () async {
+      final path = await saver().saveNew(
+        name: 'Combined.pdf',
+        pageCount: 2,
+        write: writeV2,
+      );
+
+      expect(path, endsWith('/Documents/PageWick/Combined.pdf'));
+      expect(utf8.decode(source.documents['Combined.pdf']!), '%PDF v2');
+      expect(Directory(p.join(dir.path, 'work')).listSync(), isEmpty);
+    });
+
+    test("a new PDF with the wrong pages isn't saved", () async {
+      await expectLater(
+        saver().saveNew(name: 'Combined.pdf', pageCount: 5, write: writeV2),
+        throwsA(
+          isA<SaveFailed>().having(
+            (e) => e.failure,
+            'failure',
+            SaveFailure.verifyFailed,
+          ),
+        ),
+      );
+      expect(source.documents, isEmpty);
+      expect(Directory(p.join(dir.path, 'work')).listSync(), isEmpty);
+    });
   });
 }

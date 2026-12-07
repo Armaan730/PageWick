@@ -128,6 +128,26 @@ abstract interface class PdfService {
     List<ArrangedPage> pages, {
     String? password,
   });
+
+  /// Writes one PDF to [path] with all the pages of each of [sources], in
+  /// order. The result has no password. Throws as [writeArranged] does.
+  Future<void> writeCombined(String path, List<PdfSource> sources);
+}
+
+/// A PDF to read pages from, with its password when it has one.
+@immutable
+class PdfSource {
+  const PdfSource(this.path, {this.password});
+
+  final String path;
+  final String? password;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PdfSource && other.path == path && other.password == password;
+
+  @override
+  int get hashCode => Object.hash(path, password);
 }
 
 class PdfrxPdfService implements PdfService {
@@ -223,6 +243,16 @@ class PdfrxPdfService implements PdfService {
     turns: [for (final page in pages) page.quarterTurns],
     password: password,
   );
+
+  @override
+  Future<void> writeCombined(String path, List<PdfSource> sources) =>
+      combinePdfs(
+        outPath: path,
+        sources: [
+          for (final source in sources)
+            (path: source.path, password: source.password),
+        ],
+      );
 
   static Future<void> _saveTo(
     PdfDocument document,

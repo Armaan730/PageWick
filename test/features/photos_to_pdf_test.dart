@@ -425,6 +425,8 @@ void main() {
 
       await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
+      await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true], reason: 'a fresh pick');
       expect(find.text('New PDF'), findsOneWidget);
@@ -437,6 +439,8 @@ void main() {
       await pumpApp(tester, source: source, startOnFolders: false);
 
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true]);
@@ -453,6 +457,8 @@ void main() {
         startOnFolders: false,
       );
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Fit photo'));
@@ -483,6 +489,8 @@ void main() {
         ),
       );
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Smaller'));
@@ -516,6 +524,8 @@ void main() {
         ),
       );
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Create PDF'));
@@ -553,6 +563,8 @@ void main() {
         ),
       );
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
       return (render, source);
     }
@@ -748,6 +760,8 @@ void main() {
         ),
       );
       await tester.tap(find.byTooltip('New PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
       return render;
     }
@@ -1026,18 +1040,22 @@ void main() {
       expect(find.text('Page size'), findsNothing);
     });
 
-    testWidgets('without the scanner: no menu, no Scan more pages', (
-      tester,
-    ) async {
-      final (_, source) = await start(tester, available: false);
-      source.pickedImages.add(scanned);
+    testWidgets(
+      'without the scanner: no Scan in the menu, no Scan more pages',
+      (tester) async {
+        final (_, source) = await start(tester, available: false);
+        source.pickedImages.add(scanned);
 
-      await tester.tap(find.byTooltip('New PDF'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('New PDF'));
+        await tester.pumpAndSettle();
+        expect(find.text('Scan with camera'), findsNothing);
+        expect(find.text('Combine PDFs'), findsOneWidget);
+        await tester.tap(find.text('Choose photos'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Scan with camera'), findsNothing);
-      expect(source.imagePicks, [true], reason: 'straight to the photos');
-      expect(find.byTooltip('Scan more pages'), findsNothing);
-    });
+        expect(source.imagePicks, [true]);
+        expect(find.byTooltip('Scan more pages'), findsNothing);
+      },
+    );
   });
 }

@@ -4,10 +4,10 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
-Make a PDF from photos, or by scanning pages with the camera, and rearrange the pages of any PDF.
+Make a PDF from photos, or by scanning pages with the camera; rearrange the pages of any PDF; take pages out of a PDF, split it into several, or combine several into one.
 
 ### Starting a new PDF
-- New PDF is in the top bar of the home screen, beside Settings. On phones with Google Play services it offers two ways in: *Scan with camera* and *Choose photos*. Without Google Play services it goes straight to your photos.
+- New PDF is in the top bar of the home screen, beside Settings. It offers *Scan with camera* (on phones with Google Play services), *Choose photos* and *Combine PDFs*.
 - *Choose photos* opens Android's photo picker (on Android 11 and 12 without the photo picker, the system file picker). Pick as many as you like at once; they become pages in the order you picked them. PageWick sees only the photos you choose and needs no photo permission.
 
 ### Scanning with the camera
@@ -48,6 +48,20 @@ Make a PDF from photos, or by scanning pages with the camera, and rearrange the 
 - The table of contents and links inside the document still go to the right pages.
 - Password-protected PDFs keep their password, and you aren't asked for it again after saving.
 - If the folder can't be written to, PageWick says so and suggests *Save as copy*. Other apps see the changed file straight away.
+
+### Extracting and splitting pages
+- *Extract or split pages* in the reader's ⋮ menu saves some or all of a document's pages as new PDFs in Documents/PageWick. The document itself stays as it is.
+- **Extract pages:** type the pages you want, such as "1-3, 7, 10-12". They go into one new PDF in the order you type them, so "10-8" puts them backwards and a page can appear twice.
+- **Split:** saves all the pages as several PDFs, either a set number of pages in each (10 to start with for longer documents) or one PDF for each range you type.
+- The screen tells you what it will make before you save ("Makes 12 PDFs."), and points out page numbers that aren't in the document.
+- The new PDFs are named after their pages, like "Book (pages 1-3, 7).pdf", and take the bookmarks, highlights, notes and drawings of their pages with them. The table of contents and links of the pages kept still work, and a password-protected PDF's pages keep its password.
+- Splitting shows how far it's got and can be cancelled; the PDFs already saved are kept. When there's only one new PDF, a button opens it.
+
+### Combining PDFs
+- *Combine PDFs* (from New PDF on the home screen) or *Combine with other PDFs* (from the reader's ⋮ menu, starting with the document you're reading) puts the pages of several PDFs into one new PDF.
+- Add PDFs one at a time with *Add PDF*, and drag them by their handles into the order you want. The same PDF can be added more than once. Password-protected PDFs ask for their password when added.
+- The new PDF is saved in Documents/PageWick as "Combined 2026-12-07 11.30.pdf" and opens straight away. The PDFs you combined stay as they are.
+- The combined PDF has no password, even if some of the PDFs in it had one (the screen tells you), and no table of contents.
 
 ### Reading
 - Flicking through a document now carries the pages much further: a quick flick moves about six pages where it used to move one or two, about as far as a list scrolls in other apps. A slow drag still stops where your finger lifts, and *One page at a time* still turns one page per flick.
