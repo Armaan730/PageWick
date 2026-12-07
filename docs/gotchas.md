@@ -4,6 +4,10 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Tooling (Windows)
 
+- **`FPDF_GetLastError()` returns 0 in tests on Windows.** PDFium keeps its last error in Windows' own last-error slot there, and the Dart runtime's calls overwrite it before it can be read. On Android it's a plain variable and works. `page_arranger.dart` treats an unknown load error with a password as a wrong password.
+- **`adb shell input draganddrop` doesn't start a Flutter `LongPressDraggable`.** Hold with raw events instead: `input motionevent DOWN x y`, wait over a second, a few `MOVE`s, then `UP`.
+- **`adb shell rm` with a file name containing brackets fails** ("syntax error: unexpected '('"): the device shell parses them. Quote the path again inside the command, `adb shell "rm '/sdcard/Documents/PageWick/Book (edited).pdf'"`.
+
 - **Git Bash rewrites Android paths.** In `adb push file /sdcard/Download/`, Git Bash turns `/sdcard/...` into `C:/Program Files/Git/sdcard/...`. Run `export MSYS_NO_PATHCONV=1` first, or use PowerShell.
 - **`flutter test` fails with "No Visual Studio installation found" / "No compiler configured on host 'windows_x64'".** `pdfium_dart` compiles a small C library (`pdfrx_pdfium_gate`) for the host before any test runs, even tests that don't touch pdfrx, and even with `flutter test -d emulator-5554`. Fix: install **Build Tools for Visual Studio 2026** with the "Desktop development with C++" workload (done on this PC on 2026-12-01), then reopen VS Code. Without it, the fallback is running the suite on the emulator: `flutter test integration_test/all_tests.dart -d emulator-5554`.
 - **The emulator crashes at start-up (exit code 139, crash report mentioning gfxstream).** Start it with software graphics: `emulator -avd Medium_Phone_API_37.0 -gpu swiftshader_indirect`. Slower, but stable. A crash can also wipe the emulator's storage, so push the samples again.
@@ -100,6 +104,7 @@ Pitfalls hit so far, so they only cost time once.
 
 See `docs/pdfrx-notes.md`. The biggest one: don't rebuild the `PdfViewer` widget on every page change, because each rebuild forces a relayout.
 
+- **Rearranging a document's own pages with pdfrx (`pages =`, then `saveTo`) silently drops moves, deletions and duplicates** in pdfrx_engine 0.10.0; only turns survive, and the file still saves. Found while testing Organise pages against real PDFium. PageWick calls PDFium directly for it (`page_arranger.dart`); details in `docs/pdfrx-notes.md`. Always check saved files' page order in a test with real PDFium, not only the fake.
 - **pdfrx 3.2.0's permission getters read the wrong bits.** `PdfPermissions.allowsPrinting` tests 16 and `allowsCopying` tests 4, but in the PDF spec (table 22) 4 is printing and 16 is copying. So use the raw `permissions` value (`PdfrxPdfService.allowsPrinting` does). pdfrx's own text selection uses `allowsCopying`, so on a PDF that forbids printing but allows copying, long-press selects text but shows no Copy menu (seen on `test_assets/no-printing.pdf`), and a PDF that forbids copying but allows printing can be copied. Not fixed in PageWick yet.
 - **`PdfViewerController.invalidate()` throws before the viewer is ready** (it reaches its state with `!`). Check `isReady` first; a viewer that isn't ready paints everything when it first draws anyway.
 - **`goToPage` zooms out to show the whole page, and `ensureVisible` counts the space under PageWick's bars as in view** (the bars sit over the viewer). To bring a spot into view at the reader's zoom, centre it: `controller.goTo(controller.calcMatrixFor(rect.center))` (`goTo` keeps it inside the document's edges).

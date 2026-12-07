@@ -74,6 +74,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onShare,
     required this.onSavePageImage,
     required this.onPrint,
+    required this.onOrganise,
     required this.onOpenSearch,
     required this.history,
     required this.onUndo,
@@ -86,6 +87,7 @@ class ReaderTopBar extends ConsumerWidget {
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
+  final VoidCallback onOrganise;
   final VoidCallback onOpenSearch;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
@@ -136,6 +138,7 @@ class ReaderTopBar extends ConsumerWidget {
                   onShare: onShare,
                   onSavePageImage: onSavePageImage,
                   onPrint: onPrint,
+                  onOrganise: onOrganise,
                   history: history,
                   onUndo: onUndo,
                   onRedo: onRedo,
@@ -452,6 +455,7 @@ class _MoreButton extends ConsumerWidget {
     required this.onShare,
     required this.onSavePageImage,
     required this.onPrint,
+    required this.onOrganise,
     required this.history,
     required this.onUndo,
     required this.onRedo,
@@ -462,6 +466,7 @@ class _MoreButton extends ConsumerWidget {
   final VoidCallback onShare;
   final VoidCallback onSavePageImage;
   final VoidCallback onPrint;
+  final VoidCallback onOrganise;
   final AnnotationHistory history;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -543,6 +548,15 @@ class _MoreButton extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.rotate_right),
             title: Text(l10n.rotateView),
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: onOrganise,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.dashboard_customize_outlined),
+            title: Text(l10n.organiseMenu),
           ),
         ),
         const PopupMenuDivider(),

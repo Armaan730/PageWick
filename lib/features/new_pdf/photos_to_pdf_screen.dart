@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/tool_row.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/settings_store.dart';
@@ -532,73 +533,40 @@ class _PageTools extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = l10n.newPdfPageNumber(number);
-    final style = Theme.of(context).textTheme.titleSmall;
-    final label = Text(name, style: style, overflow: TextOverflow.ellipsis);
-    final tools = [
-      IconButton(
-        icon: const Icon(Icons.crop),
-        tooltip: l10n.newPdfCrop,
-        onPressed: onCrop,
-      ),
-      IconButton(
-        icon: const Icon(Icons.rotate_right),
-        tooltip: l10n.newPdfRotate,
-        onPressed: onRotate,
-      ),
-      IconButton(
-        icon: const Icon(Icons.arrow_back),
-        tooltip: l10n.newPdfMoveEarlier,
-        onPressed: onEarlier,
-      ),
-      IconButton(
-        icon: const Icon(Icons.arrow_forward),
-        tooltip: l10n.newPdfMoveLater,
-        onPressed: onLater,
-      ),
-      IconButton(
-        icon: const Icon(Icons.delete_outline),
-        tooltip: l10n.newPdfRemove,
-        onPressed: onRemove,
-      ),
-      IconButton(
-        icon: const Icon(Icons.check),
-        tooltip: l10n.selectionDone,
-        onPressed: onDone,
-      ),
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Six 48 dp buttons leave a narrow phone little room for "Page 12",
-        // more so with large text: then it goes above them.
-        final painter = TextPainter(
-          text: TextSpan(text: name, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final labelWidth = painter.width;
-        painter.dispose();
-        if (labelWidth + Tokens.space2 + tools.length * 48 <= box.maxWidth) {
-          return Row(
-            children: [
-              Expanded(child: label),
-              ...tools,
-            ],
-          );
-        }
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            label,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: tools,
-            ),
-          ],
-        );
-      },
+    return ToolRow(
+      label: l10n.newPdfPageNumber(number),
+      tools: [
+        IconButton(
+          icon: const Icon(Icons.crop),
+          tooltip: l10n.newPdfCrop,
+          onPressed: onCrop,
+        ),
+        IconButton(
+          icon: const Icon(Icons.rotate_right),
+          tooltip: l10n.newPdfRotate,
+          onPressed: onRotate,
+        ),
+        IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: l10n.newPdfMoveEarlier,
+          onPressed: onEarlier,
+        ),
+        IconButton(
+          icon: const Icon(Icons.arrow_forward),
+          tooltip: l10n.newPdfMoveLater,
+          onPressed: onLater,
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: l10n.newPdfRemove,
+          onPressed: onRemove,
+        ),
+        IconButton(
+          icon: const Icon(Icons.check),
+          tooltip: l10n.selectionDone,
+          onPressed: onDone,
+        ),
+      ],
     );
   }
 }

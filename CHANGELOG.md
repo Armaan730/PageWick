@@ -2,6 +2,63 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+Make a PDF from photos, or by scanning pages with the camera, and rearrange the pages of any PDF.
+
+### Starting a new PDF
+- New PDF is in the top bar of the home screen, beside Settings. On phones with Google Play services it offers two ways in: *Scan with camera* and *Choose photos*. Without Google Play services it goes straight to your photos.
+- *Choose photos* opens Android's photo picker (on Android 11 and 12 without the photo picker, the system file picker). Pick as many as you like at once; they become pages in the order you picked them. PageWick sees only the photos you choose and needs no photo permission.
+
+### Scanning with the camera
+- *Scan with camera* opens Google's document scanner. It finds the page's edges, straightens a page photographed at an angle, and can clean it up (filters, and removing stains and fingers). Take as many pages as you need in a row, retake or delete any of them, then tap Done.
+- The scanner can also find the page in a photo you already have: use its gallery button.
+- The first time, Google Play services downloads the scanner, which takes a moment and shows its own progress screen.
+- If the scanner can't start, PageWick says so and you can use *Choose photos* instead.
+
+### Arranging the pages
+- Before the PDF is made, every photo or scan is shown as the page it will become, on white paper of the chosen size.
+- Tap a page to select it. Its tools take the place of the Create PDF button:
+  - **Crop:** drag a corner or an edge of the frame to resize it, or drag inside it to move it. Lines at thirds help you line it up while you drag. *Reset* puts the frame back round the whole photo; *Done* keeps the crop; Back leaves the page as it was. With TalkBack, each edge of the frame can be adjusted by swiping up or down.
+  - **Rotate:** turns the page a quarter turn clockwise. A landscape photo turned once gets a portrait page. Turning a cropped page keeps the same part of the photo.
+  - **Move earlier** and **Move later:** move the page one place at a time.
+  - **Remove:** takes the page out, with *Undo* on the message that follows.
+- Or hold a page and drag it to another place; the other pages make room as it passes.
+- *Add photos* and *Scan more pages* in the top bar add pages at the end, so photos and scans can be mixed in one PDF.
+- Back with a page selected lets go of it. If you've made changes, Back asks before throwing them away.
+- Photos taken sideways come out upright, as the camera recorded them.
+
+### Page size and quality
+- **Page size:** A4, Letter, or *Fit photo*, where each page takes the photo's own shape, its longest side as long as an A4 page's. It starts on Letter in the US, Canada, Mexico, the Philippines, Chile, Colombia and Venezuela, and on A4 elsewhere, then remembers your choice.
+- A landscape photo gets a sideways page. Each photo is as large as fits on its page, centred, with nothing cut off.
+- **Picture quality:** *Smaller* (150 dpi, smallest file), *Standard* (200 dpi) or *Best* (300 dpi, sharpest). Also remembered. A photo with fewer pixels than the quality needs is never blown up.
+
+### Creating the PDF
+- *Create PDF* shows its progress page by page, then opens the new PDF straight away. Back from it goes home, and it's in Recent like any other document.
+- It's saved in Documents/PageWick as "Photos 2026-12-07 08.54.pdf", or "Scan …" when you started with the scanner. If that name is taken, Android adds a number.
+- Saving works even if you haven't given PageWick access to all files.
+- If a photo can't be read, nothing is saved: PageWick says which page it is and selects it, so you can remove it and try again.
+- The copies of your photos and scans that PageWick worked on are deleted when you leave the New PDF screen.
+
+### Organising pages
+- *Organise pages* in the reader's ⋮ menu shows every page of the document. Tap a page to turn it, move it earlier or later, duplicate it or delete it (with *Undo*), or hold it and drag it somewhere else.
+- **Save** changes the file itself. PageWick writes the new version next to it, opens it again to check it, and keeps the old version in its own backups before replacing it, so a failed save never damages the original.
+- **Save as copy** leaves the file alone and saves "Book (edited).pdf" in Documents/PageWick, with a button to open it.
+- Bookmarks, highlights, notes, drawings and your reading position move with their pages. A deleted page takes its own with it; a duplicated page gets copies of them.
+- The table of contents and links inside the document still go to the right pages.
+- Password-protected PDFs keep their password, and you aren't asked for it again after saving.
+- If the folder can't be written to, PageWick says so and suggests *Save as copy*. Other apps see the changed file straight away.
+
+### Reading
+- Flicking through a document now carries the pages much further: a quick flick moves about six pages where it used to move one or two, about as far as a list scrolls in other apps. A slow drag still stops where your finger lifts, and *One page at a time* still turns one page per flick.
+
+### Fixes
+- Coming back to PageWick while a document was open (after switching to another app, or from the home screen) could replace the page with "Something went wrong". The document now stays as you left it.
+
+### Privacy
+- Google's scanner comes with a usage-reporting component that would send details about your phone and the app to Google from inside PageWick. PageWick removes it, so PageWick itself still sends nothing, and it asks for no new permissions.
+- The scan screen belongs to Google Play services, which uses the camera on its own behalf (PageWick has no camera permission) and is covered by Google's privacy policy. PRIVACY.md explains this.
+
 ## 1.2.0 (2026-12-06)
 
 Highlights and notes. They're kept in PageWick, not written into the PDF, so other apps don't see them yet.

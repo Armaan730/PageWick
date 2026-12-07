@@ -3,8 +3,11 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
+
+import 'page_arranger.dart';
 
 /// A PDF opened by [PdfService], plus what was learned while opening it.
 class OpenedPdf {
@@ -54,6 +57,28 @@ class JpegPage {
   final double height;
 }
 
+/// One page of a rearranged PDF: page [source] (1-based) of the original,
+/// turned [quarterTurns] more quarter turns clockwise.
+@immutable
+class ArrangedPage {
+  const ArrangedPage(this.source, {this.quarterTurns = 0});
+
+  final int source;
+  final int quarterTurns;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ArrangedPage &&
+      other.source == source &&
+      other.quarterTurns == quarterTurns;
+
+  @override
+  int get hashCode => Object.hash(source, quarterTurns);
+
+  @override
+  String toString() => 'ArrangedPage($source, turns: $quarterTurns)';
+}
+
 /// Wraps pdfrx for everything except the viewer widget
 /// (PLAN.md, design rule 4). Screens use this, not pdfrx directly.
 abstract interface class PdfService {
@@ -89,6 +114,19 @@ abstract interface class PdfService {
     String path, {
     required int pageCount,
     required Future<JpegPage> Function(int index) pageAt,
+  });
+
+  /// Writes the PDF at [sourcePath] to [path] with its pages as [pages]
+  /// says: reordered, left out, repeated or turned. Opens its own copy of
+  /// the file, with [password] when it has one, so a document open in the
+  /// reader isn't changed. A password-protected file stays protected.
+  /// Throws [PasswordCancelled], [PdfDamaged], [FileSystemException] or
+  /// [PdfException].
+  Future<void> writeArranged(
+    String sourcePath,
+    String path,
+    List<ArrangedPage> pages, {
+    String? password,
   });
 }
 
@@ -171,6 +209,20 @@ class PdfrxPdfService implements PdfService {
       await document.dispose();
     }
   }
+
+  @override
+  Future<void> writeArranged(
+    String sourcePath,
+    String path,
+    List<ArrangedPage> pages, {
+    String? password,
+  }) => arrangePdfPages(
+    sourcePath: sourcePath,
+    outPath: path,
+    sources: [for (final page in pages) page.source],
+    turns: [for (final page in pages) page.quarterTurns],
+    password: password,
+  );
 
   static Future<void> _saveTo(
     PdfDocument document,

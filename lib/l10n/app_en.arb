@@ -690,5 +690,34 @@
   "newPdfScan": "Scan with camera",
   "newPdfChoosePhotos": "Choose photos",
   "newPdfScanMore": "Scan more pages",
-  "newPdfScanFailed": "The scanner couldn't start. It needs Google Play services, and the first time, a moment to download."
+  "newPdfScanFailed": "The scanner couldn't start. It needs Google Play services, and the first time, a moment to download.",
+  "organiseMenu": "Organise pages",
+  "organiseTitle": "Organise pages",
+  "organiseHint": "Tap a page to turn, move, duplicate or delete it. Hold a page to drag it. Nothing changes until you save.",
+  "organiseDuplicate": "Duplicate",
+  "organiseDelete": "Delete",
+  "organisePageDeleted": "Page deleted",
+  "organiseSave": "Save",
+  "organiseSaveCopy": "Save as copy",
+  "organiseSaving": "Saving…",
+  "organiseCopySuffix": "edited",
+  "@organiseCopySuffix": {
+    "description": "Added to the file name of a copy saved from Organise pages: \"Book (edited).pdf\"."
+  },
+  "organiseDiscardTitle": "Discard changes?",
+  "organiseDiscardBody": "The pages haven't been saved.",
+  "organiseCantOpen": "Couldn't open the pages to organise.",
+  "organiseSaved": "Pages saved",
+  "organiseCopySaved": "Saved as “{name}” in Documents/PageWick",
+  "@organiseCopySaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "organiseOpenCopy": "Open",
+  "saveFailed": "Couldn't save the changes. The file is as it was.",
+  "saveFailedNoAccess": "PageWick can't change files in this folder. Use Save as copy instead.",
+  "saveFailedNoSpace": "There isn't enough free space to save. Free up some space and try again."
 }

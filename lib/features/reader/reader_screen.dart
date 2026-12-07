@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -31,6 +32,8 @@ import '../bookmarks/bookmarks_controller.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import '../opening/open_document.dart';
+import '../opening/open_document_screen.dart';
+import '../organise/organise_pages_screen.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
 import '../settings/keep_screen_on_provider.dart';
@@ -138,6 +141,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The "… deleted" message with Undo, while it may still be showing; the
   /// reader takes it away when it closes.
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoMessage;
+
   /// Set again whenever the dependencies change (leaving the app and coming
   /// back does that), so not `final`.
   late ScaffoldMessengerState _messenger;
@@ -867,6 +871,62 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
+  /// Organise pages. After saving over the file, the reader makes way for
+  /// the saved file, opened afresh; after saving a copy, it offers to open
+  /// the copy instead.
+  Future<void> _organise() async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = _messenger;
+    // The reading position follows its page, so it must be up to date.
+    _saveTimer?.cancel();
+    try {
+      await _library.saveReadingPosition(
+        widget.document.hash,
+        page: _latest.pageNumber,
+        zoomRatio: _readerNotifier.zoomRatio,
+        mode: _latest.mode,
+      );
+    } catch (e, stack) {
+      _logger.error(e, stack, context: 'reader');
+    }
+    if (!mounted) return;
+    final result = await navigator.push<OrganiseResult>(
+      MaterialPageRoute(
+        builder: (_) => OrganisePagesScreen(document: widget.document),
+      ),
+    );
+    if (!mounted || result == null) return;
+    Future<void> open(OpenRequest request) => navigator.pushReplacement(
+      MaterialPageRoute<void>(
+        // The saved file has the same password, if it has one.
+        builder: (_) => OpenDocumentScreen(
+          request: request,
+          password: widget.document.password,
+        ),
+      ),
+    );
+    switch (result) {
+      case OrganiseSaved(:final path, :final hash):
+        messenger.showSnackBar(SnackBar(content: Text(l10n.organiseSaved)));
+        // As a Recent document, so an imported copy stays one.
+        final row = hash == null ? null : await _library.findByHash(hash);
+        await open(row == null ? OpenPath(path) : OpenRecent(row));
+      case OrganiseCopied(:final path):
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.organiseCopySaved(p.basename(path))),
+            action: SnackBarAction(
+              label: l10n.organiseOpenCopy,
+              onPressed: () {
+                if (mounted) open(OpenPath(path));
+              },
+            ),
+          ),
+        );
+    }
+  }
+
   Future<void> _showInfo() async {
     final info = await DocumentInfo.of(widget.document);
     if (mounted) await showDocumentInfoSheet(context, info);
@@ -1182,6 +1242,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShare: _share,
                 onSavePageImage: _savePageImage,
                 onPrint: _print,
+                onOrganise: _organise,
                 onOpenSearch: _openSearch,
                 history: _history,
                 onUndo: _undo,

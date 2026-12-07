@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
 
 void main() {
   group('the pages checked for text', () {
@@ -17,5 +21,112 @@ void main() {
       // Past the front matter: a scanned cover and title pages don't decide.
       expect(pages.where((i) => i > 10), hasLength(6));
     });
+  });
+
+  // Real PDFium, on this PC only: the sample files aren't on a device.
+  final locked = File('test_assets/locked-xpdf123.pdf');
+  group('writeArranged', () {
+    late Directory dir;
+    setUp(() async {
+      await pdfrxInitialize();
+      dir = Directory.systemTemp.createTempSync('pagewick_arrange');
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test(
+      'reorders, repeats, leaves out and turns pages, keeping the password',
+      () async {
+        final out = p.join(dir.path, 'out.pdf');
+        await PdfrxPdfService().writeArranged(locked.path, out, const [
+          ArrangedPage(5, quarterTurns: 1),
+          ArrangedPage(1),
+          ArrangedPage(1, quarterTurns: 2),
+        ], password: 'xpdf123');
+
+        // Still protected: it won't open without the password.
+        await expectLater(
+          PdfDocument.openFile(out, passwordProvider: () => null),
+          throwsA(isA<PdfPasswordException>()),
+        );
+        final original = await PdfDocument.openFile(
+          locked.path,
+          passwordProvider: () => 'xpdf123',
+        );
+        final saved = await PdfDocument.openFile(
+          out,
+          passwordProvider: () => 'xpdf123',
+        );
+        try {
+          expect(saved.pages, hasLength(3));
+          expect(saved.pages.map((page) => page.rotation), [
+            PdfPageRotation.clockwise90,
+            PdfPageRotation.none,
+            PdfPageRotation.clockwise180,
+          ]);
+          // Each sample page says which it is; a turned page's text comes
+          // out in another order, so look for that line alone.
+          Future<String?> chapterOf(PdfDocument document, int index) async =>
+              RegExp(r'Chapter page \d+')
+                  .firstMatch(
+                    (await document.pages[index].loadText())?.fullText ?? '',
+                  )
+                  ?.group(0);
+          expect(await chapterOf(original, 4), 'Chapter page 5');
+          expect(await chapterOf(saved, 0), 'Chapter page 5');
+          expect(await chapterOf(saved, 1), 'Chapter page 1');
+          expect(await chapterOf(saved, 2), 'Chapter page 1');
+        } finally {
+          await saved.dispose();
+          await original.dispose();
+        }
+      },
+      skip: !locked.existsSync(),
+    );
+
+    final guide = File('test_assets/field-guide-120.pdf');
+    test('the table of contents follows the pages it points to', () async {
+      // Page 3 first, page 2 deleted, the rest in order.
+      final sources = [3, 1, for (var page = 4; page <= 120; page++) page];
+      final out = p.join(dir.path, 'guide.pdf');
+      await PdfrxPdfService().writeArranged(guide.path, out, [
+        for (final page in sources) ArrangedPage(page),
+      ]);
+
+      List<int?> targets(List<PdfOutlineNode> nodes) => [
+        for (final node in nodes) ...[
+          node.dest?.pageNumber,
+          ...targets(node.children),
+        ],
+      ];
+      final original = await PdfDocument.openFile(guide.path);
+      final saved = await PdfDocument.openFile(out);
+      try {
+        expect(saved.pages, hasLength(119));
+        final before = targets(await original.loadOutline());
+        final after = targets(await saved.loadOutline());
+        expect(before, isNotEmpty);
+        expect(after, hasLength(before.length));
+        for (var i = 0; i < before.length; i++) {
+          final old = before[i];
+          if (old == null || old == 2) continue; // nowhere, or deleted
+          expect(after[i], sources.indexOf(old) + 1, reason: 'entry $i');
+        }
+      } finally {
+        await saved.dispose();
+        await original.dispose();
+      }
+    }, skip: !guide.existsSync());
+
+    test('a wrong password is refused', () async {
+      await expectLater(
+        PdfrxPdfService().writeArranged(
+          locked.path,
+          p.join(dir.path, 'out.pdf'),
+          const [ArrangedPage(1)],
+          password: 'nope',
+        ),
+        throwsA(isA<PasswordCancelled>()),
+      );
+    }, skip: !locked.existsSync());
   });
 }

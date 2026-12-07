@@ -88,6 +88,13 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 - To join pages: `document.pages = [...document.pages, other.pages.first]`, then `await document.assemble()`, which copies pages from other documents in, after which the other document can be disposed. Then `saveTo` as above. Used one page at a time in `PdfService.writeJpegPdf`.
 - `sourceName` must be unique among open documents; it's only an id.
 
+## Rearranging a document's own pages (checked 2026-12-07): broken in 0.10.0
+
+- ⚠️ **`document.pages = [...]` with pages of the same document, then `assemble()` / `saveTo()`, loses every move, deletion and duplicate.** Only turning (`rotatedBy`) survives. The setter wraps each moved page in `PdfPageRenumbered` (its new number), and `_DocumentPageArranger.doShufflePagesInPlace` then reads `page.pageNumber`, the new number, instead of the unwrapped source page's number, so it sees no change (and with fewer pages it just cuts off the end). Pages from *another* document go through the import path, which uses the right number: that's why New PDF works.
+- **So page tools call PDFium directly** (`lib/core/pdf/page_arranger.dart`): `FPDF_ImportPagesByIndex` (the document into itself) for repeats, `FPDFPage_Delete`, `FPDF_MovePages` for the order, `FPDFPage_SetRotation`, then `FPDF_SaveAsCopy` with `FPDF_NO_INCREMENTAL`, which keeps the password. Pages that stay are the same page objects, so the outline and links still point at them (tested on the 120-page sample).
+- **`PdfrxEntryFunctions.instance.compute(callback, message)`** runs a function on pdfrx's own PDFium worker isolate, so direct PDFium calls never run at the same time as pdfrx's (PDFium isn't thread-safe). Inside it, `getPdfium(modulePath: Pdfrx.pdfiumModulePath)` from `package:pdfium_dart` gives the bindings; pass the module path in the message. The functions must be static or top level. This is also the way in for annotation export (Phase 11, step 5).
+- Re-check when updating pdfrx: if a newer pdfrx_engine fixes the arranger, `writeArranged` could go back to `pages =` + `saveTo`.
+
 ## Look
 
 - `backgroundColor` (default `Colors.grey`), `pageDropShadow` (`BoxShadow?`), `pageImageColorFilter` (for night and sepia in Phase 6).

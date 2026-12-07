@@ -42,7 +42,10 @@ class SavedFile {
   const SavedFile({required this.path, required this.hash, this.backup});
 
   final String path;
-  final String hash;
+
+  /// The new file's fingerprint; null in the rare case the library couldn't
+  /// be updated (the file is saved all the same, and hashed when opened).
+  final String? hash;
 
   /// The folder in the backups holding the version that was replaced; null
   /// for a copy, which replaces nothing.
@@ -147,12 +150,19 @@ class DocumentSaver {
     }
     // From here the new file is in place: nothing below may undo that.
     await _rescan(path);
-    final saved = await _record(
-      path: path,
-      oldHash: oldHash,
-      pages: pages,
-      keepOld: false,
-    );
+    String? saved;
+    try {
+      saved = await _record(
+        path: path,
+        oldHash: oldHash,
+        pages: pages,
+        keepOld: false,
+      );
+    } catch (e, stack) {
+      // The file is saved; its library data stays with the backup, which
+      // has a copy of it too.
+      log?.error(e, stack, context: 'save: library');
+    }
     await _trimBackups();
     return SavedFile(path: path, hash: saved, backup: backup.path);
   }
@@ -182,15 +192,21 @@ class DocumentSaver {
           _ => SaveFailure.io,
         }, e);
       }
-      final hash = await _record(
-        path: path,
-        oldHash: oldHash,
-        pages: pages,
-        keepOld: true,
-        // The copy has the same bytes; Documents may not be readable by path
-        // on every phone, the work folder always is.
-        statOf: temp.path,
-      );
+      String? hash;
+      try {
+        hash = await _record(
+          path: path,
+          oldHash: oldHash,
+          pages: pages,
+          keepOld: true,
+          // The copy has the same bytes; Documents may not be readable by
+          // path on every phone, the work folder always is.
+          statOf: temp.path,
+        );
+      } catch (e, stack) {
+        // The copy is saved; it just starts without the annotations.
+        log?.error(e, stack, context: 'save copy: library');
+      }
       return SavedFile(path: path, hash: hash);
     } finally {
       await _deleteQuietly(temp);

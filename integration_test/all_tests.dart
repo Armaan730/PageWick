@@ -30,6 +30,7 @@ import '../test/features/library_repository_test.dart' as library_repository;
 import '../test/features/notes_test.dart' as notes;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/open_document_test.dart' as open_document;
+import '../test/features/organise_pages_test.dart' as organise_pages;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/page_export_test.dart' as page_export;
 import '../test/features/page_layouts_test.dart' as page_layouts;
@@ -72,6 +73,7 @@ void main() {
   group('notes', notes.main);
   group('obtain_path', obtain_path.main);
   group('open_document', open_document.main);
+  group('organise_pages', organise_pages.main);
   group('outline_sheet', outline_sheet.main);
   group('page_export', page_export.main);
   group('page_layouts', page_layouts.main);

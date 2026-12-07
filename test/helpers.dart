@@ -257,8 +257,11 @@ class FakePdfService implements PdfService {
   final String? password;
   bool damaged;
 
-  /// How many pages every file has.
+  /// How many pages every file has, except those [writeArranged] wrote.
   int pageCount;
+
+  /// The page count of each file [writeArranged] wrote, by path.
+  final _written = <String, int>{};
   int opens = 0;
 
   @override
@@ -272,9 +275,10 @@ class FakePdfService implements PdfService {
         if (attempt == password) break;
       }
     }
+    final pages = _written[path] ?? pageCount;
     return OpenedPdf(
-      FakePdfDocument(),
-      pageCount: pageCount,
+      FakePdfDocument(pageCount: pages),
+      pageCount: pages,
       isEncrypted: password != null,
       hasTextLayer: true,
     );
@@ -325,13 +329,58 @@ class FakePdfService implements PdfService {
     jpegPdfs.add(pages);
     await File(path).writeAsString('%PDF-1.7 ${pages.length} pages');
   }
+
+  /// Every [writeArranged] call: the pages and the password it was given.
+  final arranged = <(List<ArrangedPage>, String?)>[];
+
+  /// Set to make [writeArranged] throw.
+  Object? arrangeError;
+
+  @override
+  Future<void> writeArranged(
+    String sourcePath,
+    String path,
+    List<ArrangedPage> pages, {
+    String? password,
+  }) async {
+    if (arrangeError case final error?) throw error;
+    arranged.add((pages, password));
+    _written[path] = pages.length;
+    await File(path).writeAsString('%PDF-1.7 arranged $pages');
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {
+  FakePdfDocument({int pageCount = 3})
+    : pages = [
+        for (var page = 1; page <= pageCount; page++)
+          FakePdfPage(page, landscape: page == 2),
+      ];
+
   bool disposed = false;
+
+  /// Portrait Letter pages, except page 2, which is landscape.
+  @override
+  final List<PdfPage> pages;
 
   @override
   Future<void> dispose() async => disposed = true;
+}
+
+/// A page of [FakePdfDocument]: a size, and no rotation of its own.
+class FakePdfPage extends Fake implements PdfPage {
+  FakePdfPage(this.pageNumber, {bool landscape = false})
+    : width = landscape ? 792 : 612,
+      height = landscape ? 612 : 792;
+
+  @override
+  final int pageNumber;
+  @override
+  final double width;
+  @override
+  final double height;
+  @override
+  PdfPageRotation get rotation => PdfPageRotation.none;
 }
 
 /// A small file that passes the %PDF- check, in a fresh temp folder.

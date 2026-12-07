@@ -1183,4 +1183,66 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get newPdfScanFailed =>
       'The scanner couldn\'t start. It needs Google Play services, and the first time, a moment to download.';
+
+  @override
+  String get organiseMenu => 'Organise pages';
+
+  @override
+  String get organiseTitle => 'Organise pages';
+
+  @override
+  String get organiseHint =>
+      'Tap a page to turn, move, duplicate or delete it. Hold a page to drag it. Nothing changes until you save.';
+
+  @override
+  String get organiseDuplicate => 'Duplicate';
+
+  @override
+  String get organiseDelete => 'Delete';
+
+  @override
+  String get organisePageDeleted => 'Page deleted';
+
+  @override
+  String get organiseSave => 'Save';
+
+  @override
+  String get organiseSaveCopy => 'Save as copy';
+
+  @override
+  String get organiseSaving => 'Saving…';
+
+  @override
+  String get organiseCopySuffix => 'edited';
+
+  @override
+  String get organiseDiscardTitle => 'Discard changes?';
+
+  @override
+  String get organiseDiscardBody => 'The pages haven\'t been saved.';
+
+  @override
+  String get organiseCantOpen => 'Couldn\'t open the pages to organise.';
+
+  @override
+  String get organiseSaved => 'Pages saved';
+
+  @override
+  String organiseCopySaved(String name) {
+    return 'Saved as “$name” in Documents/PageWick';
+  }
+
+  @override
+  String get organiseOpenCopy => 'Open';
+
+  @override
+  String get saveFailed => 'Couldn\'t save the changes. The file is as it was.';
+
+  @override
+  String get saveFailedNoAccess =>
+      'PageWick can\'t change files in this folder. Use Save as copy instead.';
+
+  @override
+  String get saveFailedNoSpace =>
+      'There isn\'t enough free space to save. Free up some space and try again.';
 }

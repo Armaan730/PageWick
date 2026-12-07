@@ -69,6 +69,7 @@ class OpenedDocument {
     required this.pdf,
     this.sourceKind = SourceKind.path,
     this.position = ReadingPosition.start,
+    this.password,
   });
 
   final String hash;
@@ -81,6 +82,11 @@ class OpenedDocument {
 
   /// Where to start reading: the saved position, or page 1.
   final ReadingPosition position;
+
+  /// The password the file was opened with, so saving changes to it can
+  /// open it again without asking. Kept only in memory while the document
+  /// is open, never saved (PLAN.md, Phase 2). Null when it has none.
+  final String? password;
 }
 
 /// The opening pipeline (PLAN.md, Phase 2):
@@ -136,8 +142,10 @@ class OpenDocumentUseCase {
     final hash = await _hashFor(path, stat);
 
     final OpenedPdf opened;
+    String? password;
     try {
-      opened = await pdf.open(path, askPassword);
+      // The last answer is the one that worked.
+      opened = await pdf.open(path, () async => password = await askPassword());
     } on PdfDamaged catch (e) {
       throw OpenDocumentException(OpenFailure.damaged, e);
     }
@@ -161,6 +169,7 @@ class OpenDocumentUseCase {
       displayName: displayName,
       pdf: opened,
       sourceKind: obtained.sourceKind,
+      password: opened.isEncrypted ? password : null,
       position: row == null
           ? ReadingPosition.start
           : ReadingPosition(

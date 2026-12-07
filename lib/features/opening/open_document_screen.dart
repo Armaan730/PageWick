@@ -18,9 +18,13 @@ import 'password_dialog.dart';
 /// reader. Shows copy progress for shared files, asks for passwords, and
 /// explains failures instead of crashing (PLAN.md, design rule 11).
 class OpenDocumentScreen extends ConsumerStatefulWidget {
-  const OpenDocumentScreen({super.key, required this.request});
+  const OpenDocumentScreen({super.key, required this.request, this.password});
 
   final OpenRequest request;
+
+  /// Tried before asking, when the file is known to need it (reopening a
+  /// file PageWick just saved).
+  final String? password;
 
   @override
   ConsumerState<OpenDocumentScreen> createState() => _OpenDocumentScreenState();
@@ -31,6 +35,7 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   ImportProgress? _progress;
   StreamSubscription<ImportProgress>? _progressSub;
   int _passwordAttempts = 0;
+  late String? _knownPassword = widget.password;
 
   String get _fileName => switch (widget.request) {
     OpenPath(:final path) => p.basename(path),
@@ -89,6 +94,10 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   /// Called by PDFium for encrypted files: once at first, then again after
   /// every wrong password.
   Future<String?> _askPassword() async {
+    if (_knownPassword case final known?) {
+      _knownPassword = null;
+      return known;
+    }
     if (!mounted) return null;
     return showPasswordDialog(
       context,

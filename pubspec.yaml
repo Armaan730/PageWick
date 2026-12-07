@@ -53,6 +53,8 @@ dependencies:
   package_info_plus: ^10.2.2
   archive: ^4.7.1 # MIT; library backup .zip files
   image: ^4.13.1 # MIT; JPEG pages for PDFs made from photos (already used by pdfrx)
+  pdfium_dart: ^0.4.4 # MIT; PDFium's own functions for page tools (already used by pdfrx)
+  ffi: ^2.2.0 # BSD-3-Clause; strings and memory for those calls (already used by pdfrx)
 
 dev_dependencies:
   flutter_test:

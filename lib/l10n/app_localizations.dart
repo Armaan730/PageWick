@@ -2073,6 +2073,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The scanner couldn\'t start. It needs Google Play services, and the first time, a moment to download.'**
   String get newPdfScanFailed;
+
+  /// No description provided for @organiseMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Organise pages'**
+  String get organiseMenu;
+
+  /// No description provided for @organiseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organise pages'**
+  String get organiseTitle;
+
+  /// No description provided for @organiseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a page to turn, move, duplicate or delete it. Hold a page to drag it. Nothing changes until you save.'**
+  String get organiseHint;
+
+  /// No description provided for @organiseDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get organiseDuplicate;
+
+  /// No description provided for @organiseDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get organiseDelete;
+
+  /// No description provided for @organisePageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Page deleted'**
+  String get organisePageDeleted;
+
+  /// No description provided for @organiseSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get organiseSave;
+
+  /// No description provided for @organiseSaveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as copy'**
+  String get organiseSaveCopy;
+
+  /// No description provided for @organiseSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get organiseSaving;
+
+  /// Added to the file name of a copy saved from Organise pages: "Book (edited).pdf".
+  ///
+  /// In en, this message translates to:
+  /// **'edited'**
+  String get organiseCopySuffix;
+
+  /// No description provided for @organiseDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get organiseDiscardTitle;
+
+  /// No description provided for @organiseDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The pages haven\'t been saved.'**
+  String get organiseDiscardBody;
+
+  /// No description provided for @organiseCantOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the pages to organise.'**
+  String get organiseCantOpen;
+
+  /// No description provided for @organiseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages saved'**
+  String get organiseSaved;
+
+  /// No description provided for @organiseCopySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as “{name}” in Documents/PageWick'**
+  String organiseCopySaved(String name);
+
+  /// No description provided for @organiseOpenCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get organiseOpenCopy;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the changes. The file is as it was.'**
+  String get saveFailed;
+
+  /// No description provided for @saveFailedNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick can\'t change files in this folder. Use Save as copy instead.'**
+  String get saveFailedNoAccess;
+
+  /// No description provided for @saveFailedNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'There isn\'t enough free space to save. Free up some space and try again.'**
+  String get saveFailedNoSpace;
 }
 
 class _AppLocalizationsDelegate

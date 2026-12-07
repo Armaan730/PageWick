@@ -226,4 +226,23 @@ void main() {
       expect(await rows(), isEmpty);
     });
   });
+
+  test('remembers the password that worked, for saving', () async {
+    pdf = FakePdfService(password: 'xpdf123');
+    final answers = ['wrong', 'xpdf123'];
+
+    final opened = await useCase()(
+      OpenPath(tempPdf().path),
+      askPassword: () async => answers.removeAt(0),
+    );
+
+    expect(opened.password, 'xpdf123');
+    // Not kept anywhere else.
+    expect((await rows()).single.toString(), isNot(contains('xpdf123')));
+  });
+
+  test('a file without a password has none', () async {
+    final opened = await open(OpenPath(tempPdf().path));
+    expect(opened.password, isNull);
+  });
 }
