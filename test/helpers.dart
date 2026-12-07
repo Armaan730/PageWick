@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ColoredBox, Colors;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pagewick/app/app.dart';
@@ -21,6 +22,7 @@ import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/organise/organise_pages_screen.dart';
 import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_controller.dart';
 import 'package:pagewick/features/updates/update_source.dart';
@@ -477,6 +479,7 @@ Future<SharedPreferences> pumpApp(
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
   final documentSource = source ?? FakeDocumentSource();
+  final pdfService = pdf ?? FakePdfService();
   final database = db ?? AppDatabase(NativeDatabase.memory());
   addTearDown(database.close);
   await tester.pumpWidget(
@@ -509,11 +512,16 @@ Future<SharedPreferences> pumpApp(
         if (photoPdfMaker != null)
           photoPdfMakerProvider.overrideWithValue(photoPdfMaker),
         scannerServiceProvider.overrideWithValue(scanner ?? FakeScanner()),
+        // No PDFium in tests: PDFs and their pages are fakes.
+        pdfServiceProvider.overrideWithValue(pdfService),
+        pageThumbnailProvider.overrideWithValue(
+          (document, page, rotation) => const ColoredBox(color: Colors.white),
+        ),
         // A fake hash keeps the pipeline off background isolates in tests.
         openDocumentProvider.overrideWithValue(
           OpenDocumentUseCase(
             source: documentSource,
-            pdf: pdf ?? FakePdfService(),
+            pdf: pdfService,
             library: LibraryRepository(database),
             hashFile: (path) async => 'hash-of-$path',
           ),

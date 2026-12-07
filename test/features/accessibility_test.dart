@@ -1,20 +1,27 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/opening/password_dialog.dart';
+import 'package:pagewick/features/organise/organise_pages_screen.dart';
 import 'package:pagewick/features/reader/document_info_sheet.dart';
 import 'package:pagewick/features/reader/go_to_page_dialog.dart';
 import 'package:pagewick/features/reader/page_colour_sheet.dart';
+import 'package:pagewick/features/split/extract_pages_screen.dart';
 import 'package:pagewick/features/updates/update_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
 
@@ -59,6 +66,54 @@ PdfFileInfo _file(String name) => PdfFileInfo(
   sizeBytes: 2048,
   modified: DateTime(2026, 11, 20),
 );
+
+/// The document the reader's tools work on.
+final _opened = OpenedDocument(
+  hash: 'Cookbook.pdf',
+  path: '/storage/emulated/0/Download/Cookbook.pdf',
+  displayName: 'Cookbook.pdf',
+  pdf: OpenedPdf(
+    FakePdfDocument(pageCount: 12),
+    pageCount: 12,
+    isEncrypted: false,
+    hasTextLayer: true,
+  ),
+);
+
+/// App storage with one earlier version of a PDF kept, as after a save.
+Directory _storageWithAVersion() {
+  final storage = Directory.systemTemp.createTempSync('pagewick_a11y');
+  final folder = Directory(
+    p.join(storage.path, 'backups', '20261207-113000-000000'),
+  )..createSync(recursive: true);
+  File(p.join(folder.path, 'Cookbook.pdf')).writeAsStringSync('%PDF v1');
+  File(p.join(folder.path, 'backup.json')).writeAsStringSync(
+    jsonEncode({
+      'originalPath': '/storage/emulated/0/Download/Cookbook.pdf',
+      'name': 'Cookbook.pdf',
+      'savedAt': '2026-12-07T11:30:00.000',
+      'hash': 'Cookbook.pdf',
+      'library': {'document': null, 'bookmarks': [], 'annotations': []},
+    }),
+  );
+  return storage;
+}
+
+void _push(WidgetTester tester, Widget screen) =>
+    Navigator.of(_context(tester))
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+Future<void> _openEarlierVersions(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  final versions = find.text('Earlier versions of PDFs');
+  await tester.scrollUntilVisible(versions, 200);
+  await tester.ensureVisible(versions);
+  await tester.pumpAndSettle();
+  await tester.tap(versions);
+  await pumpUntilFound(tester, find.text('Cookbook.pdf'));
+  await tester.pumpAndSettle();
+}
 
 /// How to reach each screen from a fresh start.
 final Map<String, Future<void> Function(WidgetTester)> screens = {
@@ -126,11 +181,54 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await pumpUntilFound(tester, find.bySemanticsLabel('Top edge'));
     await tester.pumpAndSettle();
   },
+  'Organise pages': (tester) async {
+    _push(tester, OrganisePagesScreen(document: _opened));
+    await pumpUntilFound(tester, find.bySemanticsLabel(RegExp('^Page 1')));
+    await tester.pumpAndSettle();
+  },
+  'Organise pages, a page selected': (tester) async {
+    await screens['Organise pages']!(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Page 1')).first);
+    await tester.pumpAndSettle();
+  },
+  'Extract pages': (tester) async {
+    _push(tester, ExtractPagesScreen(document: _opened));
+    await tester.pumpAndSettle();
+    // At 200% text in landscape the field starts below the fold.
+    await tester.scrollUntilVisible(
+      find.byType(TextField),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.enterText(find.byType(TextField), '1-3, 99');
+    await tester.pumpAndSettle();
+  },
+  'Split': (tester) async {
+    _push(tester, ExtractPagesScreen(document: _opened));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Split'));
+    await tester.pumpAndSettle();
+  },
+  'Combine PDFs': (tester) async {
+    _push(tester, CombineScreen(first: _opened));
+    await tester.pumpAndSettle();
+  },
+  'Earlier versions': _openEarlierVersions,
 };
 
 /// Dialogs and sheets, opened over the home screen. The reader's own ones
 /// are opened directly (the reader needs PDFium).
 final overlays = <String, Future<void> Function(WidgetTester)>{
+  "an earlier version's actions": (tester) async {
+    await _openEarlierVersions(tester);
+    await tester.tap(find.text('Cookbook.pdf'));
+    await tester.pumpAndSettle();
+  },
   'the New PDF menu': (tester) async {
     await tester.tap(find.byTooltip('New PDF'));
     await tester.pumpAndSettle();
@@ -250,6 +348,9 @@ Future<void> _start(
     // A phone with Google Play services: New PDF is a menu, and the New PDF
     // screen has Scan more pages.
     scanner: FakeScanner(available: true),
+    storage: _storageWithAVersion(),
+    // As many pages as the document the reader's tools are given.
+    pdf: FakePdfService(pageCount: 12),
     prefsValues: {
       'updateChecks': false,
       'onboardingDone': !onboarding,

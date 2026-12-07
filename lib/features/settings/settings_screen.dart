@@ -9,6 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../backup/backup_tiles.dart';
+import '../earlier_versions/earlier_versions_screen.dart';
 import '../library/library_repository.dart';
 import '../reader/page_colour_sheet.dart' show pageColourName;
 import '../updates/update_ui.dart';
@@ -135,6 +136,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: Text(l10n.importedCopiesTitle),
             subtitle: Text(l10n.importedCopiesSubtitle),
             onTap: () => _push(const ImportedCopiesScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.history),
+            title: Text(l10n.earlierVersionsSettings),
+            subtitle: Text(l10n.earlierVersionsSettingsSubtitle),
+            onTap: () => _push(const EarlierVersionsScreen()),
           ),
           const BackupTiles(),
           UpdateSettings(title: _SectionTitle(l10n.updatesSectionTitle)),

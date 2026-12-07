@@ -63,6 +63,12 @@ Make a PDF from photos, or by scanning pages with the camera; rearrange the page
 - The new PDF is saved in Documents/PageWick as "Combined 2026-12-07 11.30.pdf" and opens straight away. The PDFs you combined stay as they are.
 - The combined PDF has no password, even if some of the PDFs in it had one (the screen tells you), and no table of contents.
 
+### Earlier versions
+- Whenever PageWick saves changes over a PDF, it keeps the version it replaced. *Earlier versions* in the reader's ⋮ menu (when the PDF has some) and *Earlier versions of PDFs* in Settings list them, with when each was replaced, its size and its folder.
+- **Restore this version** puts the file back as it was, with the bookmarks, highlights, notes and drawings it had then. The version it replaces is kept in the list, so you can switch back. If the file has been deleted, it's put back where it was.
+- **Save as copy** saves the version as "Book (earlier version).pdf" in Documents/PageWick, leaving the file as it is.
+- **Delete this version**, or *Delete all*, frees the space. PageWick keeps the 20 newest versions, up to 512 MB in all; the oldest go first.
+
 ### Reading
 - Flicking through a document now carries the pages much further: a quick flick moves about six pages where it used to move one or two, about as far as a list scrolls in other apps. A slow drag still stops where your finger lifts, and *One page at a time* still turns one page per flick.
 

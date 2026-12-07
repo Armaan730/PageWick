@@ -452,6 +452,124 @@ void main() {
       expect(copy.lastOpenedAt, isNull);
     });
 
+    group('earlier versions', () {
+      /// Saves "%PDF v2" over the original and returns the backup of v1.
+      Future<DocumentBackup> saveOver() async {
+        await saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: writeV2,
+        );
+        return (await saver().backups()).single;
+      }
+
+      test('a backup knows its size and name', () async {
+        final backup = await saveOver();
+        expect(backup.sizeBytes, '%PDF v1'.length);
+        expect(backup.name, 'Book.pdf');
+      });
+
+      test('restoring puts the file and its library data back', () async {
+        final backup = await saveOver();
+        await annotate('%PDF v2', 1, 'added later');
+        source.scannedFiles.clear();
+
+        final path = await saver().restore(backup);
+
+        expect(path, original.path);
+        expect(original.readAsStringSync(), '%PDF v1');
+        expect(source.scannedFiles, [original.path]);
+        expect(folder(), ['Book.pdf', 'backups']); // no temp file left
+        final row = (await library.findByHash('%PDF v1'))!;
+        expect(row.path, original.path);
+        expect(row.lastPage, 3);
+        expect(await annotationsOf('%PDF v1'), [(3, 'kept')]);
+        expect(await library.findByHash('%PDF v2'), isNull);
+
+        // The version it replaced is now the earlier one, with its data.
+        final now = await saver().backups();
+        expect(now, hasLength(1));
+        expect(File(now.single.file).readAsStringSync(), '%PDF v2');
+        expect(
+          [for (final a in now.single.library.annotations) a.note],
+          ['kept', 'added later'],
+        );
+        expect(Directory(backup.folder).existsSync(), isFalse);
+      });
+
+      test('restoring can be undone the same way', () async {
+        final backup = await saveOver();
+        await saver().restore(backup);
+        await saver().restore((await saver().backups()).single);
+
+        expect(original.readAsStringSync(), '%PDF v2');
+        expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+        expect(await library.findByHash('%PDF v1'), isNull);
+      });
+
+      test('a file that is gone is put back', () async {
+        final backup = await saveOver();
+        original.deleteSync();
+
+        await saver().restore(backup);
+
+        expect(original.readAsStringSync(), '%PDF v1');
+        expect(await saver().backups(), isEmpty);
+        expect((await library.findByHash('%PDF v1'))!.lastPage, 3);
+      });
+
+      test('a failed restore leaves the file and the versions alone', () async {
+        final backup = await saveOver();
+        File(backup.file).deleteSync(); // can't be copied
+
+        await expectLater(saver().restore(backup), throwsA(isA<SaveFailed>()));
+
+        expect(original.readAsStringSync(), '%PDF v2');
+        expect(folder(), ['Book.pdf', 'backups']);
+        expect((await saver().backups()), isEmpty); // its file is gone
+        expect(
+          Directory(p.join(dir.path, 'backups')).listSync(),
+          hasLength(1),
+          reason: 'no backup of the current file was left behind',
+        );
+        expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+      });
+
+      test('saves a version as a copy, with its data, out of Recent', () async {
+        final backup = await saveOver();
+
+        final path = await saver().saveBackupCopy(
+          backup,
+          name: 'Book (earlier version).pdf',
+        );
+
+        expect(
+          path,
+          endsWith('/Documents/PageWick/Book (earlier version).pdf'),
+        );
+        expect(
+          utf8.decode(source.documents['Book (earlier version).pdf']!),
+          '%PDF v1',
+        );
+        expect(original.readAsStringSync(), '%PDF v2');
+        expect(Directory(backup.folder).existsSync(), isTrue);
+        final copy = (await library.findByHash('%PDF v1'))!;
+        expect(copy.path, path);
+        expect(copy.displayName, 'Book (earlier version).pdf');
+        expect(copy.lastOpenedAt, isNull);
+        expect(copy.lastPage, 3);
+        expect(await annotationsOf('%PDF v1'), [(3, 'kept')]);
+      });
+
+      test('deletes a version', () async {
+        final backup = await saveOver();
+        await saver().deleteBackup(backup);
+        expect(await saver().backups(), isEmpty);
+        expect(original.readAsStringSync(), '%PDF v2');
+      });
+    });
+
     test('saves a new PDF in Documents after checking its pages', () async {
       final path = await saver().saveNew(
         name: 'Combined.pdf',

@@ -2427,6 +2427,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The PDFs haven\'t been combined yet.'**
   String get combineDiscardBody;
+
+  /// No description provided for @earlierVersionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions'**
+  String get earlierVersionsTitle;
+
+  /// No description provided for @earlierVersionsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions'**
+  String get earlierVersionsMenu;
+
+  /// No description provided for @earlierVersionsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions of PDFs'**
+  String get earlierVersionsSettings;
+
+  /// No description provided for @earlierVersionsSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept when PageWick saves changes over a PDF'**
+  String get earlierVersionsSettingsSubtitle;
+
+  /// No description provided for @earlierVersionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier versions.\n\nWhen PageWick saves changes over a PDF, it keeps the version it replaced here, so you can put it back.'**
+  String get earlierVersionsEmpty;
+
+  /// No description provided for @earlierVersionsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 earlier version, {size}} other{{count} earlier versions, {size}}}'**
+  String earlierVersionsTotal(int count, String size);
+
+  /// No description provided for @earlierVersionsLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick keeps the 20 newest, up to 512 MB in all. The oldest go first.'**
+  String get earlierVersionsLimit;
+
+  /// No description provided for @earlierVersionReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced {date}, {size}'**
+  String earlierVersionReplaced(String date, String size);
+
+  /// No description provided for @earlierVersionInternalStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal storage'**
+  String get earlierVersionInternalStorage;
+
+  /// No description provided for @earlierVersionRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this version'**
+  String get earlierVersionRestore;
+
+  /// No description provided for @earlierVersionSaveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as copy'**
+  String get earlierVersionSaveCopy;
+
+  /// No description provided for @earlierVersionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this version'**
+  String get earlierVersionDelete;
+
+  /// No description provided for @earlierVersionRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this version?'**
+  String get earlierVersionRestoreTitle;
+
+  /// No description provided for @earlierVersionRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” goes back to how it was before {date}, with the bookmarks and annotations it had then. The version it has now is kept here, so you can switch back.'**
+  String earlierVersionRestoreBody(String name, String date);
+
+  /// No description provided for @earlierVersionRestoreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get earlierVersionRestoreAction;
+
+  /// No description provided for @earlierVersionRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored the earlier version of “{name}”'**
+  String earlierVersionRestored(String name);
+
+  /// No description provided for @earlierVersionRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t restore this version. The file is as it was.'**
+  String get earlierVersionRestoreFailed;
+
+  /// No description provided for @earlierVersionCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the copy.'**
+  String get earlierVersionCopyFailed;
+
+  /// No description provided for @earlierVersionDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this version?'**
+  String get earlierVersionDeleteTitle;
+
+  /// No description provided for @earlierVersionDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It can\'t be brought back.'**
+  String get earlierVersionDeleteBody;
+
+  /// No description provided for @earlierVersionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Version deleted'**
+  String get earlierVersionDeleted;
+
+  /// No description provided for @earlierVersionsDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get earlierVersionsDeleteAll;
+
+  /// No description provided for @earlierVersionsDeleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all earlier versions?'**
+  String get earlierVersionsDeleteAllTitle;
+
+  /// No description provided for @earlierVersionsDeleteAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This deletes 1 version and frees {size}. It can\'t be brought back.} other{This deletes {count} versions and frees {size}. They can\'t be brought back.}}'**
+  String earlierVersionsDeleteAllBody(int count, String size);
+
+  /// No description provided for @earlierVersionsDeletedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier versions deleted'**
+  String get earlierVersionsDeletedAll;
 }
 
 class _AppLocalizationsDelegate

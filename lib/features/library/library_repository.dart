@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../core/saving/page_map.dart';
 import '../../core/storage/database.dart';
@@ -337,7 +338,9 @@ class LibraryRepository {
       }
     }
     if (keepOld) return;
-    await (_db.delete(_db.bookmarks)..where((b) => b.hash.equals(oldHash))).go();
+    await (_db.delete(
+      _db.bookmarks,
+    )..where((b) => b.hash.equals(oldHash))).go();
     await (_db.delete(
       _db.documents,
     )..where((d) => d.hash.equals(oldHash))).go();
@@ -349,6 +352,9 @@ class LibraryRepository {
   /// Puts [snapshot] back as the library data of the file at [path], now
   /// [hash] again (a backup was restored over it), in place of the data of
   /// [replacedHash], the file it replaced.
+  ///
+  /// With [asCopy] the file is a copy of the backup somewhere new: it isn't
+  /// in Recent or the favourites until the user puts it there.
   Future<void> restoreSnapshot(
     LibrarySnapshot snapshot, {
     required String hash,
@@ -356,6 +362,7 @@ class LibraryRepository {
     required String path,
     required int sizeBytes,
     required DateTime mtime,
+    bool asCopy = false,
   }) => _db.transaction(() async {
     final replaced = await findByHash(replacedHash);
     if (replacedHash != hash) await _deleteDocument(replacedHash);
@@ -373,12 +380,16 @@ class LibraryRepository {
                   sizeBytes: Value(sizeBytes),
                   mtime: Value(mtime),
                   thumbPath: const Value(null),
+                  // A copy is named after its own file.
+                  displayName: asCopy ? Value(p.basename(path)) : null,
                   // Still where the user left it, as a favourite or not.
                   lastOpenedAt: Value(
-                    replaced?.lastOpenedAt ?? document.lastOpenedAt,
+                    asCopy
+                        ? null
+                        : replaced?.lastOpenedAt ?? document.lastOpenedAt,
                   ),
                   isFavorite: Value(
-                    replaced?.isFavorite ?? document.isFavorite,
+                    !asCopy && (replaced?.isFavorite ?? document.isFavorite),
                   ),
                 ),
           );

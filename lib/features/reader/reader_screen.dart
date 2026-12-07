@@ -29,11 +29,12 @@ import '../annotations/pen.dart';
 import '../annotations/selection.dart';
 import '../annotations/text_marks.dart';
 import '../bookmarks/bookmarks_controller.dart';
+import '../combine/combine_screen.dart';
+import '../earlier_versions/earlier_versions_screen.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
-import '../combine/combine_screen.dart';
 import '../organise/organise_pages_screen.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
@@ -891,6 +892,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     switch (result) {
       case OrganiseSaved(:final path, :final hash):
         messenger.showSnackBar(SnackBar(content: Text(l10n.organiseSaved)));
+        // The version it replaced is now an earlier version.
+        ref.invalidate(earlierVersionsProvider);
         // As a Recent document, so an imported copy stays one.
         final row = hash == null ? null : await _library.findByHash(hash);
         await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
@@ -918,6 +921,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       builder: (_) => CombineScreen(first: widget.document),
     ),
   );
+
+  /// This file's earlier versions; restoring one opens it in this place.
+  Future<void> _earlierVersions() async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = _messenger;
+    // The version being replaced keeps the latest reading position.
+    await _flushPosition();
+    if (!mounted) return;
+    final path = await navigator.push<String>(
+      MaterialPageRoute(
+        builder: (_) => EarlierVersionsScreen(path: widget.document.path),
+      ),
+    );
+    if (!mounted || path == null) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.earlierVersionRestored(p.basename(path)))),
+    );
+    // As a Recent document, so an imported copy stays one.
+    final row = await _library.findByPath(path);
+    await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
+  }
 
   /// Saves the reading position now: copies and saved files take it along,
   /// moved with its page.
@@ -1288,6 +1313,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onOrganise: _organise,
                 onExtract: _extract,
                 onCombine: _combine,
+                onEarlierVersions: _earlierVersions,
                 onOpenSearch: _openSearch,
                 history: _history,
                 onUndo: _undo,

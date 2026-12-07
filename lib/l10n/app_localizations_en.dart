@@ -1419,4 +1419,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get combineDiscardBody => 'The PDFs haven\'t been combined yet.';
+
+  @override
+  String get earlierVersionsTitle => 'Earlier versions';
+
+  @override
+  String get earlierVersionsMenu => 'Earlier versions';
+
+  @override
+  String get earlierVersionsSettings => 'Earlier versions of PDFs';
+
+  @override
+  String get earlierVersionsSettingsSubtitle =>
+      'Kept when PageWick saves changes over a PDF';
+
+  @override
+  String get earlierVersionsEmpty =>
+      'No earlier versions.\n\nWhen PageWick saves changes over a PDF, it keeps the version it replaced here, so you can put it back.';
+
+  @override
+  String earlierVersionsTotal(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count earlier versions, $size',
+      one: '1 earlier version, $size',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get earlierVersionsLimit =>
+      'PageWick keeps the 20 newest, up to 512 MB in all. The oldest go first.';
+
+  @override
+  String earlierVersionReplaced(String date, String size) {
+    return 'Replaced $date, $size';
+  }
+
+  @override
+  String get earlierVersionInternalStorage => 'Internal storage';
+
+  @override
+  String get earlierVersionRestore => 'Restore this version';
+
+  @override
+  String get earlierVersionSaveCopy => 'Save as copy';
+
+  @override
+  String get earlierVersionDelete => 'Delete this version';
+
+  @override
+  String get earlierVersionRestoreTitle => 'Restore this version?';
+
+  @override
+  String earlierVersionRestoreBody(String name, String date) {
+    return '“$name” goes back to how it was before $date, with the bookmarks and annotations it had then. The version it has now is kept here, so you can switch back.';
+  }
+
+  @override
+  String get earlierVersionRestoreAction => 'Restore';
+
+  @override
+  String earlierVersionRestored(String name) {
+    return 'Restored the earlier version of “$name”';
+  }
+
+  @override
+  String get earlierVersionRestoreFailed =>
+      'Couldn\'t restore this version. The file is as it was.';
+
+  @override
+  String get earlierVersionCopyFailed => 'Couldn\'t save the copy.';
+
+  @override
+  String get earlierVersionDeleteTitle => 'Delete this version?';
+
+  @override
+  String get earlierVersionDeleteBody => 'It can\'t be brought back.';
+
+  @override
+  String get earlierVersionDeleted => 'Version deleted';
+
+  @override
+  String get earlierVersionsDeleteAll => 'Delete all';
+
+  @override
+  String get earlierVersionsDeleteAllTitle => 'Delete all earlier versions?';
+
+  @override
+  String earlierVersionsDeleteAllBody(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This deletes $count versions and frees $size. They can\'t be brought back.',
+      one: 'This deletes 1 version and frees $size. It can\'t be brought back.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get earlierVersionsDeletedAll => 'Earlier versions deleted';
 }

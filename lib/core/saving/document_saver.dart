@@ -62,6 +62,7 @@ class DocumentBackup {
     required this.savedAt,
     required this.hash,
     required this.library,
+    this.sizeBytes = 0,
   });
 
   /// The backup's own folder: the old file plus `backup.json`.
@@ -79,6 +80,12 @@ class DocumentBackup {
 
   /// Its bookmarks, annotations and reading position at the time.
   final LibrarySnapshot library;
+
+  /// The old file's size.
+  final int sizeBytes;
+
+  /// The old file's name.
+  String get name => p.basename(file);
 }
 
 /// Saves changed PDFs without ever risking the original (PLAN.md, rule 9):
@@ -320,10 +327,12 @@ class DocumentSaver {
         final info = jsonDecode(
           await File(p.join(entry.path, _infoName)).readAsString(),
         ) as Map<String, Object?>;
+        final file = File(p.join(entry.path, info['name']! as String));
         found.add(
           DocumentBackup(
             folder: entry.path,
-            file: p.join(entry.path, info['name']! as String),
+            file: file.path,
+            sizeBytes: await file.length(),
             originalPath: info['originalPath']! as String,
             savedAt: DateTime.parse(info['savedAt']! as String),
             hash: info['hash']! as String,
@@ -340,12 +349,104 @@ class DocumentSaver {
     return found;
   }
 
+  /// Puts [backup] back where its file was, with the library data it had.
+  /// The version it replaces is backed up first, so this can be undone the
+  /// same way; [backup] itself is then deleted, being the file again. If
+  /// the file is gone, it's put back all the same. Returns the file's path.
+  /// Throws [SaveFailed]; the current file is then untouched.
+  Future<String> restore(DocumentBackup backup) async {
+    final path = backup.originalPath;
+    final temp = File('$path$tempSuffix');
+    final current = File(path);
+    Directory? kept;
+    String? replacedHash;
+    final String hash;
+    try {
+      await _deleteQuietly(temp);
+      try {
+        await File(backup.file).copy(temp.path);
+      } on FileSystemException catch (e) {
+        throw _failureOf(e);
+      }
+      if (await temp.length() != backup.sizeBytes) {
+        throw const SaveFailed(SaveFailure.verifyFailed, 'copy incomplete');
+      }
+      hash = await hashFile(temp.path);
+      if (await current.exists()) {
+        replacedHash = await hashFile(path);
+        kept = await _backUp(path, replacedHash);
+      }
+      try {
+        await temp.rename(path);
+      } on FileSystemException catch (e) {
+        throw _failureOf(e);
+      }
+    } catch (_) {
+      await _deleteQuietly(temp);
+      if (kept != null) await _deleteQuietly(kept);
+      rethrow;
+    }
+    // From here the old version is back in place.
+    await _rescan(path);
+    try {
+      final stat = await current.stat();
+      await library.restoreSnapshot(
+        backup.library,
+        hash: hash,
+        replacedHash: replacedHash ?? hash,
+        path: path,
+        sizeBytes: stat.size,
+        mtime: stat.modified,
+      );
+    } catch (e, stack) {
+      log?.error(e, stack, context: 'restore: library');
+    }
+    await _deleteQuietly(Directory(backup.folder));
+    await _trimBackups();
+    return path;
+  }
+
+  /// Saves [backup] as a new PDF called [name] in Documents/PageWick, with
+  /// the library data it had, leaving the file and the backup as they are.
+  /// Returns the new file's path. Throws [SaveFailed].
+  Future<String> saveBackupCopy(
+    DocumentBackup backup, {
+    required String name,
+  }) async {
+    final path = await _toDocuments(File(backup.file), name);
+    try {
+      final hash = await hashFile(backup.file);
+      // The same bytes may already be in the library (an earlier copy):
+      // its data stays as it is.
+      if (await library.findByHash(hash) == null) {
+        final stat = await File(backup.file).stat();
+        await library.restoreSnapshot(
+          backup.library,
+          hash: hash,
+          replacedHash: hash,
+          path: path,
+          sizeBytes: stat.size,
+          mtime: stat.modified,
+          asCopy: true,
+        );
+      }
+    } catch (e, stack) {
+      // The copy is saved; it just starts without the annotations.
+      log?.error(e, stack, context: 'backup copy: library');
+    }
+    return path;
+  }
+
+  /// Deletes [backup] for good.
+  Future<void> deleteBackup(DocumentBackup backup) =>
+      _deleteQuietly(Directory(backup.folder));
+
   Future<void> _trimBackups() async {
     try {
       final all = await backups();
       var bytes = 0;
       for (var i = 0; i < all.length; i++) {
-        bytes += await File(all[i].file).length();
+        bytes += all[i].sizeBytes;
         if (i == 0) continue; // the newest is always kept
         if (i >= keepBackups || bytes > maxBackupBytes) {
           await _deleteQuietly(Directory(all[i].folder));

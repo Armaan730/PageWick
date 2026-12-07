@@ -9,6 +9,7 @@ import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
 import '../bookmarks/bookmarks_controller.dart';
+import '../earlier_versions/earlier_versions_screen.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
 import 'draw_tools.dart';
@@ -77,6 +78,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onOrganise,
     required this.onExtract,
     required this.onCombine,
+    this.onEarlierVersions,
     required this.onOpenSearch,
     required this.history,
     required this.onUndo,
@@ -92,6 +94,9 @@ class ReaderTopBar extends ConsumerWidget {
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
   final VoidCallback onCombine;
+
+  /// Shown only when the file has earlier versions.
+  final VoidCallback? onEarlierVersions;
   final VoidCallback onOpenSearch;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
@@ -145,6 +150,7 @@ class ReaderTopBar extends ConsumerWidget {
                   onOrganise: onOrganise,
                   onExtract: onExtract,
                   onCombine: onCombine,
+                  onEarlierVersions: onEarlierVersions,
                   history: history,
                   onUndo: onUndo,
                   onRedo: onRedo,
@@ -464,6 +470,7 @@ class _MoreButton extends ConsumerWidget {
     required this.onOrganise,
     required this.onExtract,
     required this.onCombine,
+    this.onEarlierVersions,
     required this.history,
     required this.onUndo,
     required this.onRedo,
@@ -477,6 +484,9 @@ class _MoreButton extends ConsumerWidget {
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
   final VoidCallback onCombine;
+
+  /// Shown only when the file has earlier versions.
+  final VoidCallback? onEarlierVersions;
   final AnnotationHistory history;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -488,6 +498,8 @@ class _MoreButton extends ConsumerWidget {
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final continuous = state.mode == ScrollMode.continuous;
+    final hasEarlierVersions =
+        ref.watch(hasEarlierVersionsProvider(document.path)).value ?? false;
     return PopupMenuButton<VoidCallback>(
       icon: const Icon(Icons.more_vert),
       tooltip: l10n.moreTooltip,
@@ -585,6 +597,15 @@ class _MoreButton extends ConsumerWidget {
             title: Text(l10n.combineMenu),
           ),
         ),
+        if ((onEarlierVersions, hasEarlierVersions) case (final open?, true))
+          PopupMenuItem(
+            value: open,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.history),
+              title: Text(l10n.earlierVersionsMenu),
+            ),
+          ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: onShare,

@@ -835,5 +835,77 @@
   "combineAddFailed": "Couldn't open that PDF.",
   "combineFailed": "Couldn't combine the PDFs.",
   "combineDiscardTitle": "Discard this list?",
-  "combineDiscardBody": "The PDFs haven't been combined yet."
+  "combineDiscardBody": "The PDFs haven't been combined yet.",
+  "earlierVersionsTitle": "Earlier versions",
+  "earlierVersionsMenu": "Earlier versions",
+  "earlierVersionsSettings": "Earlier versions of PDFs",
+  "earlierVersionsSettingsSubtitle": "Kept when PageWick saves changes over a PDF",
+  "earlierVersionsEmpty": "No earlier versions.\n\nWhen PageWick saves changes over a PDF, it keeps the version it replaced here, so you can put it back.",
+  "earlierVersionsTotal": "{count, plural, =1{1 earlier version, {size}} other{{count} earlier versions, {size}}}",
+  "@earlierVersionsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersionsLimit": "PageWick keeps the 20 newest, up to 512 MB in all. The oldest go first.",
+  "earlierVersionReplaced": "Replaced {date}, {size}",
+  "@earlierVersionReplaced": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersionInternalStorage": "Internal storage",
+  "earlierVersionRestore": "Restore this version",
+  "earlierVersionSaveCopy": "Save as copy",
+  "earlierVersionDelete": "Delete this version",
+  "earlierVersionRestoreTitle": "Restore this version?",
+  "earlierVersionRestoreBody": "“{name}” goes back to how it was before {date}, with the bookmarks and annotations it had then. The version it has now is kept here, so you can switch back.",
+  "@earlierVersionRestoreBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersionRestoreAction": "Restore",
+  "earlierVersionRestored": "Restored the earlier version of “{name}”",
+  "@earlierVersionRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersionRestoreFailed": "Couldn't restore this version. The file is as it was.",
+  "earlierVersionCopyFailed": "Couldn't save the copy.",
+  "earlierVersionDeleteTitle": "Delete this version?",
+  "earlierVersionDeleteBody": "It can't be brought back.",
+  "earlierVersionDeleted": "Version deleted",
+  "earlierVersionsDeleteAll": "Delete all",
+  "earlierVersionsDeleteAllTitle": "Delete all earlier versions?",
+  "earlierVersionsDeleteAllBody": "{count, plural, =1{This deletes 1 version and frees {size}. It can't be brought back.} other{This deletes {count} versions and frees {size}. They can't be brought back.}}",
+  "@earlierVersionsDeleteAllBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "earlierVersionsDeletedAll": "Earlier versions deleted"
 }
