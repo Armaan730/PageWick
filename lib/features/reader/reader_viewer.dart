@@ -13,11 +13,13 @@ import 'page_layouts.dart';
 import 'reader_bars.dart';
 import 'reader_controller.dart';
 
-/// Marks the text selected in [selection] as [kind].
+/// Marks the text selected in [selection] as [kind]; with [comment], asks
+/// for a comment first and saves it on the mark.
 typedef MarkTextCallback = void Function(
   PdfTextSelectionDelegate selection,
-  AnnotationKind kind,
-);
+  AnnotationKind kind, {
+  bool comment,
+});
 
 /// A tap at [documentPosition] (the viewer's document coordinates). Returns
 /// true when it was used.
@@ -206,9 +208,10 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   }
 
   /// Long-press selects text (pdfrx). Its menu already has Copy and Select
-  /// all. This adds Highlight first, as the most used, then Share (when the
-  /// PDF allows copying its text), Underline and Strikethrough; Android moves
-  /// what doesn't fit into the menu's overflow.
+  /// all. This adds Highlight first, as the most used, then Comment
+  /// (highlight and write a comment in one go), Share (when the PDF allows
+  /// copying its text), Underline and Strikethrough; Android moves what
+  /// doesn't fit into the menu's overflow.
   void _customizeMenu(
     PdfViewerContextMenuBuilderParams params,
     List<ContextMenuButtonItem> items,
@@ -216,15 +219,20 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     final selection = params.textSelectionDelegate;
     if (!selection.hasSelectedText) return;
     final l10n = AppLocalizations.of(context);
-    ContextMenuButtonItem mark(String label, AnnotationKind kind) =>
-        ContextMenuButtonItem(
-          label: label,
-          onPressed: () {
-            params.dismissContextMenu();
-            widget.onMarkText(selection, kind);
-          },
-        );
-    items.insert(0, mark(l10n.markHighlight, AnnotationKind.highlight));
+    ContextMenuButtonItem mark(
+      String label,
+      AnnotationKind kind, {
+      bool comment = false,
+    }) => ContextMenuButtonItem(
+      label: label,
+      onPressed: () {
+        params.dismissContextMenu();
+        widget.onMarkText(selection, kind, comment: comment);
+      },
+    );
+    items
+      ..insert(0, mark(l10n.markHighlight, AnnotationKind.highlight))
+      ..add(mark(l10n.commentTitle, AnnotationKind.highlight, comment: true));
     if (selection.isCopyAllowed) {
       items.add(
         ContextMenuButtonItem(

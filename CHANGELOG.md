@@ -2,6 +2,12 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Marking up
+- *Comment* in the text selection menu: long-press to select text, choose Comment, and write your comment. The text is highlighted with your comment on it. Cancel leaves the text unmarked, and one Undo removes both the highlight and the comment.
+- The button on a selected highlight, underline or strikethrough now says *Add comment* or *Edit comment*, and its editor is titled Comment, so comments on marked text are no longer called notes. Sticky notes keep the name Note.
+
 ## 1.3.1 (2026-12-07)
 
 ### Fixes

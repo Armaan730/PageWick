@@ -343,8 +343,8 @@ void main() {
       tester,
     ) async {
       final calls = await pump(tester, _row(4, AnnotationKind.underline));
-      await pumpUntilFound(tester, find.byTooltip('Add note'));
-      await tester.tap(find.byTooltip('Add note'));
+      await pumpUntilFound(tester, find.byTooltip('Add comment'));
+      await tester.tap(find.byTooltip('Add comment'));
       await tester.tap(find.byTooltip('Delete'));
       expect(calls.commented, [4]);
       expect(calls.deleted, [4]);
@@ -352,7 +352,7 @@ void main() {
 
     testWidgets('an existing comment is edited', (tester) async {
       await pump(tester, _row(1, AnnotationKind.highlight, note: 'Why?'));
-      await pumpUntilFound(tester, find.byTooltip('Edit note'));
+      await pumpUntilFound(tester, find.byTooltip('Edit comment'));
     });
 
     testWidgets('a stroke has the pen colours and no comment', (tester) async {
@@ -361,7 +361,7 @@ void main() {
         _row(2, AnnotationKind.ink, color: PenColour.red.color.toARGB32()),
       );
       await pumpUntilFound(tester, find.byTooltip('Colour: Red'));
-      expect(find.byTooltip('Add note'), findsNothing);
+      expect(find.byTooltip('Add comment'), findsNothing);
       await tester.tap(find.byTooltip('Colour: Red'));
       await tester.pumpAndSettle();
       expect(find.text('Black'), findsOneWidget);

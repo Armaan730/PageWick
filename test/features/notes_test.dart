@@ -114,14 +114,19 @@ void main() {
   });
 
   group('note editor', () {
-    Future<List<NoteEdit?>> open(WidgetTester tester, {String? text}) async {
+    Future<List<NoteEdit?>> open(
+      WidgetTester tester, {
+      String? text,
+      bool comment = false,
+    }) async {
       final results = <NoteEdit?>[];
       await tester.pumpWidget(
         _app(
           Builder(
             builder: (context) => TextButton(
-              onPressed: () async =>
-                  results.add(await showNoteEditor(context, text: text)),
+              onPressed: () async => results.add(
+                await showNoteEditor(context, text: text, comment: comment),
+              ),
               child: const Text('open'),
             ),
           ),
@@ -159,6 +164,15 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(results.single, isA<NoteDeleted>());
+    });
+
+    testWidgets('a comment on marked text is titled as a comment', (
+      tester,
+    ) async {
+      await open(tester, comment: true);
+      expect(find.text('Comment'), findsOneWidget);
+      expect(find.text('Write a comment'), findsOneWidget);
+      expect(find.text('Note'), findsNothing);
     });
 
     testWidgets('Cancel changes nothing', (tester) async {

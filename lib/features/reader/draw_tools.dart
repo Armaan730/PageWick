@@ -189,7 +189,7 @@ class SelectionTools extends ConsumerWidget {
             icon: Icon(
               hasComment ? Icons.comment_outlined : Icons.add_comment_outlined,
             ),
-            tooltip: hasComment ? l10n.noteEdit : l10n.noteAdd,
+            tooltip: hasComment ? l10n.commentEdit : l10n.commentAdd,
             onPressed: () => onComment(row),
           ),
         IconButton(
