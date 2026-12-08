@@ -6,14 +6,15 @@ import '../../core/saving/page_map.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 
-/// A document's library data at one moment: its row, bookmarks and
-/// annotations. A backup of a file keeps one, so restoring the file brings
-/// back exactly what went with it.
+/// A document's library data at one moment: its row, bookmarks,
+/// annotations and recognised text. A backup of a file keeps one, so
+/// restoring the file brings back exactly what went with it.
 class LibrarySnapshot {
   const LibrarySnapshot({
     required this.document,
     required this.bookmarks,
     required this.annotations,
+    this.ocrPages = const [],
   });
 
   factory LibrarySnapshot.fromJson(Map<String, Object?> json) =>
@@ -29,23 +30,31 @@ class LibrarySnapshot {
           for (final a in json['annotations']! as List)
             Annotation.fromJson(a as Map<String, Object?>),
         ],
+        // Not in backups made before text recognition (v1.3).
+        ocrPages: [
+          for (final o in json['ocrPages'] as List? ?? const [])
+            OcrPageRow.fromJson(o as Map<String, Object?>),
+        ],
       );
 
   /// Null when the library didn't know the file.
   final Document? document;
   final List<Bookmark> bookmarks;
   final List<Annotation> annotations;
+  final List<OcrPageRow> ocrPages;
 
   Map<String, Object?> toJson() => {
     'document': document?.toJson(),
     'bookmarks': [for (final b in bookmarks) b.toJson()],
     'annotations': [for (final a in annotations) a.toJson()],
+    'ocrPages': [for (final o in ocrPages) o.toJson()],
   };
 }
 
 /// Reads and writes the `documents` table and the bookmarks that belong to
-/// each document. A document's annotations are moved and deleted with it
-/// here too; `AnnotationsRepository` reads and writes them otherwise.
+/// each document. A document's annotations and recognised text are moved
+/// and deleted with it here too; `AnnotationsRepository` and
+/// `OcrRepository` read and write them otherwise.
 class LibraryRepository {
   LibraryRepository(this._db);
 
@@ -207,6 +216,7 @@ class LibraryRepository {
   Future<void> _deleteDocument(String hash) async {
     await (_db.delete(_db.bookmarks)..where((b) => b.hash.equals(hash))).go();
     await (_db.delete(_db.annotations)..where((a) => a.hash.equals(hash))).go();
+    await (_db.delete(_db.ocrPages)..where((o) => o.hash.equals(hash))).go();
     await (_db.delete(_db.documents)..where((d) => d.hash.equals(hash))).go();
   }
 
@@ -233,6 +243,7 @@ class LibraryRepository {
     document: await findByHash(hash),
     bookmarks: await _bookmarksOf(hash),
     annotations: await _annotationsOf(hash),
+    ocrPages: await _ocrPagesOf(hash),
   );
 
   /// Whether [hash] has [annotation] on [page] already: the same mark, made
@@ -255,6 +266,12 @@ class LibraryRepository {
           .getSingleOrNull() !=
       null;
 
+  Future<List<OcrPageRow>> _ocrPagesOf(String hash) =>
+      (_db.select(_db.ocrPages)
+            ..where((o) => o.hash.equals(hash))
+            ..orderBy([(o) => OrderingTerm.asc(o.page)]))
+          .get();
+
   Future<List<Annotation>> _annotationsOf(String hash) =>
       (_db.select(_db.annotations)
             ..where((a) => a.hash.equals(hash))
@@ -263,9 +280,10 @@ class LibraryRepository {
 
   /// The file of [oldHash] was saved with changes as the file at [path],
   /// now [newHash]; [pages] says where each old page went. The library data
-  /// follows its pages: the reading position, bookmarks and annotations.
-  /// Those on deleted pages are deleted; a duplicated page gets copies of its
-  /// annotations, while a bookmark stays with its first copy.
+  /// follows its pages: the reading position, bookmarks, annotations and
+  /// recognised text. Those on deleted pages are deleted; a duplicated page
+  /// gets copies of its annotations and text, while a bookmark stays with its
+  /// first copy.
   ///
   /// With [keepOld] (Save as copy) the old document keeps everything and the
   /// copy gets its own; the copy isn't in Recent until it's opened.
@@ -379,10 +397,23 @@ class LibraryRepository {
             );
       }
     }
+    // Recognised text goes with its pages, to each copy of a duplicated
+    // one. What the document of [newHash] had read already stays.
+    for (final row in await _ocrPagesOf(oldHash)) {
+      for (final page in pages.newPagesOf(row.page)) {
+        await _db
+            .into(_db.ocrPages)
+            .insert(
+              row.copyWith(hash: newHash, page: page),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+    }
     if (keepOld) return;
     await (_db.delete(
       _db.bookmarks,
     )..where((b) => b.hash.equals(oldHash))).go();
+    await (_db.delete(_db.ocrPages)..where((o) => o.hash.equals(oldHash))).go();
     await (_db.delete(
       _db.documents,
     )..where((d) => d.hash.equals(oldHash))).go();
@@ -452,6 +483,11 @@ class LibraryRepository {
                 .toCompanion(false)
                 .copyWith(id: const Value.absent(), hash: Value(hash)),
           );
+    }
+    for (final row in snapshot.ocrPages) {
+      await _db
+          .into(_db.ocrPages)
+          .insert(row.copyWith(hash: hash), mode: InsertMode.insertOrIgnore);
     }
     await (_db.update(_db.appState)
           ..where((s) => s.lastOpenDocHash.equals(replacedHash)))

@@ -13,7 +13,8 @@ import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import '../library/thumbnail_cache.dart';
 
-/// Saves the library (documents, bookmarks, annotations and thumbnails) as
+/// Saves the library (documents, bookmarks, annotations, recognised text and
+/// thumbnails) as
 /// one .zip and adds a backup's contents back (PLAN.md, Phases 5 and 9).
 ///
 /// A backup holds:
@@ -24,7 +25,8 @@ import '../library/thumbnail_cache.dart';
 /// Imported copies and settings are not included. Restoring *merges*: it
 /// never deletes anything, a document in both keeps whichever was read more
 /// recently, and bookmarks and annotations from both are kept (one in both
-/// keeps whichever was changed more recently).
+/// keeps whichever was changed more recently). A page recognised on this
+/// phone keeps its own text.
 class LibraryBackup {
   LibraryBackup({
     required this.db,
@@ -117,7 +119,7 @@ class LibraryBackup {
   /// library, and says how many documents and annotations were added or
   /// brought up to date.
   Future<RestoreResult> restore(OpenedBackup backup) async {
-    final (rows, bookmarks, annotations) = await _readLibrary(
+    final (rows, bookmarks, annotations, ocrPages) = await _readLibrary(
       File(p.join(backup.directory.path, _databaseName)),
     );
     var restored = 0;
@@ -130,6 +132,11 @@ class LibraryBackup {
         await db
             .into(db.bookmarks)
             .insert(bookmark, mode: InsertMode.insertOrIgnore);
+      }
+      for (final page in ocrPages) {
+        await db
+            .into(db.ocrPages)
+            .insert(page, mode: InsertMode.insertOrIgnore);
       }
       for (final row in rows) {
         final current = await (db.select(
@@ -216,9 +223,8 @@ class LibraryBackup {
 
   /// Opens the backup's own database with the app's schema, so an older
   /// backup is upgraded through the normal migrations first.
-  Future<(List<Document>, List<Bookmark>, List<Annotation>)> _readLibrary(
-    File file,
-  ) async {
+  Future<(List<Document>, List<Bookmark>, List<Annotation>, List<OcrPageRow>)>
+  _readLibrary(File file) async {
     final source = AppDatabase(NativeDatabase(file));
     try {
       return (
@@ -227,6 +233,8 @@ class LibraryBackup {
         // Empty in a backup made before annotations (the migration adds the
         // table).
         await source.select(source.annotations).get(),
+        // Likewise before text recognition.
+        await source.select(source.ocrPages).get(),
       );
     } on Object {
       throw const BackupException(BackupFailure.damaged);

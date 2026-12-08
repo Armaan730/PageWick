@@ -1,0 +1,326 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/ocr_service.dart';
+import 'package:pagewick/core/storage/app_storage.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/ocr/ocr_geometry.dart';
+import 'package:pagewick/features/ocr/ocr_job.dart';
+import 'package:pagewick/features/ocr/ocr_progress_card.dart';
+import 'package:pagewick/features/ocr/ocr_repository.dart';
+import 'package:pagewick/features/ocr/recognised_page.dart';
+import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/l10n/app_localizations.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import '../helpers.dart';
+
+OcrImage _words(String text) => OcrImage(
+  width: 1700,
+  height: 2200,
+  lines: [
+    OcrImageLine(
+      block: 0,
+      text: text,
+      box: const Rect.fromLTRB(100, 200, 300, 250),
+      words: [OcrImageWord(text, const Rect.fromLTRB(100, 200, 300, 250))],
+    ),
+  ],
+);
+
+OpenedDocument _scan({int pages = 5}) => OpenedDocument(
+  hash: 'scan',
+  path: '/docs/scan.pdf',
+  displayName: 'scan.pdf',
+  pdf: OpenedPdf(
+    FakePdfDocument(pageCount: pages),
+    pageCount: pages,
+    isEncrypted: false,
+    hasTextLayer: false,
+  ),
+);
+
+void main() {
+  final l10n = lookupAppLocalizations(const Locale('en'));
+
+  group('stored lines', () {
+    test('round-trip, a tenth of a point is enough', () {
+      final lines = [
+        const OcrLine(
+          block: 1,
+          text: 'Hello there',
+          box: PdfRect(72, 720, 200, 700),
+          words: [
+            OcrWord('Hello', PdfRect(72.04, 720, 120.26, 700.5)),
+            OcrWord('there', PdfRect(130, 719, 200, 700)),
+          ],
+        ),
+      ];
+      final json = encodeOcrLines(lines);
+      expect(json, contains('["Hello",72,720,120.3,700.5]'));
+      final [line] = decodeOcrLines(json);
+      expect(line.block, 1);
+      expect(line.text, 'Hello there');
+      expect(line.words.map((w) => w.text), ['Hello', 'there']);
+      expect(line.words.first.box, const PdfRect(72, 720, 120.3, 700.5));
+      // The line's box is its words' boxes together.
+      expect(line.box, const PdfRect(72, 720, 200, 700));
+    });
+
+    test('damaged or empty: no lines', () {
+      expect(decodeOcrLines('not json'), isEmpty);
+      expect(decodeOcrLines('[{"b":0,"t":"x","w":[]}]'), isEmpty);
+      expect(decodeOcrLines(encodeOcrLines(const [])), isEmpty);
+    });
+  });
+
+  group('the job', () {
+    late AppDatabase db;
+    late FakePdfService pdf;
+    late FakeOcr ocr;
+    late ProviderContainer container;
+    late OpenedDocument document;
+    late List<OcrProgress> seen;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      pdf = FakePdfService();
+      ocr = FakeOcr();
+      final storage = Directory.systemTemp.createTempSync('pagewick_ocr_job');
+      container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          pdfServiceProvider.overrideWithValue(pdf),
+          ocrServiceProvider.overrideWithValue(ocr),
+          appStorageDirProvider.overrideWithValue(storage),
+          loggerProvider.overrideWithValue(AppLogger(Directory(storage.path))),
+        ],
+      );
+      document = _scan();
+      seen = [];
+      // Like the reader: listening keeps the job alive.
+      container.listen(ocrJobProvider(document), (_, next) => seen.add(next));
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+        storage.deleteSync(recursive: true);
+      });
+    });
+
+    OcrJob job() => container.read(ocrJobProvider(document).notifier);
+    OcrRepository repository() => container.read(ocrRepositoryProvider);
+
+    test(
+      'reads each page without text of its own, once, and keeps it',
+      () async {
+        pdf.pagesWithText = {2};
+        await repository().save(
+          'scan',
+          const RecognisedPage(page: 4, lines: []),
+          engine: 'fake',
+          at: DateTime(2026),
+        );
+        ocr.images.addAll([_words('One'), _words('Three')]);
+
+        await job().start();
+
+        expect(pdf.backgroundPages, [1, 3, 5]);
+        expect(await repository().recognisedPages('scan'), {1, 3, 4, 5});
+        expect((await repository().page('scan', 1))!.text, 'One');
+        expect((await repository().page('scan', 3))!.text, 'Three');
+        expect((await repository().page('scan', 5))!.text, '');
+        final row = await (db.select(
+          db.ocrPages,
+        )..where((o) => o.page.equals(1))).getSingle();
+        expect(row.engine, 'fake');
+        expect(row.content, 'One');
+
+        expect(
+          [
+            for (final s in seen)
+              if (s is OcrRunning) (s.done, s.total),
+          ],
+          [(0, 0), (0, 3), (1, 3), (2, 3)],
+        );
+        final done = seen.last as OcrDone;
+        expect((done.read, done.withText, done.failed), (3, 2, 0));
+        expect(done.cancelled, isFalse);
+
+        // Nothing left to read.
+        pdf.backgroundPages.clear();
+        await job().start();
+        expect(pdf.backgroundPages, isEmpty);
+        expect((seen.last as OcrDone).nothingToDo, isTrue);
+      },
+    );
+
+    test(
+      'Cancel stops after the page being read; starting again carries on',
+      () async {
+        ocr.hold = Completer();
+        final running = job().start();
+        await pumpEventQueue();
+        expect(seen.last, isA<OcrRunning>());
+        job().cancel();
+        ocr.hold!.complete();
+        ocr.hold = null;
+        await running;
+
+        final stopped = seen.last as OcrDone;
+        expect(stopped.cancelled, isTrue);
+        expect(stopped.read, 1);
+        expect(await repository().recognisedPages('scan'), {1});
+
+        await job().start();
+        expect(await repository().recognisedPages('scan'), {1, 2, 3, 4, 5});
+        expect((seen.last as OcrDone).read, 4);
+      },
+    );
+
+    test('a page that can\'t be read is counted, the rest are read', () async {
+      ocr.failPages.addAll({2, 4});
+
+      await job().start();
+
+      final done = seen.last as OcrDone;
+      expect((done.read, done.failed, done.gaveUp), (3, 2, false));
+      expect(await repository().recognisedPages('scan'), {1, 3, 5});
+    });
+
+    test('page after page failing: it gives up', () async {
+      ocr.error = const OcrFailed('broken');
+
+      await job().start();
+
+      final done = seen.last as OcrDone;
+      expect((done.read, done.failed, done.gaveUp), (0, 3, true));
+      expect(ocr.asked, hasLength(OcrJob.giveUpAfter));
+    });
+
+    test('closing the reader stops it quietly', () async {
+      ocr.hold = Completer();
+      final running = job().start();
+      await pumpEventQueue();
+      container.dispose();
+      ocr.hold!.complete();
+      await running;
+      expect(ocr.asked, hasLength(1));
+    });
+  });
+
+  test('what it says when it has finished', () {
+    String say(OcrDone done) => ocrResultMessage(l10n, done);
+    expect(
+      say(const OcrDone(read: 12, withText: 12, failed: 0)),
+      'Text recognised on 12 pages.',
+    );
+    expect(
+      say(const OcrDone(read: 1, withText: 1, failed: 0)),
+      'Text recognised on 1 page.',
+    );
+    expect(
+      say(const OcrDone(read: 12, withText: 10, failed: 0)),
+      'Text recognised on 10 of 12 pages. The others look blank.',
+    );
+    expect(
+      say(const OcrDone(read: 3, withText: 2, failed: 0)),
+      'Text recognised on 2 of 3 pages. The other looks blank.',
+    );
+    expect(
+      say(const OcrDone(read: 3, withText: 0, failed: 0)),
+      'No text found on these 3 pages.',
+    );
+    expect(
+      say(const OcrDone(read: 5, withText: 5, failed: 2)),
+      "Text recognised on 5 pages. 2 pages couldn't be read.",
+    );
+    expect(
+      say(const OcrDone(read: 0, withText: 0, failed: 1)),
+      "1 page couldn't be read.",
+    );
+    expect(
+      say(const OcrDone(read: 4, withText: 4, failed: 0, cancelled: true)),
+      'Stopped after 4 pages. Recognise text again to carry on.',
+    );
+    expect(
+      say(const OcrDone(read: 0, withText: 0, failed: 3, gaveUp: true)),
+      "Text recognition stopped: the pages couldn't be read.",
+    );
+    expect(
+      say(const OcrDone(read: 0, withText: 0, failed: 0)),
+      'Every page has text already.',
+    );
+  });
+
+  testWidgets('the card shows the page being read, and Cancel stops it', (
+    tester,
+  ) async {
+    final document = _scan(pages: 3);
+    final job = _StandInJob(document);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [ocrJobProvider(document).overrideWith(() => job)],
+        child: MaterialApp(
+          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: OcrProgressCard(document: document)),
+        ),
+      ),
+    );
+    expect(find.byType(Card), findsNothing);
+
+    job.show(const OcrRunning(0, 0));
+    await tester.pump();
+    expect(find.text('Getting ready to recognise text…'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      isNull,
+    );
+
+    job.show(const OcrRunning(1, 4));
+    await tester.pump();
+    expect(find.text('Recognising text: page 2 of 4'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      0.25,
+    );
+    final semantics = tester.ensureSemantics();
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    semantics.dispose();
+
+    await tester.tap(find.text('Cancel'));
+    expect(job.cancelled, isTrue);
+
+    job.show(const OcrDone(read: 1, withText: 1, failed: 0, cancelled: true));
+    await tester.pump();
+    expect(find.byType(Card), findsNothing);
+  });
+}
+
+/// A job whose progress the test sets.
+class _StandInJob extends OcrJob {
+  _StandInJob(super.document);
+
+  bool cancelled = false;
+
+  @override
+  OcrProgress build() => const OcrIdle();
+
+  void show(OcrProgress progress) => state = progress;
+
+  @override
+  void cancel() => cancelled = true;
+}

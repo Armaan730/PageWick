@@ -80,6 +80,9 @@ class FakeOcr implements OcrService {
   bool available;
   final images = <OcrImage>[];
 
+  @override
+  String get engine => 'fake';
+
   /// The paths asked about, and whether each file was there at the time.
   final asked = <(String, bool)>[];
   Object? error;
@@ -87,10 +90,21 @@ class FakeOcr implements OcrService {
   @override
   Future<bool> isAvailable() async => available;
 
+  /// Pages (by the picture's name, page-N.png) that can't be read.
+  final failPages = <int>{};
+
+  /// When set, recognising waits for it to complete.
+  Completer<void>? hold;
+
   @override
   Future<OcrImage> recognize(String imagePath) async {
     asked.add((imagePath, File(imagePath).existsSync()));
+    await hold?.future;
     if (error case final error?) throw error;
+    final page = RegExp(r'page-(\d+)').firstMatch(imagePath)?.group(1);
+    if (failPages.contains(int.tryParse(page ?? ''))) {
+      throw const OcrFailed('test');
+    }
     return images.isEmpty
         ? const OcrImage(width: 1700, height: 2200, lines: [])
         : images.removeAt(0);
@@ -350,6 +364,13 @@ class FakePdfService implements PdfService {
     int width = 160,
   }) async => null;
 
+  /// The pages [pageHasText] says have text of their own.
+  Set<int> pagesWithText = {};
+
+  @override
+  Future<bool> pageHasText(PdfDocument document, int pageNumber) async =>
+      pagesWithText.contains(pageNumber);
+
   /// What [renderPagePng] returns; null means the page couldn't be drawn.
   Uint8List? pagePng = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
   final renderedPages = <int>[];
@@ -554,6 +575,8 @@ Future<SharedPreferences> pumpApp(
   PhotoPdfMaker? photoPdfMaker,
   // The camera scanner; none unless a test passes one.
   ScannerService? scanner,
+  // Text recognition; none unless a test passes one.
+  OcrService? ocr,
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -591,6 +614,7 @@ Future<SharedPreferences> pumpApp(
         if (photoPdfMaker != null)
           photoPdfMakerProvider.overrideWithValue(photoPdfMaker),
         scannerServiceProvider.overrideWithValue(scanner ?? FakeScanner()),
+        ocrServiceProvider.overrideWithValue(ocr ?? FakeOcr(available: false)),
         // No PDFium in tests: PDFs and their pages are fakes.
         pdfServiceProvider.overrideWithValue(pdfService),
         pageThumbnailProvider.overrideWithValue(

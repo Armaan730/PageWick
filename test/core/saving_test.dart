@@ -107,6 +107,27 @@ void main() {
       ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2.compareTo(b.$2));
   }
 
+  Future<void> recognise(String hash, int page, String text) => db
+      .into(db.ocrPages)
+      .insertOnConflictUpdate(
+        OcrPagesCompanion.insert(
+          hash: hash,
+          page: page,
+          content: text,
+          lines: '[]',
+          engine: 'fake',
+          recognisedAt: DateTime(2026, 12, 8),
+        ),
+      );
+
+  Future<List<(int, String)>> textOf(String hash) async {
+    final rows = await (db.select(
+      db.ocrPages,
+    )..where((o) => o.hash.equals(hash))).get();
+    return [for (final o in rows) (o.page, o.content)]
+      ..sort((a, b) => a.$1 - b.$1);
+  }
+
   Future<void> carry(String oldHash, PageMap pages, {bool keepOld = false}) =>
       library.carryOver(
         oldHash: oldHash,
@@ -128,6 +149,9 @@ void main() {
       await annotate('old', 1, 'one');
       await annotate('old', 2, 'two');
       await annotate('old', 3, 'three');
+      for (final page in [1, 2, 3]) {
+        await recognise('old', page, 'p$page');
+      }
       await library.setReading('old');
     });
 
@@ -149,6 +173,8 @@ void main() {
         (3, 'two'),
       ]);
       expect(await annotationsOf('old'), isEmpty);
+      expect(await textOf('new'), [(1, 'p3'), (2, 'p1'), (3, 'p2')]);
+      expect(await textOf('old'), isEmpty);
       expect((await library.appState()).lastOpenDocHash, 'new');
     });
 
@@ -163,6 +189,8 @@ void main() {
       ]);
       // A bookmark stays with the first copy only.
       expect(await library.bookmarkedPages('new'), [1, 3]);
+      // Recognised text goes to both copies.
+      expect(await textOf('new'), [(1, 'p1'), (2, 'p1'), (3, 'p3')]);
     });
 
     test('a copy leaves the original as it was', () async {
@@ -185,6 +213,8 @@ void main() {
       expect(copy.isFavorite, isFalse);
       expect(await library.bookmarkedPages('new'), [2]);
       expect(await annotationsOf('new'), [(1, 'two'), (2, 'three')]);
+      expect(await textOf('old'), [(1, 'p1'), (2, 'p2'), (3, 'p3')]);
+      expect(await textOf('new'), [(1, 'p2'), (2, 'p3')]);
     });
 
     test('a copy with the same bytes as an earlier one leaves that one as it '
@@ -223,6 +253,7 @@ void main() {
       await library.setFavorite('old', false);
       await library.setFavorite('new', true);
       await annotate('new', 1, 'one');
+      await recognise('new', 1, 'read on the other file');
 
       await carry('old', PageMap.identity(3));
 
@@ -235,6 +266,12 @@ void main() {
         (3, 'three'),
       ]);
       expect(await annotationsOf('old'), isEmpty);
+      expect(await textOf('new'), [
+        (1, 'read on the other file'),
+        (2, 'p2'),
+        (3, 'p3'),
+      ]);
+      expect(await textOf('old'), isEmpty);
       expect(await library.findByHash('old'), isNull);
     });
 
@@ -257,11 +294,15 @@ void main() {
 
     test('a snapshot puts it all back', () async {
       final before = await library.snapshot('old');
+      final json =
+          jsonDecode(jsonEncode(before.toJson())) as Map<String, Object?>;
+      final read = LibrarySnapshot.fromJson(json);
+      expect(read.annotations, hasLength(3));
+      expect(read.ocrPages.map((o) => o.content), ['p1', 'p2', 'p3']);
+      // A backup made before text recognition.
       expect(
-        LibrarySnapshot.fromJson(
-          jsonDecode(jsonEncode(before.toJson())) as Map<String, Object?>,
-        ).annotations,
-        hasLength(3),
+        LibrarySnapshot.fromJson({...json}..remove('ocrPages')).ocrPages,
+        isEmpty,
       );
       await carry('old', const PageMap([2]));
 
@@ -282,7 +323,20 @@ void main() {
         (2, 'two'),
         (3, 'three'),
       ]);
+      expect(await textOf('old'), [(1, 'p1'), (2, 'p2'), (3, 'p3')]);
+      expect(await textOf('new'), isEmpty);
       expect((await library.appState()).lastOpenDocHash, 'old');
+    });
+
+    test('a file changed by another app loses its recognised text, which '
+        'may no longer match', () async {
+      // The same path, new bytes: opened again, it's a new document.
+      await record('changed', path: '/docs/old.pdf');
+
+      expect(await library.findByHash('old'), isNull);
+      expect(await annotationsOf('changed'), hasLength(3));
+      expect(await textOf('changed'), isEmpty);
+      expect(await textOf('old'), isEmpty);
     });
   });
 

@@ -132,6 +132,50 @@ for n in (1, 2):
     scanned.showPage()
 scanned.save()
 
+# 4b) "Scanned" with readable text, for text recognition (Phase 12): page 1
+#     upright, page 2 stored sideways (turned a quarter anticlockwise) with a
+#     /Rotate of 90 that shows it upright, as a phone scan often is, and
+#     page 3 blank paper. Pillow's built-in font at 28 px is about 13 pt.
+from PIL import ImageFont
+
+font = ImageFont.load_default(size=28)
+heading = ImageFont.load_default(size=44)
+ocr_lines = [
+    "The river survey began at the old stone bridge.",
+    "Water samples were taken every two hundred metres,",
+    "and the depth was measured at noon each day.",
+    "Results for week 3: 14 samples, average depth 1.8 m.",
+    "Invoice 2026-12-08 total 1,234.50",
+]
+
+
+def scan_page(title, sideways=False, blank=False):
+    img = Image.new("L", (1240, 1754), 245)
+    if not blank:
+        draw = ImageDraw.Draw(img)
+        draw.text((120, 140), title, font=heading, fill=25)
+        for i, line in enumerate(ocr_lines):
+            draw.text((120, 260 + i * 56), line, font=font, fill=30)
+    if sideways:
+        img = img.rotate(90, expand=True)  # anticlockwise
+    return img
+
+
+ocr_pdf = out / "scanned-text.pdf"
+c = canvas.Canvas(str(ocr_pdf), pagesize=A4)
+for img, size in [
+    (scan_page("Survey notes"), A4),
+    (scan_page("Turned page", sideways=True), landscape(A4)),
+    (scan_page("", blank=True), A4),
+]:
+    c.setPageSize(size)
+    c.drawImage(ImageReader(img), 0, 0, width=size[0], height=size[1])
+    c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(ocr_pdf))
+writer.pages[1].rotate(90)
+writer.write(str(ocr_pdf))
+
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
 if "--large" in sys.argv:

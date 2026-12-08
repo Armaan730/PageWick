@@ -12,6 +12,7 @@ import '../annotations/annotations_repository.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../earlier_versions/earlier_versions_screen.dart';
 import '../opening/open_document.dart';
+import '../ocr/ocr_job.dart';
 import '../settings/reading_defaults_provider.dart';
 import 'draw_tools.dart';
 import 'page_colour_sheet.dart';
@@ -81,6 +82,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onExtract,
     required this.onCombine,
     this.onEarlierVersions,
+    this.onRecogniseText,
     required this.onOpenSearch,
     required this.history,
     required this.onUndo,
@@ -102,6 +104,9 @@ class ReaderTopBar extends ConsumerWidget {
 
   /// Shown only when the file has earlier versions.
   final VoidCallback? onEarlierVersions;
+
+  /// Shown only for a scanned document with pages left to read.
+  final VoidCallback? onRecogniseText;
   final VoidCallback onOpenSearch;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
@@ -157,6 +162,7 @@ class ReaderTopBar extends ConsumerWidget {
                   onExtract: onExtract,
                   onCombine: onCombine,
                   onEarlierVersions: onEarlierVersions,
+                  onRecogniseText: onRecogniseText,
                   history: history,
                   onUndo: onUndo,
                   onRedo: onRedo,
@@ -478,6 +484,7 @@ class _MoreButton extends ConsumerWidget {
     required this.onExtract,
     required this.onCombine,
     this.onEarlierVersions,
+    this.onRecogniseText,
     required this.history,
     required this.onUndo,
     required this.onRedo,
@@ -497,6 +504,9 @@ class _MoreButton extends ConsumerWidget {
 
   /// Shown only when the file has earlier versions.
   final VoidCallback? onEarlierVersions;
+
+  /// Shown only for a scanned document with pages left to read.
+  final VoidCallback? onRecogniseText;
   final AnnotationHistory history;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -510,6 +520,7 @@ class _MoreButton extends ConsumerWidget {
     final continuous = state.mode == ScrollMode.continuous;
     final hasEarlierVersions =
         ref.watch(hasEarlierVersionsProvider(document.path)).value ?? false;
+    final canRecognise = canRecogniseText(ref, document);
     final hasAnnotations = ref.watch(
       annotationsProvider(document.hash)
           .select((annotations) => annotations.value?.isNotEmpty ?? false),
@@ -587,6 +598,15 @@ class _MoreButton extends ConsumerWidget {
           ),
         ),
         const PopupMenuDivider(),
+        if ((onRecogniseText, canRecognise) case (final recognise?, true))
+          PopupMenuItem(
+            value: recognise,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: Text(l10n.ocrMenu),
+            ),
+          ),
         PopupMenuItem(
           value: onOrganise,
           child: ListTile(

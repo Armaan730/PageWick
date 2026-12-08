@@ -2027,6 +2027,429 @@ class AnnotationsCompanion extends UpdateCompanion<Annotation> {
   }
 }
 
+class $OcrPagesTable extends OcrPages
+    with TableInfo<$OcrPagesTable, OcrPageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OcrPagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
+  @override
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pageMeta = const VerificationMeta('page');
+  @override
+  late final GeneratedColumn<int> page = GeneratedColumn<int>(
+    'page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linesMeta = const VerificationMeta('lines');
+  @override
+  late final GeneratedColumn<String> lines = GeneratedColumn<String>(
+    'lines',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _engineMeta = const VerificationMeta('engine');
+  @override
+  late final GeneratedColumn<String> engine = GeneratedColumn<String>(
+    'engine',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recognisedAtMeta = const VerificationMeta(
+    'recognisedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recognisedAt = GeneratedColumn<DateTime>(
+    'recognised_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    hash,
+    page,
+    content,
+    lines,
+    engine,
+    recognisedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ocr_pages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OcrPageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hashMeta);
+    }
+    if (data.containsKey('page')) {
+      context.handle(
+        _pageMeta,
+        page.isAcceptableOrUnknown(data['page']!, _pageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('lines')) {
+      context.handle(
+        _linesMeta,
+        lines.isAcceptableOrUnknown(data['lines']!, _linesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_linesMeta);
+    }
+    if (data.containsKey('engine')) {
+      context.handle(
+        _engineMeta,
+        engine.isAcceptableOrUnknown(data['engine']!, _engineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_engineMeta);
+    }
+    if (data.containsKey('recognised_at')) {
+      context.handle(
+        _recognisedAtMeta,
+        recognisedAt.isAcceptableOrUnknown(
+          data['recognised_at']!,
+          _recognisedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recognisedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {hash, page};
+  @override
+  OcrPageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OcrPageRow(
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      )!,
+      page: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      lines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lines'],
+      )!,
+      engine: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}engine'],
+      )!,
+      recognisedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recognised_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OcrPagesTable createAlias(String alias) {
+    return $OcrPagesTable(attachedDatabase, alias);
+  }
+}
+
+class OcrPageRow extends DataClass implements Insertable<OcrPageRow> {
+  final String hash;
+
+  /// 1-based, as everywhere else in the app.
+  final int page;
+
+  /// The page's text, for search and copying: a line break between lines, a
+  /// blank line between blocks.
+  final String content;
+
+  /// Its lines and words with their boxes, as JSON, in PDF page
+  /// coordinates (see `ocr_geometry.dart`).
+  final String lines;
+
+  /// Which recogniser read it, such as "mlkit-latin", so a better one can
+  /// read the page again later.
+  final String engine;
+  final DateTime recognisedAt;
+  const OcrPageRow({
+    required this.hash,
+    required this.page,
+    required this.content,
+    required this.lines,
+    required this.engine,
+    required this.recognisedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['hash'] = Variable<String>(hash);
+    map['page'] = Variable<int>(page);
+    map['content'] = Variable<String>(content);
+    map['lines'] = Variable<String>(lines);
+    map['engine'] = Variable<String>(engine);
+    map['recognised_at'] = Variable<DateTime>(recognisedAt);
+    return map;
+  }
+
+  OcrPagesCompanion toCompanion(bool nullToAbsent) {
+    return OcrPagesCompanion(
+      hash: Value(hash),
+      page: Value(page),
+      content: Value(content),
+      lines: Value(lines),
+      engine: Value(engine),
+      recognisedAt: Value(recognisedAt),
+    );
+  }
+
+  factory OcrPageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OcrPageRow(
+      hash: serializer.fromJson<String>(json['hash']),
+      page: serializer.fromJson<int>(json['page']),
+      content: serializer.fromJson<String>(json['content']),
+      lines: serializer.fromJson<String>(json['lines']),
+      engine: serializer.fromJson<String>(json['engine']),
+      recognisedAt: serializer.fromJson<DateTime>(json['recognisedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'hash': serializer.toJson<String>(hash),
+      'page': serializer.toJson<int>(page),
+      'content': serializer.toJson<String>(content),
+      'lines': serializer.toJson<String>(lines),
+      'engine': serializer.toJson<String>(engine),
+      'recognisedAt': serializer.toJson<DateTime>(recognisedAt),
+    };
+  }
+
+  OcrPageRow copyWith({
+    String? hash,
+    int? page,
+    String? content,
+    String? lines,
+    String? engine,
+    DateTime? recognisedAt,
+  }) => OcrPageRow(
+    hash: hash ?? this.hash,
+    page: page ?? this.page,
+    content: content ?? this.content,
+    lines: lines ?? this.lines,
+    engine: engine ?? this.engine,
+    recognisedAt: recognisedAt ?? this.recognisedAt,
+  );
+  OcrPageRow copyWithCompanion(OcrPagesCompanion data) {
+    return OcrPageRow(
+      hash: data.hash.present ? data.hash.value : this.hash,
+      page: data.page.present ? data.page.value : this.page,
+      content: data.content.present ? data.content.value : this.content,
+      lines: data.lines.present ? data.lines.value : this.lines,
+      engine: data.engine.present ? data.engine.value : this.engine,
+      recognisedAt: data.recognisedAt.present
+          ? data.recognisedAt.value
+          : this.recognisedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OcrPageRow(')
+          ..write('hash: $hash, ')
+          ..write('page: $page, ')
+          ..write('content: $content, ')
+          ..write('lines: $lines, ')
+          ..write('engine: $engine, ')
+          ..write('recognisedAt: $recognisedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(hash, page, content, lines, engine, recognisedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OcrPageRow &&
+          other.hash == this.hash &&
+          other.page == this.page &&
+          other.content == this.content &&
+          other.lines == this.lines &&
+          other.engine == this.engine &&
+          other.recognisedAt == this.recognisedAt);
+}
+
+class OcrPagesCompanion extends UpdateCompanion<OcrPageRow> {
+  final Value<String> hash;
+  final Value<int> page;
+  final Value<String> content;
+  final Value<String> lines;
+  final Value<String> engine;
+  final Value<DateTime> recognisedAt;
+  final Value<int> rowid;
+  const OcrPagesCompanion({
+    this.hash = const Value.absent(),
+    this.page = const Value.absent(),
+    this.content = const Value.absent(),
+    this.lines = const Value.absent(),
+    this.engine = const Value.absent(),
+    this.recognisedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OcrPagesCompanion.insert({
+    required String hash,
+    required int page,
+    required String content,
+    required String lines,
+    required String engine,
+    required DateTime recognisedAt,
+    this.rowid = const Value.absent(),
+  }) : hash = Value(hash),
+       page = Value(page),
+       content = Value(content),
+       lines = Value(lines),
+       engine = Value(engine),
+       recognisedAt = Value(recognisedAt);
+  static Insertable<OcrPageRow> custom({
+    Expression<String>? hash,
+    Expression<int>? page,
+    Expression<String>? content,
+    Expression<String>? lines,
+    Expression<String>? engine,
+    Expression<DateTime>? recognisedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (hash != null) 'hash': hash,
+      if (page != null) 'page': page,
+      if (content != null) 'content': content,
+      if (lines != null) 'lines': lines,
+      if (engine != null) 'engine': engine,
+      if (recognisedAt != null) 'recognised_at': recognisedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OcrPagesCompanion copyWith({
+    Value<String>? hash,
+    Value<int>? page,
+    Value<String>? content,
+    Value<String>? lines,
+    Value<String>? engine,
+    Value<DateTime>? recognisedAt,
+    Value<int>? rowid,
+  }) {
+    return OcrPagesCompanion(
+      hash: hash ?? this.hash,
+      page: page ?? this.page,
+      content: content ?? this.content,
+      lines: lines ?? this.lines,
+      engine: engine ?? this.engine,
+      recognisedAt: recognisedAt ?? this.recognisedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
+    if (page.present) {
+      map['page'] = Variable<int>(page.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (lines.present) {
+      map['lines'] = Variable<String>(lines.value);
+    }
+    if (engine.present) {
+      map['engine'] = Variable<String>(engine.value);
+    }
+    if (recognisedAt.present) {
+      map['recognised_at'] = Variable<DateTime>(recognisedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OcrPagesCompanion(')
+          ..write('hash: $hash, ')
+          ..write('page: $page, ')
+          ..write('content: $content, ')
+          ..write('lines: $lines, ')
+          ..write('engine: $engine, ')
+          ..write('recognisedAt: $recognisedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2034,6 +2457,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppStateTable appState = $AppStateTable(this);
   late final $BookmarksTable bookmarks = $BookmarksTable(this);
   late final $AnnotationsTable annotations = $AnnotationsTable(this);
+  late final $OcrPagesTable ocrPages = $OcrPagesTable(this);
   late final Index documentsPath = Index(
     'documents_path',
     'CREATE INDEX documents_path ON documents (path)',
@@ -2055,6 +2479,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appState,
     bookmarks,
     annotations,
+    ocrPages,
     documentsPath,
     documentsLastOpenedAt,
     annotationsHashPage,
@@ -3099,6 +3524,231 @@ typedef $$AnnotationsTableProcessedTableManager =
       Annotation,
       PrefetchHooks Function()
     >;
+typedef $$OcrPagesTableCreateCompanionBuilder = OcrPagesCompanion Function({
+  required String hash,
+  required int page,
+  required String content,
+  required String lines,
+  required String engine,
+  required DateTime recognisedAt,
+  Value<int> rowid,
+});
+typedef $$OcrPagesTableUpdateCompanionBuilder = OcrPagesCompanion Function({
+  Value<String> hash,
+  Value<int> page,
+  Value<String> content,
+  Value<String> lines,
+  Value<String> engine,
+  Value<DateTime> recognisedAt,
+  Value<int> rowid,
+});
+
+class $$OcrPagesTableFilterComposer
+    extends Composer<_$AppDatabase, $OcrPagesTable> {
+  $$OcrPagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lines => $composableBuilder(
+    column: $table.lines,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recognisedAt => $composableBuilder(
+    column: $table.recognisedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OcrPagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OcrPagesTable> {
+  $$OcrPagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get page => $composableBuilder(
+    column: $table.page,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lines => $composableBuilder(
+    column: $table.lines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get engine => $composableBuilder(
+    column: $table.engine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recognisedAt => $composableBuilder(
+    column: $table.recognisedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OcrPagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OcrPagesTable> {
+  $$OcrPagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
+
+  GeneratedColumn<int> get page =>
+      $composableBuilder(column: $table.page, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<String> get lines =>
+      $composableBuilder(column: $table.lines, builder: (column) => column);
+
+  GeneratedColumn<String> get engine =>
+      $composableBuilder(column: $table.engine, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recognisedAt => $composableBuilder(
+    column: $table.recognisedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$OcrPagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OcrPagesTable,
+          OcrPageRow,
+          $$OcrPagesTableFilterComposer,
+          $$OcrPagesTableOrderingComposer,
+          $$OcrPagesTableAnnotationComposer,
+          $$OcrPagesTableCreateCompanionBuilder,
+          $$OcrPagesTableUpdateCompanionBuilder,
+          (
+            OcrPageRow,
+            BaseReferences<_$AppDatabase, $OcrPagesTable, OcrPageRow>,
+          ),
+          OcrPageRow,
+          PrefetchHooks Function()
+        > {
+  $$OcrPagesTableTableManager(_$AppDatabase db, $OcrPagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OcrPagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OcrPagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OcrPagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> hash = const Value.absent(),
+                Value<int> page = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<String> lines = const Value.absent(),
+                Value<String> engine = const Value.absent(),
+                Value<DateTime> recognisedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OcrPagesCompanion(
+                hash: hash,
+                page: page,
+                content: content,
+                lines: lines,
+                engine: engine,
+                recognisedAt: recognisedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String hash,
+                required int page,
+                required String content,
+                required String lines,
+                required String engine,
+                required DateTime recognisedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OcrPagesCompanion.insert(
+                hash: hash,
+                page: page,
+                content: content,
+                lines: lines,
+                engine: engine,
+                recognisedAt: recognisedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OcrPagesTable, OcrPageRow>(table),
+                  BaseReferences<_$AppDatabase, $OcrPagesTable, OcrPageRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OcrPagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OcrPagesTable,
+      OcrPageRow,
+      $$OcrPagesTableFilterComposer,
+      $$OcrPagesTableOrderingComposer,
+      $$OcrPagesTableAnnotationComposer,
+      $$OcrPagesTableCreateCompanionBuilder,
+      $$OcrPagesTableUpdateCompanionBuilder,
+      (OcrPageRow, BaseReferences<_$AppDatabase, $OcrPagesTable, OcrPageRow>),
+      OcrPageRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3111,4 +3761,6 @@ class $AppDatabaseManager {
       $$BookmarksTableTableManager(_db, _db.bookmarks);
   $$AnnotationsTableTableManager get annotations =>
       $$AnnotationsTableTableManager(_db, _db.annotations);
+  $$OcrPagesTableTableManager get ocrPages =>
+      $$OcrPagesTableTableManager(_db, _db.ocrPages);
 }

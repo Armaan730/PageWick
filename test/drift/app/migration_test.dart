@@ -11,6 +11,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -214,6 +215,85 @@ void main() {
               v4.BookmarksData.fromJson(row.toJson()),
           ]);
           expect(await newDb.select(newDb.annotations).get(), isEmpty);
+        },
+      );
+    },
+  );
+
+  // 1.3.x shipped with v4: its library, bookmarks and annotations must reach
+  // v5 untouched.
+  test(
+    'migration from v4 to v5 keeps every row and adds recognised text',
+    () async {
+      final opened = DateTime(2026, 12, 7, 9).millisecondsSinceEpoch ~/ 1000;
+      final oldDocumentsData = [
+        v4.DocumentsData(
+          hash: 'e' * 64,
+          path: '/storage/emulated/0/Documents/PageWick/Scan.pdf',
+          sourceKind: 'path',
+          displayName: 'Scan.pdf',
+          sizeBytes: 40960,
+          mtime: opened,
+          pageCount: 3,
+          hasTextLayer: 0,
+          isEncrypted: 0,
+          lastOpenedAt: opened,
+          lastPage: 2,
+          lastZoom: 1.0,
+          scrollMode: 'continuous',
+          isFavorite: 0,
+        ),
+      ];
+      final oldAppStateData = [
+        v4.AppStateData(id: 0, lastOpenDocHash: 'e' * 64, wasReading: 0),
+      ];
+      final oldBookmarksData = [
+        v4.BookmarksData(hash: 'e' * 64, page: 3, createdAt: opened),
+      ];
+      final oldAnnotationsData = [
+        v4.AnnotationsData(
+          id: 1,
+          hash: 'e' * 64,
+          page: 2,
+          kind: 'note',
+          color: 0xFFFFD54F,
+          geometry: '[100,200]',
+          note: 'Check',
+          createdAt: opened,
+          updatedAt: opened,
+        ),
+      ];
+
+      await verifier.testWithDataIntegrity(
+        oldVersion: 4,
+        newVersion: 5,
+        createOld: v4.DatabaseAtV4.new,
+        createNew: v5.DatabaseAtV5.new,
+        openTestedDatabase: AppDatabase.new,
+        createItems: (batch, oldDb) {
+          batch.insertAll(oldDb.documents, oldDocumentsData);
+          batch.insertAll(oldDb.appState, oldAppStateData);
+          batch.insertAll(oldDb.bookmarks, oldBookmarksData);
+          batch.insertAll(oldDb.annotations, oldAnnotationsData);
+        },
+        validateItems: (newDb) async {
+          expect(await newDb.select(newDb.documents).get(), [
+            for (final row in oldDocumentsData)
+              v5.DocumentsData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.appState).get(), [
+            for (final row in oldAppStateData)
+              v5.AppStateData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.bookmarks).get(), [
+            for (final row in oldBookmarksData)
+              v5.BookmarksData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.annotations).get(), [
+            for (final row in oldAnnotationsData)
+              v5.AnnotationsData.fromJson(row.toJson()),
+          ]);
+          expect(await newDb.select(newDb.ocrPages).get(), isEmpty);
         },
       );
     },

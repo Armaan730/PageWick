@@ -914,5 +914,72 @@
   },
   "annotatedCopySaving": "Saving a copy with annotations…",
   "annotatedCopyNotAllowed": "The author of this PDF doesn't allow annotations to be added to it. You can still save them as Markdown from the Annotations list.",
-  "annotatedCopyFailed": "Couldn't save the copy with annotations."
+  "annotatedCopyFailed": "Couldn't save the copy with annotations.",
+  "ocrMenu": "Recognise text",
+  "ocrPreparing": "Getting ready to recognise text…",
+  "ocrProgress": "Recognising text: page {done} of {total}",
+  "@ocrProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrProgressLabel": "Recognising text",
+  "ocrDoneAll": "{count, plural, =1{Text recognised on 1 page.} other{Text recognised on {count} pages.}}",
+  "@ocrDoneAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrDoneSome": "Text recognised on {withText} of {read} pages.",
+  "@ocrDoneSome": {
+    "placeholders": {
+      "withText": {
+        "type": "int"
+      },
+      "read": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrDoneNone": "{count, plural, =1{No text found on this page.} other{No text found on these {count} pages.}}",
+  "@ocrDoneNone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrFailedPages": "{count, plural, =1{1 page couldn't be read.} other{{count} pages couldn't be read.}}",
+  "@ocrFailedPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrCancelled": "{count, plural, =0{Stopped.} =1{Stopped after 1 page. Recognise text again to carry on.} other{Stopped after {count} pages. Recognise text again to carry on.}}",
+  "@ocrCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ocrGaveUp": "Text recognition stopped: the pages couldn't be read.",
+  "ocrNothingToDo": "Every page has text already.",
+  "ocrOthersBlank": "{count, plural, =1{The other looks blank.} other{The others look blank.}}",
+  "@ocrOthersBlank": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

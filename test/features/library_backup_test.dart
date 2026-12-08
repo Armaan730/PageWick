@@ -11,6 +11,8 @@ import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/annotations/ink.dart';
+import 'package:pagewick/features/ocr/ocr_repository.dart';
+import 'package:pagewick/features/ocr/recognised_page.dart';
 import 'package:pagewick/features/backup/library_backup.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/thumbnail_cache.dart';
@@ -37,6 +39,7 @@ class _Library {
 
   LibraryRepository get repo => LibraryRepository(db);
   AnnotationsRepository get annotations => AnnotationsRepository(db);
+  OcrRepository get ocr => OcrRepository(db);
 
   /// Every annotation, without the ids (they differ from phone to phone).
   Future<List<String>> annotationSummary() async => [
@@ -158,6 +161,40 @@ void main() {
     await other.backup.restore(await other.backup.open(zip.path));
 
     expect(await other.repo.bookmarkedPages(hashA), [12, 40, 77]);
+  });
+
+  test('recognised text comes back; a page read on this phone keeps its '
+      'own', () async {
+    RecognisedPage page(int number, String word) => RecognisedPage(
+      page: number,
+      lines: [
+        OcrLine(
+          block: 0,
+          text: word,
+          box: const PdfRect(72, 720, 144, 700),
+          words: [OcrWord(word, const PdfRect(72, 720, 144, 700))],
+        ),
+      ],
+    );
+    final at = DateTime(2026, 12, 8);
+    await phone.add(hashA, openedAt: DateTime(2026, 12, 1));
+    await phone.ocr.save(hashA, page(1, 'backup'), engine: 'fake', at: at);
+    await phone.ocr.save(hashA, page(2, 'backup'), engine: 'fake', at: at);
+    final zip = await phone.backup.create();
+
+    final other = await freshLibrary();
+    await other.add(hashA, openedAt: DateTime(2026, 12, 3));
+    await other.ocr.save(hashA, page(2, 'phone'), engine: 'fake', at: at);
+
+    await other.backup.restore(await other.backup.open(zip.path));
+
+    expect(await other.ocr.recognisedPages(hashA), {1, 2});
+    expect((await other.ocr.page(hashA, 1))!.text, 'backup');
+    expect((await other.ocr.page(hashA, 2))!.text, 'phone');
+    expect(
+      (await other.ocr.page(hashA, 1))!.lines.single.words.single.box,
+      const PdfRect(72, 720, 144, 700),
+    );
   });
 
   test(

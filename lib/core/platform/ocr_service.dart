@@ -53,6 +53,10 @@ class OcrFailed implements Exception {
 /// without Google Play services, but it's closed source: a build without it
 /// gets [NoOcr], and the reader doesn't offer recognising text.
 abstract interface class OcrService {
+  /// Which recogniser this is, kept with what it read (`ocr_pages.engine`),
+  /// so a better one can read the pages again later.
+  String get engine;
+
   /// Whether text can be recognised on this phone.
   Future<bool> isAvailable();
 
@@ -62,6 +66,9 @@ abstract interface class OcrService {
 
 class AndroidOcr implements OcrService {
   static const _channel = MethodChannel('pagewick/ocr');
+
+  @override
+  String get engine => 'mlkit-latin';
 
   @override
   Future<bool> isAvailable() async {
@@ -92,6 +99,9 @@ class AndroidOcr implements OcrService {
 /// No text recognition: builds without Google's parts.
 class NoOcr implements OcrService {
   const NoOcr();
+
+  @override
+  String get engine => 'none';
 
   @override
   Future<bool> isAvailable() async => false;

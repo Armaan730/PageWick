@@ -18,6 +18,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `damaged.pdf` | The first 2000 bytes of a real PDF (truncated / corrupt). |
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
 | `scanned-2.pdf` | Two pages that are only pictures of text, with no text layer (like a scan): search shows the "scanned PDF" message. |
+| `scanned-text.pdf` | Three scanned pages with readable text, for text recognition: page 1 upright, page 2 stored sideways with a /Rotate of 90 (shown upright), page 3 blank. |
 
 ## Still missing (from PLAN.md Phase 0, step 8)
 

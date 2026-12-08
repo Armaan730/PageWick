@@ -107,6 +107,10 @@ abstract interface class PdfService {
     bool background,
   });
 
+  /// Whether page [pageNumber] (1-based) has text of its own: false for a
+  /// page that is only a picture, like a scan.
+  Future<bool> pageHasText(PdfDocument document, int pageNumber);
+
   /// Writes [document] as it is open (view rotation included) to [path],
   /// without its password, for printing. Streams, so a large file isn't
   /// held in memory.
@@ -365,10 +369,17 @@ class PdfrxPdfService implements PdfService {
     }
   }
 
+  @override
+  Future<bool> pageHasText(PdfDocument document, int pageNumber) async {
+    final text = await document.pages[pageNumber - 1].loadSearchText(
+      ensureLoaded: true,
+    );
+    return text != null && text.trim().isNotEmpty;
+  }
+
   Future<bool> _hasTextLayer(PdfDocument document) async {
     for (final i in textSamplePages(document.pages.length)) {
-      final text = await document.pages[i].loadSearchText(ensureLoaded: true);
-      if (text != null && text.trim().isNotEmpty) return true;
+      if (await pageHasText(document, i + 1)) return true;
     }
     return false;
   }

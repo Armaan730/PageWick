@@ -35,6 +35,8 @@ import '../combine/combine_screen.dart';
 import '../earlier_versions/earlier_versions_screen.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
+import '../ocr/ocr_job.dart';
+import '../ocr/ocr_progress_card.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../organise/organise_pages_screen.dart';
@@ -158,6 +160,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Starting a search is one jump: Back returns to where reading was.
   bool _searchJumpRecorded = false;
 
+  /// Recognises the text of a scanned document (`ocr_job.dart`).
+  late final OcrJob _ocrJob;
+
   @override
   void initState() {
     super.initState();
@@ -195,6 +200,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (viewer != null && viewer.isReady) viewer.invalidate();
     }, fireImmediately: true);
     _viewerController.addListener(_onViewerChanged);
+    // Recognising text (from the ⋮ menu): kept going while the reader is
+    // open, and its result told when it finishes.
+    ref.listenManual(ocrJobProvider(widget.document), (_, progress) {
+      if (progress is! OcrDone) return;
+      _messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            ocrResultMessage(AppLocalizations.of(context), progress),
+          ),
+        ),
+      );
+      _ocrJob.acknowledge();
+    });
+    _ocrJob = ref.read(ocrJobProvider(widget.document).notifier);
     // After the first page is on screen, so it never delays reading.
     WidgetsBinding.instance.addPostFrameCallback((_) => _makeThumbnail());
   }
@@ -246,6 +265,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _searcher.dispose();
     _drawHint.dispose();
     _history.dispose();
+    // Before the document goes: the page being read is dropped.
+    _ocrJob.cancel();
     widget.document.pdf.document.dispose();
     super.dispose();
   }
@@ -879,7 +900,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Organise pages. After saving over the file, the reader makes way for
   /// the saved file, opened afresh; after saving a copy, it offers to open
   /// the copy instead.
+  /// Recognises the text on the pages that have none, in the background.
+  void _recogniseText() => _quietly(_ocrJob.start());
+
   Future<void> _organise() async {
+    // Saving gives the file a new hash: a page read after that would be
+    // kept under the old one. Starting again carries on.
+    _ocrJob.cancel();
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final messenger = _messenger;
@@ -927,6 +954,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// This file's earlier versions; restoring one opens it in this place.
   Future<void> _earlierVersions() async {
+    _ocrJob.cancel(); // As for _organise.
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
     final messenger = _messenger;
@@ -1350,6 +1378,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               ),
             ),
             Positioned(
+              left: Tokens.space4,
+              right: Tokens.space4,
+              bottom: ReaderInsets.of(context).bottom + Tokens.space4,
+              child: OcrProgressCard(document: widget.document),
+            ),
+            Positioned(
               left: 0,
               right: 0,
               bottom: 0,
@@ -1388,6 +1422,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onExtract: _extract,
                 onCombine: _combine,
                 onEarlierVersions: _earlierVersions,
+                onRecogniseText: _recogniseText,
                 onOpenSearch: _openSearch,
                 history: _history,
                 onUndo: _undo,

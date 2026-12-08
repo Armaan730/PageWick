@@ -2601,6 +2601,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the copy with annotations.'**
   String get annotatedCopyFailed;
+
+  /// No description provided for @ocrMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognise text'**
+  String get ocrMenu;
+
+  /// No description provided for @ocrPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready to recognise text…'**
+  String get ocrPreparing;
+
+  /// No description provided for @ocrProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognising text: page {done} of {total}'**
+  String ocrProgress(int done, int total);
+
+  /// No description provided for @ocrProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognising text'**
+  String get ocrProgressLabel;
+
+  /// No description provided for @ocrDoneAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Text recognised on 1 page.} other{Text recognised on {count} pages.}}'**
+  String ocrDoneAll(int count);
+
+  /// No description provided for @ocrDoneSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Text recognised on {withText} of {read} pages.'**
+  String ocrDoneSome(int withText, int read);
+
+  /// No description provided for @ocrDoneNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No text found on this page.} other{No text found on these {count} pages.}}'**
+  String ocrDoneNone(int count);
+
+  /// No description provided for @ocrFailedPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page couldn\'t be read.} other{{count} pages couldn\'t be read.}}'**
+  String ocrFailedPages(int count);
+
+  /// No description provided for @ocrCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Stopped.} =1{Stopped after 1 page. Recognise text again to carry on.} other{Stopped after {count} pages. Recognise text again to carry on.}}'**
+  String ocrCancelled(int count);
+
+  /// No description provided for @ocrGaveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Text recognition stopped: the pages couldn\'t be read.'**
+  String get ocrGaveUp;
+
+  /// No description provided for @ocrNothingToDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Every page has text already.'**
+  String get ocrNothingToDo;
+
+  /// No description provided for @ocrOthersBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The other looks blank.} other{The others look blank.}}'**
+  String ocrOthersBlank(int count);
 }
 
 class _AppLocalizationsDelegate

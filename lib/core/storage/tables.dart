@@ -116,3 +116,34 @@ class Annotations extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 }
+
+/// Text recognised on a page of a scanned PDF (schema v5, PLAN.md Phase 12).
+/// Keyed by the document's hash like bookmarks, and moved with the pages
+/// when PageWick saves the file. It can always be recognised again, so it's
+/// dropped when another app changes the file.
+///
+/// A page where nothing was found has a row too, with empty [content], so
+/// it isn't read again.
+@DataClassName('OcrPageRow')
+class OcrPages extends Table {
+  TextColumn get hash => text()();
+
+  /// 1-based, as everywhere else in the app.
+  IntColumn get page => integer()();
+
+  /// The page's text, for search and copying: a line break between lines, a
+  /// blank line between blocks.
+  TextColumn get content => text()();
+
+  /// Its lines and words with their boxes, as JSON, in PDF page
+  /// coordinates (see `ocr_geometry.dart`).
+  TextColumn get lines => text()();
+
+  /// Which recogniser read it, such as "mlkit-latin", so a better one can
+  /// read the page again later.
+  TextColumn get engine => text()();
+  DateTimeColumn get recognisedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {hash, page};
+}

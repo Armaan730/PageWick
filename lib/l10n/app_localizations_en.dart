@@ -1534,4 +1534,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get annotatedCopyFailed => 'Couldn\'t save the copy with annotations.';
+
+  @override
+  String get ocrMenu => 'Recognise text';
+
+  @override
+  String get ocrPreparing => 'Getting ready to recognise text…';
+
+  @override
+  String ocrProgress(int done, int total) {
+    return 'Recognising text: page $done of $total';
+  }
+
+  @override
+  String get ocrProgressLabel => 'Recognising text';
+
+  @override
+  String ocrDoneAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Text recognised on $count pages.',
+      one: 'Text recognised on 1 page.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ocrDoneSome(int withText, int read) {
+    return 'Text recognised on $withText of $read pages.';
+  }
+
+  @override
+  String ocrDoneNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No text found on these $count pages.',
+      one: 'No text found on this page.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ocrFailedPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages couldn\'t be read.',
+      one: '1 page couldn\'t be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ocrCancelled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped after $count pages. Recognise text again to carry on.',
+      one: 'Stopped after 1 page. Recognise text again to carry on.',
+      zero: 'Stopped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ocrGaveUp =>
+      'Text recognition stopped: the pages couldn\'t be read.';
+
+  @override
+  String get ocrNothingToDo => 'Every page has text already.';
+
+  @override
+  String ocrOthersBlank(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The others look blank.',
+      one: 'The other looks blank.',
+    );
+    return '$_temp0';
+  }
 }
