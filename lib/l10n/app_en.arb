@@ -996,5 +996,21 @@
   "searchWaitForText": "Search works once the first page is recognised.",
   "@searchWaitForText": {
     "description": "Hint in the search box of a scanned PDF while its text is being recognised."
+  },
+  "searchableCopyMenu": "Save a searchable copy",
+  "@searchableCopyMenu": {
+    "description": "Reader ⋮ menu, for a scanned PDF whose text has been recognised: saves a new PDF in Documents/PageWick with the recognised text written in as invisible text, so other apps can search and copy it."
+  },
+  "searchableCopySaving": "Saving a searchable copy…",
+  "@searchableCopySaving": {
+    "description": "Shown while the searchable copy is being written."
+  },
+  "searchableCopyNotAllowed": "The author of this PDF doesn't allow changes to it, so a searchable copy can't be made. You can still search the text here.",
+  "@searchableCopyNotAllowed": {
+    "description": "The PDF's permissions forbid changing it, so the recognised text can't be written into a copy."
+  },
+  "searchableCopyFailed": "Couldn't save the searchable copy.",
+  "@searchableCopyFailed": {
+    "description": "Writing the searchable copy failed."
   }
 }

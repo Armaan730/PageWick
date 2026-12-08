@@ -8,9 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'annotation_writer.dart';
+import 'text_layer_writer.dart';
 import 'page_arranger.dart';
 
 export 'annotation_writer.dart' show AnnotatingNotAllowed, PdfMark, PdfMarkKind;
+export 'text_layer_writer.dart'
+    show ChangingNotAllowed, TextLayerPage, TextLayerWord;
 
 /// A PDF opened by [PdfService], plus what was learned while opening it.
 class OpenedPdf {
@@ -152,6 +155,18 @@ abstract interface class PdfService {
     List<PdfMark> marks, {
     String? password,
   });
+
+  /// Writes the PDF at [sourcePath] to [path] with [pages]' words laid over
+  /// them as invisible text, so other apps can search and copy them. A
+  /// password-protected file stays protected. Throws [ChangingNotAllowed]
+  /// when the PDF's author turned changes off, and otherwise as
+  /// [writeArranged] does.
+  Future<void> writeTextLayer(
+    String sourcePath,
+    String path,
+    List<TextLayerPage> pages, {
+    String? password,
+  });
 }
 
 /// A PDF to read pages from, with its password when it has one.
@@ -274,6 +289,19 @@ class PdfrxPdfService implements PdfService {
     sourcePath: sourcePath,
     outPath: path,
     marks: marks,
+    password: password,
+  );
+
+  @override
+  Future<void> writeTextLayer(
+    String sourcePath,
+    String path,
+    List<TextLayerPage> pages, {
+    String? password,
+  }) => writeTextLayerPdf(
+    sourcePath: sourcePath,
+    outPath: path,
+    pages: pages,
     password: password,
   );
 

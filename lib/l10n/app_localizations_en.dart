@@ -1636,4 +1636,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get searchWaitForText =>
       'Search works once the first page is recognised.';
+
+  @override
+  String get searchableCopyMenu => 'Save a searchable copy';
+
+  @override
+  String get searchableCopySaving => 'Saving a searchable copy…';
+
+  @override
+  String get searchableCopyNotAllowed =>
+      'The author of this PDF doesn\'t allow changes to it, so a searchable copy can\'t be made. You can still search the text here.';
+
+  @override
+  String get searchableCopyFailed => 'Couldn\'t save the searchable copy.';
 }

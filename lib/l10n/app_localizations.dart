@@ -2709,6 +2709,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search works once the first page is recognised.'**
   String get searchWaitForText;
+
+  /// Reader ⋮ menu, for a scanned PDF whose text has been recognised: saves a new PDF in Documents/PageWick with the recognised text written in as invisible text, so other apps can search and copy it.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a searchable copy'**
+  String get searchableCopyMenu;
+
+  /// Shown while the searchable copy is being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a searchable copy…'**
+  String get searchableCopySaving;
+
+  /// The PDF's permissions forbid changing it, so the recognised text can't be written into a copy.
+  ///
+  /// In en, this message translates to:
+  /// **'The author of this PDF doesn\'t allow changes to it, so a searchable copy can\'t be made. You can still search the text here.'**
+  String get searchableCopyNotAllowed;
+
+  /// Writing the searchable copy failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the searchable copy.'**
+  String get searchableCopyFailed;
 }
 
 class _AppLocalizationsDelegate

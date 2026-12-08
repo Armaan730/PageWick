@@ -469,6 +469,25 @@ class FakePdfService implements PdfService {
     _written[path] = _written[sourcePath] ?? pageCount;
     await File(path).writeAsString('%PDF-1.7 annotated ${marks.length}');
   }
+
+  /// Every [writeTextLayer] call: the pages and the password it was given.
+  final textLayers = <(List<TextLayerPage>, String?)>[];
+
+  /// Set to make [writeTextLayer] throw.
+  Object? textLayerError;
+
+  @override
+  Future<void> writeTextLayer(
+    String sourcePath,
+    String path,
+    List<TextLayerPage> pages, {
+    String? password,
+  }) async {
+    if (textLayerError case final error?) throw error;
+    textLayers.add((pages, password));
+    _written[path] = _written[sourcePath] ?? pageCount;
+    await File(path).writeAsString('%PDF-1.7 searchable ${pages.length}');
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {

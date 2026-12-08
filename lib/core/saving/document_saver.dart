@@ -178,7 +178,9 @@ class DocumentSaver {
   /// Documents/PageWick, leaving the document of [oldHash] as it is. Its
   /// bookmarks and annotations are copied to the new file along [pages];
   /// without [withAnnotations], only the bookmarks (for a copy that has the
-  /// annotations written into it). Throws [SaveFailed].
+  /// annotations written into it). Recognised text goes too, unless
+  /// [withRecognisedText] is false (a copy with it written in as text).
+  /// Throws [SaveFailed].
   Future<SavedFile> saveCopy({
     required String name,
     required String oldHash,
@@ -186,6 +188,7 @@ class DocumentSaver {
     required Future<void> Function(String tempPath) write,
     String? password,
     bool withAnnotations = true,
+    bool withRecognisedText = true,
   }) async {
     await workDir.create(recursive: true);
     final temp = File(p.join(workDir.path, 'copy.pdf'));
@@ -200,6 +203,7 @@ class DocumentSaver {
           pages: pages,
           keepOld: true,
           withAnnotations: withAnnotations,
+          withRecognisedText: withRecognisedText,
           // The copy has the same bytes; Documents may not be readable by
           // path on every phone, the work folder always is.
           statOf: temp.path,
@@ -468,6 +472,7 @@ class DocumentSaver {
     required PageMap pages,
     required bool keepOld,
     bool withAnnotations = true,
+    bool withRecognisedText = true,
     String? statOf,
   }) async {
     final measured = statOf ?? path;
@@ -491,6 +496,7 @@ class DocumentSaver {
       pages: pages,
       keepOld: keepOld,
       withAnnotations: withAnnotations,
+      withRecognisedText: withRecognisedText,
     );
     return hash;
   }

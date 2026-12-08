@@ -303,6 +303,7 @@ class LibraryRepository {
     required PageMap pages,
     bool keepOld = false,
     bool withAnnotations = true,
+    bool withRecognisedText = true,
   }) => _db.transaction(() async {
     if (oldHash == newHash) {
       await _updateDocument(
@@ -398,8 +399,12 @@ class LibraryRepository {
       }
     }
     // Recognised text goes with its pages, to each copy of a duplicated
-    // one. What the document of [newHash] had read already stays.
-    for (final row in await _ocrPagesOf(oldHash)) {
+    // one. What the document of [newHash] had read already stays. A copy
+    // with it written in as text has no use for it.
+    final recognised = keepOld && !withRecognisedText
+        ? const <OcrPageRow>[]
+        : await _ocrPagesOf(oldHash);
+    for (final row in recognised) {
       for (final page in pages.newPagesOf(row.page)) {
         await _db
             .into(_db.ocrPages)

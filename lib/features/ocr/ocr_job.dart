@@ -191,3 +191,12 @@ bool canRecogniseText(WidgetRef ref, OpenedDocument document) {
   final read = ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0;
   return read < document.pdf.pageCount;
 }
+
+/// Whether the reader offers *Save a searchable copy* for [document]: a
+/// scanned PDF with pages read, and not reading more just now.
+bool canSaveSearchableCopy(WidgetRef ref, OpenedDocument document) {
+  if (document.pdf.hasTextLayer) return false;
+  if (ref.watch(ocrJobProvider(document)) is OcrRunning) return false;
+  final read = ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0;
+  return read > 0;
+}

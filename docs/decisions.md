@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-08 — Phase 12, stage 2: a searchable copy
+
+- **The recognised text is written into a copy, never into the scan itself.** *Save a searchable copy* (reader ⋮ menu, for a scanned PDF once a page is recognised and while nothing is being recognised) saves "Book (searchable).pdf" in Documents/PageWick through `DocumentSaver.saveCopy`, like the annotated copy. The original stays as it was, so nothing is risked on a file the user may not want changed, and Earlier versions aren't needed.
+- **PDFium writes it, as invisible text** (`writeTextLayerPdf` in `lib/core/pdf/text_layer_writer.dart`, on pdfrx's worker like `arrangePdfPages`): each recognised word becomes a text object in Helvetica (one of the 14 fonts every reader has, so nothing is embedded) with render mode 3 (invisible), stretched to fill its box and running the way its line reads on screen, also on pages stored sideways. This is how scanners make "searchable PDFs". The pages look exactly the same (checked pixel for pixel in the test).
+- **A space is written after every word.** PDFium and pdf.js work out spaces from the gaps between words, but pypdf (and some copy-and-paste) don't, and read "Thislineispartof…" without them.
+- **Latin text only, as PLAN.md says:** Helvetica writes Windows-1252, so other characters are left out of the words. Embedding a font for other scripts is not worth it until the recogniser reads them (it's the bundled Latin model).
+- **The copy takes the bookmarks, annotations and reading position along, but not the recognised text** (`saveCopy(withRecognisedText: false)`, `carryOver`): the copy has text of its own, so the reader treats it as an ordinary PDF (no Recognise text, search through its own text).
+- **A PDF whose author forbids changes is refused** (permission bit 4, "modify"), with its own message; a locked PDF keeps its password. Sample: `test_assets/no-changes.pdf`.
+- **Checked on the emulator** with `scanned-2.pdf`: the copy was saved and offered to open; pypdf reads its text with spaces and line breaks; opened in PageWick it has no Recognise or searchable-copy items, and search found "not text (1.12" once, highlighted exactly over those words.
+
 ## 2026-12-08 — Phase 12, step 4: select and copy on recognised pages
 
 - **Recognised pages become proxy pages with their own text.** pdfrx reads a page's text through `loadText()` for selection, copying, search and its accessibility text alike, and lets a page be swapped for a `PdfPageProxy` of it (the reader's view rotation already does). `RecognisedTextPage` (`lib/features/ocr/recognised_text_page.dart`) is the page, drawn and sized by the original, whose `loadText()` gives the recognised words (`ocrRawText`: a box per letter, as in step 3). The reader puts one in for each recognised page of a scanned PDF when it opens and as the job reads each page (`recognisedPageCountProvider`, `OcrRepository.pagesExcept`), and only the pages that changed are swapped, so the others aren't redrawn. Nothing is written to the file.
@@ -10,6 +20,7 @@ Newest first. Each entry says what was decided and why.
 - **`pdfrx_engine` is now a direct dependency, pinned to 0.10.0** (MIT, already used by pdfrx): `PdfPageProxy` isn't exported, but the `pages` setter refuses pages that don't unwrap through it, so `recognised_text_page.dart` imports it from pdfrx_engine's `src` folder. Any pdfrx upgrade has to check that file.
 - **Blocks are separated by one line break, not a blank line,** in the text pdfrx gets: its formatter mishandles blank lines (docs/gotchas.md). Copied text from two blocks therefore has no empty line between them; `ocr_pages.content` keeps the blank lines for later use.
 - **Checked on the emulator** with `scanned-text.pdf` and `scanned-2.pdf`: a long-press selects just the word, the handles extend across lines letter by letter, Share showed exactly the selected text ("river survey began at the old stone bridge." and the next line), a highlight was drawn exactly over it, the sideways-stored page selects its words too (its handles are drawn turned, as pdfrx does for any vertical text), a PDF recognised while open could be searched straight away, and search still matched with the view turned a quarter.
+- **Checked on the phone too** (debug build beside the release app, removed afterwards): *Recognise text* from the search bar read the sample on the phone's own ML Kit, "1,234" was found on both pages with only those characters highlighted, and a long-press selected a word on the sideways page. Dragging a handle there was imprecise, and a real text page stored the same way does the same, so that's pdfrx (docs/gotchas.md).
 
 ## 2026-12-08 — Phase 12, step 3: searching recognised text
 

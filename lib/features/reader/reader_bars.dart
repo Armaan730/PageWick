@@ -77,6 +77,7 @@ class ReaderTopBar extends ConsumerWidget {
     required this.onShare,
     required this.onSavePageImage,
     this.onSaveAnnotated,
+    this.onSaveSearchable,
     required this.onPrint,
     required this.onOrganise,
     required this.onExtract,
@@ -97,6 +98,9 @@ class ReaderTopBar extends ConsumerWidget {
 
   /// Shown only when the document has annotations.
   final VoidCallback? onSaveAnnotated;
+
+  /// Shown only for a scanned PDF with recognised text.
+  final VoidCallback? onSaveSearchable;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
@@ -157,6 +161,7 @@ class ReaderTopBar extends ConsumerWidget {
                   onShare: onShare,
                   onSavePageImage: onSavePageImage,
                   onSaveAnnotated: onSaveAnnotated,
+                  onSaveSearchable: onSaveSearchable,
                   onPrint: onPrint,
                   onOrganise: onOrganise,
                   onExtract: onExtract,
@@ -479,6 +484,7 @@ class _MoreButton extends ConsumerWidget {
     required this.onShare,
     required this.onSavePageImage,
     this.onSaveAnnotated,
+    this.onSaveSearchable,
     required this.onPrint,
     required this.onOrganise,
     required this.onExtract,
@@ -497,6 +503,9 @@ class _MoreButton extends ConsumerWidget {
 
   /// Shown only when the document has annotations.
   final VoidCallback? onSaveAnnotated;
+
+  /// Shown only for a scanned PDF with recognised text.
+  final VoidCallback? onSaveSearchable;
   final VoidCallback onPrint;
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
@@ -521,6 +530,7 @@ class _MoreButton extends ConsumerWidget {
     final hasEarlierVersions =
         ref.watch(hasEarlierVersionsProvider(document.path)).value ?? false;
     final canRecognise = canRecogniseText(ref, document);
+    final canSaveSearchable = canSaveSearchableCopy(ref, document);
     final hasAnnotations = ref.watch(
       annotationsProvider(document.hash)
           .select((annotations) => annotations.value?.isNotEmpty ?? false),
@@ -664,6 +674,15 @@ class _MoreButton extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.border_color_outlined),
               title: Text(l10n.annotatedCopyMenu),
+            ),
+          ),
+        if ((onSaveSearchable, canSaveSearchable) case (final save?, true))
+          PopupMenuItem(
+            value: save,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.find_in_page_outlined),
+              title: Text(l10n.searchableCopyMenu),
             ),
           ),
         PopupMenuItem(

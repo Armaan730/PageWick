@@ -40,6 +40,7 @@ import '../ocr/ocr_progress_card.dart';
 import '../ocr/ocr_repository.dart';
 import '../ocr/recognised_page.dart';
 import '../ocr/recognised_text_page.dart';
+import '../ocr/searchable_copy.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../organise/organise_pages_screen.dart';
@@ -1268,8 +1269,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
-  /// True while an annotated copy is being written, so a second tap waits.
-  bool _savingAnnotated = false;
+  /// True while a copy is being written, so a second tap waits.
+  bool _savingCopy = false;
 
   /// Saves a copy in Documents/PageWick with the annotations written into
   /// the PDF, so other apps show them, and offers to open it.
@@ -1277,45 +1278,86 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final annotations = ref
         .read(annotationsProvider(widget.document.hash))
         .value;
-    if (_savingAnnotated || annotations == null || annotations.isEmpty) {
-      return;
-    }
-    // Everything needed is read now: the reader may be closed while the
-    // copy is written, and the copy is still saved and announced.
+    if (annotations == null || annotations.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    final messenger = _messenger;
     final saver = ref.read(documentSaverProvider);
     final pdf = ref.read(pdfServiceProvider);
     final document = widget.document;
-    _savingAnnotated = true;
-    messenger
-      ..removeCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.annotatedCopySaving),
-          duration: const Duration(minutes: 5),
-        ),
-      );
-    String? failure;
-    String? saved;
-    try {
-      // The copy takes the reading position along.
-      await _flushPosition();
-      saved = await saveAnnotatedCopy(
+    await _saveCopy(
+      saving: l10n.annotatedCopySaving,
+      save: () => saveAnnotatedCopy(
         saver: saver,
         pdf: pdf,
         document: document,
         annotations: annotations,
+      ),
+      failure: (e) => switch (e) {
+        AnnotatingNotAllowed() => l10n.annotatedCopyNotAllowed,
+        _ => l10n.annotatedCopyFailed,
+      },
+      what: 'annotated copy',
+    );
+  }
+
+  /// Saves a copy in Documents/PageWick with the recognised text written in
+  /// as invisible text, so other apps can search it, and offers to open it.
+  Future<void> _saveSearchableCopy() async {
+    final l10n = AppLocalizations.of(context);
+    final saver = ref.read(documentSaverProvider);
+    final pdf = ref.read(pdfServiceProvider);
+    final ocr = ref.read(ocrRepositoryProvider);
+    final document = widget.document;
+    await _saveCopy(
+      saving: l10n.searchableCopySaving,
+      save: () => saveSearchableCopy(
+        saver: saver,
+        pdf: pdf,
+        ocr: ocr,
+        document: document,
+      ),
+      failure: (e) => switch (e) {
+        ChangingNotAllowed() => l10n.searchableCopyNotAllowed,
+        _ => l10n.searchableCopyFailed,
+      },
+      what: 'searchable copy',
+    );
+  }
+
+  /// Runs [save], which writes a new PDF and gives its path, saying
+  /// [saving] meanwhile, then offers to open the new PDF, or says what went
+  /// wrong ([failure] of the error; a full disk is said for every copy).
+  /// Everything needed is read before it starts: the reader may be closed
+  /// while the copy is written, and the copy is still saved and announced.
+  Future<void> _saveCopy({
+    required String saving,
+    required Future<String> Function() save,
+    required String Function(Object error) failure,
+    required String what,
+  }) async {
+    if (_savingCopy) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = _messenger;
+    _savingCopy = true;
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(saving), duration: const Duration(minutes: 5)),
       );
-    } on AnnotatingNotAllowed {
-      failure = l10n.annotatedCopyNotAllowed;
+    String? failed;
+    String? saved;
+    try {
+      // The copy takes the reading position along.
+      await _flushPosition();
+      saved = await save();
     } catch (e, stack) {
-      _logger.error(e, stack, context: 'annotated copy');
-      failure = e is SaveFailed && e.failure == SaveFailure.noSpace
+      if (e is! AnnotatingNotAllowed && e is! ChangingNotAllowed) {
+        _logger.error(e, stack, context: what);
+      }
+      failed = e is SaveFailed && e.failure == SaveFailure.noSpace
           ? l10n.saveFailedNoSpace
-          : l10n.annotatedCopyFailed;
+          : failure(e);
     } finally {
-      _savingAnnotated = false;
+      _savingCopy = false;
       // Gone only when the whole app is.
       if (messenger.mounted) messenger.removeCurrentSnackBar();
     }
@@ -1329,8 +1371,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       );
       return;
     }
-    if (failure != null && messenger.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(failure)));
+    if (failed != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 
@@ -1527,6 +1569,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onShare: _share,
                 onSavePageImage: _savePageImage,
                 onSaveAnnotated: _saveAnnotatedCopy,
+                onSaveSearchable: _saveSearchableCopy,
                 onPrint: _print,
                 onOrganise: _organise,
                 onExtract: _extract,

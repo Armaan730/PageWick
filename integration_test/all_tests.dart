@@ -16,6 +16,7 @@ import '../test/core/file_hash_test.dart' as file_hash;
 import '../test/core/logger_test.dart' as logger;
 import '../test/core/pdf_service_test.dart' as pdf_service;
 import '../test/core/saving_test.dart' as saving;
+import '../test/core/text_layer_writer_test.dart' as text_layer_writer;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/annotated_copy_test.dart' as annotated_copy;
@@ -50,6 +51,7 @@ import '../test/features/reading_progress_line_test.dart'
     as reading_progress_line;
 import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
+import '../test/features/searchable_copy_test.dart' as searchable_copy;
 import '../test/features/settings_test.dart' as settings;
 import '../test/features/thumbnails_test.dart' as thumbnails;
 import '../test/features/update_controller_test.dart' as update_controller;
@@ -68,6 +70,7 @@ void main() {
   group('logger', logger.main);
   group('pdf_service', pdf_service.main);
   group('saving', saving.main);
+  group('text_layer_writer', text_layer_writer.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('annotated_copy', annotated_copy.main);
@@ -101,6 +104,7 @@ void main() {
   group('reading_progress_line', reading_progress_line.main);
   group('recent_helpers', recent_helpers.main);
   group('search_status', search_status.main);
+  group('searchable_copy', searchable_copy.main);
   group('settings', settings.main);
   group('thumbnails', thumbnails.main);
   group('update_controller', update_controller.main);

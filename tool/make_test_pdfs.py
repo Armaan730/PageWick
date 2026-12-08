@@ -100,6 +100,21 @@ writer.encrypt(
 with open(out / "no-annotating.pdf", "wb") as f:
     writer.write(f)
 
+# 2c') Changing the document turned off by the author: opens without a
+#      password, but its permissions leave out changing its contents, so a
+#      searchable copy (Phase 12, an invisible text layer) can't be written.
+writer = PdfWriter()
+for page in reader.pages[:2]:
+    writer.add_page(page)
+writer.encrypt(
+    user_password="",
+    owner_password="owner456",
+    algorithm="RC4-128",
+    permissions_flag=Perm.all() & ~Perm.MODIFY,
+)
+with open(out / "no-changes.pdf", "wb") as f:
+    writer.write(f)
+
 # 2d) A page whose visible box doesn't start at 0,0: page 2 cropped by 50 pt
 #     on the left and 60 pt at the bottom. Viewers measure from the crop box's
 #     corner, PDF annotations from the page's own origin.
