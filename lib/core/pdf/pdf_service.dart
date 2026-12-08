@@ -97,12 +97,14 @@ abstract interface class PdfService {
 
   /// Page [pageNumber] (1-based) as a PNG at [dpi], on white, its longest
   /// side capped at [maxSide] pixels so a poster-sized page can't run out of
-  /// memory. Null when the page can't be rendered.
+  /// memory. Null when the page can't be rendered. [background] work (text
+  /// recognition) waits for the pages being read (PLAN.md, rule 3).
   Future<Uint8List?> renderPagePng(
     PdfDocument document,
     int pageNumber, {
     double dpi,
     int maxSide,
+    bool background,
   });
 
   /// Writes [document] as it is open (view rotation included) to [path],
@@ -320,6 +322,7 @@ class PdfrxPdfService implements PdfService {
     int pageNumber, {
     double dpi = 200,
     int maxSide = 4000,
+    bool background = false,
   }) async {
     if (pageNumber < 1 || pageNumber > document.pages.length) return null;
     final page = document.pages[pageNumber - 1];
@@ -331,8 +334,8 @@ class PdfrxPdfService implements PdfService {
       page,
       (page.width * scale).roundToDouble(),
       (page.height * scale).roundToDouble(),
-      // Someone tapped and is waiting for it.
-      PdfPageRenderPriority.high,
+      // Else someone tapped and is waiting for it.
+      background ? PdfPageRenderPriority.low : PdfPageRenderPriority.high,
     );
   }
 

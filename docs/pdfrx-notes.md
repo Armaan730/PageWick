@@ -96,6 +96,10 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 - **`PdfrxEntryFunctions.instance.compute(callback, message)`** runs a function on pdfrx's own PDFium worker isolate, so direct PDFium calls never run at the same time as pdfrx's (PDFium isn't thread-safe). Inside it, `getPdfium(modulePath: Pdfrx.pdfiumModulePath)` from `package:pdfium_dart` gives the bindings; pass the module path in the message. The functions must be static or top level. This is also the way in for annotation export (Phase 11, step 5).
 - Re-check when updating pdfrx: if a newer pdfrx_engine fixes the arranger, `writeArranged` could go back to `pages =` + `saveTo`.
 
+## Recognised text (checked 2026-12-08)
+
+- `Rect.toPdfRect(page:, scaledPageSize:)` (pdfrx's `RectPdfRectExt`) turns a box in a picture of the page as shown (from `PdfPage.render`, any rotation) into a `PdfRect` on the unturned page, y up, the space of `loadText()`'s boxes. `PdfRect.toRect` goes back. Checked on a page turned a quarter (`integration_test/ocr_device_test.dart`).
+
 ## Writing annotations (checked 2026-12-07)
 
 pdfrx 0.10.0 reads no annotations and writes none (it only renders them: `annotationRenderingMode`). `lib/core/pdf/annotation_writer.dart` uses PDFium directly, on pdfrx's worker as above.

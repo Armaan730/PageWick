@@ -111,4 +111,9 @@ dependencies {
     // Scanner, through Google Play services. Its usage logging is taken out
     // in AndroidManifest.xml (docs/decisions.md, 2026-12-07).
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // Text recognition (OcrEngine.kt, PLAN.md Phase 12): ML Kit's Latin
+    // model, bundled in the APK so it works offline and without Google Play
+    // services. Closed source, like the scanner, so it stays behind
+    // OcrService (PLAN.md, rule 10).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

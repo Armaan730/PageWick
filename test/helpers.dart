@@ -12,6 +12,7 @@ import 'package:pagewick/app/app.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/platform/ocr_service.dart';
 import 'package:pagewick/core/platform/scanner_service.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
@@ -71,6 +72,31 @@ class FakeUpdateSource implements UpdateSource {
 /// The camera scanner: hands back [scans] one at a time (each a list of
 /// page paths), and records each call's `fresh`. Unavailable unless
 /// [available]; [fails] makes the next scan throw [ScannerUnavailable].
+/// Recognises whatever [images] says, in the order asked; an image of a
+/// page with no text when it runs out.
+class FakeOcr implements OcrService {
+  FakeOcr({this.available = true});
+
+  bool available;
+  final images = <OcrImage>[];
+
+  /// The paths asked about, and whether each file was there at the time.
+  final asked = <(String, bool)>[];
+  Object? error;
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<OcrImage> recognize(String imagePath) async {
+    asked.add((imagePath, File(imagePath).existsSync()));
+    if (error case final error?) throw error;
+    return images.isEmpty
+        ? const OcrImage(width: 1700, height: 2200, lines: [])
+        : images.removeAt(0);
+  }
+}
+
 class FakeScanner implements ScannerService {
   FakeScanner({this.available = false});
 
@@ -328,14 +354,19 @@ class FakePdfService implements PdfService {
   Uint8List? pagePng = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
   final renderedPages = <int>[];
 
+  /// The pages of [renderedPages] drawn as background work.
+  final backgroundPages = <int>[];
+
   @override
   Future<Uint8List?> renderPagePng(
     PdfDocument document,
     int pageNumber, {
     double dpi = 200,
     int maxSide = 4000,
+    bool background = false,
   }) async {
     renderedPages.add(pageNumber);
+    if (background) backgroundPages.add(pageNumber);
     return pagePng;
   }
 

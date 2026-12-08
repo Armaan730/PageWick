@@ -9,6 +9,7 @@ class MainActivity : FlutterActivity() {
     private var bridge: FileBridge? = null
     private var installer: UpdateInstaller? = null
     private var scanner: DocumentScanner? = null
+    private var ocr: OcrEngine? = null
 
     /**
      * True when the launch intent was already handled before this activity
@@ -34,6 +35,7 @@ class MainActivity : FlutterActivity() {
         )
         installer = UpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
         scanner = DocumentScanner(this, flutterEngine.dartExecutor.binaryMessenger)
+        ocr = OcrEngine(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -43,6 +45,8 @@ class MainActivity : FlutterActivity() {
         installer = null
         scanner?.dispose()
         scanner = null
+        ocr?.dispose()
+        ocr = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

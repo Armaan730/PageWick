@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-08 — Phase 12, step 1: the text recognition engine
+
+- **ML Kit's bundled Latin model** (`com.google.mlkit:text-recognition:16.0.1`), as PLAN.md says: it runs on the phone, offline, without Google Play services, and the first use needs no download. It costs **5.9 MB** (the release APK went from 15.3 to 21.2 MB). The other choice, the Play services model (`play-services-mlkit-text-recognition`), adds almost nothing to the APK, but needs Play services and downloads the model the first time, like the scanner. Devanagari isn't included yet; each extra script adds a few MB.
+- **Kotlin, not a Flutter plugin**, like the scanner: `OcrEngine.kt` on the "pagewick/ocr" channel, behind `OcrService` (`lib/core/platform/ocr_service.dart`, `NoOcr` for a build without it, PLAN.md rule 10). It returns lines (with their block, so paragraphs can be told apart) and words, each with its box in the picture's pixels. The image is decoded off the main thread.
+- **Pages are drawn as PNG, not JPEG** (PLAN.md said JPEG): `PdfService.renderPagePng` already existed (Save page as image), PNG is lossless, so letters keep sharp edges, and the file is deleted as soon as the page is recognised. 200 dpi, at low priority (`background: true`) so recognition never holds up the page being read.
+- **Word boxes are kept in PDF page coordinates** (`recognisedPageOf` in `lib/features/ocr/recognised_page.dart`, through pdfrx's `Rect.toPdfRect`): on the unturned page, y up, like a real text layer and PageWick's annotations, so search highlights and selection can be drawn the same way.
+- **Checked on the emulator** with the real recogniser (`integration_test/ocr_device_test.dart`, not in `all_tests.dart` because it needs a device): a drawn page of text, upright and scanned sideways with a /Rotate of 90, recognised word for word in about a second a page, every word within a few pixels of where it was drawn. **Also checked with R8** (the release build's shrinker, which broke the scanner in v1.3.0): `flutter drive` refuses release builds, so the profile build was given the release R8 settings for that one run. ML Kit's usage logging tried to send and found no transport ("Transport backend 'cct' is not registered"), so the manifest removal from 2026-12-07 covers OCR too. The release APK still has exactly the four permissions.
+
 ## 2026-12-07 — Phase 11, step 6: Save a copy with annotations
 
 - **One action, two ways in:** *Save a copy with annotations* in the reader's ⋮ menu (only when the document has annotations, like *Earlier versions*) and in the Annotations list's Export menu, beside Markdown and text. From the list it writes **all** the annotations, drawings included, whatever chips are chosen: the list leaves drawings out, and a PDF with half its marks would be a surprise.
