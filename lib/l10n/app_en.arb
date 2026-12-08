@@ -256,6 +256,13 @@
     }
   },
   "noteEdit": "Edit note",
+  "commentTitle": "Comment",
+  "@commentTitle": {
+    "description": "In the text selection menu: highlight the text and write a comment on it. Also the comment editor's title."
+  },
+  "commentHint": "Write a comment",
+  "commentAdd": "Add comment",
+  "commentEdit": "Edit comment",
   "annotationDeleted": "{kind} deleted",
   "@annotationDeleted": {
     "placeholders": {
@@ -981,5 +988,13 @@
         "type": "int"
       }
     }
+  },
+  "searchRecognise": "This scanned PDF has no text yet. Recognise it to search.",
+  "@searchRecognise": {
+    "description": "Hint in the search box of a scanned PDF, next to a Recognise text button."
+  },
+  "searchWaitForText": "Search works once the first page is recognised.",
+  "@searchWaitForText": {
+    "description": "Hint in the search box of a scanned PDF while its text is being recognised."
   }
 }

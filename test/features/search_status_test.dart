@@ -2,14 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/features/search/search_status.dart';
 
 SearchStatus status({
-  bool hasTextLayer = true,
+  bool searchable = true,
   String query = 'fox',
   bool isSearching = false,
   int matchCount = 0,
   int? currentIndex,
   bool limitReached = false,
 }) => describeSearch(
-  hasTextLayer: hasTextLayer,
+  searchable: searchable,
   query: query,
   isSearching: isSearching,
   matchCount: matchCount,
@@ -19,7 +19,7 @@ SearchStatus status({
 
 void main() {
   test('a scanned PDF says there is nothing to search', () {
-    expect(status(hasTextLayer: false), isA<SearchUnavailable>());
+    expect(status(searchable: false), isA<SearchUnavailable>());
   });
 
   test('nothing typed yet shows nothing', () {

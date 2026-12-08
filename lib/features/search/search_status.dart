@@ -9,7 +9,8 @@ final class SearchIdle extends SearchStatus {
   const SearchIdle();
 }
 
-/// The document has no text layer (a scanned PDF).
+/// The document has no text to search: a scanned PDF whose text hasn't been
+/// recognised.
 final class SearchUnavailable extends SearchStatus {
   const SearchUnavailable();
 }
@@ -34,14 +35,14 @@ final class SearchMatches extends SearchStatus {
 }
 
 SearchStatus describeSearch({
-  required bool hasTextLayer,
+  required bool searchable,
   required String query,
   required bool isSearching,
   required int matchCount,
   required int? currentIndex,
   required bool limitReached,
 }) {
-  if (!hasTextLayer) return const SearchUnavailable();
+  if (!searchable) return const SearchUnavailable();
   if (query.trim().isEmpty) return const SearchIdle();
   if (matchCount > 0 && currentIndex != null) {
     // Matches show as soon as they're found, even while the scan goes on.

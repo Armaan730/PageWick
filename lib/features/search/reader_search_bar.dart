@@ -1,20 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../ocr/ocr_job.dart';
+import '../ocr/ocr_repository.dart';
+import '../opening/open_document.dart';
 import 'search_status.dart';
 
 /// The top bar while searching: query box, counter, previous/next, close.
-class ReaderSearchBar extends StatefulWidget {
+class ReaderSearchBar extends ConsumerStatefulWidget {
   const ReaderSearchBar({
     super.key,
     required this.searcher,
-    required this.hasTextLayer,
+    required this.document,
+    required this.onRecogniseText,
     required this.onQuery,
     required this.onPrevious,
     required this.onNext,
@@ -23,17 +28,20 @@ class ReaderSearchBar extends StatefulWidget {
 
   /// The current searcher; replaced when the viewer is rebuilt.
   final ValueListenable<PdfTextSearcher?> searcher;
-  final bool hasTextLayer;
+  final OpenedDocument document;
+
+  /// Starts recognising the text of a scanned PDF, so it can be searched.
+  final VoidCallback onRecogniseText;
   final ValueChanged<String> onQuery;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onClose;
 
   @override
-  State<ReaderSearchBar> createState() => _ReaderSearchBarState();
+  ConsumerState<ReaderSearchBar> createState() => _ReaderSearchBarState();
 }
 
-class _ReaderSearchBarState extends State<ReaderSearchBar> {
+class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
   final _text = TextEditingController();
   Timer? _debounce;
 
@@ -63,6 +71,12 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final decor = PageWickDecor.of(context);
+    final document = widget.document;
+    // A scanned PDF can be searched once some of its text is recognised.
+    final searchable =
+        document.pdf.hasTextLayer ||
+        (ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0) > 0;
+    final canRecognise = !searchable && canRecogniseText(ref, document);
     final text = Theme.of(context).textTheme.bodyLarge;
     // The bar may be dark (the blotter's frame): text, hint, cursor and
     // buttons all take the bar's colours.
@@ -84,7 +98,7 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
             child: TextField(
               controller: _text,
               autofocus: true,
-              enabled: widget.hasTextLayer,
+              enabled: searchable,
               textInputAction: TextInputAction.search,
               style: text?.copyWith(color: decor.onBar),
               cursorColor: decor.barMark,
@@ -92,10 +106,14 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
                 hintStyle: text?.copyWith(
                   color: decor.onBar.withValues(alpha: 0.72),
                 ),
-                // A scanned PDF has no text layer: say so where the user
-                // would type (PLAN.md: the hook for OCR later).
-                hintText: widget.hasTextLayer
+                // A scanned PDF has no text to search: say so where the user
+                // would type, and how to get some.
+                hintText: searchable
                     ? l10n.searchHint
+                    : canRecognise
+                    ? l10n.searchRecognise
+                    : ref.watch(ocrJobProvider(document)) is OcrRunning
+                    ? l10n.searchWaitForText
                     : l10n.searchScanned,
                 hintMaxLines: 2,
                 border: InputBorder.none,
@@ -104,16 +122,28 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
               onSubmitted: _onSubmitted,
             ),
           ),
-          ValueListenableBuilder(
-            valueListenable: widget.searcher,
-            builder: (context, searcher, _) => searcher == null
-                ? const SizedBox.shrink()
-                : ListenableBuilder(
-                    listenable: searcher,
-                    builder: (context, _) =>
-                        _counterAndButtons(context, l10n, searcher),
-                  ),
-          ),
+          if (canRecognise)
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: decor.onBar),
+              onPressed: widget.onRecogniseText,
+              child: Text(l10n.ocrMenu),
+            ),
+          // Nothing to step through until there's text to search.
+          if (searchable)
+            ValueListenableBuilder(
+              valueListenable: widget.searcher,
+              builder: (context, searcher, _) => searcher == null
+                  ? const SizedBox.shrink()
+                  : ListenableBuilder(
+                      listenable: searcher,
+                      builder: (context, _) => _counterAndButtons(
+                        context,
+                        l10n,
+                        searcher,
+                        searchable,
+                      ),
+                    ),
+            ),
         ],
       ),
     );
@@ -123,9 +153,10 @@ class _ReaderSearchBarState extends State<ReaderSearchBar> {
     BuildContext context,
     AppLocalizations l10n,
     PdfTextSearcher searcher,
+    bool searchable,
   ) {
     final status = describeSearch(
-      hasTextLayer: widget.hasTextLayer,
+      searchable: searchable,
       query: _text.text,
       isSearching: searcher.isSearching,
       matchCount: searcher.matches.length,

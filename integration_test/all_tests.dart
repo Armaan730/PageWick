@@ -35,6 +35,7 @@ import '../test/features/library_repository_test.dart' as library_repository;
 import '../test/features/notes_test.dart' as notes;
 import '../test/features/obtain_path_test.dart' as obtain_path;
 import '../test/features/ocr_job_test.dart' as ocr_job;
+import '../test/features/ocr_search_test.dart' as ocr_search;
 import '../test/features/ocr_test.dart' as ocr;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/organise_pages_test.dart' as organise_pages;
@@ -87,6 +88,7 @@ void main() {
   group('obtain_path', obtain_path.main);
   group('ocr', ocr.main);
   group('ocr_job', ocr_job.main);
+  group('ocr_search', ocr_search.main);
   group('open_document', open_document.main);
   group('organise_pages', organise_pages.main);
   group('page_ranges', page_ranges.main);

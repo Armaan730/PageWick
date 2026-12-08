@@ -976,6 +976,30 @@ abstract class AppLocalizations {
   /// **'Edit note'**
   String get noteEdit;
 
+  /// In the text selection menu: highlight the text and write a comment on it. Also the comment editor's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get commentTitle;
+
+  /// No description provided for @commentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment'**
+  String get commentHint;
+
+  /// No description provided for @commentAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment'**
+  String get commentAdd;
+
+  /// No description provided for @commentEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment'**
+  String get commentEdit;
+
   /// No description provided for @annotationDeleted.
   ///
   /// In en, this message translates to:
@@ -2673,6 +2697,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{The other looks blank.} other{The others look blank.}}'**
   String ocrOthersBlank(int count);
+
+  /// Hint in the search box of a scanned PDF, next to a Recognise text button.
+  ///
+  /// In en, this message translates to:
+  /// **'This scanned PDF has no text yet. Recognise it to search.'**
+  String get searchRecognise;
+
+  /// Hint in the search box of a scanned PDF while its text is being recognised.
+  ///
+  /// In en, this message translates to:
+  /// **'Search works once the first page is recognised.'**
+  String get searchWaitForText;
 }
 
 class _AppLocalizationsDelegate

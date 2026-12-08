@@ -37,6 +37,8 @@ import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import '../ocr/ocr_job.dart';
 import '../ocr/ocr_progress_card.dart';
+import '../ocr/ocr_repository.dart';
+import '../ocr/ocr_searcher.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../organise/organise_pages_screen.dart';
@@ -204,6 +206,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // open, and its result told when it finishes.
     ref.listenManual(ocrJobProvider(widget.document), (_, progress) {
       if (progress is! OcrDone) return;
+      // A search made while pages were being read missed the rest: again,
+      // without moving.
+      if (_query.isNotEmpty) {
+        _searcher.value?.resetTextSearch();
+        _runSearch(goToFirstMatch: false);
+      }
       _messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -356,7 +364,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _onViewerChanged() {
     final controller = _viewerController.value;
     final old = _searcher.value;
-    _searcher.value = controller == null ? null : PdfTextSearcher(controller);
+    final document = widget.document;
+    _searcher.value = controller == null
+        ? null
+        // A scanned PDF is searched in the text recognised on its pages.
+        : document.pdf.hasTextLayer
+        ? PdfTextSearcher(controller, onNavigateToMatch: _showMatch)
+        : OcrTextSearcher(
+            controller,
+            hash: document.hash,
+            ocr: ref.read(ocrRepositoryProvider),
+            onNavigateToMatch: _showMatch,
+          );
     old?.dispose();
     // Keep an ongoing search going on the new viewer, without jumping.
     if (_query.isNotEmpty) _runSearch(goToFirstMatch: false);
@@ -385,7 +404,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   void _runSearch({required bool goToFirstMatch}) {
-    if (!widget.document.pdf.hasTextLayer) return;
     _searcher.value?.startTextSearch(
       _query,
       caseInsensitive: true,
@@ -553,11 +571,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   /// Saves the selected text as a highlight, underline or strikethrough,
-  /// one row per page it covers.
+  /// one row per page it covers. With [comment], the comment editor opens
+  /// first: the mark is saved with the comment on its first row, as one
+  /// step to undo, and nothing is saved if the editor is cancelled.
   Future<void> _markText(
     PdfTextSelectionDelegate selection,
-    AnnotationKind kind,
-  ) async {
+    AnnotationKind kind, {
+    bool comment = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -576,15 +597,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
       ];
       await selection.clearTextSelection();
-      await _history.add(
-        () => _annotations.addTextMark(
+      String? text;
+      if (comment) {
+        if (!mounted) return;
+        final edit = await showNoteEditor(context, comment: true);
+        if (!mounted || edit is! NoteSaved) return;
+        text = edit.text;
+      }
+      await _history.add(() async {
+        final at = DateTime.now();
+        final ids = await _annotations.addTextMark(
           widget.document.hash,
           kind: kind,
           color: defaultMarkColor(kind).toARGB32(),
           pieces: pieces,
-          at: DateTime.now(),
-        ),
-      );
+          at: at,
+        );
+        if (text != null && ids.isNotEmpty) {
+          await _annotations.setNote(ids.first, text, at: at);
+        }
+        return ids;
+      });
     } on Object catch (e, stack) {
       _logger.error(e, stack, context: 'mark text');
       messenger.showSnackBar(SnackBar(content: Text(l10n.markFailed)));
@@ -689,6 +722,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final edit = await showNoteEditor(
       context,
       text: note == null || note.isEmpty ? null : note,
+      comment: true,
     );
     if (!mounted) return;
     final String? text;
@@ -1095,17 +1129,37 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       pageNumber: page,
       rect: area,
     );
+    if (paged && _clearView(controller).containsRect(target)) return;
+    await controller.goTo(controller.calcMatrixFor(target.center));
+  }
+
+  /// The part of the document on screen that no bar covers.
+  Rect _clearView(PdfViewerController controller) {
     final bars = ReaderInsets.of(context);
     final zoom = controller.currentZoom;
     final visible = controller.visibleRect;
-    final clear = Rect.fromLTRB(
+    return Rect.fromLTRB(
       visible.left,
       visible.top + bars.top / zoom,
       visible.right,
       visible.bottom - bars.bottom / zoom,
     );
-    if (paged && clear.containsRect(target)) return;
-    await controller.goTo(controller.calcMatrixFor(target.center));
+  }
+
+  /// Search's previous and next: a match already in clear view stays where
+  /// it is; any other is brought to the middle of the screen. (pdfrx's own
+  /// scrolls only until the match touches the edge, under a bar.)
+  Future<void> _showMatch(
+    PdfViewerController controller,
+    PdfPageTextRange match,
+  ) async {
+    if (!mounted) return;
+    final target = controller.calcRectForRectInsidePage(
+      pageNumber: match.pageNumber,
+      rect: match.bounds,
+    );
+    if (_clearView(controller).containsRect(target)) return;
+    await _showArea(controller, match.pageNumber, match.bounds);
   }
 
   Future<void> _exportAnnotations(
@@ -1429,7 +1483,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onRedo: _redo,
                 searchBar: ReaderSearchBar(
                   searcher: _searcher,
-                  hasTextLayer: widget.document.pdf.hasTextLayer,
+                  document: widget.document,
+                  onRecogniseText: _recogniseText,
                   onQuery: _onSearchQuery,
                   onPrevious: () => _searcher.value?.goToPrevMatch(),
                   onNext: () => _searcher.value?.goToNextMatch(),

@@ -491,6 +491,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteEdit => 'Edit note';
 
   @override
+  String get commentTitle => 'Comment';
+
+  @override
+  String get commentHint => 'Write a comment';
+
+  @override
+  String get commentAdd => 'Add comment';
+
+  @override
+  String get commentEdit => 'Edit comment';
+
+  @override
   String annotationDeleted(String kind) {
     return '$kind deleted';
   }
@@ -1616,4 +1628,12 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get searchRecognise =>
+      'This scanned PDF has no text yet. Recognise it to search.';
+
+  @override
+  String get searchWaitForText =>
+      'Search works once the first page is recognised.';
 }
