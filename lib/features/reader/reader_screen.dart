@@ -38,7 +38,8 @@ import '../library/thumbnail_cache.dart';
 import '../ocr/ocr_job.dart';
 import '../ocr/ocr_progress_card.dart';
 import '../ocr/ocr_repository.dart';
-import '../ocr/ocr_searcher.dart';
+import '../ocr/recognised_page.dart';
+import '../ocr/recognised_text_page.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../organise/organise_pages_screen.dart';
@@ -84,9 +85,67 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// The pages as stored in the file. View rotation always starts from
   /// these, so rotating four times returns exactly to them.
-  late final List<PdfPage> _originalPages = List.of(
-    widget.document.pdf.document.pages,
-  );
+  late final List<PdfPage> _originalPages;
+
+  /// Recognised pages of a scanned PDF, as pages that have its text
+  /// (`RecognisedTextPage`), by page number. Made once each, so that
+  /// putting them in doesn't change the other pages.
+  final _textPages = <int, PdfPage>{};
+
+  /// Pages already looked up, with or without text.
+  final _recognisedPages = <int>{};
+
+  /// One lookup at a time; another is made afterwards if asked for.
+  Future<void>? _textLoad;
+  bool _textLoadAgain = false;
+
+  /// Page [page] as the reader shows it: with its recognised text, if any,
+  /// turned by the view rotation's [turns].
+  PdfPage _pageAt(int page, int turns) =>
+      (_textPages[page] ?? _originalPages[page - 1]).rotatedBy(
+        PdfPageRotation.values[turns],
+      );
+
+  /// Gives the pages recognised since the last time their text.
+  void _loadRecognisedText() {
+    if (_textLoad != null) {
+      _textLoadAgain = true;
+      return;
+    }
+    _textLoad = () async {
+      do {
+        _textLoadAgain = false;
+        final List<RecognisedPage> pages;
+        try {
+          pages = await ref
+              .read(ocrRepositoryProvider)
+              .pagesExcept(widget.document.hash, _recognisedPages);
+        } on Object catch (e, stack) {
+          _logger.error(e, stack, context: 'recognised text');
+          break;
+        }
+        if (!mounted) return;
+        final added = <int>[];
+        for (final recognised in pages) {
+          _recognisedPages.add(recognised.page);
+          if (recognised.lines.isEmpty) continue;
+          if (recognised.page > _originalPages.length) continue;
+          final page = _originalPages[recognised.page - 1];
+          _textPages[recognised.page] = RecognisedTextPage(page, recognised);
+          added.add(recognised.page);
+        }
+        if (added.isNotEmpty) {
+          final document = widget.document.pdf.document;
+          final turns = ref.read(readerProvider(widget.document)).rotationTurns;
+          final shown = List.of(document.pages);
+          for (final page in added) {
+            shown[page - 1] = _pageAt(page, turns);
+          }
+          document.pages = shown;
+        }
+      } while (_textLoadAgain && mounted);
+    }().whenComplete(() => _textLoad = null);
+  }
 
   /// Loaded the first time the contents are opened.
   Future<List<PdfOutlineNode>>? _outline;
@@ -168,6 +227,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void initState() {
     super.initState();
+    // Before anything swaps pages in (view rotation, recognised text).
+    _originalPages = List.of(widget.document.pdf.document.pages);
     if (ref.read(keepScreenOnProvider)) WakelockPlus.enable();
     _zoomToRestore = widget.document.position.zoomRatio;
     // Keeps the reader state alive for this screen and saves the position a
@@ -206,12 +267,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // open, and its result told when it finishes.
     ref.listenManual(ocrJobProvider(widget.document), (_, progress) {
       if (progress is! OcrDone) return;
-      // A search made while pages were being read missed the rest: again,
-      // without moving.
-      if (_query.isNotEmpty) {
-        _searcher.value?.resetTextSearch();
-        _runSearch(goToFirstMatch: false);
-      }
       _messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -222,6 +277,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _ocrJob.acknowledge();
     });
     _ocrJob = ref.read(ocrJobProvider(widget.document).notifier);
+    // A scanned PDF's recognised text: its pages are given it as soon as
+    // they're read, now or by the job, so text can be selected, copied and
+    // searched there.
+    if (!widget.document.pdf.hasTextLayer) {
+      ref.listenManual(
+        recognisedPageCountProvider(widget.document.hash),
+        (_, _) => _loadRecognisedText(),
+        fireImmediately: true,
+      );
+    }
     // After the first page is on screen, so it never delays reading.
     WidgetsBinding.instance.addPostFrameCallback((_) => _makeThumbnail());
   }
@@ -364,18 +429,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _onViewerChanged() {
     final controller = _viewerController.value;
     final old = _searcher.value;
-    final document = widget.document;
     _searcher.value = controller == null
         ? null
-        // A scanned PDF is searched in the text recognised on its pages.
-        : document.pdf.hasTextLayer
-        ? PdfTextSearcher(controller, onNavigateToMatch: _showMatch)
-        : OcrTextSearcher(
-            controller,
-            hash: document.hash,
-            ocr: ref.read(ocrRepositoryProvider),
-            onNavigateToMatch: _showMatch,
-          );
+        : PdfTextSearcher(controller, onNavigateToMatch: _showMatch);
     old?.dispose();
     // Keep an ongoing search going on the new viewer, without jumping.
     if (_query.isNotEmpty) _runSearch(goToFirstMatch: false);
@@ -1354,8 +1410,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ref.listen(
       readerProvider(widget.document).select((s) => s.rotationTurns),
       (_, turns) => widget.document.pdf.document.pages = [
-        for (final page in _originalPages)
-          page.rotatedBy(PdfPageRotation.values[turns]),
+        for (var page = 1; page <= _originalPages.length; page++)
+          _pageAt(page, turns),
       ],
     );
     return _BackStepsThroughJumps(

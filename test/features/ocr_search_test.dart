@@ -7,8 +7,8 @@ import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/ocr_service.dart';
 import 'package:pagewick/features/ocr/ocr_job.dart';
 import 'package:pagewick/features/ocr/ocr_repository.dart';
-import 'package:pagewick/features/ocr/ocr_text.dart';
 import 'package:pagewick/features/ocr/recognised_page.dart';
+import 'package:pagewick/features/ocr/recognised_text_page.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/search/reader_search_bar.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
@@ -64,25 +64,33 @@ RecognisedPage _page(PdfPage page) => RecognisedPage(
 void main() {
   final upright = FakePdfDocument().pages.first;
 
-  test('the text reads like the stored text, every letter with a box', () {
+  // The page text as pdfrx makes it for selection and search: from the
+  // raw text RecognisedTextPage gives, through pdfrx's own formatter.
+  Future<PdfPageText> pageText(PdfPage page, RecognisedPage recognised) =>
+      RecognisedTextPage(page, recognised).loadStructuredText();
+
+  test('the raw text has a line a line, a box a letter', () {
     final recognised = _page(upright);
-    final text = ocrPageText(recognised, upright);
+    final raw = ocrRawText(recognised, upright);
+    expect(raw.fullText, 'Survey notes\nTotal 1,234.50\nSigned');
+    expect(raw.charRects, hasLength(raw.fullText.length));
+  });
+
+  test('the page is the same page, but with the recognised text', () async {
+    final recognised = _page(upright);
+    final page = RecognisedTextPage(upright, recognised);
+    expect(page.basePage, same(upright));
+    expect((page.pageNumber, page.width, page.height), (1, 612.0, 792.0));
+    expect(page.rotation, PdfPageRotation.none);
+    final text = await pageText(upright, recognised);
     expect(text.pageNumber, 1);
-    expect(text.fullText, recognised.text);
-    expect(text.fullText, 'Survey notes\nTotal 1,234.50\n\nSigned');
+    expect(text.fullText, 'Survey notes\nTotal 1,234.50\nSigned');
     expect(text.charRects, hasLength(text.fullText.length));
-    // The fragments, one a line, hold every letter between them.
-    expect(text.fragments.map((f) => f.text), [
-      'Survey notes\n',
-      'Total 1,234.50\n\n',
-      'Signed',
-    ]);
-    expect(text.fragments.map((f) => f.index), [0, 13, 29]);
   });
 
   test('a search finds words and phrases, with their boxes', () async {
     final recognised = _page(upright);
-    final text = ocrPageText(recognised, upright);
+    final text = await pageText(upright, recognised);
     Future<List<Rect>> find(String query) async => [
       await for (final m in text.allMatches(query, caseInsensitive: true))
         m.bounds.toRect(page: upright),
@@ -104,11 +112,38 @@ void main() {
     expect(await find('nothing'), isEmpty);
   });
 
+  test('selecting from one word to another copies the words between', () async {
+    final text = await pageText(upright, _page(upright));
+    // What a selection from "notes" to "Total" holds: pdfrx selects
+    // between two letters (both included).
+    final start = text.fullText.indexOf('notes');
+    final end = text.fullText.indexOf('Total') + 'Total'.length - 1;
+    expect(text.getRangeFromAB(start, end).text, 'notes\nTotal');
+  });
+
+  test('every word has its own box, after a new block too', () async {
+    // A long-press selects the word whose box holds the finger: pdfrx
+    // looks for the first such fragment.
+    final text = await pageText(upright, _page(upright));
+    final words = [
+      for (final f in text.fragments)
+        if (f.text.trim().isNotEmpty) (f.text, f.bounds.toRect(page: upright)),
+    ];
+    expect(
+      [for (final (word, _) in words) word],
+      [
+        'Survey', 'notes', 'Total', '1,234.50', 'Signed', //
+      ],
+    );
+    expect(words.last.$2, _near(const Rect.fromLTRB(72, 200, 132, 212)));
+    expect(words[3].$2, _near(const Rect.fromLTRB(127, 90, 207, 102)));
+  });
+
   test('on a turned page the letters follow the line as it reads', () async {
     final turned = _TurnedPage();
     final recognised = _page(turned);
-    final text = ocrPageText(recognised, turned);
-    expect(text.fullText, 'Survey notes\nTotal 1,234.50\n\nSigned');
+    final text = await pageText(turned, recognised);
+    expect(text.fullText, 'Survey notes\nTotal 1,234.50\nSigned');
     // The boxes are kept on the stored page, which runs the other way.
     final word = recognised.lines[0].words[0].box;
     expect(word.width, closeTo(12, 0.01));

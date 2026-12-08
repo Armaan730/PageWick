@@ -99,6 +99,8 @@ The spike code lived on the `spike/pdfrx` branch, which was deleted on 2026-11-2
 ## Recognised text (checked 2026-12-08)
 
 - `Rect.toPdfRect(page:, scaledPageSize:)` (pdfrx's `RectPdfRectExt`) turns a box in a picture of the page as shown (from `PdfPage.render`, any rotation) into a `PdfRect` on the unturned page, y up, the space of `loadText()`'s boxes. `PdfRect.toRect` goes back. Checked on a page turned a quarter (`integration_test/ocr_device_test.dart`).
+- **Giving a page other text: a proxy page** (checked 2026-12-08). Selection, copying, search and the accessibility text all read a page's text through `PdfPageTextCache`, which calls `loadStructuredText()`, an extension that formats whatever `page.loadText()` returns. So a page that implements `PdfPageProxy` (base page plus your own `loadText`), put in `doc.pages` like a rotated page, gets your text everywhere, while drawing, links and size come from the base page. `PdfPageProxy` isn't exported (`package:pdfrx_engine/src/pdf_page_proxies.dart`), but the `pages` setter refuses any page that doesn't unwrap through it to a PDFium page. Proxies stack: `rotatedBy` keeps the proxy as its base, and its `loadText` passes the boxes through unturned. `RecognisedTextPage` in `lib/features/ocr/recognised_text_page.dart`.
+- **Setting `pages` redraws the pages that changed** (each is reported "modified, content changed"), restarts a search that had scanned them, and marks the document edited (`_hasPageEdits`; only matters for pdfrx's own `saveTo`, which PageWick doesn't use on an open document). Reuse the same page objects for pages that didn't change.
 
 ## Writing annotations (checked 2026-12-07)
 

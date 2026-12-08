@@ -53,6 +53,16 @@ class OcrRepository {
         ),
       );
 
+  /// What was read on the pages of [hash] other than [except].
+  Future<List<RecognisedPage>> pagesExcept(String hash, Set<int> except) async {
+    final rows =
+        await (_db.select(_db.ocrPages)..where(
+              (o) => o.hash.equals(hash) & o.page.isNotIn(except.toList()),
+            ))
+            .get();
+    return [for (final row in rows) recognisedPageFromRow(row)];
+  }
+
   /// What was read on [page] of [hash], or null when it hasn't been.
   Future<RecognisedPage?> page(String hash, int page) async {
     final row =

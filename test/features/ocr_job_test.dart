@@ -162,6 +162,28 @@ void main() {
       },
     );
 
+    test('the reader asks only for pages it has not had yet', () async {
+      for (final (page, text) in [(1, 'One'), (2, 'Two'), (3, '')]) {
+        await repository().save(
+          'scan',
+          RecognisedPage(
+            page: page,
+            lines: text.isEmpty
+                ? const []
+                : recognisedPageOf(
+                    _words(text),
+                    FakePdfDocument().pages[0],
+                  ).lines,
+          ),
+          engine: 'fake',
+          at: DateTime(2026),
+        );
+      }
+      final pages = await repository().pagesExcept('scan', {2});
+      expect([for (final p in pages) (p.page, p.text)], [(1, 'One'), (3, '')]);
+      expect(await repository().pagesExcept('other', {}), isEmpty);
+    });
+
     test(
       'Cancel stops after the page being read; starting again carries on',
       () async {
