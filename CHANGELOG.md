@@ -2,11 +2,35 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.4.0 (2026-12-09)
+
+Scanned PDFs can now be searched, selected and copied from: PageWick reads the text on their pages, on your phone. Also comments on selected text, and scrolling that feels like the rest of Android.
+
+### Reading the text of scanned PDFs
+- A scanned PDF is a set of pictures of pages, so until now it couldn't be searched or copied from. *Recognise text* in the reader's ⋮ menu reads the words on its pages. It's offered for PDFs with no text of their own.
+- The pages are read one at a time on your phone, by Google's text recogniser built into PageWick: nothing is sent anywhere, and it works offline and without Google Play services. A small card above the bottom bar shows the page it's on, with a Cancel button. Keep reading while it works.
+- Cancel stops after the page being read. Choose *Recognise text* again later to carry on from there. Leaving the document stops it too.
+- When it's done, a message says how many pages had text, and whether any looked blank.
+- The text is kept with the document, like your bookmarks: each page is read only once, and the text moves with its pages when you organise them. It's kept in earlier versions and library backups too. If another app changes the PDF, its recognised text is dropped, since the pages may be different; choose *Recognise text* to read them again.
+- Recognises text in Latin script (English, French, Spanish, German and similar languages). Other scripts aren't read yet.
+
+### Searching and copying recognised text
+- Search finds recognised words, highlighted where they are on the page, just as in any other PDF. It works as soon as the first page has been read.
+- In a scanned PDF that hasn't been read yet, Search says so and offers *Recognise text*.
+- Long-press a word on a recognised page to select it, then copy, share, highlight, underline, strike through or comment on it, as on any other page.
+
+### Saving a searchable copy
+- *Save a searchable copy* in the reader's ⋮ menu saves "Book (searchable).pdf" in Documents/PageWick with the recognised words written in as invisible text, the way scanners make searchable PDFs. The pages look exactly the same, but other apps can now search, select and copy the text. Your scan itself isn't changed.
+- The copy keeps your bookmarks, annotations and reading position. A password-protected PDF's copy keeps its password.
+- PDFs whose author doesn't allow changes can't be copied this way. PageWick says so, and you can still search them in PageWick.
 
 ### Marking up
 - *Comment* in the text selection menu: long-press to select text, choose Comment, and write your comment. The text is highlighted with your comment on it. Cancel leaves the text unmarked, and one Undo removes both the highlight and the comment.
 - The button on a selected highlight, underline or strikethrough now says *Add comment* or *Edit comment*, and its editor is titled Comment, so comments on marked text are no longer called notes. Sticky notes keep the name Note.
+
+### Scrolling
+- *Scroll continuously* now moves like any other Android list. A small move stops where you leave it, instead of drifting on, which was most noticeable when zoomed in. A hard flick still carries the pages a long way, and the pages no longer bounce at the start or end of the document.
+- Touching the screen while the pages are still moving stops them, in both reading modes. That touch doesn't show or hide the bars or follow a link.
 
 ## 1.3.1 (2026-12-07)
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 18" width="800" height="18" aria-hidden="true">
+  <defs>
+    <linearGradient id="ruleFade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9A7A2C" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#9A7A2C" stop-opacity="0.45"/>
+      <stop offset="46%" stop-color="#C9A24A" stop-opacity="0.75"/>
+      <stop offset="54%" stop-color="#C9A24A" stop-opacity="0.75"/>
+      <stop offset="78%" stop-color="#9A7A2C" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#9A7A2C" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <line x1="20" y1="9" x2="386" y2="9" stroke="url(#ruleFade)" stroke-width="1"/>
+  <path d="M400 3 L406 9 L400 15 L394 9 Z" fill="#C9A24A" fill-opacity="0.85"/>
+  <circle cx="384" cy="9" r="1.5" fill="#9A7A2C" fill-opacity="0.75"/>
+  <circle cx="416" cy="9" r="1.5" fill="#9A7A2C" fill-opacity="0.75"/>
+  <line x1="414" y1="9" x2="780" y2="9" stroke="url(#ruleFade)" stroke-width="1"/>
+</svg>
