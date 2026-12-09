@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-09 — Android's scrolling in the reader
+
+- **Scroll continuously now uses Android's own list physics** (`scrollPhysics: ClampingScrollPhysics()`, `readerScrollPhysics` in `reader_viewer.dart`), reversing the 2026-12-06 choice of a low friction (0.1). pdfrx's glide without scroll physics travels in step with the release speed, so the friction that made long flicks go far also made small moves drift: zoomed in, a 60×80 px nudge moved the page about 207 px and glided for about a second, which felt bouncy. Android's flings grow much faster than the speed (a slow release barely glides, a hard flick goes far) and stop at the ends without bouncing.
+- **A touch stops a glide.** pdfrx stops its animation at a touch only when scroll physics are set, and even then a still tap doesn't count until it moves past the drag slop; so a tap 0.07 s into a fling left it running over a second, and toggled the bars. The reader now stops the animation itself on the first finger down if the view moved in the last 50 ms (`_onPointerDown`), and that tap neither toggles the bars nor follows a link.
+- **One page at a time keeps pdfrx's own glide** with its default friction (0.0000135): its page turns were fine and it's not what felt wrong, so it's left as it was; a touch stops its glide too.
+- Checked on the phone (profile build), field guide: zoomed in, the same nudge moved about 52×75 px and stopped within 0.2 s; a fling then a tap stopped at once without toggling the bars; at normal zoom a medium flick goes about 1,100 px and the hardest about 10 pages; page 1 and page 120 rest clear of the bars with no bounce. One page at a time: each sideways fling turns exactly one page, a small nudge snaps back, zoomed in a tap cuts a fling's glide from about 1,080 px to about 270 px (adb's tap lands about 0.3 s late), and double-tap zooms in and back out. The perf test before the change: first page 701–767 ms, 3.0–3.6 % of frames over the build budget, memory flat.
+
 ## 2026-12-08 — Phase 12, stage 2: a searchable copy
 
 - **The recognised text is written into a copy, never into the scan itself.** *Save a searchable copy* (reader ⋮ menu, for a scanned PDF once a page is recognised and while nothing is being recognised) saves "Book (searchable).pdf" in Documents/PageWick through `DocumentSaver.saveCopy`, like the annotated copy. The original stays as it was, so nothing is risked on a file the user may not want changed, and Earlier versions aren't needed.
@@ -153,6 +160,8 @@ Newest first. Each entry says what was decided and why.
 - Checked on the emulator: selecting a page, Rotate (the landscape photo's page turning portrait), Done, dragging a page to another place (by hand-made touch events; see docs/gotchas.md), Remove and Undo, Back asking first, Add photos, then Create PDF: four Letter pages in the order shown, the first one the landscape photo turned clockwise, and the photo copies deleted afterwards.
 
 ## 2026-12-06 — Longer flings in the reader
+
+*Replaced for Scroll continuously on 2026-12-09 (Android's scrolling in the reader): small moves drifted.*
 
 - **A thumb flick now carries the pages about as far as in any Android list.** With pdfrx's default friction (`interactionEndFrictionCoefficient` 0.0000135, which keeps 0.00135% of the speed after a second) a fast flick of about 5000 px/s stopped after about 450 px, half a phone screen, where an Android list goes about 3,200 px; reading a 100-page PDF by hand felt slow. The reader now uses 0.1 (`readerFlingFriction`): a medium flick (3000 px/s) goes about 1,300 px, as in a list, and a fast one about 2,200 px, five times as far as before. pdfrx's friction slows down evenly rather than like Android's lists, so very fast flicks still stop sooner than in a list; the page rail is there for long jumps.
 - Not pdfrx's `scrollPhysics`, which would copy Android's flings exactly: it changes how the viewer keeps to its edges and how zooming out settles (pdfrx's notes mention layout problems), touching every mode for a feel that 0.1 already gives.

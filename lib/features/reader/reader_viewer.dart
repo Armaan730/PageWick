@@ -31,11 +31,14 @@ typedef PageTapCallback = bool Function(
 /// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
 /// pages changes, or the window changes size (which relays it out anyway).
 
-/// How quickly a fling slows down: the share of its speed left after one
-/// second. pdfrx's default (0.0000135) stops a thumb flick after about half
-/// a screen, where an Android list would go several screens; at 0.1 a
-/// medium flick goes as far as in a list (docs/decisions.md, 2026-12-06).
-const readerFlingFriction = 0.1;
+/// How the pages move after a fling when scrolling continuously: Android's
+/// own list physics, so a flick carries as far as in any list, a small move
+/// barely glides, and there is no bounce at the ends. pdfrx's own glide
+/// grows in step with the speed, so with friction low enough for long
+/// flings, small moves drifted on (docs/decisions.md, 2026-12-09). One page
+/// at a time keeps pdfrx's own glide, with its default friction: its page
+/// turns worked well with it, so it's left as it was.
+const readerScrollPhysics = ClampingScrollPhysics();
 
 class ReaderViewer extends ConsumerWidget {
   const ReaderViewer({
@@ -180,9 +183,38 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     super.dispose();
   }
 
+  /// Since the view last moved.
+  final _sinceMoved = Stopwatch();
+
+  /// Fingers on the screen.
+  int _fingers = 0;
+
+  /// The latest touch landed on pages that were still moving on their own (a
+  /// fling), which it stops: like in a list, that touch does nothing else.
+  bool _touchStoppedMotion = false;
+
+  void _onPointerDown(PointerDownEvent event) {
+    _lastDown = event.position;
+    // Moved within the last frame or so, with no finger down: still gliding.
+    _touchStoppedMotion =
+        _fingers == 0 &&
+        _sinceMoved.isRunning &&
+        _sinceMoved.elapsedMilliseconds < 50;
+    // pdfrx stops a glide at a touch only with scroll physics.
+    if (_touchStoppedMotion) _controller.stopInteractiveViewerAnimation();
+    _fingers++;
+  }
+
+  void _onPointerUp(PointerEvent event) {
+    if (_fingers > 0) _fingers--;
+  }
+
   /// Every scroll or zoom: note the zoom relative to the fit, and let the
   /// screen schedule a save.
   void _onViewMatrixChanged() {
+    _sinceMoved
+      ..reset()
+      ..start();
     if (!_controller.isReady) return;
     final home = _controller.coverScale;
     if (home > 0) {
@@ -282,6 +314,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   /// pdfrx takes a tap on any "link" for itself, so a tap on one that goes
   /// nowhere is passed on as a tap on the page.
   void _onLinkTap(PdfLink link) {
+    if (_touchStoppedMotion) return;
     if (_goesSomewhere(link)) return widget.onLinkTap(link);
     final down = _lastDown;
     final position = down == null ? null : _controller.globalToDocument(down);
@@ -295,6 +328,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   ) {
     switch (details.type) {
       case PdfViewerGeneralTapType.tap:
+        if (_touchStoppedMotion) return true;
         return _onPageTap(context, controller, details.documentPosition);
       case PdfViewerGeneralTapType.doubleTap:
         // coverScale is the "home" zoom of the current fit.
@@ -339,7 +373,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     // don't cover them.
     final bars = ReaderInsets.of(context);
     return Listener(
-      onPointerDown: (event) => _lastDown = event.position,
+      onPointerDown: _onPointerDown,
+      onPointerUp: _onPointerUp,
+      onPointerCancel: _onPointerUp,
       child: PdfViewer(
         widget.documentRef,
         controller: _controller,
@@ -350,7 +386,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
               : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
           backgroundColor: decor.readerBackdrop,
           pageDropShadow: decor.pageShadow,
-          interactionEndFrictionCoefficient: readerFlingFriction,
+          scrollPhysics: paged ? null : readerScrollPhysics,
           pageImageColorFilter: widget.pageColour.filter,
           layoutStrategy: readerPageLayout(
             widget.mode,
