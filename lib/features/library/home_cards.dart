@@ -31,8 +31,8 @@ class CardMetrics {
   /// How far the row slides while Continue reading shrinks to a card.
   double get shrinkDistance => continueWidth - width;
 
-  /// The panel beside the page in Continue reading.
-  double get panelWidth => continueWidth - width - gap;
+  /// The words beside the page in Continue reading.
+  double get panelWidth => continueWidth - width;
 
   final TextScaler scaler;
 
@@ -47,10 +47,49 @@ class CardMetrics {
   /// One line of 12/16 text (card names and the line under them).
   double get line => scaler.scale(12) * 16 / 12;
 
-  /// The whole card: page, progress line, two lines of name and one more.
-  /// The row is this high, so nothing is cut off at any text size.
-  double get height =>
-      pageHeight + 3 + Tokens.space2 * 2 + line * 3 + Tokens.space1;
+  /// A row of [documents]' cards: the page, the progress line (Recent
+  /// only), the name and the line under it. Names take two lines only when
+  /// one of them needs it, so a row of short names isn't followed by an
+  /// empty line; nothing is cut off at any text size.
+  double rowHeight(
+    BuildContext context,
+    List<Document> documents, {
+    required bool progress,
+    bool continueCard = false,
+  }) {
+    final style = cardNameStyle(context);
+    final direction = Directionality.of(context);
+    var nameLines = 1;
+    for (final document in documents) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: cardName(document.displayName, style, width, scaler, direction),
+          style: style,
+        ),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 2,
+      )..layout(maxWidth: width);
+      final lines = painter.computeLineMetrics().length;
+      painter.dispose();
+      if (lines > 1) {
+        nameLines = 2;
+        break;
+      }
+    }
+    // Continue reading, open, has its name in one line of 14/20.
+    final name = math.max(
+      nameLines * line,
+      continueCard ? scaler.scale(14) * 20 / 14 : 0.0,
+    );
+    // A little room for rounding in the text's line heights.
+    return pageHeight +
+        (progress ? 3 + Tokens.space2 : 0) +
+        Tokens.space2 +
+        name +
+        line +
+        2;
+  }
 
   /// The distance from one card's start to the next.
   double get step => width + gap;
@@ -117,11 +156,15 @@ class CardPage extends StatelessWidget {
     required this.path,
     required this.width,
     this.faded = false,
+    this.outlined = true,
   });
 
   final String? path;
   final double width;
   final bool faded;
+
+  /// False inside Continue reading, whose own outline goes round the page.
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) {
@@ -138,10 +181,12 @@ class CardPage extends StatelessWidget {
         width: width,
         height: width * 1.414,
         decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: decor.thumbnailBorder),
-        ),
+        foregroundDecoration: outlined
+            ? BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: decor.thumbnailBorder),
+              )
+            : null,
         child: ClipRRect(
           borderRadius: radius,
           child: path == null
@@ -422,47 +467,48 @@ class _ContinueCardState extends ConsumerState<ContinueCard>
     final wideNameStyle = nameStyle.copyWith(fontSize: 14, height: 20 / 14);
     final lineStyle = cardLineStyle(context);
 
-    final panel = DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLowest,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+    final panel = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Tokens.space4,
+        Tokens.space3,
+        Tokens.space3,
+        Tokens.space3,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(Tokens.space3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            l10n.homeContinueReading,
+            maxLines: 2,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontSize: 12,
+              height: 16 / 12,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          if (pages > 0) ...[
+            const SizedBox(height: Tokens.space1),
             Text(
-              l10n.homeContinueReading,
-              maxLines: 2,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 12,
-                height: 16 / 12,
-                color: theme.colorScheme.primary,
+              l10n.homePage(page),
+              maxLines: 1,
+              style: theme.textTheme.titleLarge,
+            ),
+            Text(
+              l10n.homePageOf(pages),
+              maxLines: 1,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            if (pages > 0) ...[
-              const SizedBox(height: Tokens.space1),
-              Text(
-                l10n.homePage(page),
-                maxLines: 1,
-                style: theme.textTheme.titleLarge,
-              ),
-              Text(
-                l10n.homePageOf(pages),
-                maxLines: 1,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
 
+    // One card: the page at its start, the words beside it, one outline
+    // round both. Shrunk to the page's width, it's an ordinary card.
+    final radius = BorderRadius.circular(Tokens.blotterRadius);
     return Semantics(
       button: true,
       excludeSemantics: true,
@@ -482,15 +528,25 @@ class _ContinueCardState extends ConsumerState<ContinueCard>
             children: [
               SizedBox(
                 height: metrics.pageHeight,
-                child: Row(
-                  children: [
-                    CardPage(path: document.thumbPath, width: metrics.width),
-                    if (width > metrics.width + Tokens.space2)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: Tokens.space2,
-                          ),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLowest,
+                    borderRadius: radius,
+                  ),
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Row(
+                    children: [
+                      CardPage(
+                        path: document.thumbPath,
+                        width: metrics.width,
+                        outlined: false,
+                      ),
+                      if (width > metrics.width)
+                        Expanded(
                           // Laid out at its full width and cut off, so its
                           // words don't rewrap as the card narrows.
                           child: ClipRect(
@@ -502,8 +558,8 @@ class _ContinueCardState extends ConsumerState<ContinueCard>
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               if (pages > 0) ...[

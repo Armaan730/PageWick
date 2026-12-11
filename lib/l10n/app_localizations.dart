@@ -2829,6 +2829,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.'**
   String get pickNoScanned;
+
+  /// Arrow beside Favourites on Home: folds the block down to its heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide favourites'**
+  String get homeHideFavourites;
+
+  /// Arrow beside Favourites on Home, when folded: shows its cards again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show favourites'**
+  String get homeShowFavourites;
 }
 
 class _AppLocalizationsDelegate

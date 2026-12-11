@@ -1713,4 +1713,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pickNoScanned =>
       'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.';
+
+  @override
+  String get homeHideFavourites => 'Hide favourites';
+
+  @override
+  String get homeShowFavourites => 'Show favourites';
 }

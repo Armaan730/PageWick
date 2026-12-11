@@ -49,6 +49,14 @@ class SettingsStore {
   Future<void> setKeepScreenOn(bool value) =>
       _prefs.setBool(_keepScreenOnKey, value);
 
+  static const _favouritesFoldedKey = 'homeFavouritesFolded';
+
+  /// Favourites on Home folded down to its heading. Open by default.
+  bool get favouritesFolded => _prefs.getBool(_favouritesFoldedKey) ?? false;
+
+  Future<void> setFavouritesFolded(bool value) =>
+      _prefs.setBool(_favouritesFoldedKey, value);
+
   static const _defaultModeKey = 'defaultScrollMode';
   static const _pageColourKey = 'pageColour';
 

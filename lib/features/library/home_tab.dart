@@ -6,10 +6,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
+import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'home_cards.dart';
 import 'home_tools.dart';
 import 'recent_list.dart';
+
+/// Whether Favourites on Home is folded down to its heading; remembered.
+class FavouritesFoldedNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(settingsStoreProvider).favouritesFolded;
+
+  Future<void> toggle() async {
+    state = !state;
+    await ref.read(settingsStoreProvider).setFavouritesFolded(state);
+  }
+}
+
+final favouritesFoldedProvider =
+    NotifierProvider<FavouritesFoldedNotifier, bool>(
+      FavouritesFoldedNotifier.new,
+    );
 
 /// Home: Recent, Favourites and Tools, one under another. Gets back to
 /// what you were reading, and starts something new.
@@ -68,6 +85,8 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 if (d.isFavorite) d,
             ]..sort(newestFirst);
             final now = DateTime.now();
+            final folded = ref.watch(favouritesFoldedProvider);
+            final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
             return ListView(
               padding: const EdgeInsets.only(bottom: Tokens.space4),
               children: [
@@ -87,8 +106,20 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     title: l10n.favouritesTitle,
                     seeAll: () => _seeAll(favourites: true),
                     seeAllLabel: l10n.homeSeeAllFavourites,
+                    folded: folded,
+                    onFold: ref.read(favouritesFoldedProvider.notifier).toggle,
                   ),
-                  _CardRow(documents: favourites, now: now),
+                  // Folds up to the heading, and opens again, smoothly.
+                  AnimatedSize(
+                    duration: still
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Easing.emphasizedDecelerate,
+                    alignment: Alignment.topCenter,
+                    child: folded
+                        ? const SizedBox(width: double.infinity)
+                        : _CardRow(documents: favourites, now: now),
+                  ),
                 ],
                 _BlockHeading(title: l10n.homeTools),
                 const ToolsPanel(),
@@ -101,11 +132,22 @@ class _HomeTabState extends ConsumerState<HomeTab> {
 
 /// A block's heading: its name, and See all at the end.
 class _BlockHeading extends StatelessWidget {
-  const _BlockHeading({required this.title, this.seeAll, this.seeAllLabel});
+  const _BlockHeading({
+    required this.title,
+    this.seeAll,
+    this.seeAllLabel,
+    this.folded = false,
+    this.onFold,
+  });
 
   final String title;
   final VoidCallback? seeAll;
   final String? seeAllLabel;
+
+  /// With [onFold], an arrow at the end hides the block's cards ([folded])
+  /// or shows them again.
+  final bool folded;
+  final VoidCallback? onFold;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +174,14 @@ class _BlockHeading extends StatelessWidget {
               TextButton(
                 onPressed: seeAll,
                 child: Text(l10n.homeSeeAll, semanticsLabel: seeAllLabel),
+              ),
+            if (onFold != null)
+              IconButton(
+                onPressed: onFold,
+                tooltip: folded
+                    ? l10n.homeShowFavourites
+                    : l10n.homeHideFavourites,
+                icon: Icon(folded ? Icons.expand_more : Icons.expand_less),
               ),
           ],
         ),
@@ -252,7 +302,12 @@ class _RecentRow extends ConsumerWidget {
       // Opening another PDF makes it Continue reading: the row starts
       // again with that card open.
       key: ValueKey(continued.hash),
-      metrics: metrics,
+      height: metrics.rowHeight(
+        context,
+        documents,
+        progress: true,
+        continueCard: true,
+      ),
       snap: (offset) => offset < metrics.shrinkDistance
           ? (offset < metrics.shrinkDistance / 2 ? 0 : metrics.shrinkDistance)
           : metrics.shrinkDistance +
@@ -350,7 +405,7 @@ class _CardRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = CardMetrics(context);
     return _Row(
-      metrics: metrics,
+      height: metrics.rowHeight(context, documents, progress: onRemove != null),
       snap: (offset) => (offset / metrics.step).roundToDouble() * metrics.step,
       slivers: [
         const SliverPadding(
@@ -402,19 +457,19 @@ Widget _cards(
 class _Row extends StatelessWidget {
   const _Row({
     super.key,
-    required this.metrics,
+    required this.height,
     required this.snap,
     required this.slivers,
   });
 
-  final CardMetrics metrics;
+  final double height;
   final double Function(double offset) snap;
   final List<Widget> slivers;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: metrics.height,
+      height: height,
       child: CustomScrollView(
         scrollDirection: Axis.horizontal,
         physics: _SnapPhysics(snap: snap),

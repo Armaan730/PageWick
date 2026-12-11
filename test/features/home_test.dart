@@ -175,6 +175,47 @@ void main() {
     expect(find.text('Favourites'), findsNothing);
   });
 
+  testWidgets('a row of short names leaves no empty line under it', (
+    tester,
+  ) async {
+    _phone(tester);
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [_doc('Cookbook.pdf', favourite: true)],
+    );
+
+    // Favourites, below Continue reading.
+    final row = find.byType(CustomScrollView).last;
+    final card = find.byType(DocumentCard).last;
+    expect(
+      tester.getSize(row).height - tester.getSize(card).height,
+      lessThan(4),
+    );
+  });
+
+  testWidgets('a long name gets its second line', (tester) async {
+    _phone(tester);
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [
+        _doc(
+          'A field guide to the birds of the eastern seaboard.pdf',
+          favourite: true,
+        ),
+      ],
+    );
+
+    final row = find.byType(CustomScrollView).last;
+    final card = find.byType(DocumentCard).last;
+    expect(
+      tester.getSize(row).height,
+      greaterThanOrEqualTo(tester.getSize(card).height),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Favourites lists starred PDFs; See all opens the list', (
     tester,
   ) async {
@@ -193,6 +234,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cookbook.pdf'), findsOneWidget);
     expect(find.text('Novel.pdf'), findsNothing);
+  });
+
+  testWidgets('the arrow hides Favourites, and it stays hidden', (
+    tester,
+  ) async {
+    _phone(tester);
+    final prefs = await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [_doc('Novel.pdf', day: 3), _doc('Cake', favourite: true)],
+    );
+    expect(find.byType(DocumentCard), findsWidgets);
+
+    // In Recent and in Favourites.
+    expect(find.text('Cake'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Hide favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Favourites'), findsOneWidget);
+    expect(find.text('Cake'), findsOneWidget);
+    expect(prefs.getBool('homeFavouritesFolded'), isTrue);
+
+    await tester.tap(find.byTooltip('Show favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cake'), findsNWidgets(2));
+    expect(prefs.getBool('homeFavouritesFolded'), isFalse);
+  });
+
+  testWidgets('Favourites starts hidden if it was hidden before', (
+    tester,
+  ) async {
+    _phone(tester);
+    await pumpApp(
+      tester,
+      startOnFolders: false,
+      recent: [_doc('Cake', favourite: true)],
+      prefsValues: {'onboardingDone': true, 'homeFavouritesFolded': true},
+    );
+
+    expect(find.byTooltip('Show favourites'), findsOneWidget);
+    // Only in Recent, as Continue reading.
+    expect(find.byType(DocumentCard), findsNothing);
   });
 
   testWidgets('before the first PDF: a welcome and Browse folders', (

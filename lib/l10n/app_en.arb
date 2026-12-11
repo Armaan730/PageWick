@@ -1102,5 +1102,13 @@
   "pickNoScanned": "No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.",
   "@pickNoScanned": {
     "description": "Recognise text on Home when no recent PDF needs it."
+  },
+  "homeHideFavourites": "Hide favourites",
+  "@homeHideFavourites": {
+    "description": "Arrow beside Favourites on Home: folds the block down to its heading."
+  },
+  "homeShowFavourites": "Show favourites",
+  "@homeShowFavourites": {
+    "description": "Arrow beside Favourites on Home, when folded: shows its cards again."
   }
 }
