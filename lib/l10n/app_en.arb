@@ -548,6 +548,46 @@
       }
     }
   },
+  "updatesCheckedToday": "Last checked today at {time}",
+  "@updatesCheckedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCheckedYesterday": "Last checked yesterday at {time}",
+  "@updatesCheckedYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCheckedOn": "Last checked on {date}",
+  "@updatesCheckedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesWhatsNewSubtitle": "Version {version}",
+  "@updatesWhatsNewSubtitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesWhatsNewTitle": "What's new in {version}",
+  "@updatesWhatsNewTitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "updatesAvailableShort": "Version {version} is available",
   "@updatesAvailableShort": {
     "placeholders": {

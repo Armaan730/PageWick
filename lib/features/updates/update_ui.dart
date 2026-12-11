@@ -1,10 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme/tokens.dart';
+import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
+import '../settings/about_screen.dart' show packageInfoProvider;
 import 'app_release.dart';
 import 'update_controller.dart';
 
@@ -350,8 +354,23 @@ String _failureText(AppLocalizations l10n, UpdateFailure? failure) =>
       UpdateFailure.install || null => l10n.updateFailedInstall,
     };
 
-/// The "Updates" part of Settings: the daily-check switch and "Check for
-/// updates". Not shown in builds that can't be updated from GitHub.
+/// The installed version's notes, from the CHANGELOG.md built into the app,
+/// so they show offline and in every build. Null when it has none.
+final whatsNewProvider = FutureProvider<({String version, String notes})?>((
+  ref,
+) async {
+  final version = (await ref.watch(packageInfoProvider.future)).version;
+  final notes = changelogSection(
+    // Not rootBundle's cache: the provider keeps the result anyway.
+    await rootBundle.loadString('CHANGELOG.md', cache: false),
+    version,
+  );
+  return notes == null ? null : (version: version, notes: notes);
+});
+
+/// Settings' Updates section: automatic checks and "Check for updates" with
+/// when it last asked (only in builds GitHub releases can update), and
+/// what's new in the installed version.
 class UpdateSettings extends ConsumerWidget {
   const UpdateSettings({super.key, required this.title});
 
@@ -361,7 +380,8 @@ class UpdateSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(updaterConfigProvider);
-    if (!config.enabled) return const SizedBox.shrink();
+    final whatsNew = ref.watch(whatsNewProvider).value;
+    if (!config.enabled && whatsNew == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(updateControllerProvider);
     final release = state.release;
@@ -373,34 +393,108 @@ class UpdateSettings extends ConsumerWidget {
       _ when release != null => l10n.updatesAvailableShort(release.version),
       _ => l10n.updatesInstalled(config.installedVersion),
     };
+    // Read on every rebuild: a check changes the state, and saves the time.
+    final lastCheck = ref.read(settingsStoreProvider).lastUpdateCheck;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         title,
-        SwitchListTile(
-          title: Text(l10n.updatesAutoLabel),
-          subtitle: Text(l10n.updatesAutoSubtitle),
-          value: ref.watch(updateChecksProvider) ?? false,
-          onChanged: ref.read(updateChecksProvider.notifier).set,
-        ),
-        ListTile(
-          leading: const Icon(Icons.system_update_outlined),
-          title: Text(l10n.updatesCheckNow),
-          subtitle: Text(status),
-          enabled: !state.busy,
-          onTap: () async {
-            final controller = ref.read(updateControllerProvider.notifier);
-            await controller.check();
-            if (context.mounted &&
-                ref.read(updateControllerProvider).release != null) {
-              await showUpdateSheet(context);
-            }
-          },
-        ),
+        if (config.enabled) ...[
+          SwitchListTile(
+            title: Text(l10n.updatesAutoLabel),
+            subtitle: Text(l10n.updatesAutoSubtitle),
+            value: ref.watch(updateChecksProvider) ?? false,
+            onChanged: ref.read(updateChecksProvider.notifier).set,
+          ),
+          ListTile(
+            leading: const Icon(Icons.system_update_outlined),
+            title: Text(l10n.updatesCheckNow),
+            subtitle: Text(
+              [
+                status,
+                if (lastCheck != null && state.step != UpdateStep.checking)
+                  _lastChecked(
+                    context,
+                    lastCheck,
+                    ref.read(updateClockProvider)(),
+                  ),
+              ].join('\n'),
+            ),
+            enabled: !state.busy,
+            onTap: () async {
+              final controller = ref.read(updateControllerProvider.notifier);
+              await controller.check();
+              if (context.mounted &&
+                  ref.read(updateControllerProvider).release != null) {
+                await showUpdateSheet(context);
+              }
+            },
+          ),
+        ],
+        if (whatsNew != null)
+          ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: Text(l10n.updateWhatsNew),
+            subtitle: Text(l10n.updatesWhatsNewSubtitle(whatsNew.version)),
+            onTap: () =>
+                _showWhatsNew(context, whatsNew.version, whatsNew.notes),
+          ),
       ],
     );
   }
 }
+
+/// "Last checked today at 10:24", "yesterday at …", or "on 3 Dec 2026".
+String _lastChecked(BuildContext context, DateTime at, DateTime now) {
+  final l10n = AppLocalizations.of(context);
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  final time = DateFormat.jm(locale).format(at);
+  // Rounded, so a day with a clock change still counts as one.
+  final days =
+      DateUtils.dateOnly(now).difference(DateUtils.dateOnly(at)).inHours / 24;
+  return switch (days.round()) {
+    0 => l10n.updatesCheckedToday(time),
+    1 => l10n.updatesCheckedYesterday(time),
+    _ => l10n.updatesCheckedOn(DateFormat.yMMMd(locale).format(at)),
+  };
+}
+
+/// The installed version's notes, as the update sheet shows a new one's.
+Future<void> _showWhatsNew(
+  BuildContext context,
+  String version,
+  String notes,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (context) => SafeArea(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          Tokens.space6,
+          0,
+          Tokens.space6,
+          Tokens.space6,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              AppLocalizations.of(context).updatesWhatsNewTitle(version),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: Tokens.space4),
+            ReleaseNotes(notes),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
 
 Future<void> _openPage(BuildContext context, Uri page) async {
   final messenger = ScaffoldMessenger.of(context);

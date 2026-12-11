@@ -122,6 +122,21 @@ String cleanNotes(String markdown) => markdown
     .replaceAll(RegExp(r'\n{3,}'), '\n\n')
     .trim();
 
+/// [version]'s section of CHANGELOG.md (under "## 1.4.0 (2026-12-09)"),
+/// or null when it has none.
+String? changelogSection(String changelog, String version) {
+  final lines = changelog.replaceAll('\r\n', '\n').split('\n');
+  final start = lines.indexWhere(
+    (l) => RegExp('^## ${RegExp.escape(version)}(\\s|\$)').hasMatch(l),
+  );
+  if (start < 0) return null;
+  final end = lines.indexWhere((l) => l.startsWith('## '), start + 1);
+  final section = cleanNotes(
+    lines.sublist(start + 1, end < 0 ? lines.length : end).join('\n'),
+  );
+  return section.isEmpty ? null : section;
+}
+
 enum NoteKind { heading, bullet, paragraph }
 
 /// The notes' headings, bullet points and paragraphs, in order. Notes saved

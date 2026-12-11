@@ -11,7 +11,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
 ## Steps
 
-1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date. Update the README: new rows under Features, anything no longer true under Known limitations, and the Roadmap status.
+1. **Version.** Bump `version:` in `pubspec.yaml`. The part after `+` (the version code) must go up with every release. Move the CHANGELOG's "not released yet" heading to the new version and date, before building: the APK carries CHANGELOG.md, and Settings → What's new shows the section headed `## <version>` (no such section, no row). Update the README: new rows under Features, anything no longer true under Known limitations, and the Roadmap status.
 2. **Checks.** `flutter analyze` and `flutter test` pass, CI is green on `main`, and the end-to-end test passes on an emulator (see its header). Release APKs are 64-bit ARM only, so to try one on the x86_64 emulator, build it with `$env:PAGEWICK_X86 = '1'` first (and `Remove-Item env:PAGEWICK_X86` before building the APK you publish).
 3. **Build.**
    ```powershell
@@ -37,7 +37,7 @@ How to publish a new version of PageWick. Releases are built and signed on this 
    git push origin v1.0.0
    gh release create v1.0.0 PageWick-1.0.0.apk --title "PageWick 1.0.0" --notes-file notes.md
    ```
-   `notes.md` holds that version's CHANGELOG section and a line with the APK's SHA-256 checksum. The app shows these notes in its update sheet, as plain text.
+   `notes.md` holds that version's CHANGELOG section and a line with the APK's SHA-256 checksum. The app shows these notes in its update sheet, with Markdown headings, bullet points, *italic* and **bold** drawn as such.
 
    **The APK must be named `PageWick-x.y.z.apk` and the tag `vx.y.z`:** the in-app updater looks for exactly that asset on the latest release and compares the tag with its own version. Don't mark the release as a pre-release or draft, or `releases/latest` won't return it (that's also how to publish a test release nobody gets offered).
 8. **Check the release page:** download the APK on the phone from GitHub and install it once, as a new user would. On a phone with the previous release and update checks on, Settings → Updates → Check for updates should offer the new version and install it over the old one.

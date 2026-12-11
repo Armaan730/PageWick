@@ -89,6 +89,8 @@ flutter:
     # into it, and the bundled fonts.
     - assets/licenses/pdfium/
     - assets/licenses/fonts/
+    # "What's new" in Settings shows the installed version's section.
+    - CHANGELOG.md
 
   # Literata (SIL Open Font License), Latin only; made by tool/make_fonts.py.
   # Atkinson Hyperlegible (SIL Open Font License, Braille Institute), as

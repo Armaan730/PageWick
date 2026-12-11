@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
@@ -286,6 +287,28 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
   'the update sheet': (tester) async {
     await _checkForUpdates(tester);
   },
+  "what's new in this version": (tester) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'PageWick',
+      packageName: 'com.armaan730.pagewick',
+      version: '1.4.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    final row = find.text('Version 1.4.0');
+    // The changelog is read from a real file.
+    await pumpUntilFound(
+      tester,
+      find.text('Version 1.4.0', skipOffstage: false),
+    );
+    await tester.scrollUntilVisible(row, 200);
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+  },
   'the update bar': (tester) async {
     await _checkForUpdates(tester);
     Navigator.of(_context(tester)).pop(); // the sheet
@@ -441,15 +464,17 @@ Future<void> _clearEdges(WidgetTester tester, Finder list) async {
   bool clear(double d, List<(double, double)> cuts) =>
       cuts.every((c) => d <= c.$1 || d >= c.$2);
   // Rows a short way off screen are built too, so stay near.
-  final candidates = [
-    0.0,
-    for (final (a, b) in [...top, ...bottom]) ...[a - 1, b + 1],
-  ].where((d) {
-    final to = position.pixels + d;
-    return d.abs() <= 200 &&
-        to >= position.minScrollExtent &&
-        to <= position.maxScrollExtent;
-  }).toList()..sort((a, b) => a.abs().compareTo(b.abs()));
+  final candidates =
+      [
+          0.0,
+          for (final (a, b) in [...top, ...bottom]) ...[a - 1, b + 1],
+        ].where((d) {
+          final to = position.pixels + d;
+          return d.abs() <= 200 &&
+              to >= position.minScrollExtent &&
+              to <= position.maxScrollExtent;
+        }).toList()
+        ..sort((a, b) => a.abs().compareTo(b.abs()));
   final best =
       candidates.where((d) => clear(d, top) && clear(d, bottom)).firstOrNull ??
       candidates.where((d) => clear(d, top)).firstOrNull;

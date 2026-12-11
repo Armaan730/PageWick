@@ -957,6 +957,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String updatesCheckedToday(String time) {
+    return 'Last checked today at $time';
+  }
+
+  @override
+  String updatesCheckedYesterday(String time) {
+    return 'Last checked yesterday at $time';
+  }
+
+  @override
+  String updatesCheckedOn(String date) {
+    return 'Last checked on $date';
+  }
+
+  @override
+  String updatesWhatsNewSubtitle(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String updatesWhatsNewTitle(String version) {
+    return 'What\'s new in $version';
+  }
+
+  @override
   String updatesAvailableShort(String version) {
     return 'Version $version is available';
   }

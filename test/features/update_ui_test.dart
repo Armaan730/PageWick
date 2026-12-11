@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_source.dart';
@@ -228,6 +229,85 @@ void main() {
       await tapInList(tester, find.text('Check for updates'));
       await pumpUntilFound(tester, find.text('Download and install'));
       expect(find.text('PageWick 1.2.0'), findsOneWidget);
+    });
+
+    testWidgets('says when it last checked', (tester) async {
+      source.release = testRelease('1.0.0');
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      await start(
+        tester,
+        prefs: {
+          'onboardingDone': true,
+          'updateChecks': false,
+          'lastUpdateCheck': yesterday.millisecondsSinceEpoch,
+        },
+      );
+      await openSettings(tester);
+      expect(find.textContaining('Last checked yesterday at '), findsOneWidget);
+
+      await tapInList(tester, find.text('Check for updates'));
+      await pumpUntilFound(tester, find.textContaining('is the latest'));
+      expect(find.textContaining('Last checked today at '), findsOneWidget);
+    });
+
+    testWidgets('an older check gives its date', (tester) async {
+      await start(
+        tester,
+        prefs: {
+          'onboardingDone': true,
+          'updateChecks': false,
+          'lastUpdateCheck': DateTime(2026, 12, 1, 9).millisecondsSinceEpoch,
+        },
+      );
+      await openSettings(tester);
+      expect(
+        find.textContaining('Last checked on Dec 1, 2026'),
+        findsOneWidget,
+      );
+    });
+
+    group("What's new", () {
+      setUp(
+        () => PackageInfo.setMockInitialValues(
+          appName: 'PageWick',
+          packageName: 'com.armaan730.pagewick',
+          version: '1.4.0',
+          buildNumber: '1',
+          buildSignature: '',
+        ),
+      );
+
+      testWidgets('shows the installed version\'s notes', (tester) async {
+        await start(
+          tester,
+          prefs: {'onboardingDone': true, 'updateChecks': false},
+        );
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        final row = find.text('Version 1.4.0');
+        // The changelog is read from a real file.
+        await pumpUntilFound(
+          tester,
+          find.text('Version 1.4.0', skipOffstage: false),
+        );
+        await tester.scrollUntilVisible(row, 200);
+        await tapInList(tester, row);
+        await tester.pumpAndSettle();
+        expect(find.text("What's new in 1.4.0"), findsOneWidget);
+        expect(find.text('Reading the text of scanned PDFs'), findsOneWidget);
+      });
+
+      testWidgets('is there in builds without the updater', (tester) async {
+        await start(tester, updater: false);
+        await tester.tap(find.byTooltip('Settings'));
+        await tester.pumpAndSettle();
+        await pumpUntilFound(
+          tester,
+          find.text('Version 1.4.0', skipOffstage: false),
+        );
+        await tester.scrollUntilVisible(find.text('Version 1.4.0'), 200);
+        expect(find.text('Check for updates'), findsNothing);
+      });
     });
 
     testWidgets('"Check for updates" offline says so', (tester) async {

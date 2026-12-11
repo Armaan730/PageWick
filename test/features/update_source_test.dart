@@ -78,6 +78,18 @@ void main() {
       ]);
     });
 
+    test("a version's section of the changelog", () {
+      const changelog =
+          '# Changelog\n\nIntro.\n\n## 1.4.10 (2026-12-12)\n\nTen.\n\n'
+          '## 1.4.1 (2026-12-10)\n\n### Fixes\n- One\n\n'
+          '## 1.4.0 (2026-12-09)\n\nZero.\n';
+      expect(changelogSection(changelog, '1.4.1'), '### Fixes\n- One');
+      expect(changelogSection(changelog, '1.4.10'), 'Ten.');
+      expect(changelogSection(changelog, '1.4.0'), 'Zero.');
+      expect(changelogSection(changelog, '1.3.0'), isNull);
+      expect(changelogSection('## 1.5.0\n', '1.5.0'), isNull);
+    });
+
     test('emphasis, code and links lose their marks', () {
       expect(
         noteSpans(

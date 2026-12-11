@@ -1690,6 +1690,36 @@ abstract class AppLocalizations {
   /// **'Version {version} is the latest'**
   String updatesLatest(String version);
 
+  /// No description provided for @updatesCheckedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked today at {time}'**
+  String updatesCheckedToday(String time);
+
+  /// No description provided for @updatesCheckedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked yesterday at {time}'**
+  String updatesCheckedYesterday(String time);
+
+  /// No description provided for @updatesCheckedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked on {date}'**
+  String updatesCheckedOn(String date);
+
+  /// No description provided for @updatesWhatsNewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String updatesWhatsNewSubtitle(String version);
+
+  /// No description provided for @updatesWhatsNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new in {version}'**
+  String updatesWhatsNewTitle(String version);
+
   /// No description provided for @updatesAvailableShort.
   ///
   /// In en, this message translates to:
