@@ -390,22 +390,72 @@ Future<void> _throughList(
   WidgetTester tester,
   Future<void> Function() check,
 ) async {
-  await check();
   // The screen's own list, not a row that slides sideways.
   final lists = find.byWidgetPredicate(
     (w) =>
         w is Scrollable &&
         axisDirectionToAxis(w.axisDirection) == Axis.vertical,
   );
-  if (lists.evaluate().isEmpty) return;
+  if (lists.evaluate().isEmpty) return check();
   final list = lists.last;
+  await _clearEdges(tester, list);
+  await check();
   for (var i = 0; i < 10; i++) {
     final position = tester.state<ScrollableState>(list).position;
     if (position.pixels >= position.maxScrollExtent) break;
     await tester.drag(list, Offset(0, -position.viewportDimension * 0.8));
     await tester.pumpAndSettle();
+    // Clearing the edges may step back from the end, so note it first.
+    final atEnd = position.pixels >= position.maxScrollExtent;
+    await _clearEdges(tester, list);
     await check();
+    if (atEnd) break;
   }
+}
+
+/// Scrolls [list] the least it can so that no text crosses its top or
+/// bottom edge, or failing that its top edge.
+///
+/// Flutter's contrast check reads the screen 4 px around each text and
+/// ignores the list's clipping, so a line half under the top bar is weighed
+/// against the bar's colour, and passes or fails by a pixel or two of
+/// scrolling (it failed only on the CI runner when the blotter bars turned
+/// paper). On a real screen the hidden half isn't there to read.
+Future<void> _clearEdges(WidgetTester tester, Finder list) async {
+  final position = tester.state<ScrollableState>(list).position;
+  final edges = tester.getRect(list);
+  // For each text, the scroll distances at which it would cross an edge.
+  final top = <(double, double)>[];
+  final bottom = <(double, double)>[];
+  final texts = find.descendant(of: list, matching: find.byType(RichText));
+  for (final text in texts.evaluate()) {
+    final box = text.renderObject! as RenderBox;
+    if (!box.hasSize) continue;
+    final r = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      box.paintBounds.inflate(4),
+    );
+    top.add((r.top - edges.top, r.bottom - edges.top));
+    bottom.add((r.top - edges.bottom, r.bottom - edges.bottom));
+  }
+  bool clear(double d, List<(double, double)> cuts) =>
+      cuts.every((c) => d <= c.$1 || d >= c.$2);
+  // Rows a short way off screen are built too, so stay near.
+  final candidates = [
+    0.0,
+    for (final (a, b) in [...top, ...bottom]) ...[a - 1, b + 1],
+  ].where((d) {
+    final to = position.pixels + d;
+    return d.abs() <= 200 &&
+        to >= position.minScrollExtent &&
+        to <= position.maxScrollExtent;
+  }).toList()..sort((a, b) => a.abs().compareTo(b.abs()));
+  final best =
+      candidates.where((d) => clear(d, top) && clear(d, bottom)).firstOrNull ??
+      candidates.where((d) => clear(d, top)).firstOrNull;
+  if (best == null || best == 0) return;
+  position.jumpTo(position.pixels + best);
+  await tester.pumpAndSettle();
 }
 
 void main() {
