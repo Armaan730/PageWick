@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-11 — All PDFs redesigned, built in steps
+
+The design system's Home page now describes All PDFs too: first pages, filter chips, groups with a letter rail, progress, a grid view and selecting several. It's built in steps, each checked on the emulator.
+
+- **Done first (steps 1 and 2):** each PDF on the phone is matched with its library row by path and size (`libraryRowFor` in `all_pdfs.dart`; a file changed since it was opened is shown as new), which gives opened PDFs a progress line ("Page 48 of 212") and a working star. Starring a PDF that was never opened hashes it and adds a row with no reading state (`LibraryRepository.addFavourite`), so it shows in Favourites but not in Recent until it's opened. Sort and search are remembered (`allPdfsSort`, `allPdfsSearch`).
+- **First pages of PDFs never opened** come from a new store, `PdfThumbnails` (`pdf_thumbnails.dart`), separate from the reader's thumbnails, which are kept by hash and only exist for opened PDFs. Its pictures are kept by path, size and modified time in `pdf-thumbs/` in the app's storage, drawn one file at a time at low priority, the rows asked for last first, and only while the list is on screen (rows check Flutter's `TickerMode`, which is off for a hidden tab or a covered screen). Locked and damaged PDFs keep the icon and aren't tried again until they change. Pictures of PDFs that are gone are deleted whenever the list is read.
+- **Delete, when it comes (step 6), will move files to Android's trash** (`MediaStore.createTrashRequest`, Android 11+), not delete them for good as the design says: a mistaken tap in a selection bar is easy, these are the user's own files, and PageWick has never deleted one. Android asks for confirmation itself; the files can be restored for 30 days (Files by Google shows them). The design's wording will be changed to match.
+
 ## 2026-12-11 — A new Home, and the library's tabs at the bottom
 
 - **The library's first tab is now Home, not Recent** (PLAN.md, Phase 5, had Recent | All PDFs | Folders). Home has three blocks, one under another: **Recent** as first pages side by side, **Favourites** (left out until a PDF is starred) and **Tools**. It follows the design system's Home page (claude.ai artifact, revised the same day), which took its idea from Acrobat Reader's home: get back to what you were reading, and start something new. The full Recent list (with its star and swipe to remove) is still there behind **See all**, for Recent and for Favourites (`RecentListScreen`).

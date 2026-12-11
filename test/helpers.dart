@@ -18,6 +18,7 @@ import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/library/recent_list.dart';
@@ -625,6 +626,9 @@ Future<SharedPreferences> pumpApp(
         ),
         // drift's live queries don't advance on the test clock.
         recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
+        libraryByPathProvider.overrideWith(
+          (ref) => Stream.value(groupByPath(recent)),
+        ),
         fileExistsProvider.overrideWithValue(
           (path) async => !missingPaths.contains(path),
         ),

@@ -95,6 +95,17 @@ class PdfFileInfo {
   final String name;
   final int sizeBytes;
   final DateTime modified;
+
+  /// The same file in the same version: what a row's first page is kept by.
+  @override
+  bool operator ==(Object other) =>
+      other is PdfFileInfo &&
+      other.path == path &&
+      other.sizeBytes == sizeBytes &&
+      other.modified == modified;
+
+  @override
+  int get hashCode => Object.hash(path, sizeBytes, modified);
 }
 
 enum StorageKind { internal, sdCard }

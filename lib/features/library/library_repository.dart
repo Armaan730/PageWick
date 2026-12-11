@@ -159,6 +159,40 @@ class LibraryRepository {
             ..limit(limit))
           .watch();
 
+  /// Every document the library knows, the most recently opened first and
+  /// never-opened favourites last: All PDFs looks its files up in this.
+  Stream<List<Document>> watchAll() => (_db.select(
+    _db.documents,
+  )..orderBy([(d) => OrderingTerm.desc(d.lastOpenedAt)])).watch();
+
+  /// Stars a file that may never have been opened. A known [hash] is just
+  /// starred; a new one gets a row with no reading state, which stays out
+  /// of Recent until the file is opened (opening fills in the rest).
+  Future<void> addFavourite({
+    required String hash,
+    required String path,
+    required String displayName,
+    required int sizeBytes,
+    required DateTime mtime,
+    String? thumbPath,
+  }) => _db.transaction(() async {
+    if (await findByHash(hash) != null) return setFavorite(hash, true);
+    await _db
+        .into(_db.documents)
+        .insert(
+          DocumentsCompanion.insert(
+            hash: hash,
+            path: path,
+            sourceKind: SourceKind.path,
+            displayName: displayName,
+            sizeBytes: sizeBytes,
+            mtime: mtime,
+            thumbPath: Value(thumbPath),
+            isFavorite: const Value(true),
+          ),
+        );
+  });
+
   Future<void> setFavorite(String hash, bool favorite) =>
       _updateDocument(hash, DocumentsCompanion(isFavorite: Value(favorite)));
 

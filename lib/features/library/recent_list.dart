@@ -403,7 +403,7 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
       builder: (context, snapshot) {
         final missing = snapshot.data == false;
         return ListTile(
-          leading: _Thumbnail(path: document.thumbPath, faded: missing),
+          leading: ListThumbnail(path: document.thumbPath, faded: missing),
           title: Text(
             document.displayName,
             overflow: TextOverflow.ellipsis,
@@ -460,9 +460,10 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
 
 enum _MissingChoice { remove, locate }
 
-/// The saved first-page picture, or a PDF icon until there is one.
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.path, required this.faded});
+/// A first-page picture in a list row (40 × 56), or a PDF icon until there
+/// is one.
+class ListThumbnail extends StatelessWidget {
+  const ListThumbnail({super.key, required this.path, this.faded = false});
 
   final String? path;
   final bool faded;

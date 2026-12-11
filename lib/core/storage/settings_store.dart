@@ -131,6 +131,24 @@ class SettingsStore {
       ? _prefs.remove(_availableUpdateKey)
       : _prefs.setString(_availableUpdateKey, json);
 
+  static const _allPdfsSortKey = 'allPdfsSort';
+
+  /// How All PDFs is sorted, by the sort's name; null until one is chosen.
+  String? get allPdfsSort => _prefs.getString(_allPdfsSortKey);
+
+  Future<void> setAllPdfsSort(String sort) =>
+      _prefs.setString(_allPdfsSortKey, sort);
+
+  static const _allPdfsSearchKey = 'allPdfsSearch';
+
+  /// What was last typed in All PDFs' search field, kept so the list looks
+  /// the same when PageWick is opened again.
+  String get allPdfsSearch => _prefs.getString(_allPdfsSearchKey) ?? '';
+
+  Future<void> setAllPdfsSearch(String text) => text.isEmpty
+      ? _prefs.remove(_allPdfsSearchKey)
+      : _prefs.setString(_allPdfsSearchKey, text);
+
   static const _newPdfPageSizeKey = 'newPdfPageSize';
 
   /// The page size last chosen for a PDF made from photos; null until one
