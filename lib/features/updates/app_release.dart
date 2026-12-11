@@ -20,7 +20,7 @@ class AppRelease {
   /// The APK's SHA-256 as lowercase hex, when GitHub publishes it.
   final String? sha256;
 
-  /// The release notes, as plain text.
+  /// The release notes, in Markdown.
   final String notes;
 
   /// Saved between launches, so a found update is still shown tomorrow
@@ -85,7 +85,7 @@ AppRelease? parseRelease(Map<String, Object?> json) {
       sha256: digest is String && digest.startsWith('sha256:')
           ? digest.substring('sha256:'.length).toLowerCase()
           : null,
-      notes: plainNotes(json['body'] is String ? json['body'] as String : ''),
+      notes: cleanNotes(json['body'] is String ? json['body'] as String : ''),
     );
   }
   return null;
@@ -115,19 +115,73 @@ bool isNewer(String candidate, String installed) {
   return false;
 }
 
-/// Release notes are written in Markdown (the CHANGELOG section). Shown as
-/// plain text: headings and bullets keep their words, emphasis marks go.
-String plainNotes(String markdown) => markdown
+/// Release notes are written in Markdown (the CHANGELOG section) and kept
+/// as written; [noteBlocks] and [noteSpans] read them for the update sheet.
+String cleanNotes(String markdown) => markdown
     .replaceAll('\r\n', '\n')
-    .split('\n')
-    .map(
-      (line) => line
-          .replaceFirst(RegExp(r'^#+\s*'), '')
-          .replaceFirst(RegExp(r'^\s*[-*]\s+'), '• ')
-          .replaceAll('**', '')
-          .replaceAll('`', '')
-          .trimRight(),
-    )
-    .join('\n')
     .replaceAll(RegExp(r'\n{3,}'), '\n\n')
     .trim();
+
+enum NoteKind { heading, bullet, paragraph }
+
+/// The notes' headings, bullet points and paragraphs, in order. Notes saved
+/// by PageWick 1.4 and earlier are already plain, with "•" bullets.
+List<({NoteKind kind, String text})> noteBlocks(String notes) {
+  final blocks = <({NoteKind kind, String text})>[];
+  NoteKind? open;
+  final lines = <String>[];
+  void close() {
+    if (open != null) blocks.add((kind: open!, text: lines.join(' ')));
+    open = null;
+    lines.clear();
+  }
+
+  for (final raw in notes.replaceAll('\r\n', '\n').split('\n')) {
+    final line = raw.trim();
+    final heading = RegExp(r'^#+\s+(.*)$').firstMatch(line);
+    final bullet = RegExp(r'^[-*•]\s+(.*)$').firstMatch(line);
+    if (line.isEmpty) {
+      close();
+    } else if (heading != null) {
+      close();
+      blocks.add((kind: NoteKind.heading, text: heading[1]!));
+    } else if (bullet != null) {
+      close();
+      open = NoteKind.bullet;
+      lines.add(bullet[1]!);
+    } else {
+      // A line that carries on a bullet point or a paragraph.
+      open ??= NoteKind.paragraph;
+      lines.add(line);
+    }
+  }
+  close();
+  return blocks;
+}
+
+/// [text] in pieces, with Markdown's **bold**, *italic*, `code` and
+/// [links](…) marks taken off. Code and links read as plain words.
+List<({String text, bool bold, bool italic})> noteSpans(String text) {
+  final spans = <({String text, bool bold, bool italic})>[];
+  final marks = RegExp(
+    r'\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|`([^`]+)`|\[([^\]]+)\]\([^)]*\)',
+  );
+  var at = 0;
+  void plain(String s) {
+    if (s.isNotEmpty) spans.add((text: s, bold: false, italic: false));
+  }
+
+  for (final m in marks.allMatches(text)) {
+    plain(text.substring(at, m.start));
+    if (m[1] != null) {
+      spans.add((text: m[1]!, bold: true, italic: false));
+    } else if (m[2] != null) {
+      spans.add((text: m[2]!, bold: false, italic: true));
+    } else {
+      plain(m[3] ?? m[4]!);
+    }
+    at = m.end;
+  }
+  plain(text.substring(at));
+  return spans;
+}

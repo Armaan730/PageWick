@@ -118,50 +118,149 @@ class _UpdateSheet extends ConsumerWidget {
     final state = ref.watch(updateControllerProvider);
     final release = state.release;
     if (release == null) return const SizedBox.shrink();
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space6,
-            0,
-            Tokens.space6,
-            Tokens.space6,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.updateSheetTitle(release.version),
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: Tokens.space1),
-              Text(
-                l10n.updateSize(formatBytes(release.apkSize)),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (release.notes.isNotEmpty) ...[
-                const SizedBox(height: Tokens.space4),
-                Text(l10n.updateWhatsNew, style: theme.textTheme.titleSmall),
-                const SizedBox(height: Tokens.space2),
-                Text(release.notes, style: theme.textTheme.bodyMedium),
-              ],
-              const SizedBox(height: Tokens.space6),
-              _Action(state: state, release: release),
-              const SizedBox(height: Tokens.space2),
-              TextButton(
-                onPressed: () => _openPage(context, release.pageUrl),
-                child: Text(l10n.updateOpenReleasePage),
-              ),
-            ],
-          ),
+    final height = MediaQuery.sizeOf(context).height;
+    final about = [
+      Text(
+        l10n.updateSheetTitle(release.version),
+        style: theme.textTheme.headlineSmall,
+      ),
+      const SizedBox(height: Tokens.space1),
+      Text(
+        l10n.updateSize(formatBytes(release.apkSize)),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+      if (release.notes.isNotEmpty) ...[
+        const SizedBox(height: Tokens.space6),
+        Text(l10n.updateWhatsNew, style: theme.textTheme.titleMedium),
+        const SizedBox(height: Tokens.space2),
+        ReleaseNotes(release.notes),
+      ],
+    ];
+    final actions = [
+      _Action(state: state, release: release),
+      const SizedBox(height: Tokens.space2),
+      TextButton(
+        onPressed: () => _openPage(context, release.pageUrl),
+        child: Text(l10n.updateOpenReleasePage),
+      ),
+    ];
+    const sides = EdgeInsets.symmetric(horizontal: Tokens.space6);
+    // The buttons stay below the notes, however long they are; on a short
+    // screen (a phone on its side) everything scrolls together instead.
+    final pinned = height >= 560;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: height * 0.8),
+        child: pinned
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: sides.copyWith(bottom: Tokens.space4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: about,
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                  Padding(
+                    padding: sides.copyWith(
+                      top: Tokens.space4,
+                      bottom: Tokens.space4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: actions,
+                    ),
+                  ),
+                ],
+              )
+            : SingleChildScrollView(
+                padding: sides.copyWith(bottom: Tokens.space6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...about,
+                    const SizedBox(height: Tokens.space6),
+                    ...actions,
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// A release's notes: headings, bullet points with their lines kept clear of
+/// the bullet, and room between them.
+class ReleaseNotes extends StatelessWidget {
+  const ReleaseNotes(this.notes, {super.key});
+
+  final String notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final body = theme.textTheme.bodyMedium?.copyWith(height: 1.45);
+    final soft = theme.colorScheme.onSurfaceVariant;
+    InlineSpan rich(String text) => TextSpan(
+      children: [
+        for (final s in noteSpans(text))
+          TextSpan(
+            text: s.text,
+            style: TextStyle(
+              fontWeight: s.bold ? FontWeight.w600 : null,
+              fontStyle: s.italic ? FontStyle.italic : null,
+            ),
+          ),
+      ],
+    );
+    final blocks = noteBlocks(notes);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, block) in blocks.indexed)
+          Padding(
+            padding: EdgeInsets.only(
+              top: i == 0
+                  ? 0
+                  : block.kind == NoteKind.heading
+                  ? Tokens.space6
+                  : Tokens.space2,
+            ),
+            child: switch (block.kind) {
+              NoteKind.heading => Semantics(
+                header: true,
+                child: Text.rich(
+                  rich(block.text),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              NoteKind.paragraph => Text.rich(
+                rich(block.text),
+                style: body?.copyWith(color: soft),
+              ),
+              NoteKind.bullet => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The dot sits on the first line, whatever the text size.
+                  ExcludeSemantics(
+                    child: SizedBox(
+                      width: Tokens.space4,
+                      child: Text('•', style: body?.copyWith(color: soft)),
+                    ),
+                  ),
+                  Expanded(child: Text.rich(rich(block.text), style: body)),
+                ],
+              ),
+            },
+          ),
+      ],
     );
   }
 }

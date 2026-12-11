@@ -53,11 +53,51 @@ void main() {
       expect(release.sha256, 'abcdef');
     });
 
-    test('notes become plain text', () {
+    test('notes keep their Markdown, tidied', () {
       expect(
         parseRelease(githubRelease())!.notes,
-        'Reading\n• Bookmarks\n• Two-page view\n\nThanks',
+        '## Reading\n- **Bookmarks**\n- `Two-page` view\n\nThanks',
       );
+    });
+
+    test('notes read as headings, bullet points and paragraphs', () {
+      const notes =
+          'Intro line one\nand two.\n\n### Home\n- First point\n'
+          '  carried on\n* Second\n\nAfter.';
+      expect(noteBlocks(notes), [
+        (kind: NoteKind.paragraph, text: 'Intro line one and two.'),
+        (kind: NoteKind.heading, text: 'Home'),
+        (kind: NoteKind.bullet, text: 'First point carried on'),
+        (kind: NoteKind.bullet, text: 'Second'),
+        (kind: NoteKind.paragraph, text: 'After.'),
+      ]);
+      // Notes saved as plain text by PageWick 1.4.
+      expect(noteBlocks('Reading\n• Bookmarks'), [
+        (kind: NoteKind.paragraph, text: 'Reading'),
+        (kind: NoteKind.bullet, text: 'Bookmarks'),
+      ]);
+    });
+
+    test('emphasis, code and links lose their marks', () {
+      expect(
+        noteSpans(
+          'Tap *Recognise text*, **then** `Save` or [read](https://x).',
+        ),
+        [
+          (text: 'Tap ', bold: false, italic: false),
+          (text: 'Recognise text', bold: false, italic: true),
+          (text: ', ', bold: false, italic: false),
+          (text: 'then', bold: true, italic: false),
+          (text: ' ', bold: false, italic: false),
+          (text: 'Save', bold: false, italic: false),
+          (text: ' or ', bold: false, italic: false),
+          (text: 'read', bold: false, italic: false),
+          (text: '.', bold: false, italic: false),
+        ],
+      );
+      expect(noteSpans('2 * 3 = 6'), [
+        (text: '2 * 3 = 6', bold: false, italic: false),
+      ]);
     });
 
     test('works without a published checksum', () {

@@ -105,7 +105,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('PageWick 1.2.0'), findsOneWidget);
       expect(find.text('Download size: 4 B'), findsOneWidget);
-      expect(find.text('Bookmarks and a two-page view'), findsOneWidget);
+      expect(find.text('Bookmarks and a two-page view.'), findsOneWidget);
+      // Headings and bullet points, without their Markdown marks.
+      expect(find.text('Reading'), findsOneWidget);
+      expect(
+        find.text('Two pages side by side when the phone is on its side.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('*'), findsNothing);
+      expect(find.textContaining('###'), findsNothing);
 
       await tester.tap(find.text('Download and install'));
       await pumpUntil(tester, () => installer.installed.isNotEmpty);

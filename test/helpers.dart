@@ -34,7 +34,14 @@ AppRelease testRelease([String version = '1.2.0', int size = 4]) => AppRelease(
   apkUrl: Uri.parse('https://example.invalid/PageWick-$version.apk'),
   apkSize: size,
   pageUrl: Uri.parse('https://example.invalid/releases/v$version'),
-  notes: 'Bookmarks and a two-page view',
+  notes:
+      'Bookmarks and a two-page view.\n\n'
+      '### Reading\n'
+      '- *Bookmarks*: tap the ribbon in the top bar to mark a page, and find '
+      'it again in the contents.\n'
+      '- Two pages side by side when the phone is on its side.\n\n'
+      '### Fixes\n'
+      '- The page counter no longer **jumps** while zooming.',
 );
 
 /// GitHub, as far as the updater can tell.
