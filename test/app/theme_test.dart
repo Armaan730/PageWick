@@ -60,6 +60,18 @@ void main() {
           if (rule != null) expect(contrast(rule, bar), greaterThan(3));
         });
 
+        // Home's tab bar: unselected names, and the selected one on its pill.
+        test('the tab bar meets the contrast targets', () {
+          final bar = decor.barBackground;
+          final unselected = Color.alphaBlend(
+            decor.onBar.withValues(alpha: 0.72),
+            bar,
+          );
+          final pill = Color.alphaBlend(decor.tabPill, bar);
+          expect(contrast(unselected, bar), greaterThan(4.5));
+          expect(contrast(decor.onBar, pill), greaterThan(4.5));
+        });
+
         // The reader: bar text and icons, the progress line, and the page
         // rail's tab against a white page and its grip against the tab.
         test('the reader bars and page rail meet the contrast targets', () {
@@ -82,7 +94,12 @@ void main() {
     );
     expect(dark.extension<PageWickDecor>()!.progressFill, Tokens.blotterBrass);
     expect(light.textTheme.titleLarge!.fontFamily, Tokens.serif);
-    expect(light.appBarTheme.backgroundColor, Tokens.blotterGreen);
+    // The frame is Home's tab bar and the reader's bars; top bars are paper.
+    expect(
+      light.extension<PageWickDecor>()!.barBackground,
+      Tokens.blotterGreen,
+    );
+    expect(light.appBarTheme.backgroundColor, Tokens.blotterLight.paper);
   });
 
   test('Material sets all its text in Atkinson Hyperlegible', () {

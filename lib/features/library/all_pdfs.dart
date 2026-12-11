@@ -59,7 +59,10 @@ List<PdfFileInfo> filterAndSortPdfs(
 
 /// The All PDFs tab: a search box with a sort menu above the list.
 class AllPdfsTab extends ConsumerStatefulWidget {
-  const AllPdfsTab({super.key});
+  const AllPdfsTab({super.key, this.searchFocus});
+
+  /// Focus for the search box, so Search on Home can put the cursor there.
+  final FocusNode? searchFocus;
 
   @override
   ConsumerState<AllPdfsTab> createState() => _AllPdfsTabState();
@@ -100,6 +103,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
               Expanded(
                 child: TextField(
                   controller: _search,
+                  focusNode: widget.searchFocus,
                   decoration: InputDecoration(
                     hintText: l10n.allPdfsSearchHint,
                     prefixIcon: const Icon(Icons.search),

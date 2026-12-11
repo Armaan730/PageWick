@@ -53,6 +53,7 @@ ThemeData _material(Brightness brightness) {
         barBackground: scheme.surfaceContainer,
         onBar: scheme.onSurface,
         barMark: scheme.primary,
+        tabPill: scheme.secondaryContainer,
         // The tab sits on white pages in both modes, so it stays dark.
         railTab: brightness == Brightness.light
             ? scheme.primary
@@ -112,29 +113,30 @@ ThemeData _blotter(Brightness brightness) {
     scaffoldBackgroundColor: p.paper,
     splashFactory: InkRipple.splashFactory, // calmer than the sparkle
     // The signature: like a desk blotter, the paper sits in a green frame.
-    // The top bar is the frame; a brass rule marks the selected tab, and
-    // the same brass draws reading progress on the paper below.
+    // The frame is Home's tab bar and the reader's bars; every other top
+    // bar is paper, like the screen below it, with its icons in soft ink.
     appBarTheme: AppBarTheme(
-      backgroundColor: p.frame,
-      foregroundColor: p.onFrame,
+      backgroundColor: p.paper,
+      foregroundColor: p.inkSoft,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: text.titleLarge!.copyWith(color: p.onFrame),
+      titleTextStyle: text.titleLarge!.copyWith(color: p.ink),
     ),
+    // Tabs on paper (the contents sheet); Home's tabs are its own bar.
     tabBarTheme: TabBarThemeData(
-      indicator: const UnderlineTabIndicator(
-        borderSide: BorderSide(color: Tokens.blotterBrass, width: 2),
+      indicator: UnderlineTabIndicator(
+        borderSide: BorderSide(color: p.mark, width: 2),
       ),
       indicatorSize: TabBarIndicatorSize.label,
-      labelColor: p.onFrame,
-      unselectedLabelColor: p.onFrame.withValues(alpha: 0.72),
+      labelColor: p.ink,
+      unselectedLabelColor: p.inkSoft,
       labelStyle: base.textTheme.titleSmall!.copyWith(
         fontWeight: FontWeight.w600,
       ),
       unselectedLabelStyle: base.textTheme.titleSmall,
       dividerColor: Colors.transparent,
-      overlayColor: WidgetStatePropertyAll(p.onFrame.withValues(alpha: 0.08)),
+      overlayColor: WidgetStatePropertyAll(p.ink.withValues(alpha: 0.08)),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: p.paperLowest,
@@ -217,6 +219,7 @@ ThemeData _blotter(Brightness brightness) {
         barBackground: p.frame,
         onBar: p.onFrame,
         barMark: Tokens.blotterBrass,
+        tabPill: p.onFrame.withValues(alpha: 0.16),
         railTab: p.frame,
         railGrip: Tokens.blotterBrass,
       ),
@@ -259,6 +262,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     required this.barBackground,
     required this.onBar,
     required this.barMark,
+    required this.tabPill,
     required this.railTab,
     required this.railGrip,
   });
@@ -286,6 +290,10 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   final Color onBar;
   final Color barMark;
 
+  /// Behind the selected tab's icon in Home's tab bar, which is drawn in
+  /// [barBackground] and [onBar] too.
+  final Color tabPill;
+
   /// The page rail's tab at the right edge, and the grip line on it.
   final Color railTab;
   final Color railGrip;
@@ -305,6 +313,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? barBackground,
     Color? onBar,
     Color? barMark,
+    Color? tabPill,
     Color? railTab,
     Color? railGrip,
   }) => PageWickDecor(
@@ -318,6 +327,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     barBackground: barBackground ?? this.barBackground,
     onBar: onBar ?? this.onBar,
     barMark: barMark ?? this.barMark,
+    tabPill: tabPill ?? this.tabPill,
     railTab: railTab ?? this.railTab,
     railGrip: railGrip ?? this.railGrip,
   );
@@ -340,6 +350,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       barBackground: c(barBackground, other.barBackground),
       onBar: c(onBar, other.onBar),
       barMark: c(barMark, other.barMark),
+      tabPill: c(tabPill, other.tabPill),
       railTab: c(railTab, other.railTab),
       railGrip: c(railGrip, other.railGrip),
     );

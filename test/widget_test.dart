@@ -249,6 +249,12 @@ void recentTests() {
     isFavorite: favourite,
   );
 
+  /// The full Recent list, behind See all on Home.
+  Future<void> seeAllRecent(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel('See all recent PDFs'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('a missing file says so; Remove takes it off the list', (
     tester,
   ) async {
@@ -259,6 +265,7 @@ void recentTests() {
       recent: [gone],
       missingPaths: {gone.path},
     );
+    await seeAllRecent(tester);
 
     expect(find.textContaining('File not found'), findsOneWidget);
     await tester.tap(find.text('Gone.pdf'));
@@ -278,6 +285,7 @@ void recentTests() {
     final novel = doc(name: 'Novel.pdf');
     await db.into(db.documents).insert(novel);
     await pumpApp(tester, db: db, startOnFolders: false, recent: [novel]);
+    await seeAllRecent(tester);
 
     await tester.drag(find.text('Novel.pdf'), const Offset(-600, 0));
     await tester.pumpAndSettle();
@@ -308,6 +316,7 @@ void recentTests() {
       hashFile: (path) async =>
           path.endsWith('book.pdf') ? moved.hash : 'something else',
     );
+    await seeAllRecent(tester);
 
     await tester.tap(find.text('Moved.pdf'));
     await tester.pumpAndSettle();
@@ -335,6 +344,7 @@ void recentTests() {
       missingPaths: {moved.path},
       hashFile: (path) async => 'a different hash',
     );
+    await seeAllRecent(tester);
 
     await tester.tap(find.text('Moved.pdf'));
     await tester.pumpAndSettle();
@@ -352,6 +362,7 @@ void recentTests() {
       startOnFolders: false,
       recent: [doc(name: 'Novel.pdf', lastPage: 12)],
     );
+    await seeAllRecent(tester);
 
     expect(find.text('Novel.pdf'), findsOneWidget);
     expect(find.textContaining('Page 12 of 240'), findsOneWidget);
@@ -361,6 +372,7 @@ void recentTests() {
     tester,
   ) async {
     await pumpApp(tester, startOnFolders: false, recent: [doc(name: 'A.pdf')]);
+    await seeAllRecent(tester);
 
     expect(find.text('Favourites'), findsNothing);
     expect(find.text('Recently opened'), findsNothing);
@@ -376,6 +388,7 @@ void recentTests() {
         doc(name: 'Novel.pdf'),
       ],
     );
+    await seeAllRecent(tester);
 
     final order = [
       'Favourites',
@@ -400,6 +413,7 @@ void recentTests() {
     final novel = doc(name: 'Novel.pdf');
     await db.into(db.documents).insert(novel);
     await pumpApp(tester, db: db, startOnFolders: false, recent: [novel]);
+    await seeAllRecent(tester);
 
     await tester.tap(find.byTooltip('Add to favourites'));
     await pumpUntil(tester, () => false, attempts: 5);

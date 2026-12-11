@@ -31,6 +31,10 @@ final fileExistsProvider = Provider<Future<bool> Function(String path)>(
       (path) => File(path).exists(),
 );
 
+/// Whether [path] is still there, checked once while something shows it.
+final recentFileExistsProvider = FutureProvider.autoDispose
+    .family<bool, String>((ref, path) => ref.watch(fileExistsProvider)(path));
+
 /// Fingerprints a file picked with "Locate…". A provider so tests can fake it.
 final hashFileProvider = Provider<Future<String> Function(String path)>(
   (ref) => sha256OfFile,
@@ -49,15 +53,160 @@ String openedAgo(AppLocalizations l10n, DateTime opened, DateTime now) {
   return DateFormat.yMMMd(l10n.localeName).format(opened);
 }
 
+/// Opens [document] where it was left off.
+Future<void> openRecentDocument(BuildContext context, Document document) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
+      ),
+    );
+
+/// Takes [document] off Recent at once and offers Undo. [onUndone] runs
+/// after Undo has put it back.
+Future<void> removeFromRecentWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  Document document, {
+  VoidCallback? onUndone,
+}) async {
+  final library = ref.read(libraryRepositoryProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  final openedAt = await library.removeFromRecent(document.hash);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.recentRemoved),
+        action: openedAt == null
+            ? null
+            : SnackBarAction(
+                label: l10n.undo,
+                onPressed: () async {
+                  await library.restoreToRecent(document.hash, openedAt);
+                  onUndone?.call();
+                },
+              ),
+      ),
+    );
+}
+
+/// A recent document whose file has gone: offers to remove it from Recent
+/// ([onRemove]) or to find it again, then opens it.
+Future<void> resolveMissingDocument(
+  BuildContext context,
+  WidgetRef ref,
+  Document document, {
+  required VoidCallback onRemove,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final choice = await showDialog<_MissingChoice>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.missingTitle),
+      content: Text(l10n.missingBody(document.displayName, document.path)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_MissingChoice.remove),
+          child: Text(l10n.missingRemove),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_MissingChoice.locate),
+          child: Text(l10n.missingLocate),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case _MissingChoice.remove:
+      onRemove();
+    case _MissingChoice.locate:
+      await _locate(context, ref, document);
+    case null:
+      break;
+  }
+}
+
+/// Lets the user find the file again; accepts it only if it's the same
+/// file (same SHA-256), then re-links the entry and opens it.
+Future<void> _locate(
+  BuildContext context,
+  WidgetRef ref,
+  Document document,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final roots = await ref.read(storageRootsProvider.future);
+  final internal = roots.where((r) => r.kind == StorageKind.internal);
+  if (!context.mounted || internal.isEmpty) return;
+  final picked = await pickPdf(
+    context,
+    title: l10n.locateTitle(document.displayName),
+    startPath: internal.first.path,
+    otherRoots: [
+      for (final r in roots)
+        if (r.kind == StorageKind.sdCard) r,
+    ],
+  );
+  if (picked == null || !context.mounted) return;
+
+  final hash = await ref.read(hashFileProvider)(picked);
+  if (hash != document.hash) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.locateWrongFile)));
+    return;
+  }
+  final stat = await File(picked).stat();
+  await ref
+      .read(libraryRepositoryProvider)
+      .relink(
+        document.hash,
+        path: picked,
+        sizeBytes: stat.size,
+        mtime: stat.modified,
+      );
+  if (context.mounted) {
+    await openRecentDocument(context, document.copyWith(path: picked));
+  }
+}
+
+/// Recent or Favourites on a screen of its own (See all on Home).
+class RecentListScreen extends StatelessWidget {
+  const RecentListScreen({super.key, this.favouritesOnly = false});
+
+  final bool favouritesOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(favouritesOnly ? l10n.favouritesTitle : l10n.tabRecent),
+      ),
+      body: RecentList(
+        favouritesOnly: favouritesOnly,
+        onBrowseFolders: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+}
+
 /// The Recent tab: first-page thumbnail, name, progress and when it was last
 /// opened. Favourites come first, under their own heading. The star on each
 /// entry makes it a favourite; swipe a recent entry away to remove it (with
 /// Undo). Favourites aren't swiped away: they're unstarred.
 class RecentList extends ConsumerStatefulWidget {
-  const RecentList({super.key, required this.onBrowseFolders});
+  const RecentList({
+    super.key,
+    required this.onBrowseFolders,
+    this.favouritesOnly = false,
+  });
 
   /// Switches to the Folders tab, offered when the list is empty.
   final VoidCallback onBrowseFolders;
+
+  /// Only the favourites, without their heading.
+  final bool favouritesOnly;
 
   @override
   ConsumerState<RecentList> createState() => _RecentListState();
@@ -71,26 +220,14 @@ class _RecentListState extends ConsumerState<RecentList> {
 
   Future<void> _remove(Document document) async {
     setState(() => _hidden.add(document.hash));
-    final library = ref.read(libraryRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
-    final openedAt = await library.removeFromRecent(document.hash);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.recentRemoved),
-          action: openedAt == null
-              ? null
-              : SnackBarAction(
-                  label: l10n.undo,
-                  onPressed: () async {
-                    await library.restoreToRecent(document.hash, openedAt);
-                    if (mounted) setState(() => _hidden.remove(document.hash));
-                  },
-                ),
-        ),
-      );
+    await removeFromRecentWithUndo(
+      context,
+      ref,
+      document,
+      onUndone: () {
+        if (mounted) setState(() => _hidden.remove(document.hash));
+      },
+    );
   }
 
   @override
@@ -110,7 +247,8 @@ class _RecentListState extends ConsumerState<RecentList> {
             ];
             final recent = [
               for (final d in all)
-                if (!d.isFavorite &&
+                if (!widget.favouritesOnly &&
+                    !d.isFavorite &&
                     d.lastOpenedAt != null &&
                     !_hidden.contains(d.hash))
                   d,
@@ -124,7 +262,8 @@ class _RecentListState extends ConsumerState<RecentList> {
               children: [
                 // Without favourites the list looks as it always did.
                 if (favourites.isNotEmpty) ...[
-                  _SectionHeading(l10n.favouritesTitle),
+                  if (!widget.favouritesOnly)
+                    _SectionHeading(l10n.favouritesTitle),
                   for (final document in favourites)
                     _RecentTile(
                       key: ValueKey(document.hash),
@@ -241,79 +380,14 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
     if (old.document.path != widget.document.path) _exists = _checkExists();
   }
 
-  void _open(Document document) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
-    ),
+  void _open(Document document) => openRecentDocument(context, document);
+
+  Future<void> _onMissing() => resolveMissingDocument(
+    context,
+    ref,
+    widget.document,
+    onRemove: widget.onRemove,
   );
-
-  Future<void> _onMissing() async {
-    final l10n = AppLocalizations.of(context);
-    final document = widget.document;
-    final choice = await showDialog<_MissingChoice>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.missingTitle),
-        content: Text(l10n.missingBody(document.displayName, document.path)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(_MissingChoice.remove),
-            child: Text(l10n.missingRemove),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(_MissingChoice.locate),
-            child: Text(l10n.missingLocate),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    switch (choice) {
-      case _MissingChoice.remove:
-        widget.onRemove();
-      case _MissingChoice.locate:
-        await _locate();
-      case null:
-        break;
-    }
-  }
-
-  /// Lets the user find the file again; accepts it only if it's the same
-  /// file (same SHA-256), then re-links the entry and opens it.
-  Future<void> _locate() async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final document = widget.document;
-    final roots = await ref.read(storageRootsProvider.future);
-    final internal = roots.where((r) => r.kind == StorageKind.internal);
-    if (!mounted || internal.isEmpty) return;
-    final picked = await pickPdf(
-      context,
-      title: l10n.locateTitle(document.displayName),
-      startPath: internal.first.path,
-      otherRoots: [
-        for (final r in roots)
-          if (r.kind == StorageKind.sdCard) r,
-      ],
-    );
-    if (picked == null || !mounted) return;
-
-    final hash = await ref.read(hashFileProvider)(picked);
-    if (hash != document.hash) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.locateWrongFile)));
-      return;
-    }
-    final stat = await File(picked).stat();
-    await ref
-        .read(libraryRepositoryProvider)
-        .relink(
-          document.hash,
-          path: picked,
-          sizeBytes: stat.size,
-          mtime: stat.modified,
-        );
-    if (mounted) _open(document.copyWith(path: picked));
-  }
 
   @override
   Widget build(BuildContext context) {

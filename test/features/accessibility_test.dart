@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
-import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
@@ -117,7 +116,11 @@ Future<void> _openEarlierVersions(WidgetTester tester) async {
 
 /// How to reach each screen from a fresh start.
 final Map<String, Future<void> Function(WidgetTester)> screens = {
-  'Recent': (tester) async {},
+  'Home': (tester) async {},
+  'Recent, See all': (tester) async {
+    await tester.tap(find.bySemanticsLabel('See all recent PDFs'));
+    await tester.pumpAndSettle();
+  },
   'All PDFs': (tester) async {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
@@ -230,25 +233,29 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
   'the New PDF menu': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('New PDF'));
     await tester.pumpAndSettle();
   },
   'the missing-file sheet': (tester) async {
-    // At 200% text in landscape it's below the fold.
-    final missing = find.text('Invoice 2026-11.pdf');
-    await tester.scrollUntilVisible(
-      missing,
-      100,
-      scrollable: find
-          .descendant(
-            of: find.byType(RecentList),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    final missing = find.bySemanticsLabel(RegExp('^Invoice 2026-11.pdf'));
+    await tester.ensureVisible(missing);
     await tester.pumpAndSettle();
     await tester.tap(missing);
     await tester.pumpAndSettle();
+  },
+  "a card's menu": (tester) async {
+    await tester.longPress(
+      find.bySemanticsLabel(RegExp('^Cookbook.pdf')).first,
+    );
+    await tester.pumpAndSettle();
+  },
+  'the PDF picker': (tester) async {
+    await _openTool(tester, 'Print');
+  },
+  'the scanned PDF picker, empty': (tester) async {
+    await _openTool(tester, 'Recognise text');
   },
   'the sort menu': (tester) async {
     await tester.tap(find.text('All PDFs'));
@@ -303,6 +310,23 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
 };
+
+/// Taps a tool on Home, below the fold at 200% text.
+Future<void> _openTool(WidgetTester tester, String name) async {
+  final tool = find.text(name);
+  await tester.scrollUntilVisible(
+    tool,
+    200,
+    scrollable: find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(tool);
+  await tester.pumpAndSettle();
+}
 
 /// Settings → Check for updates, which finds 1.2.0 and opens its sheet.
 Future<void> _checkForUpdates(WidgetTester tester) async {
@@ -367,7 +391,12 @@ Future<void> _throughList(
   Future<void> Function() check,
 ) async {
   await check();
-  final lists = find.byType(Scrollable);
+  // The screen's own list, not a row that slides sideways.
+  final lists = find.byWidgetPredicate(
+    (w) =>
+        w is Scrollable &&
+        axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+  );
   if (lists.evaluate().isEmpty) return;
   final list = lists.last;
   for (var i = 0; i < 10; i++) {

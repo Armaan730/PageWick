@@ -2733,6 +2733,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the searchable copy.'**
   String get searchableCopyFailed;
+
+  /// The first tab of the library: Recent, Favourites and Tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// Text button at the end of a Home block's heading; opens the full list.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// What TalkBack reads for See all beside Recent.
+  ///
+  /// In en, this message translates to:
+  /// **'See all recent PDFs'**
+  String get homeSeeAllRecent;
+
+  /// What TalkBack reads for See all beside Favourites.
+  ///
+  /// In en, this message translates to:
+  /// **'See all favourites'**
+  String get homeSeeAllFavourites;
+
+  /// Heading of the Tools block on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get homeTools;
+
+  /// Line under PageWick on Home before the first PDF is opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to your PDF library'**
+  String get homeWelcome;
+
+  /// Line under PageWick on Home: how many PDFs All PDFs lists.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF on this phone} other{{count} PDFs on this phone}}'**
+  String homePdfCount(int count);
+
+  /// Label on the first Recent card, for the last PDF read.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get homeContinueReading;
+
+  /// Large page number on the Continue reading card.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String homePage(int page);
+
+  /// Under the page number on the Continue reading card.
+  ///
+  /// In en, this message translates to:
+  /// **'of {count}'**
+  String homePageOf(int count);
+
+  /// What TalkBack reads for the Continue reading card.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading {name}, page {page} of {count}'**
+  String homeContinueLabel(String name, int page, int count);
+
+  /// Tool on Home: choose photos to make a new PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos to PDF'**
+  String get toolPhotosToPdf;
+
+  /// Tool on Home: extract or split pages of a PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract or split'**
+  String get toolExtract;
+
+  /// Shown above recent PDFs when a Home tool needs a PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF.'**
+  String get pickPdfTitle;
+
+  /// Shown above the list when Recognise text needs a PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a scanned PDF. Only PDFs with pages that have no text of their own are listed.'**
+  String get pickScannedTitle;
+
+  /// Recognise text on Home when no recent PDF needs it.
+  ///
+  /// In en, this message translates to:
+  /// **'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.'**
+  String get pickNoScanned;
 }
 
 class _AppLocalizationsDelegate

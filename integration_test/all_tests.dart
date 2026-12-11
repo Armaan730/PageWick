@@ -30,6 +30,7 @@ import '../test/features/document_printer_test.dart' as document_printer;
 import '../test/features/earlier_versions_test.dart' as earlier_versions;
 import '../test/features/extract_pages_test.dart' as extract_pages;
 import '../test/features/folder_listing_test.dart' as folder_listing;
+import '../test/features/home_test.dart' as home;
 import '../test/features/ink_test.dart' as ink;
 import '../test/features/library_backup_test.dart' as library_backup;
 import '../test/features/library_repository_test.dart' as library_repository;
@@ -84,6 +85,7 @@ void main() {
   group('earlier_versions', earlier_versions.main);
   group('extract_pages', extract_pages.main);
   group('folder_listing', folder_listing.main);
+  group('home', home.main);
   group('ink', ink.main);
   group('library_backup', library_backup.main);
   group('library_repository', library_repository.main);

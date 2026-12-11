@@ -64,9 +64,16 @@ import 'reader_viewer.dart';
 /// The reader. Its parts are separate widgets so that a page change only
 /// rebuilds the page counter, never the `PdfViewer` (PLAN.md, rule 5).
 class ReaderScreen extends ConsumerStatefulWidget {
-  const ReaderScreen({super.key, required this.document});
+  const ReaderScreen({
+    super.key,
+    required this.document,
+    this.startWith = ReaderStart.read,
+  });
 
   final OpenedDocument document;
+
+  /// A tool to open once the first page is on screen (Tools on Home).
+  final ReaderStart startWith;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -289,8 +296,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       );
     }
     // After the first page is on screen, so it never delays reading.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _makeThumbnail());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _makeThumbnail();
+      if (mounted) _start(widget.startWith);
+    });
   }
+
+  /// Opens the tool the reader was asked to start with, if any.
+  void _start(ReaderStart start) => switch (start) {
+    ReaderStart.read => null,
+    ReaderStart.organise => _organise(),
+    ReaderStart.extract => _extract(),
+    ReaderStart.print => _print(),
+    ReaderStart.recogniseText => _recogniseText(),
+  };
 
   /// Saves a small picture of page 1 for the Recent list, once per document.
   void _makeThumbnail() {
@@ -1661,3 +1680,7 @@ class _UnsavedStroke {
   /// Its row, once saved; the database's next update replaces it.
   int? id;
 }
+
+/// What the reader does as soon as it opens: just show the document, or go
+/// straight to one of its tools (Tools on Home).
+enum ReaderStart { read, organise, extract, print, recogniseText }

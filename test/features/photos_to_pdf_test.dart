@@ -422,7 +422,7 @@ void main() {
 
     testWidgets('New PDF picks photos and shows them as pages', (tester) async {
       final source = FakeDocumentSource()..pickedImages.add(photos);
-      await pumpApp(tester, source: source, startOnFolders: false);
+      await pumpApp(tester, source: source);
 
       await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
@@ -437,7 +437,7 @@ void main() {
 
     testWidgets('choosing no photos stays home', (tester) async {
       final source = FakeDocumentSource();
-      await pumpApp(tester, source: source, startOnFolders: false);
+      await pumpApp(tester, source: source);
 
       await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
@@ -452,11 +452,7 @@ void main() {
       tester,
     ) async {
       final source = FakeDocumentSource()..pickedImages.add(photos);
-      final prefs = await pumpApp(
-        tester,
-        source: source,
-        startOnFolders: false,
-      );
+      final prefs = await pumpApp(tester, source: source);
       await tester.tap(find.byTooltip('New PDF'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose photos'));
@@ -480,7 +476,6 @@ void main() {
       await pumpApp(
         tester,
         source: source,
-        startOnFolders: false,
         prefsValues: {'onboardingDone': true, 'newPdfPageSize': 'a4'},
         photoPdfMaker: PhotoPdfMaker(
           pdf: FakePdfService(),
@@ -516,7 +511,6 @@ void main() {
       await pumpApp(
         tester,
         source: source,
-        startOnFolders: false,
         photoPdfMaker: PhotoPdfMaker(
           pdf: FakePdfService(),
           source: source,
@@ -555,7 +549,6 @@ void main() {
       await pumpApp(
         tester,
         source: source,
-        startOnFolders: false,
         photoPdfMaker: PhotoPdfMaker(
           pdf: FakePdfService(),
           source: source,
@@ -771,7 +764,6 @@ void main() {
       await pumpApp(
         tester,
         source: source,
-        startOnFolders: false,
         photoPdfMaker: PhotoPdfMaker(
           pdf: FakePdfService(),
           source: source,
@@ -970,7 +962,6 @@ void main() {
         tester,
         source: source,
         scanner: scanner,
-        startOnFolders: false,
         photoPdfMaker: PhotoPdfMaker(
           pdf: FakePdfService(),
           source: source,

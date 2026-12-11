@@ -18,9 +18,17 @@ import 'password_dialog.dart';
 /// reader. Shows copy progress for shared files, asks for passwords, and
 /// explains failures instead of crashing (PLAN.md, design rule 11).
 class OpenDocumentScreen extends ConsumerStatefulWidget {
-  const OpenDocumentScreen({super.key, required this.request, this.password});
+  const OpenDocumentScreen({
+    super.key,
+    required this.request,
+    this.password,
+    this.startWith = ReaderStart.read,
+  });
 
   final OpenRequest request;
+
+  /// A tool to open as soon as the document is on screen (Tools on Home).
+  final ReaderStart startWith;
 
   /// Tried before asking, when the file is known to need it (reopening a
   /// file PageWick just saved).
@@ -74,7 +82,10 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
         return;
       }
       await Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => ReaderScreen(document: opened)),
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ReaderScreen(document: opened, startWith: widget.startWith),
+        ),
       );
     } on PasswordCancelled {
       if (mounted) Navigator.of(context).pop();

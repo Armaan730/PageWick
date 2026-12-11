@@ -1012,5 +1012,95 @@
   "searchableCopyFailed": "Couldn't save the searchable copy.",
   "@searchableCopyFailed": {
     "description": "Writing the searchable copy failed."
+  },
+  "tabHome": "Home",
+  "@tabHome": {
+    "description": "The first tab of the library: Recent, Favourites and Tools."
+  },
+  "homeSeeAll": "See all",
+  "@homeSeeAll": {
+    "description": "Text button at the end of a Home block's heading; opens the full list."
+  },
+  "homeSeeAllRecent": "See all recent PDFs",
+  "@homeSeeAllRecent": {
+    "description": "What TalkBack reads for See all beside Recent."
+  },
+  "homeSeeAllFavourites": "See all favourites",
+  "@homeSeeAllFavourites": {
+    "description": "What TalkBack reads for See all beside Favourites."
+  },
+  "homeTools": "Tools",
+  "@homeTools": {
+    "description": "Heading of the Tools block on Home."
+  },
+  "homeWelcome": "Welcome to your PDF library",
+  "@homeWelcome": {
+    "description": "Line under PageWick on Home before the first PDF is opened."
+  },
+  "homePdfCount": "{count, plural, =1{1 PDF on this phone} other{{count} PDFs on this phone}}",
+  "@homePdfCount": {
+    "description": "Line under PageWick on Home: how many PDFs All PDFs lists.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeContinueReading": "Continue reading",
+  "@homeContinueReading": {
+    "description": "Label on the first Recent card, for the last PDF read."
+  },
+  "homePage": "Page {page}",
+  "@homePage": {
+    "description": "Large page number on the Continue reading card.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "homePageOf": "of {count}",
+  "@homePageOf": {
+    "description": "Under the page number on the Continue reading card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeContinueLabel": "Continue reading {name}, page {page} of {count}",
+  "@homeContinueLabel": {
+    "description": "What TalkBack reads for the Continue reading card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolPhotosToPdf": "Photos to PDF",
+  "@toolPhotosToPdf": {
+    "description": "Tool on Home: choose photos to make a new PDF."
+  },
+  "toolExtract": "Extract or split",
+  "@toolExtract": {
+    "description": "Tool on Home: extract or split pages of a PDF."
+  },
+  "pickPdfTitle": "Choose a PDF.",
+  "@pickPdfTitle": {
+    "description": "Shown above recent PDFs when a Home tool needs a PDF."
+  },
+  "pickScannedTitle": "Choose a scanned PDF. Only PDFs with pages that have no text of their own are listed.",
+  "@pickScannedTitle": {
+    "description": "Shown above the list when Recognise text needs a PDF."
+  },
+  "pickNoScanned": "No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.",
+  "@pickNoScanned": {
+    "description": "Recognise text on Home when no recent PDF needs it."
   }
 }

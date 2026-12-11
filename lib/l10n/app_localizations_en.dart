@@ -1649,4 +1649,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchableCopyFailed => 'Couldn\'t save the searchable copy.';
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
+  String get homeSeeAllRecent => 'See all recent PDFs';
+
+  @override
+  String get homeSeeAllFavourites => 'See all favourites';
+
+  @override
+  String get homeTools => 'Tools';
+
+  @override
+  String get homeWelcome => 'Welcome to your PDF library';
+
+  @override
+  String homePdfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs on this phone',
+      one: '1 PDF on this phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeContinueReading => 'Continue reading';
+
+  @override
+  String homePage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String homePageOf(int count) {
+    return 'of $count';
+  }
+
+  @override
+  String homeContinueLabel(String name, int page, int count) {
+    return 'Continue reading $name, page $page of $count';
+  }
+
+  @override
+  String get toolPhotosToPdf => 'Photos to PDF';
+
+  @override
+  String get toolExtract => 'Extract or split';
+
+  @override
+  String get pickPdfTitle => 'Choose a PDF.';
+
+  @override
+  String get pickScannedTitle =>
+      'Choose a scanned PDF. Only PDFs with pages that have no text of their own are listed.';
+
+  @override
+  String get pickNoScanned =>
+      'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.';
 }

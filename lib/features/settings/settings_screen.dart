@@ -358,8 +358,8 @@ class _StyleOption extends StatelessWidget {
   }
 }
 
-/// A few strokes of the style: its top bar with the selected-tab mark, and
-/// a list row with a reading-progress line.
+/// A few strokes of the style: its top bar, a list row with a
+/// reading-progress line, and the tab bar with the selected tab's mark.
 class _MiniScreen extends StatelessWidget {
   const _MiniScreen({
     required this.scheme,
@@ -383,10 +383,6 @@ class _MiniScreen extends StatelessWidget {
     );
     final barColor = theme.appBarTheme.backgroundColor ?? scheme.surface;
     final onBar = theme.appBarTheme.foregroundColor ?? scheme.onSurface;
-    final tabMark = switch (theme.tabBarTheme.indicator) {
-      UnderlineTabIndicator(:final borderSide) => borderSide.color,
-      _ => scheme.primary,
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -410,8 +406,6 @@ class _MiniScreen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: Tokens.space1),
-              bar(24, tabMark, height: 2),
             ],
           ),
         ),
@@ -451,6 +445,14 @@ class _MiniScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        // Home's tab bar, with the selected tab's pill.
+        Container(
+          height: 10,
+          color: decor.barBackground,
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsetsDirectional.only(start: Tokens.space2),
+          child: bar(14, decor.tabPill, height: 6),
         ),
       ],
     );
