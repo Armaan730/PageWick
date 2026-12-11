@@ -126,6 +126,12 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
   },
+  'All PDFs, as a grid': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show as grid'));
+    await tester.pumpAndSettle();
+  },
   // With a heading per letter and the letter rail.
   'All PDFs, by name': (tester) async {
     await tester.tap(find.text('All PDFs'));

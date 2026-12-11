@@ -1336,6 +1336,24 @@ abstract class AppLocalizations {
   /// **'Date modified'**
   String get allPdfsSortByDateModified;
 
+  /// No description provided for @allPdfsShowAsGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as grid'**
+  String get allPdfsShowAsGrid;
+
+  /// No description provided for @allPdfsShowAsList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as list'**
+  String get allPdfsShowAsList;
+
+  /// No description provided for @allPdfsFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get allPdfsFavourite;
+
   /// No description provided for @allPdfsNoneInFolder.
   ///
   /// In en, this message translates to:

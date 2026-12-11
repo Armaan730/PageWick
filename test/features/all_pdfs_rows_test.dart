@@ -10,6 +10,7 @@ import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/pdf_grid.dart';
 import 'package:pagewick/features/library/pdf_thumbnails.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -468,6 +469,134 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Page 48 of 212'), findsOneWidget);
+      });
+    });
+
+    group('grid', () {
+      final cards = find.byType(PdfGridCard);
+      final alphabet = [
+        for (final letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))
+          for (final n in [1, 2, 3]) _file('$letter$n.pdf'),
+      ];
+
+      testWidgets('first pages three across, and the choice is remembered', (
+        tester,
+      ) async {
+        // A phone's width (on wider screens more fit).
+        tester.view.devicePixelRatio = 2.625;
+        tester.view.physicalSize = const Size(1080, 2400);
+        addTearDown(tester.view.reset);
+        final prefs = await open(
+          tester,
+          files: [
+            for (final n in [1, 2, 3, 4]) _file('Book $n.pdf', day: n),
+          ],
+        );
+        expect(cards, findsNothing);
+        await tester.tap(find.byTooltip('Show as grid'));
+        await tester.pumpAndSettle();
+        expect(cards, findsNWidgets(4));
+        final tops = [
+          for (final n in [4, 3, 2, 1])
+            tester
+                .getTopLeft(
+                  find.byWidgetPredicate(
+                    (w) => w is PdfGridCard && w.pdf.name == 'Book $n.pdf',
+                  ),
+                )
+                .dy,
+        ];
+        // Newest first: three in the first row, the fourth below.
+        expect(tops[1], tops[0]);
+        expect(tops[2], tops[0]);
+        expect(tops[3], greaterThan(tops[0]));
+        expect(prefs.getBool('allPdfsGrid'), isTrue);
+        expect(find.byTooltip('Show as list'), findsOneWidget);
+      });
+
+      testWidgets('a card says if it is a favourite and how far it was read', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await open(
+          tester,
+          files: [_file('Novel.pdf', day: 2), _file('Menu.pdf')],
+          library: [_row('Novel.pdf', favourite: true)],
+          prefs: {'allPdfsGrid': true},
+        );
+        expect(
+          find.bySemanticsLabel('Novel.pdf, Favourite, Page 48 of 212, 2.0 KB'),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Menu.pdf, 2.0 KB'), findsOneWidget);
+        // Cards leave ".pdf" off.
+        expect(find.text('Novel'), findsOneWidget);
+        semantics.dispose();
+      });
+
+      testWidgets('by size, the headings stay', (tester) async {
+        await open(
+          tester,
+          files: [
+            _file('Small.pdf'),
+            _file('Big.pdf', size: 20 << 20),
+          ],
+          prefs: {'allPdfsGrid': true, 'allPdfsSort': 'size'},
+        );
+        expect(find.text('Over 10 MB'), findsOneWidget);
+        expect(find.text('Under 1 MB'), findsOneWidget);
+        expect(cards, findsNWidgets(2));
+      });
+
+      testWidgets('by name, no letter headings; the rail finds the letter', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          files: alphabet,
+          prefs: {'allPdfsGrid': true, 'allPdfsSort': 'name'},
+        );
+        const rail = ValueKey('letterRail');
+        // The only "A" is the rail's.
+        expect(
+          find.descendant(of: find.byKey(rail), matching: find.text('A')),
+          findsOneWidget,
+        );
+        expect(find.text('A'), findsOneWidget);
+        final letters = tester.getRect(
+          find.descendant(
+            of: find.byKey(rail),
+            matching: find.byType(Listener),
+          ),
+        );
+        await tester.tapAt(
+          Offset(letters.center.dx, letters.top + letters.height * 19.5 / 26),
+        );
+        await tester.pumpAndSettle();
+        final grid = tester.getTopLeft(find.byType(CustomScrollView));
+        expect(tester.getTopLeft(find.text('T1')).dy, greaterThan(grid.dy));
+        // T1 starts its row, at the top (below the grid's own 8).
+        final t1 = find.byWidgetPredicate(
+          (w) => w is PdfGridCard && w.pdf.name == 'T1.pdf',
+        );
+        expect(tester.getTopLeft(t1).dy, closeTo(grid.dy + 8, 1));
+      });
+
+      testWidgets('cards fit at 200% text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(
+          tester,
+          files: [
+            _file('A field guide to the birds of the eastern seaboard.pdf'),
+            _file('Thermodynamics lecture notes.pdf'),
+            _file('Novel.pdf'),
+          ],
+          library: [_row('Novel.pdf', favourite: true)],
+          prefs: {'allPdfsGrid': true},
+        );
+        expect(tester.takeException(), isNull);
+        expect(cards, findsNWidgets(3));
       });
     });
 

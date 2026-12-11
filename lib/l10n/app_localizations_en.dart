@@ -710,6 +710,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allPdfsSortByDateModified => 'Date modified';
 
   @override
+  String get allPdfsShowAsGrid => 'Show as grid';
+
+  @override
+  String get allPdfsShowAsList => 'Show as list';
+
+  @override
+  String get allPdfsFavourite => 'Favourite';
+
+  @override
   String allPdfsNoneInFolder(String folder) {
     return 'No PDFs in $folder.';
   }

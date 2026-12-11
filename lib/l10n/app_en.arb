@@ -393,6 +393,9 @@
   "allPdfsGroup1To10Mb": "1 to 10 MB",
   "allPdfsGroupUnder1Mb": "Under 1 MB",
   "allPdfsSortByDateModified": "Date modified",
+  "allPdfsShowAsGrid": "Show as grid",
+  "allPdfsShowAsList": "Show as list",
+  "allPdfsFavourite": "Favourite",
   "allPdfsNoneInFolder": "No PDFs in {folder}.",
   "@allPdfsNoneInFolder": {
     "placeholders": {

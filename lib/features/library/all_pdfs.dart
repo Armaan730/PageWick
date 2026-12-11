@@ -21,6 +21,7 @@ import '../opening/open_document_screen.dart';
 import 'folder_view.dart' show NoAccessView, formatBytes;
 import 'letter_rail.dart';
 import 'library_repository.dart';
+import 'pdf_grid.dart';
 import 'pdf_groups.dart';
 import 'pdf_thumbnails.dart';
 import 'recent_list.dart' show ListThumbnail, hashFileProvider;
@@ -93,6 +94,21 @@ class AllPdfsSortNotifier extends Notifier<AllPdfsSort> {
 
 final allPdfsSortProvider = NotifierProvider<AllPdfsSortNotifier, AllPdfsSort>(
   AllPdfsSortNotifier.new,
+);
+
+/// Whether All PDFs shows first pages in a grid (true) or rows. Remembered.
+class AllPdfsGridNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(settingsStoreProvider).allPdfsGrid;
+
+  void toggle() {
+    state = !state;
+    unawaited(ref.read(settingsStoreProvider).setAllPdfsGrid(state));
+  }
+}
+
+final allPdfsGridProvider = NotifierProvider<AllPdfsGridNotifier, bool>(
+  AllPdfsGridNotifier.new,
 );
 
 /// Keeps PDFs whose name contains [query] (ignoring case) and that [keep]
@@ -251,6 +267,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
             children: [
               Expanded(child: _searchField(context, l10n)),
               const _SortMenu(),
+              const _ViewSwitch(),
             ],
           ),
         ),
@@ -356,31 +373,101 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
       now: DateTime.now(),
       firstDayOfWeek: MaterialLocalizations.of(context).firstDayOfWeekIndex,
     );
-    final metrics = _ListMetrics.of(context);
-    // The list as headings and rows, with each one's height, so the list
-    // knows where every heading is without building the rows above it.
-    final entries = <Object>[];
-    final extents = <double>[];
-    final headingAt = <double>[];
-    var offset = 0.0;
-    for (final group in groups) {
-      headingAt.add(offset);
-      entries.add(group);
-      extents.add(metrics.heading);
-      offset += metrics.heading;
-      for (final pdf in group.pdfs) {
-        final document = libraryRowFor(library, pdf);
-        final extent = metrics.row(opened: (document?.pageCount ?? 0) > 0);
-        entries.add((pdf: pdf, document: document));
-        extents.add(extent);
-        offset += extent;
-      }
-    }
     final insets = readableInsets(context);
-    final list = RefreshIndicator(
-      onRefresh: () => ref.refresh(allPdfsProvider.future),
+    final grid = ref.watch(allPdfsGridProvider);
+    final rail = sort == AllPdfsSort.name;
+    final listMetrics = _ListMetrics.of(context);
+    late final double Function(int letter) letterAt;
+    Widget scrollable;
+    if (grid) {
+      // Cards start at the screen's edge spacing, and stay clear of the
+      // letter rail.
+      final start = Tokens.space4;
+      final end = rail ? LetterRail.slotWidth + Tokens.space1 : Tokens.space4;
+      final width = MediaQuery.sizeOf(context).width - insets.horizontal;
+      final metrics = GridMetrics(
+        width: width - start - end,
+        scaler: MediaQuery.textScalerOf(context),
+      );
+      final cards = EdgeInsetsDirectional.fromSTEB(
+        insets.left + start,
+        0,
+        insets.right + end,
+        0,
+      );
+      SliverGrid cardsOf(List<PdfFileInfo> pdfs) => SliverGrid(
+        gridDelegate: metrics.delegate,
+        delegate: SliverChildBuilderDelegate(
+          (context, i) => PdfGridCard(
+            pdf: pdfs[i],
+            document: libraryRowFor(library, pdfs[i]),
+            metrics: metrics,
+          ),
+          childCount: pdfs.length,
+        ),
+      );
+      const top = Tokens.space2;
+      scrollable = CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          // By name, no letter headings: most would sit over one card. The
+          // rail jumps to the row holding the letter's first card.
+          if (rail)
+            SliverPadding(
+              padding: cards.add(const EdgeInsets.only(top: top)),
+              sliver: cardsOf(pdfs),
+            )
+          else
+            for (final group in groups) ...[
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: insets.left),
+                sliver: SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: listMetrics.heading,
+                    child: _GroupHeading(
+                      label: _groupLabel(l10n, group.key),
+                      metrics: listMetrics,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(padding: cards, sliver: cardsOf(group.pdfs)),
+            ],
+          const SliverPadding(padding: EdgeInsets.only(bottom: Tokens.space4)),
+        ],
+      );
+      final firstCard = <int>[];
+      var count = 0;
+      for (final group in groups) {
+        firstCard.add(count);
+        count += group.pdfs.length;
+      }
+      // The row at the top, with the grid's gap above it as at the start.
+      letterAt = (i) => metrics.rowTop(firstCard[i]);
+    } else {
+      // The list as headings and rows, with each one's height, so the list
+      // knows where every heading is without building the rows above it.
+      final entries = <Object>[];
+      final extents = <double>[];
+      final headingAt = <double>[];
+      var offset = 0.0;
+      for (final group in groups) {
+        headingAt.add(offset);
+        entries.add(group);
+        extents.add(listMetrics.heading);
+        offset += listMetrics.heading;
+        for (final pdf in group.pdfs) {
+          final document = libraryRowFor(library, pdf);
+          final extent = listMetrics.row(
+            opened: (document?.pageCount ?? 0) > 0,
+          );
+          entries.add((pdf: pdf, document: document));
+          extents.add(extent);
+          offset += extent;
+        }
+      }
       // Builds only visible rows: phones can hold thousands.
-      child: ListView.builder(
+      scrollable = ListView.builder(
         controller: _scroll,
         padding: insets,
         itemCount: entries.length,
@@ -388,18 +475,23 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
         itemBuilder: (context, i) => switch (entries[i]) {
           final PdfGroup group => _GroupHeading(
             label: _groupLabel(l10n, group.key),
-            metrics: metrics,
+            metrics: listMetrics,
           ),
           (:final PdfFileInfo pdf, :final Document? document) => _PdfRow(
             pdf: pdf,
             document: document,
-            metrics: metrics,
+            metrics: listMetrics,
           ),
           _ => const SizedBox.shrink(),
         },
-      ),
+      );
+      letterAt = (i) => headingAt[i];
+    }
+    final list = RefreshIndicator(
+      onRefresh: () => ref.refresh(allPdfsProvider.future),
+      child: scrollable,
     );
-    if (sort != AllPdfsSort.name) return list;
+    if (!rail) return list;
     return Stack(
       children: [
         list,
@@ -413,7 +505,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
             key: const ValueKey('letterRail'),
             letters: [for (final group in groups) group.key],
             onLetter: (i) => _scroll.jumpTo(
-              math.min(headingAt[i], _scroll.position.maxScrollExtent),
+              math.min(letterAt(i), _scroll.position.maxScrollExtent),
             ),
           ),
         ),
@@ -761,10 +853,8 @@ class _PdfRow extends ConsumerWidget {
   }
 }
 
-/// A row's first page: the one saved when it was opened, or one drawn for
-/// this list. Drawn only while the list is on screen: a tab or a screen
-/// covering it pauses the drawing (Flutter turns its tickers off).
-class _RowPage extends ConsumerWidget {
+/// A row's first page, 40 by 56.
+class _RowPage extends StatelessWidget {
   const _RowPage({required this.pdf, required this.saved});
 
   /// As tall as [ListThumbnail].
@@ -774,13 +864,11 @@ class _RowPage extends ConsumerWidget {
   final String? saved;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (saved != null) return ListThumbnail(path: saved);
-    final drawn = TickerMode.valuesOf(context).enabled
-        ? ref.watch(pdfThumbnailProvider(pdf)).value
-        : ref.read(pdfThumbnailsProvider).known(pdf);
-    return ListThumbnail(path: drawn);
-  }
+  Widget build(BuildContext context) => PdfFirstPage(
+    pdf: pdf,
+    saved: saved,
+    builder: (path) => ListThumbnail(path: path),
+  );
 }
 
 class _SortMenu extends ConsumerWidget {
@@ -808,6 +896,25 @@ class _SortMenu extends ConsumerWidget {
         item(AllPdfsSort.name, l10n.sortByName),
         item(AllPdfsSort.size, l10n.sortBySize),
       ],
+    );
+  }
+}
+
+/// Show as grid / Show as list.
+class _ViewSwitch extends ConsumerWidget {
+  const _ViewSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final grid = ref.watch(allPdfsGridProvider);
+    return IconButton(
+      icon: Icon(
+        grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      tooltip: grid ? l10n.allPdfsShowAsList : l10n.allPdfsShowAsGrid,
+      onPressed: ref.read(allPdfsGridProvider.notifier).toggle,
     );
   }
 }

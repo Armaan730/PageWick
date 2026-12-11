@@ -158,6 +158,14 @@ class SettingsStore {
       ? _prefs.remove(_allPdfsSearchKey)
       : _prefs.setString(_allPdfsSearchKey, text);
 
+  static const _allPdfsGridKey = 'allPdfsGrid';
+
+  /// Whether All PDFs shows first pages in a grid rather than a list.
+  bool get allPdfsGrid => _prefs.getBool(_allPdfsGridKey) ?? false;
+
+  Future<void> setAllPdfsGrid(bool grid) =>
+      _prefs.setBool(_allPdfsGridKey, grid);
+
   static const _newPdfPageSizeKey = 'newPdfPageSize';
 
   /// The page size last chosen for a PDF made from photos; null until one
