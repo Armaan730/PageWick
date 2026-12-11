@@ -18,6 +18,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Flutter 3.50
 
+- **A list given its rows' heights (`itemExtentBuilder`) must get them exactly right**, or rows are cut or overlap with no warning. Text that falls back to another font (a Hindi or Arabic name) can make a line taller than the style suggests; give every line `StrutStyle.fromTextStyle(style, forceStrutHeight: true)` and measure with a `TextPainter` using the same strut and the context's `TextScaler`, as `_ListMetrics` in `all_pdfs.dart` does.
 - **A quick second tap can't push a second screen**: after any navigation the Navigator absorbs pointer events until the next frame, so `onPressed: () => Navigator.push(...)` needs no guard (checked with a double-tap test on Crop, 2026-12-07). What it doesn't cover is a tap that starts something outside Flutter, such as the photo picker or the scanner, where the screen stays up until Android shows the activity: guard those (`_getPhotos` in `photos_to_pdf_screen.dart`), or the second call gets Android's "already open" error.
 - **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Older tutorials use the old import.
 - **A `Center` (or `ReadableWidth`, which wraps one) in `bottomNavigationBar` takes the whole screen.** The bar gets loose constraints up to the full height, and `Center` grows to fill them, so the body is left with zero height and nothing in it is built (no error). Give the bar padding instead (`readableInsets`).

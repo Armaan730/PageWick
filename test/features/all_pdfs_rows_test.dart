@@ -18,8 +18,13 @@ import '../helpers.dart';
 
 const _folder = '/storage/emulated/0/Download';
 
-PdfFileInfo _file(String name, {int day = 1, int size = 2048}) => PdfFileInfo(
-  path: '$_folder/$name',
+PdfFileInfo _file(
+  String name, {
+  int day = 1,
+  int size = 2048,
+  String folder = _folder,
+}) => PdfFileInfo(
+  path: '$folder/$name',
   name: name,
   sizeBytes: size,
   modified: DateTime(2026, 11, day),
@@ -233,6 +238,237 @@ void main() {
       final names = ['Notes a.pdf', 'Notes b.pdf', 'Novel.pdf'];
       final tops = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
       expect(tops, orderedEquals([...tops]..sort()));
+    });
+
+    group('chips', () {
+      const books = '/storage/emulated/0/Books';
+      final files = [
+        _file('Novel.pdf', day: 3),
+        _file('Menu.pdf', day: 2),
+        _file('Atlas.pdf', day: 1, folder: books),
+      ];
+      final library = [_row('Novel.pdf', favourite: true)];
+
+      List<String> listed(WidgetTester tester) => [
+        for (final name in ['Novel.pdf', 'Menu.pdf', 'Atlas.pdf'])
+          if (find.text(name).evaluate().isNotEmpty) name,
+      ];
+
+      Future<void> chip(WidgetTester tester, String label) async {
+        await tester.tap(find.widgetWithText(ChoiceChip, label));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('All, Favourites, Not opened yet, then folders', (
+        tester,
+      ) async {
+        await open(tester, files: files, library: library);
+        final labels = [
+          for (final c in tester.widgetList<ChoiceChip>(
+            find.byType(ChoiceChip),
+          ))
+            ((c.label as Text).data!),
+        ];
+        // Download holds two PDFs, Books one.
+        expect(labels, [
+          'All',
+          'Favourites',
+          'Not opened yet',
+          'Download',
+          'Books',
+        ]);
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'All'))
+              .selected,
+          isTrue,
+        );
+      });
+
+      testWidgets('each chip shows its PDFs, and is remembered', (
+        tester,
+      ) async {
+        final prefs = await open(tester, files: files, library: library);
+        await chip(tester, 'Favourites');
+        expect(listed(tester), ['Novel.pdf']);
+        await chip(tester, 'Not opened yet');
+        expect(listed(tester), ['Menu.pdf', 'Atlas.pdf']);
+        await chip(tester, 'Books');
+        expect(listed(tester), ['Atlas.pdf']);
+        expect(prefs.getString('allPdfsShow'), 'folder:$books');
+      });
+
+      testWidgets('search and a chip work together', (tester) async {
+        await open(
+          tester,
+          files: files,
+          library: library,
+          prefs: {'allPdfsShow': 'notOpened'},
+        );
+        await tester.enterText(find.byType(TextField), 'at');
+        await tester.pumpAndSettle();
+        expect(listed(tester), ['Atlas.pdf']);
+      });
+
+      testWidgets('empty Favourites says how to add one', (tester) async {
+        await open(tester, files: [_file('Menu.pdf')]);
+        await chip(tester, 'Favourites');
+        expect(
+          find.text('No favourites yet. Tap the star next to a PDF to add it.'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('with every PDF opened, Not opened yet says so', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          files: [_file('Novel.pdf')],
+          library: [_row('Novel.pdf')],
+        );
+        await chip(tester, 'Not opened yet');
+        expect(
+          find.text("You've opened every PDF on this phone."),
+          findsOneWidget,
+        );
+        await tester.enterText(find.byType(TextField), 'moss');
+        await tester.pumpAndSettle();
+        expect(find.text('No PDFs match "moss".'), findsOneWidget);
+      });
+
+      testWidgets('a remembered folder that has no PDFs now shows All', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          files: [_file('Menu.pdf')],
+          prefs: {'allPdfsShow': 'folder:/storage/emulated/0/Gone'},
+        );
+        expect(find.text('Menu.pdf'), findsOneWidget);
+        expect(
+          tester
+              .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'All'))
+              .selected,
+          isTrue,
+        );
+      });
+    });
+
+    group('headings and the letter rail', () {
+      const rail = ValueKey('letterRail');
+      // The list, not the row of chips.
+      final listed = find.byWidgetPredicate(
+        (w) => w is ListView && w.scrollDirection == Axis.vertical,
+      );
+
+      /// The heading [text] in the list (the rail has letters too).
+      Finder heading(String text) =>
+          find.descendant(of: listed, matching: find.text(text));
+
+      /// Three PDFs for each letter, enough to scroll a long way.
+      final alphabet = [
+        for (final letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))
+          for (final n in [1, 2, 3]) _file('$letter$n.pdf'),
+      ];
+
+      /// Touches the rail at the place of letter [index] out of [count].
+      Offset railAt(WidgetTester tester, int index, int count) {
+        final letters = tester.getRect(
+          find.descendant(
+            of: find.byKey(rail),
+            matching: find.byType(Listener),
+          ),
+        );
+        return Offset(
+          letters.center.dx,
+          letters.top + letters.height * (index + 0.5) / count,
+        );
+      }
+
+      testWidgets('by size: biggest first, under its heading', (tester) async {
+        const mb = 1024 * 1024;
+        await open(
+          tester,
+          files: [
+            _file('Small.pdf', size: 2048),
+            _file('Big.pdf', size: 20 * mb),
+          ],
+          prefs: {'allPdfsSort': 'size'},
+        );
+        final tops = [
+          for (final text in [
+            'Over 10 MB',
+            'Big.pdf',
+            'Under 1 MB',
+            'Small.pdf',
+          ])
+            tester.getTopLeft(find.text(text)).dy,
+        ];
+        expect(tops, orderedEquals([...tops]..sort()));
+        // No PDF between 1 and 10 MB, so no heading for them.
+        expect(find.text('1 to 10 MB'), findsNothing);
+        expect(find.byKey(rail), findsNothing);
+      });
+
+      testWidgets('by date: no letter rail', (tester) async {
+        await open(tester, files: alphabet);
+        expect(find.byKey(rail), findsNothing);
+      });
+
+      testWidgets('by name: a heading per letter, and the rail jumps', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          files: alphabet,
+          // An opened PDF, so rows of both heights are above the jump.
+          library: [_row('B2.pdf')],
+          prefs: {'allPdfsSort': 'name'},
+        );
+        expect(heading('A'), findsOneWidget);
+        expect(find.byKey(rail), findsOneWidget);
+        expect(heading('T'), findsNothing);
+
+        await tester.tapAt(railAt(tester, 19, 26));
+        await tester.pumpAndSettle();
+        // T's heading at the top of the list, its words below its gap.
+        final listTop = tester.getTopLeft(listed).dy;
+        expect(tester.getTopLeft(heading('T')).dy, closeTo(listTop + 16, 1));
+        expect(find.text('T1.pdf'), findsOneWidget);
+        expect(heading('A'), findsNothing);
+      });
+
+      testWidgets('sliding along the rail follows the finger', (tester) async {
+        await open(tester, files: alphabet, prefs: {'allPdfsSort': 'name'});
+        final start = railAt(tester, 0, 26);
+        final gesture = await tester.startGesture(start);
+        await tester.pump();
+        await gesture.moveTo(railAt(tester, 12, 26));
+        await tester.pump();
+        expect(
+          tester.getTopLeft(heading('M')).dy,
+          closeTo(tester.getTopLeft(listed).dy + 16, 1),
+        );
+        // To the end: the list stops at its end, with Z showing.
+        await gesture.moveTo(railAt(tester, 25, 26));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(find.text('Z3.pdf').hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('rows and headings fit at 200% text', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(
+          tester,
+          files: alphabet.take(9).toList(),
+          library: [_row('A1.pdf', favourite: true)],
+          prefs: {'allPdfsSort': 'name'},
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.text('Page 48 of 212'), findsOneWidget);
+      });
     });
 
     testWidgets('a new sort and search are saved', (tester) async {

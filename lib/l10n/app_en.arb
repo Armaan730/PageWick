@@ -380,6 +380,27 @@
   "allPdfsSearchHint": "Search PDFs by name",
   "allPdfsClearSearch": "Clear search",
   "allPdfsEmpty": "No PDFs found on this phone.",
+  "allPdfsShowAll": "All",
+  "allPdfsShowNotOpened": "Not opened yet",
+  "allPdfsShowLabel": "Show",
+  "allPdfsNoFavourites": "No favourites yet. Tap the star next to a PDF to add it.",
+  "allPdfsAllOpened": "You've opened every PDF on this phone.",
+  "allPdfsGroupToday": "Today",
+  "allPdfsGroupThisWeek": "This week",
+  "allPdfsGroupThisMonth": "This month",
+  "allPdfsGroupThisYear": "Earlier this year",
+  "allPdfsGroupOver10Mb": "Over 10 MB",
+  "allPdfsGroup1To10Mb": "1 to 10 MB",
+  "allPdfsGroupUnder1Mb": "Under 1 MB",
+  "allPdfsSortByDateModified": "Date modified",
+  "allPdfsNoneInFolder": "No PDFs in {folder}.",
+  "@allPdfsNoneInFolder": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "allPdfsNoMatch": "No PDFs match \"{query}\".",
   "@allPdfsNoMatch": {
     "placeholders": {

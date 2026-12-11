@@ -670,6 +670,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allPdfsEmpty => 'No PDFs found on this phone.';
 
   @override
+  String get allPdfsShowAll => 'All';
+
+  @override
+  String get allPdfsShowNotOpened => 'Not opened yet';
+
+  @override
+  String get allPdfsShowLabel => 'Show';
+
+  @override
+  String get allPdfsNoFavourites =>
+      'No favourites yet. Tap the star next to a PDF to add it.';
+
+  @override
+  String get allPdfsAllOpened => 'You\'ve opened every PDF on this phone.';
+
+  @override
+  String get allPdfsGroupToday => 'Today';
+
+  @override
+  String get allPdfsGroupThisWeek => 'This week';
+
+  @override
+  String get allPdfsGroupThisMonth => 'This month';
+
+  @override
+  String get allPdfsGroupThisYear => 'Earlier this year';
+
+  @override
+  String get allPdfsGroupOver10Mb => 'Over 10 MB';
+
+  @override
+  String get allPdfsGroup1To10Mb => '1 to 10 MB';
+
+  @override
+  String get allPdfsGroupUnder1Mb => 'Under 1 MB';
+
+  @override
+  String get allPdfsSortByDateModified => 'Date modified';
+
+  @override
+  String allPdfsNoneInFolder(String folder) {
+    return 'No PDFs in $folder.';
+  }
+
+  @override
   String allPdfsNoMatch(String query) {
     return 'No PDFs match \"$query\".';
   }

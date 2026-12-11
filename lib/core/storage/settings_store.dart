@@ -139,6 +139,15 @@ class SettingsStore {
   Future<void> setAllPdfsSort(String sort) =>
       _prefs.setString(_allPdfsSortKey, sort);
 
+  static const _allPdfsShowKey = 'allPdfsShow';
+
+  /// Which chip is on in All PDFs: "all", "favourites", "notOpened" or
+  /// "folder:" and the folder's path.
+  String get allPdfsShow => _prefs.getString(_allPdfsShowKey) ?? 'all';
+
+  Future<void> setAllPdfsShow(String show) =>
+      _prefs.setString(_allPdfsShowKey, show);
+
   static const _allPdfsSearchKey = 'allPdfsSearch';
 
   /// What was last typed in All PDFs' search field, kept so the list looks

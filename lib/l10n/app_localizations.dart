@@ -1258,6 +1258,90 @@ abstract class AppLocalizations {
   /// **'No PDFs found on this phone.'**
   String get allPdfsEmpty;
 
+  /// No description provided for @allPdfsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allPdfsShowAll;
+
+  /// No description provided for @allPdfsShowNotOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Not opened yet'**
+  String get allPdfsShowNotOpened;
+
+  /// No description provided for @allPdfsShowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get allPdfsShowLabel;
+
+  /// No description provided for @allPdfsNoFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet. Tap the star next to a PDF to add it.'**
+  String get allPdfsNoFavourites;
+
+  /// No description provided for @allPdfsAllOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve opened every PDF on this phone.'**
+  String get allPdfsAllOpened;
+
+  /// No description provided for @allPdfsGroupToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get allPdfsGroupToday;
+
+  /// No description provided for @allPdfsGroupThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get allPdfsGroupThisWeek;
+
+  /// No description provided for @allPdfsGroupThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get allPdfsGroupThisMonth;
+
+  /// No description provided for @allPdfsGroupThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier this year'**
+  String get allPdfsGroupThisYear;
+
+  /// No description provided for @allPdfsGroupOver10Mb.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 10 MB'**
+  String get allPdfsGroupOver10Mb;
+
+  /// No description provided for @allPdfsGroup1To10Mb.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 10 MB'**
+  String get allPdfsGroup1To10Mb;
+
+  /// No description provided for @allPdfsGroupUnder1Mb.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 1 MB'**
+  String get allPdfsGroupUnder1Mb;
+
+  /// No description provided for @allPdfsSortByDateModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Date modified'**
+  String get allPdfsSortByDateModified;
+
+  /// No description provided for @allPdfsNoneInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs in {folder}.'**
+  String allPdfsNoneInFolder(String folder);
+
   /// No description provided for @allPdfsNoMatch.
   ///
   /// In en, this message translates to:
