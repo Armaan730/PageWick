@@ -1420,6 +1420,60 @@ abstract class AppLocalizations {
   /// **'Couldn\'t move the PDFs to the trash.'**
   String get allPdfsTrashFailed;
 
+  /// No description provided for @allPdfsMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get allPdfsMove;
+
+  /// No description provided for @moveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Move 1 PDF to} other{Move {count} PDFs to}}'**
+  String moveTitle(int count);
+
+  /// No description provided for @moveAlreadyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Already here'**
+  String get moveAlreadyHere;
+
+  /// No description provided for @moveShowFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Show folders in {name}'**
+  String moveShowFolders(String name);
+
+  /// No description provided for @moveHideFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide folders in {name}'**
+  String moveHideFolders(String name);
+
+  /// No description provided for @allPdfsMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Moved 1 PDF to {folder}} other{Moved {count} PDFs to {folder}}}'**
+  String allPdfsMoved(int count, String folder);
+
+  /// No description provided for @allPdfsMovedSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {moved} of {total} PDFs to {folder}. The others couldn\'t be moved.'**
+  String allPdfsMovedSome(int moved, int total, String folder);
+
+  /// No description provided for @allPdfsMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the PDFs.'**
+  String get allPdfsMoveFailed;
+
+  /// No description provided for @allPdfsMoveBackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t put the PDFs back.'**
+  String get allPdfsMoveBackFailed;
+
   /// No description provided for @allPdfsDeleteTitle.
   ///
   /// In en, this message translates to:
@@ -3099,6 +3153,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All folders'**
   String get foldersAll;
+
+  /// Heading inside a folder, over its subfolders (the PDFs follow under foldersLoosePdfs).
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get folderSubfolders;
+
+  /// TalkBack label for the row of folder names at the top of a folder, each a button going back to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you are'**
+  String get folderPathLabel;
+
+  /// No description provided for @folderChooseStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose storage'**
+  String get folderChooseStorage;
 }
 
 class _AppLocalizationsDelegate

@@ -58,6 +58,11 @@ abstract interface class DocumentSource {
   /// other apps (and [allPdfs]) see its new size and date.
   Future<void> scanFile(String path);
 
+  /// Has the system's media index look at [paths] again after files were
+  /// moved (the old paths leave it, the new ones join), and completes once
+  /// it has, so [allPdfs] lists them where they are now.
+  Future<void> scanFiles(List<String> paths);
+
   /// Lets the user choose photos with Android's photo picker (or the file
   /// picker on phones without it) and returns the paths of copies in the
   /// app's cache, in the order they were chosen. Empty when they cancel.

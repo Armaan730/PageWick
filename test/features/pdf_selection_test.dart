@@ -5,7 +5,9 @@ import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/move_to_screen.dart';
 import 'package:pagewick/features/library/pdf_grid.dart';
 import 'package:pagewick/features/library/pdf_selection.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
@@ -43,6 +45,8 @@ void main() {
     _file('Atlas.pdf', day: 3),
   ];
 
+  late FakePdfMover mover;
+
   Future<FakeDocumentSource> open(
     WidgetTester tester, {
     List<Document> library = const [],
@@ -51,9 +55,23 @@ void main() {
     List<({String path, String name})>? shared,
   }) async {
     final source = FakeDocumentSource()..pdfsOnDevice = files;
+    // Storage holds Download (these PDFs) and an empty Documents.
+    final folders = <String, List<FolderEntry>>{
+      '/storage/emulated/0': [
+        for (final name in ['Download', 'Documents'])
+          FolderEntry(
+            path: '/storage/emulated/0/$name',
+            isDirectory: true,
+            modified: DateTime(2026),
+          ),
+      ],
+    };
+    mover = FakePdfMover(source, folders: folders);
     await pumpApp(
       tester,
       source: source,
+      folders: folders,
+      mover: mover,
       startOnFolders: false,
       recent: library,
       db: db,
@@ -236,6 +254,68 @@ void main() {
     expect(find.text("Couldn't move the PDFs to the trash."), findsOneWidget);
     expect(find.text('1 selected'), findsOneWidget);
     expect(find.text('Menu.pdf'), findsOneWidget);
+  });
+
+  group('Move', () {
+    testWidgets('moves them to the folder chosen, with Undo', (tester) async {
+      await open(tester);
+      await hold(tester, 'Novel.pdf');
+      await tap(tester, 'Menu.pdf');
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MoveToScreen), findsOneWidget);
+      expect(find.text('Move 2 PDFs to'), findsOneWidget);
+      // Every folder under the phone's storage; theirs is greyed.
+      expect(find.text('Storage'), findsOneWidget);
+      expect(find.text('Already here'), findsOneWidget);
+      await tester.tap(find.text('Download'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MoveToScreen), findsOneWidget);
+      expect(mover.requests, isEmpty);
+
+      await tester.tap(find.text('Documents'));
+      await tester.pumpAndSettle();
+      final (paths, folder) = mover.requests.single;
+      expect(paths, ['$_folder/Novel.pdf', '$_folder/Menu.pdf']);
+      expect(folder, '/storage/emulated/0/Documents');
+      expect(find.byType(MoveToScreen), findsNothing);
+      expect(stopSelecting, findsNothing);
+      expect(find.text('Moved 2 PDFs to Documents'), findsOneWidget);
+      // All PDFs reads them again, in their new folder.
+      expect(find.textContaining('Documents, '), findsNWidgets(2));
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(mover.undone, hasLength(1));
+      expect(find.textContaining('Documents, '), findsNothing);
+    });
+
+    testWidgets('Back from the folders keeps the selection', (tester) async {
+      await open(tester);
+      await hold(tester, 'Menu.pdf');
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MoveToScreen), findsNothing);
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(mover.requests, isEmpty);
+    });
+
+    testWidgets('if they can\'t be moved, it says so', (tester) async {
+      await open(tester);
+      mover.allow = false;
+      await hold(tester, 'Menu.pdf');
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Documents'));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Couldn't move the PDFs."), findsOneWidget);
+      expect(find.textContaining('Download, '), findsNWidgets(3));
+    });
   });
 
   testWidgets('in the grid, holding a card selects it too', (tester) async {

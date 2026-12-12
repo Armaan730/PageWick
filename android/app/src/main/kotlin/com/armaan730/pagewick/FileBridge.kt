@@ -28,6 +28,7 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
@@ -131,6 +132,7 @@ class FileBridge(
                 )
                 result.success(null)
             }
+            "scanFiles" -> scanFiles(call.argument<List<String>>("paths")!!, result)
             "pickFile" -> pickFile(call.argument<List<String>>("mimeTypes")!!, result)
             "pickImages" -> pickImages(call.argument<Boolean>("fresh") == true, result)
             "printPdf" -> printPdf(
@@ -599,6 +601,21 @@ class FileBridge(
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
     }.getOrNull()
+
+    // ---- scanFiles ------------------------------------------------------------
+
+    /**
+     * Has the media index look at [paths] again (files moved: the old paths
+     * leave the index, the new ones join it) and answers once it has seen
+     * all of them, so the lists Dart reads next are up to date.
+     */
+    private fun scanFiles(paths: List<String>, result: MethodChannel.Result) {
+        if (paths.isEmpty()) return result.success(null)
+        val left = AtomicInteger(paths.size)
+        MediaScannerConnection.scanFile(context, paths.toTypedArray(), null) { _, _ ->
+            if (left.decrementAndGet() == 0) main.post { result.success(null) }
+        }
+    }
 
     // ---- trashFiles -----------------------------------------------------------
 

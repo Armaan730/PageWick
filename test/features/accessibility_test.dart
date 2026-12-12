@@ -136,6 +136,18 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.longPress(first);
     await tester.pumpAndSettle();
   },
+  // Move's folders: a tree with arrows, one greyed.
+  'Move to': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    final first = find.textContaining('Quarterly report');
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+  },
   'All PDFs, as a grid': (tester) async {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();

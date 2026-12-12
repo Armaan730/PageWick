@@ -762,6 +762,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allPdfsTrashFailed => 'Couldn\'t move the PDFs to the trash.';
 
   @override
+  String get allPdfsMove => 'Move';
+
+  @override
+  String moveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move $count PDFs to',
+      one: 'Move 1 PDF to',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moveAlreadyHere => 'Already here';
+
+  @override
+  String moveShowFolders(String name) {
+    return 'Show folders in $name';
+  }
+
+  @override
+  String moveHideFolders(String name) {
+    return 'Hide folders in $name';
+  }
+
+  @override
+  String allPdfsMoved(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Moved $count PDFs to $folder',
+      one: 'Moved 1 PDF to $folder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allPdfsMovedSome(int moved, int total, String folder) {
+    return 'Moved $moved of $total PDFs to $folder. The others couldn\'t be moved.';
+  }
+
+  @override
+  String get allPdfsMoveFailed => 'Couldn\'t move the PDFs.';
+
+  @override
+  String get allPdfsMoveBackFailed => 'Couldn\'t put the PDFs back.';
+
+  @override
   String allPdfsDeleteTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1900,4 +1949,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get foldersAll => 'All folders';
+
+  @override
+  String get folderSubfolders => 'Folders';
+
+  @override
+  String get folderPathLabel => 'Where you are';
+
+  @override
+  String get folderChooseStorage => 'Choose storage';
 }

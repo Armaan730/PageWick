@@ -424,6 +424,43 @@
     }
   },
   "allPdfsTrashFailed": "Couldn't move the PDFs to the trash.",
+  "allPdfsMove": "Move",
+  "moveTitle": "{count, plural, =1{Move 1 PDF to} other{Move {count} PDFs to}}",
+  "@moveTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "moveAlreadyHere": "Already here",
+  "moveShowFolders": "Show folders in {name}",
+  "@moveShowFolders": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "moveHideFolders": "Hide folders in {name}",
+  "@moveHideFolders": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "allPdfsMoved": "{count, plural, =1{Moved 1 PDF to {folder}} other{Moved {count} PDFs to {folder}}}",
+  "@allPdfsMoved": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "folder": { "type": "String" }
+    }
+  },
+  "allPdfsMovedSome": "Moved {moved} of {total} PDFs to {folder}. The others couldn't be moved.",
+  "@allPdfsMovedSome": {
+    "placeholders": {
+      "moved": { "type": "int" },
+      "total": { "type": "int" },
+      "folder": { "type": "String" }
+    }
+  },
+  "allPdfsMoveFailed": "Couldn't move the PDFs.",
+  "allPdfsMoveBackFailed": "Couldn't put the PDFs back.",
   "allPdfsDeleteTitle": "{count, plural, =1{Delete 1 PDF?} other{Delete {count} PDFs?}}",
   "@allPdfsDeleteTitle": {
     "placeholders": {
@@ -1264,5 +1301,14 @@
     }
   },
   "foldersPinned": "Pinned",
-  "foldersAll": "All folders"
+  "foldersAll": "All folders",
+  "folderSubfolders": "Folders",
+  "@folderSubfolders": {
+    "description": "Heading inside a folder, over its subfolders (the PDFs follow under foldersLoosePdfs)."
+  },
+  "folderPathLabel": "Where you are",
+  "@folderPathLabel": {
+    "description": "TalkBack label for the row of folder names at the top of a folder, each a button going back to it."
+  },
+  "folderChooseStorage": "Choose storage"
 }

@@ -261,7 +261,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
             children: [
               Expanded(child: _searchField(context, l10n)),
               const _SortMenu(),
-              const _ViewSwitch(),
+              const PdfViewSwitch(),
             ],
           ),
         ),
@@ -622,9 +622,10 @@ class _SortMenu extends ConsumerWidget {
   }
 }
 
-/// Show as grid / Show as list.
-class _ViewSwitch extends ConsumerWidget {
-  const _ViewSwitch();
+/// Show as grid / Show as list, on All PDFs and inside a folder (one choice
+/// for both).
+class PdfViewSwitch extends ConsumerWidget {
+  const PdfViewSwitch({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

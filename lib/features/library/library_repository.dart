@@ -243,6 +243,14 @@ class LibraryRepository {
         ),
       );
 
+  /// The file at [from] was moved to [to] (Move in the library): its rows
+  /// follow it, so it keeps its place in Recent, its star, bookmarks and
+  /// annotations, and isn't hashed again (size and date are unchanged).
+  Future<void> movePath(String from, String to) =>
+      (_db.update(_db.documents)..where((d) => d.path.equals(from))).write(
+        DocumentsCompanion(path: Value(to), displayName: Value(p.basename(to))),
+      );
+
   /// Forgets every document stored at [path] (an imported copy being
   /// deleted). Returns their hashes, so their thumbnails can go too.
   Future<List<String>> forgetPath(String path) async {

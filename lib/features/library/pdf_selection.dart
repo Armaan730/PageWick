@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -9,8 +10,12 @@ import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../reader/page_export.dart' show sharePdfs;
 import 'all_pdfs.dart' show allPdfsProvider;
+import 'folder_listing.dart' show folderContentsProvider;
 import 'library_repository.dart';
 import 'library_tab_bar.dart';
+import 'move_to_screen.dart';
+import 'pdf_mover.dart';
+import 'storage_access.dart';
 
 /// The PDFs picked in All PDFs, in the order they were picked; empty when
 /// not selecting. Holding a row or card starts it, and then a tap adds or
@@ -70,10 +75,15 @@ class SelectedCover extends StatelessWidget {
   }
 }
 
-/// Takes the tab bar's place while selecting in All PDFs: Stop selecting,
-/// how many are selected, then Combine, Share and Delete.
+/// Takes the tab bar's place while selecting (All PDFs, Folders, inside a
+/// folder): Stop selecting, how many are selected, then Combine, Share,
+/// Move and Delete.
 class SelectionBar extends ConsumerWidget {
-  const SelectionBar({super.key});
+  const SelectionBar({super.key, this.onFilesGone});
+
+  /// Called once PDFs have been moved away or deleted, so a folder left
+  /// with nothing in it can close.
+  final VoidCallback? onFilesGone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -124,6 +134,11 @@ class SelectionBar extends ConsumerWidget {
                 onTap: () => _share(context, ref, selected),
               ),
               _BarAction(
+                icon: Icons.drive_file_move_outline,
+                label: l10n.allPdfsMove,
+                onTap: () => _move(context, ref, selected),
+              ),
+              _BarAction(
                 icon: Icons.delete_outline,
                 label: l10n.allPdfsDelete,
                 onTap: () => _delete(context, ref, selected),
@@ -158,6 +173,73 @@ class SelectionBar extends ConsumerWidget {
     } catch (e, stack) {
       ref.read(loggerProvider).error(e, stack, context: 'share PDFs');
     }
+  }
+
+  /// Asks where (every folder), then moves them there at once, with Undo.
+  /// Their rows in the library follow them.
+  Future<void> _move(
+    BuildContext context,
+    WidgetRef ref,
+    List<PdfFileInfo> pdfs,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // The bar is gone once the selection is cleared, and Undo comes later:
+    // the app's container outlives both.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final folders = {for (final pdf in pdfs) p.dirname(pdf.path)};
+    final folder = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => MoveToScreen(
+          count: pdfs.length,
+          current: folders.length == 1 ? folders.first : null,
+        ),
+      ),
+    );
+    // Backed out: still selected, to do something else with them.
+    if (folder == null) return;
+    final roots = container.read(storageRootsProvider).value ?? const [];
+    final name = folderLabel(l10n, roots, folder);
+    final mover = container.read(pdfMoverProvider);
+    final wanted = [
+      for (final pdf in pdfs)
+        if (!p.equals(p.dirname(pdf.path), folder)) pdf.path,
+    ];
+    final moves = await mover.moveTo(wanted, folder);
+    container.read(pdfSelectionProvider.notifier).clear();
+    _refresh(container);
+    if (moves.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsMoveFailed)));
+      return;
+    }
+    onFilesGone?.call();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          moves.length == wanted.length
+              ? l10n.allPdfsMoved(moves.length, name)
+              : l10n.allPdfsMovedSome(moves.length, wanted.length, name),
+        ),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () async {
+            final back = await mover.undo(moves);
+            _refresh(container);
+            if (back.length < moves.length) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.allPdfsMoveBackFailed)),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  /// The lists read the files again.
+  static void _refresh(ProviderContainer container) {
+    container.invalidate(allPdfsProvider);
+    container.invalidate(folderContentsProvider);
   }
 
   /// Asks, then moves them to Android's trash (deleted for good after 30
@@ -204,6 +286,8 @@ class SelectionBar extends ConsumerWidget {
       }
       ref.read(pdfSelectionProvider.notifier).clear();
       ref.invalidate(allPdfsProvider);
+      ref.invalidate(folderContentsProvider);
+      onFilesGone?.call();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.allPdfsTrashed(trashed.length))),
       );
@@ -249,7 +333,7 @@ class _BarAction extends StatelessWidget {
           decor.onBar.withValues(alpha: 0.08),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 64, maxWidth: 96),
+          constraints: const BoxConstraints(minWidth: 56, maxWidth: 88),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
             child: Column(

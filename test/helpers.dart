@@ -22,6 +22,7 @@ import 'package:pagewick/core/util/logger.dart';
 import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/pdf_mover.dart';
 import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
 import 'package:pagewick/features/opening/open_document.dart';
@@ -265,6 +266,10 @@ class FakeDocumentSource implements DocumentSource {
   @override
   Future<void> scanFile(String path) async => scannedFiles.add(path);
 
+  @override
+  Future<void> scanFiles(List<String> paths) async =>
+      scannedFiles.addAll(paths);
+
   /// What the photo picker returns, one list per pick; an empty list (or
   /// none left) = the user cancelled. [imagePicks] records `fresh`.
   final pickedImages = <List<String>>[];
@@ -320,10 +325,14 @@ class FakeDocumentSource implements DocumentSource {
   /// Whether Android lets the files go to the trash.
   bool allowTrash = true;
 
+  /// Told which files went to the trash, so a test can update its folders.
+  void Function(List<String> paths)? onTrashed;
+
   @override
   Future<List<String>> trashFiles(List<String> paths) async {
     trashRequests.add(paths);
     if (!allowTrash) return const [];
+    onTrashed?.call(paths);
     pdfsOnDevice = [
       for (final pdf in pdfsOnDevice)
         if (!paths.contains(pdf.path)) pdf,
@@ -643,6 +652,12 @@ Future<SharedPreferences> pumpApp(
   ScannerService? scanner,
   // Text recognition; none unless a test passes one.
   OcrService? ocr,
+  // What each folder holds, by path; [sampleEntries] for every folder if
+  // null.
+  Map<String, List<FolderEntry>>? folders,
+  // Moves PDFs in [source]'s list and [folders]; a [FakePdfMover] over
+  // them unless a test passes its own.
+  PdfMover? mover,
   // Anything else a test needs to swap.
   List<Override> overrides = const [],
 }) async {
@@ -676,7 +691,13 @@ Future<SharedPreferences> pumpApp(
         hashFileProvider.overrideWithValue(
           hashFile ?? (path) async => 'hash-of-$path',
         ),
-        folderContentsProvider.overrideWith((ref, path) async => sampleEntries),
+        pdfMoverProvider.overrideWithValue(
+          mover ?? FakePdfMover(documentSource, folders: folders),
+        ),
+        folderContentsProvider.overrideWith(
+          (ref, path) async =>
+              folders == null ? sampleEntries : folders[path] ?? const [],
+        ),
         if (updater != null) updaterConfigProvider.overrideWithValue(updater),
         updateSourceProvider.overrideWithValue(
           updateSource ?? FakeUpdateSource(),
@@ -711,4 +732,80 @@ Future<SharedPreferences> pumpApp(
     await openFoldersTab(tester);
   }
   return prefs;
+}
+
+/// Moves PDFs in a [FakeDocumentSource]'s list, and in a test's folder map
+/// if it has one, instead of on disk.
+class FakePdfMover implements PdfMover {
+  FakePdfMover(this.fakeSource, {this.folders});
+
+  final FakeDocumentSource fakeSource;
+  final Map<String, List<FolderEntry>>? folders;
+
+  /// Each move asked for: the paths and the folder.
+  final requests = <(List<String>, String)>[];
+
+  /// Each Undo, with the moves it put back.
+  final undone = <List<PdfMove>>[];
+
+  /// Whether the files can be moved.
+  bool allow = true;
+
+  @override
+  Future<List<PdfMove>> moveTo(List<String> paths, String folder) async {
+    requests.add((paths, folder));
+    if (!allow) return const [];
+    final moves = [
+      for (final path in paths)
+        (from: path, to: '$folder/${path.split('/').last}'),
+    ];
+    _apply(moves);
+    return moves;
+  }
+
+  @override
+  Future<List<PdfMove>> undo(List<PdfMove> moves) async {
+    undone.add(moves);
+    final back = [for (final move in moves) (from: move.to, to: move.from)];
+    _apply(back);
+    return back;
+  }
+
+  void _apply(List<PdfMove> moves) {
+    String folderOf(String path) => path.substring(0, path.lastIndexOf('/'));
+    for (final move in moves) {
+      fakeSource.pdfsOnDevice = [
+        for (final pdf in fakeSource.pdfsOnDevice)
+          pdf.path == move.from
+              ? PdfFileInfo(
+                  path: move.to,
+                  name: pdf.name,
+                  sizeBytes: pdf.sizeBytes,
+                  modified: pdf.modified,
+                )
+              : pdf,
+      ];
+      final map = folders;
+      if (map == null) continue;
+      final from = map[folderOf(move.from)] ?? const [];
+      final entry = from.where((e) => e.path == move.from).firstOrNull;
+      if (entry == null) continue;
+      map[folderOf(move.from)] = [
+        for (final e in from)
+          if (e != entry) e,
+      ];
+      map[folderOf(move.to)] = [
+        ...?map[folderOf(move.to)],
+        FolderEntry(
+          path: move.to,
+          isDirectory: false,
+          modified: entry.modified,
+          sizeBytes: entry.sizeBytes,
+        ),
+      ];
+    }
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

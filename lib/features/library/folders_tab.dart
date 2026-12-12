@@ -15,6 +15,7 @@ import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import 'all_pdfs.dart';
 import 'folder_listing.dart';
+import 'folder_browser.dart';
 import 'folder_overview.dart';
 import 'folder_view.dart';
 import 'pdf_grid.dart' show PdfFirstPage;
@@ -100,16 +101,14 @@ class FoldersTab extends ConsumerWidget {
     final metrics = PdfListMetrics.of(context);
 
     void open(String path, String title) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FolderScreen(path: path, title: title),
-      ),
+      MaterialPageRoute<void>(builder: (_) => FolderBrowserScreen(path: path)),
     );
 
     final rows = <Widget>[
       if (pinned.isNotEmpty) ...[
         PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
         for (final folder in pinned)
-          _FolderRow(
+          FolderRow(
             folder: folder,
             title: folder.name,
             parent: parentOf(folder.path),
@@ -121,7 +120,7 @@ class FoldersTab extends ConsumerWidget {
         PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
       ],
       for (final folder in folders)
-        _FolderRow(
+        FolderRow(
           folder: folder,
           title: folder.name,
           library: library,
@@ -131,7 +130,7 @@ class FoldersTab extends ConsumerWidget {
         ),
       // The phone's storage itself, last: every folder, with or without
       // PDFs. Then each SD card. They open even without PDFs.
-      _FolderRow(
+      FolderRow(
         folder: PdfFolder(path: root, pdfs: pdfsUnder(pdfs, root)),
         title: l10n.phoneStorage,
         icon: Icons.smartphone_outlined,
@@ -139,7 +138,7 @@ class FoldersTab extends ConsumerWidget {
         onTap: () => open(root, l10n.phoneStorage),
       ),
       for (final card in sdCards)
-        _FolderRow(
+        FolderRow(
           folder: PdfFolder(path: card.path, pdfs: pdfsUnder(pdfs, card.path)),
           title: l10n.sdCard,
           icon: Icons.sd_card_outlined,
@@ -174,8 +173,9 @@ class FoldersTab extends ConsumerWidget {
 /// A folder: its three newest first pages fanned, its name, how many PDFs
 /// it holds with when the newest changed, and a pin. Without PDFs: a plain
 /// icon and "No PDFs".
-class _FolderRow extends StatelessWidget {
-  const _FolderRow({
+class FolderRow extends StatelessWidget {
+  const FolderRow({
+    super.key,
     required this.folder,
     required this.title,
     required this.library,

@@ -356,6 +356,26 @@ class DocumentSaver {
     return found;
   }
 
+  /// The file at [from] was moved to [to] (Move in the library): its
+  /// earlier versions now belong to [to], so they show in its reader and
+  /// are put back there. Backups that can't be read are left as they are.
+  Future<void> followMove(String from, String to) async {
+    if (!await backupsDir.exists()) return;
+    await for (final entry in backupsDir.list()) {
+      if (entry is! Directory) continue;
+      final infoFile = File(p.join(entry.path, _infoName));
+      try {
+        final info =
+            jsonDecode(await infoFile.readAsString()) as Map<String, Object?>;
+        if (info['originalPath'] != from) continue;
+        info['originalPath'] = to;
+        await infoFile.writeAsString(jsonEncode(info), flush: true);
+      } catch (e, stack) {
+        log?.error(e, stack, context: 'backups after a move');
+      }
+    }
+  }
+
   /// Puts [backup] back where its file was, with the library data it had.
   /// The version it replaces is backed up first, so this can be undone the
   /// same way; [backup] itself is then deleted, being the file again. If

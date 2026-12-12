@@ -18,6 +18,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Flutter 3.50
 
+- **A SnackBar with an action never closes by itself.** material_ui's `SnackBar.persist` defaults to true when there's an action (it replaced the old rule that kept them only for TalkBack users), so "Moved 2 PDFs / Undo" stays until it's swiped away or replaced. Pass `persist: false` if one must time out.
 - **A list given its rows' heights (`itemExtentBuilder`) must get them exactly right**, or rows are cut or overlap with no warning. Text that falls back to another font (a Hindi or Arabic name) can make a line taller than the style suggests; give every line `StrutStyle.fromTextStyle(style, forceStrutHeight: true)` and measure with a `TextPainter` using the same strut and the context's `TextScaler`, as `_ListMetrics` in `all_pdfs.dart` does.
 - **A quick second tap can't push a second screen**: after any navigation the Navigator absorbs pointer events until the next frame, so `onPressed: () => Navigator.push(...)` needs no guard (checked with a double-tap test on Crop, 2026-12-07). What it doesn't cover is a tap that starts something outside Flutter, such as the photo picker or the scanner, where the screen stays up until Android shows the activity: guard those (`_getPhotos` in `photos_to_pdf_screen.dart`), or the second call gets Android's "already open" error.
 - **Material is a package now.** Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Older tutorials use the old import.
@@ -28,6 +29,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Widget tests
 
+- **Records holding a list aren't equal to an identical record**: `([a], 'x') == ([a], 'x')` is false, since lists compare by identity. Destructure the record and compare the parts.
 - **Screens that read real files hang `pumpAndSettle`.** The test clock doesn't advance real I/O, and a spinner keeps animating. Use `pumpUntilFound` from `test/helpers.dart`, which alternates short real waits (`runAsync`) with frames.
 - **On a device (integration_test), animations take real time.** Wait for the thing you need to be gone or present (`pumpUntilGone`, `pumpUntilFound`), not for something that was already on screen underneath.
 - **drift stores `DateTime` in whole seconds.** Compare file modified times at second precision.
@@ -65,6 +67,7 @@ Pitfalls hit so far, so they only cost time once.
 
 ## Android
 
+- **`File.rename` fails between the phone's storage and an SD card** (different file systems, EXDEV). `PdfMover` copies under a temporary name, sets the date back and deletes the original instead.
 - **R8 full mode drops constructors that only reflection uses, in the release build only.** Since AGP 8, a rule like `-keep class * implements X` keeps the class but no longer its no-argument constructor. ML Kit's own rule (in `firebase-components`) is written that way, and ML Kit creates its `CommonComponentRegistrar` by reflection, so in v1.3.0 the scanner crashed with a NullPointerException in `getClient` while the debug build worked. `android/app/proguard-rules.pro` (Flutter adds it to the release build when it exists) keeps the constructors. A `ComponentDiscovery: Could not instantiate …` warning at start-up in logcat is the sign. Try every feature that uses a Google or other reflective library in the release build, not just the debug one.
 - **`flutter drive` won't run a release build** ("does not support running in release mode"), and the profile build isn't shrunk (Flutter copies it from debug). To run a device test against shrunk code, give the `profile` block in `android/app/build.gradle.kts` the release settings for one run (`isMinifyEnabled = true` and `proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "<flutter>/packages/flutter_tools/gradle/flutter_proguard_rules.pro", "proguard-rules.pro")`), run `flutter drive --profile --driver test_driver/integration_test.dart --target integration_test/<test>.dart -d emulator-5554`, then take it out again.
 - **`MediaStore.createTrashRequest` refuses PDFs.** It fails with "All requested items must be Media items": only pictures, video and sound can go through Android's own trash dialog. With All files access, an `update` of `IS_TRASHED = 1` on the file's `MediaStore.Files` row works for any file, with no dialog (so ask first yourself); Android renames it to `.trashed-<expiry seconds>-name` and deletes it after 30 days. The emulator's Files app can't show the trash; Files by Google on a phone can.

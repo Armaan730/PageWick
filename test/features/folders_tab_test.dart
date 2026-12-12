@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/folder_overview.dart';
-import 'package:pagewick/features/library/folder_view.dart';
 import 'package:pagewick/features/library/pdf_selection.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -283,8 +283,9 @@ void main() {
       await tester.tap(find.text('Storage'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, 'Storage'), findsOneWidget);
-      // The folder browser, with every folder in it.
-      expect(find.byType(FolderView), findsOneWidget);
+      // Inside the phone's storage, with every folder in it.
+      expect(find.byType(FolderBrowserScreen), findsOneWidget);
+      expect(find.text('Download'), findsWidgets);
     });
 
     testWidgets('an SD card comes after Storage and opens without PDFs', (

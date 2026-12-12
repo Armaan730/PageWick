@@ -109,6 +109,15 @@ class AndroidDocumentSource implements DocumentSource {
   }
 
   @override
+  Future<void> scanFiles(List<String> paths) async {
+    // Android answers once it has seen every path; if it never does, the
+    // lists are read anyway rather than waiting for ever.
+    await _call<Object?>('scanFiles', {
+      'paths': paths,
+    }).timeout(const Duration(seconds: 10), onTimeout: () => null);
+  }
+
+  @override
   Future<List<String>> pickImages({bool fresh = false}) async =>
       (await _call<List<Object?>>('pickImages', {
         'fresh': fresh,
