@@ -13,6 +13,7 @@ import 'all_pdfs.dart';
 import 'folder_view.dart';
 import 'home_tab.dart';
 import 'library_tab_bar.dart';
+import 'pdf_selection.dart';
 import 'recent_list.dart';
 import 'storage_access.dart';
 
@@ -89,90 +90,107 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: child,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: toolbarHeight,
-        title: AnimatedSwitcher(
-          duration: fade,
-          child: onHome
-              ? const _HomeTitle(key: ValueKey('home'))
-              : Text(l10n.appTitle, key: const ValueKey('plain')),
-        ),
-        actions: [
-          AnimatedSwitcher(
+    // Selecting in All PDFs: the selection bar takes the tabs' place, and
+    // Back stops selecting.
+    final selecting =
+        _tab == _allPdfsTab && ref.watch(pdfSelectionProvider).isNotEmpty;
+
+    return PopScope(
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(pdfSelectionProvider.notifier).clear();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: toolbarHeight,
+          title: AnimatedSwitcher(
             duration: fade,
-            child: Row(
-              key: ValueKey(_tab),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (onHome)
-                  IconButton(
-                    icon: const Icon(Icons.search),
-                    tooltip: l10n.searchTooltip,
-                    onPressed: _search,
+            child: onHome
+                ? const _HomeTitle(key: ValueKey('home'))
+                : Text(l10n.appTitle, key: const ValueKey('plain')),
+          ),
+          actions: [
+            AnimatedSwitcher(
+              duration: fade,
+              child: Row(
+                key: ValueKey(_tab),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onHome)
+                    IconButton(
+                      icon: const Icon(Icons.search),
+                      tooltip: l10n.searchTooltip,
+                      onPressed: _search,
+                    ),
+                  if (_tab == _foldersTab) const SortButton(),
+                  if (!onHome) const _NewPdfButton(),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: l10n.settingsTooltip,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+              ),
+            ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: AnimatedContainer(
+              duration: fade,
+              height: 1,
+              color: _scrolled[_tab]
+                  ? theme.colorScheme.outlineVariant
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0),
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            const UpdateArea(),
+            Expanded(
+              child: IndexedStack(
+                index: _tab,
+                children: [
+                  tab(
+                    _homeTab,
+                    HomeTab(onBrowseFolders: () => _show(_foldersTab)),
                   ),
-                if (_tab == _foldersTab) const SortButton(),
-                if (!onHome) const _NewPdfButton(),
-              ],
+                  tab(_allPdfsTab, AllPdfsTab(searchFocus: _searchFocus)),
+                  tab(_foldersTab, const _StorageFolders()),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: l10n.settingsTooltip,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: AnimatedContainer(
-            duration: fade,
-            height: 1,
-            color: _scrolled[_tab]
-                ? theme.colorScheme.outlineVariant
-                : theme.colorScheme.outlineVariant.withValues(alpha: 0),
-          ),
+          ],
         ),
-      ),
-      body: Column(
-        children: [
-          const UpdateArea(),
-          Expanded(
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                tab(
-                  _homeTab,
-                  HomeTab(onBrowseFolders: () => _show(_foldersTab)),
+        bottomNavigationBar: AnimatedSwitcher(
+          duration: fade,
+          child: selecting
+              ? const SelectionBar(key: ValueKey('selecting'))
+              : LibraryTabBar(
+                  key: const ValueKey('tabs'),
+                  selected: _tab,
+                  onSelected: _show,
+                  tabs: [
+                    LibraryTab(
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home,
+                      label: l10n.tabHome,
+                    ),
+                    LibraryTab(
+                      icon: Icons.picture_as_pdf_outlined,
+                      selectedIcon: Icons.picture_as_pdf,
+                      label: l10n.tabAllPdfs,
+                    ),
+                    LibraryTab(
+                      icon: Icons.folder_outlined,
+                      selectedIcon: Icons.folder,
+                      label: l10n.tabFolders,
+                    ),
+                  ],
                 ),
-                tab(_allPdfsTab, AllPdfsTab(searchFocus: _searchFocus)),
-                tab(_foldersTab, const _StorageFolders()),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: LibraryTabBar(
-        selected: _tab,
-        onSelected: _show,
-        tabs: [
-          LibraryTab(
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home,
-            label: l10n.tabHome,
-          ),
-          LibraryTab(
-            icon: Icons.picture_as_pdf_outlined,
-            selectedIcon: Icons.picture_as_pdf,
-            label: l10n.tabAllPdfs,
-          ),
-          LibraryTab(
-            icon: Icons.folder_outlined,
-            selectedIcon: Icons.folder,
-            label: l10n.tabFolders,
-          ),
-        ],
+        ),
       ),
     );
   }

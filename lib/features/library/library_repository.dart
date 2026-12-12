@@ -232,6 +232,17 @@ class LibraryRepository {
       .update(_db.documents)
       .write(const DocumentsCompanion(lastOpenedAt: Value(null)));
 
+  /// Takes the documents at [path] off Recent and Favourites (the file was
+  /// moved to the trash). Reading positions, bookmarks and annotations stay:
+  /// put back from the trash, the file is the same and resumes where it was.
+  Future<void> putAway(String path) =>
+      (_db.update(_db.documents)..where((d) => d.path.equals(path))).write(
+        const DocumentsCompanion(
+          lastOpenedAt: Value(null),
+          isFavorite: Value(false),
+        ),
+      );
+
   /// Forgets every document stored at [path] (an imported copy being
   /// deleted). Returns their hashes, so their thumbnails can go too.
   Future<List<String>> forgetPath(String path) async {

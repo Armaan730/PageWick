@@ -72,3 +72,16 @@ Future<void> sharePdf({required String path, required String displayName}) =>
         fileNameOverrides: [displayName],
       ),
     );
+
+/// Hands several PDFs to Android's share sheet at once, each under its own
+/// name.
+Future<void> sharePdfs(List<({String path, String name})> files) =>
+    SharePlus.instance.share(
+      ShareParams(
+        files: [
+          for (final file in files)
+            XFile(file.path, mimeType: 'application/pdf'),
+        ],
+        fileNameOverrides: [for (final file in files) file.name],
+      ),
+    );

@@ -23,6 +23,7 @@ import 'letter_rail.dart';
 import 'library_repository.dart';
 import 'pdf_grid.dart';
 import 'pdf_groups.dart';
+import 'pdf_selection.dart';
 import 'pdf_thumbnails.dart';
 import 'recent_list.dart' show ListThumbnail, hashFileProvider;
 import 'storage_access.dart';
@@ -743,6 +744,12 @@ class _PdfRow extends ConsumerWidget {
     final pages = document?.pageCount ?? 0;
     final page = (document?.lastPage ?? 1).clamp(1, pages < 1 ? 1 : pages);
     final favourite = document?.isFavorite ?? false;
+    final selecting = ref.watch(
+      pdfSelectionProvider.select((picked) => picked.isNotEmpty),
+    );
+    final selected = ref.watch(
+      pdfSelectionProvider.select((picked) => picked.contains(pdf)),
+    );
     Text line(String text, TextStyle style) => Text(
       text,
       style: style,
@@ -753,72 +760,104 @@ class _PdfRow extends ConsumerWidget {
     // Laid out like a list tile, but exactly as tall as the list expects.
     return SizedBox(
       height: metrics.row(opened: pages > 0),
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => OpenDocumentScreen(request: OpenPath(pdf.path)),
+      // A selected row turns paper-high.
+      child: Material(
+        color: selected
+            ? Theme.of(context).colorScheme.surfaceContainerHigh
+            : Colors.transparent,
+        child: Semantics(
+          button: true,
+          selected: selecting ? selected : null,
+          onTapHint: selecting
+              ? (selected ? l10n.allPdfsUnselectHint : l10n.allPdfsSelectHint)
+              : null,
+          onLongPressHint: selecting ? null : l10n.allPdfsSelectHint,
+          child: InkWell(
+            onTap: () => tapPdf(
+              ref,
+              pdf,
+              open: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      OpenDocumentScreen(request: OpenPath(pdf.path)),
+                ),
+              ),
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: Tokens.space4,
-              end: Tokens.space6,
-            ),
-            child: Row(
-              children: [
-                _RowPage(pdf: pdf, saved: document?.thumbPath),
-                const SizedBox(width: Tokens.space4),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // Half a second, with Android's long-press buzz.
+            onLongPress: () => holdPdf(ref, pdf),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: Tokens.space4,
+                end: Tokens.space6,
+              ),
+              child: Row(
+                children: [
+                  Stack(
                     children: [
-                      line(pdf.name, metrics.title),
-                      line(
-                        '$folder, ${formatBytes(pdf.sizeBytes)}, $date',
-                        metrics.details,
-                      ),
-                      // Only for PDFs that have been opened.
-                      if (pages > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: Tokens.space1),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 56,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: LinearProgressIndicator(
-                                    value: page / pages,
-                                    minHeight: 3,
-                                    color: decor.progressFill,
-                                    backgroundColor: decor.progressTrack,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: Tokens.space2),
-                              Flexible(
-                                child: line(
-                                  l10n.recentProgress(page, pages),
-                                  metrics.progress,
-                                ),
-                              ),
-                            ],
-                          ),
+                      _RowPage(pdf: pdf, saved: document?.thumbPath),
+                      if (selected)
+                        Positioned.fill(
+                          child: SelectedCover(radius: decor.thumbnailRadius),
                         ),
                     ],
                   ),
-                ),
-                IconButton(
-                  isSelected: favourite,
-                  icon: const Icon(Icons.star_border),
-                  selectedIcon: Icon(Icons.star, color: decor.progressFill),
-                  tooltip: favourite ? l10n.favouriteRemove : l10n.favouriteAdd,
-                  onPressed: () => _toggleFavourite(ref),
-                ),
-              ],
+                  const SizedBox(width: Tokens.space4),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        line(pdf.name, metrics.title),
+                        line(
+                          '$folder, ${formatBytes(pdf.sizeBytes)}, $date',
+                          metrics.details,
+                        ),
+                        // Only for PDFs that have been opened.
+                        if (pages > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Tokens.space1),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 56,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(2),
+                                    child: LinearProgressIndicator(
+                                      value: page / pages,
+                                      minHeight: 3,
+                                      color: decor.progressFill,
+                                      backgroundColor: decor.progressTrack,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: Tokens.space2),
+                                Flexible(
+                                  child: line(
+                                    l10n.recentProgress(page, pages),
+                                    metrics.progress,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  // Stars hide while selecting.
+                  if (selecting)
+                    const SizedBox(width: 48)
+                  else
+                    IconButton(
+                      isSelected: favourite,
+                      icon: const Icon(Icons.star_border),
+                      selectedIcon: Icon(Icons.star, color: decor.progressFill),
+                      tooltip: favourite
+                          ? l10n.favouriteRemove
+                          : l10n.favouriteAdd,
+                      onPressed: () => _toggleFavourite(ref),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

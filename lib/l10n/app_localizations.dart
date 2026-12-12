@@ -1354,6 +1354,78 @@ abstract class AppLocalizations {
   /// **'Favourite'**
   String get allPdfsFavourite;
 
+  /// No description provided for @allPdfsSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get allPdfsSelectHint;
+
+  /// No description provided for @allPdfsUnselectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Unselect'**
+  String get allPdfsUnselectHint;
+
+  /// No description provided for @allPdfsStopSelecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop selecting'**
+  String get allPdfsStopSelecting;
+
+  /// No description provided for @allPdfsSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String allPdfsSelectedCount(int count);
+
+  /// No description provided for @allPdfsCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine'**
+  String get allPdfsCombine;
+
+  /// No description provided for @allPdfsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get allPdfsShare;
+
+  /// No description provided for @allPdfsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get allPdfsDelete;
+
+  /// No description provided for @allPdfsCombineNeedsTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least 2 PDFs to combine'**
+  String get allPdfsCombineNeedsTwo;
+
+  /// No description provided for @allPdfsTrashed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF moved to the trash} other{{count} PDFs moved to the trash}}'**
+  String allPdfsTrashed(int count);
+
+  /// No description provided for @allPdfsTrashFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t move the PDFs to the trash.'**
+  String get allPdfsTrashFailed;
+
+  /// No description provided for @allPdfsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete 1 PDF?} other{Delete {count} PDFs?}}'**
+  String allPdfsDeleteTitle(int count);
+
+  /// No description provided for @allPdfsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They go to the phone\'s trash, and Android deletes them for good after 30 days. They also leave Recent and Favourites.'**
+  String get allPdfsDeleteBody;
+
   /// No description provided for @allPdfsNoneInFolder.
   ///
   /// In en, this message translates to:

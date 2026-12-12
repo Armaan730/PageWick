@@ -110,8 +110,9 @@ class AndroidDocumentSource implements DocumentSource {
 
   @override
   Future<List<String>> pickImages({bool fresh = false}) async =>
-      (await _call<List<Object?>>('pickImages', {'fresh': fresh}))!
-          .cast<String>();
+      (await _call<List<Object?>>('pickImages', {
+        'fresh': fresh,
+      }))!.cast<String>();
 
   @override
   Future<String?> pickFile({required List<String> mimeTypes}) =>
@@ -129,6 +130,13 @@ class AndroidDocumentSource implements DocumentSource {
     'pageCount': pageCount,
     'deleteAfter': deleteAfter,
   });
+
+  @override
+  Future<List<String>> trashFiles(List<String> paths) async =>
+      (await _call<List<Object?>>('trashFiles', {
+        'paths': paths,
+      }))?.cast<String>() ??
+      const [];
 
   /// Invokes a FileBridge method, turning its error codes into
   /// [DocumentAccessException].

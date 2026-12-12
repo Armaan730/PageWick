@@ -33,7 +33,8 @@ import java.util.concurrent.Executors
  * Dart's window onto files that come from other apps (PLAN.md, design rule 1).
  *
  * - MethodChannel `pagewick/file_bridge`: takeInitialFile, resolvePath, importCopy,
- *   queryAllPdfs, saveToDownloads, saveToDocuments, pickFile, pickImages, printPdf.
+ *   queryAllPdfs, saveToDownloads, saveToDocuments, pickFile, pickImages, printPdf,
+ *   trashFiles.
  * - EventChannel `pagewick/incoming_files`: files that arrive while the app runs.
  * - EventChannel `pagewick/import_progress`: copy progress for importCopy.
  */
@@ -139,6 +140,7 @@ class FileBridge(
                 call.argument<Boolean>("deleteAfter") == true,
                 result,
             )
+            "trashFiles" -> trashFiles(call.argument<List<String>>("paths")!!, result)
             else -> result.notImplemented()
         }
     }
@@ -597,6 +599,40 @@ class FileBridge(
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
     }.getOrNull()
+
+    // ---- trashFiles -----------------------------------------------------------
+
+    /**
+     * Moves [paths] to Android's trash (MediaStore keeps them 30 days, then
+     * deletes them) and returns the paths that went. Android's own trash
+     * request (createTrashRequest) only takes photos, videos and audio, so
+     * this marks each file trashed itself, which All files access allows.
+     * Dart asks the user first. Files MediaStore doesn't know are left out.
+     */
+    private fun trashFiles(paths: List<String>, result: MethodChannel.Result) =
+        runInBackground(result) {
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }
+            paths.filter { path ->
+                val uri = mediaStoreUri(path) ?: return@filter false
+                context.contentResolver.update(uri, values, null, null) > 0
+            }
+        }
+
+    /** The MediaStore item for the file at [path], if it's indexed. */
+    private fun mediaStoreUri(path: String): Uri? {
+        val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        @Suppress("DEPRECATION")
+        context.contentResolver.query(
+            files,
+            arrayOf(MediaStore.MediaColumns._ID),
+            "${MediaStore.MediaColumns.DATA} = ?",
+            arrayOf(path),
+            null,
+        )?.use { c ->
+            if (c.moveToFirst()) return ContentUris.withAppendedId(files, c.getLong(0))
+        }
+        return null
+    }
 
     // ---- printPdf -------------------------------------------------------------
 

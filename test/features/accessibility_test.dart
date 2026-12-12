@@ -126,6 +126,16 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
   },
+  // The selection bar in the tabs' place, a selected row.
+  'All PDFs, selecting': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    final first = find.textContaining('Quarterly report');
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+  },
   'All PDFs, as a grid': (tester) async {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
@@ -272,6 +282,17 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
   },
   'the scanned PDF picker, empty': (tester) async {
     await _openTool(tester, 'Recognise text');
+  },
+  'the question before deleting PDFs': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    final first = find.textContaining('Quarterly report');
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
   },
   'the sort menu': (tester) async {
     await tester.tap(find.text('All PDFs'));

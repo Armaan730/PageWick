@@ -48,10 +48,13 @@ class CombineItem {
 /// (PLAN.md, Phase 11): PDFs in a list to put in order, then one new PDF
 /// with all their pages, saved in Documents/PageWick and opened.
 class CombineScreen extends ConsumerStatefulWidget {
-  const CombineScreen({super.key, this.first});
+  const CombineScreen({super.key, this.first, this.paths = const []});
 
   /// The document it was started from, first in the list.
   final OpenedDocument? first;
+
+  /// PDFs on the phone to start with, in this order (chosen in All PDFs).
+  final List<String> paths;
 
   @override
   ConsumerState<CombineScreen> createState() => _CombineScreenState();
@@ -83,14 +86,81 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.paths.isNotEmpty) {
+      // After the first frame: a locked PDF asks for its password.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _addPaths());
+    }
+  }
+
   /// Whether Back should ask first: the user has added something.
-  bool get _edited => _items.length > (widget.first == null ? 0 : 1);
+  bool get _edited =>
+      _items.length > (widget.first == null ? widget.paths.length : 1);
+
+  /// Adds [CombineScreen.paths], one at a time. They're the user's own
+  /// files, read where they are, so no copies.
+  Future<void> _addPaths() async {
+    setState(() => _adding = true);
+    try {
+      for (final path in widget.paths) {
+        if (!mounted) return;
+        final item = await _open(path, id: _nextId++, ownCopy: false);
+        if (item != null && mounted) setState(() => _items.add(item));
+      }
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  /// Opens [path] for its page count, asking for a password if it's
+  /// locked. Null when the user cancels the password, or the PDF can't be
+  /// read (said in a snackbar).
+  Future<CombineItem?> _open(
+    String path, {
+    required int id,
+    required bool ownCopy,
+    String? name,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final pdf = ref.read(pdfServiceProvider);
+    final fileName = name ?? p.basename(path);
+    String? password;
+    var attempts = 0;
+    try {
+      final opened = await pdf.open(path, () async {
+        if (!mounted) return null;
+        return password = await showPasswordDialog(
+          context,
+          fileName: fileName,
+          wrongPassword: attempts++ > 0,
+        );
+      });
+      await opened.document.dispose();
+      return CombineItem(
+        id: id,
+        path: path,
+        name: fileName,
+        pageCount: opened.pageCount,
+        password: opened.isEncrypted ? password : null,
+        ownCopy: ownCopy,
+      );
+    } on PasswordCancelled {
+      // They chose not to add it.
+      return null;
+    } catch (e, stack) {
+      ref.read(loggerProvider).error(e, stack, context: 'combine: add');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.combineAddFailed)));
+      return null;
+    }
+  }
 
   Future<void> _add() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final source = ref.read(documentSourceProvider);
-    final pdf = ref.read(pdfServiceProvider);
     final logger = ref.read(loggerProvider);
     setState(() => _adding = true);
     String? copy;
@@ -108,33 +178,13 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
       copy = p.join(dir.path, '$id-${p.basename(picked)}');
       await File(picked).copy(copy);
       _copies.add(copy);
-      final name = p.basename(picked);
-      String? password;
-      var attempts = 0;
-      final opened = await pdf.open(copy, () async {
-        if (!mounted) return null;
-        return password = await showPasswordDialog(
-          context,
-          fileName: name,
-          wrongPassword: attempts++ > 0,
-        );
-      });
-      await opened.document.dispose();
-      if (!mounted) return;
-      setState(
-        () => _items.add(
-          CombineItem(
-            id: id,
-            path: copy!,
-            name: name,
-            pageCount: opened.pageCount,
-            password: opened.isEncrypted ? password : null,
-            ownCopy: true,
-          ),
-        ),
+      final item = await _open(
+        copy,
+        id: id,
+        ownCopy: true,
+        name: p.basename(picked),
       );
-    } on PasswordCancelled {
-      // They chose not to add it.
+      if (item != null && mounted) setState(() => _items.add(item));
     } catch (e, stack) {
       logger.error(e, stack, context: 'combine: add');
       messenger.showSnackBar(SnackBar(content: Text(l10n.combineAddFailed)));

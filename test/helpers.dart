@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ColoredBox, Colors;
 import 'package:pdfrx/pdfrx.dart';
@@ -312,6 +313,23 @@ class FakeDocumentSource implements DocumentSource {
     bool deleteAfter = false,
   }) async => printed.add((path, jobName, deleteAfter));
 
+  /// What was asked to go to the trash, one list per request.
+  final trashRequests = <List<String>>[];
+
+  /// Whether Android lets the files go to the trash.
+  bool allowTrash = true;
+
+  @override
+  Future<List<String>> trashFiles(List<String> paths) async {
+    trashRequests.add(paths);
+    if (!allowTrash) return const [];
+    pdfsOnDevice = [
+      for (final pdf in pdfsOnDevice)
+        if (!paths.contains(pdf.path)) pdf,
+    ];
+    return paths;
+  }
+
   @override
   Future<bool> hasAllFilesAccess() async => access;
 
@@ -604,6 +622,8 @@ Future<SharedPreferences> pumpApp(
   ScannerService? scanner,
   // Text recognition; none unless a test passes one.
   OcrService? ocr,
+  // Anything else a test needs to swap.
+  List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -659,6 +679,7 @@ Future<SharedPreferences> pumpApp(
             hashFile: (path) async => 'hash-of-$path',
           ),
         ),
+        ...overrides,
       ],
       child: const PageWickApp(),
     ),

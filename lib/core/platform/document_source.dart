@@ -80,6 +80,13 @@ abstract interface class DocumentSource {
     required int pageCount,
     bool deleteAfter = false,
   });
+
+  /// Moves the files at [paths] to Android's trash: they leave every list
+  /// and Android deletes them for good after 30 days. Doesn't ask; the
+  /// caller does. Returns the paths that went (a file Android's media index
+  /// doesn't know yet can't go). Throws [DocumentAccessException] if
+  /// Android refuses.
+  Future<List<String>> trashFiles(List<String> paths);
 }
 
 /// A PDF somewhere on the device, as listed by [DocumentSource.allPdfs].

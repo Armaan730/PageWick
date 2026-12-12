@@ -12,6 +12,7 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import 'folder_view.dart' show formatBytes;
 import 'home_cards.dart';
+import 'pdf_selection.dart';
 import 'pdf_thumbnails.dart';
 
 /// The first page of a PDF on the phone: the one saved when it was opened
@@ -81,7 +82,7 @@ class GridMetrics {
 /// A PDF in All PDFs' grid: its first page (with a star in the corner if
 /// it's a favourite), the progress line if it has been opened, its name on
 /// up to two lines and its size.
-class PdfGridCard extends StatelessWidget {
+class PdfGridCard extends ConsumerWidget {
   const PdfGridCard({
     super.key,
     required this.pdf,
@@ -96,9 +97,15 @@ class PdfGridCard extends StatelessWidget {
   final GridMetrics metrics;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final selecting = ref.watch(
+      pdfSelectionProvider.select((picked) => picked.isNotEmpty),
+    );
+    final selected = ref.watch(
+      pdfSelectionProvider.select((picked) => picked.contains(pdf)),
+    );
     final decor = PageWickDecor.of(context);
     final document = this.document;
     final pages = document?.pageCount ?? 0;
@@ -109,11 +116,21 @@ class PdfGridCard extends StatelessWidget {
     StrutStyle strut(TextStyle style) =>
         StrutStyle.fromTextStyle(style, forceStrutHeight: true);
     final size = formatBytes(pdf.sizeBytes);
-    void open() => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OpenDocumentScreen(request: OpenPath(pdf.path)),
+    void tap() => tapPdf(
+      ref,
+      pdf,
+      open: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => OpenDocumentScreen(request: OpenPath(pdf.path)),
+        ),
       ),
     );
+    void hold() {
+      // Android's long-press buzz.
+      Feedback.forLongPress(context);
+      holdPdf(ref, pdf);
+    }
+
     return Semantics(
       button: true,
       excludeSemantics: true,
@@ -124,9 +141,16 @@ class PdfGridCard extends StatelessWidget {
           l10n.recentProgress(document.lastPage.clamp(1, pages), pages),
         size,
       ].join(', '),
-      onTap: open,
+      selected: selecting ? selected : null,
+      onTap: tap,
+      onTapHint: selecting
+          ? (selected ? l10n.allPdfsUnselectHint : l10n.allPdfsSelectHint)
+          : null,
+      onLongPress: hold,
+      onLongPressHint: selecting ? null : l10n.allPdfsSelectHint,
       child: GestureDetector(
-        onTap: open,
+        onTap: tap,
+        onLongPress: hold,
         behavior: HitTestBehavior.opaque,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,7 +163,12 @@ class PdfGridCard extends StatelessWidget {
                   builder: (path) =>
                       CardPage(path: path, width: metrics.cardWidth),
                 ),
-                if (favourite)
+                if (selected)
+                  Positioned.fill(
+                    child: SelectedCover(radius: Tokens.blotterRadius),
+                  ),
+                // Stars hide while selecting.
+                if (favourite && !selecting)
                   PositionedDirectional(
                     top: Tokens.space1,
                     end: Tokens.space1,

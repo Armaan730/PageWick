@@ -42,25 +42,34 @@ class LibraryTabBar extends StatelessWidget {
   static const _glide = Duration(milliseconds: 250);
   static const _fade = Duration(milliseconds: 200);
 
+  /// The style of the tabs' names.
+  static TextStyle labelStyle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .labelMedium!
+      .copyWith(color: PageWickDecor.of(context).onBar.withValues(alpha: 0.72));
+
+  /// The bar's height: an icon over a name, however large the text. The
+  /// selection bar in All PDFs, which takes the tabs' place, matches it.
+  static double barHeight(BuildContext context) {
+    final style = labelStyle(context);
+    final labelHeight = MediaQuery.textScalerOf(context)
+        .scale(style.fontSize! * (style.height ?? 1.34));
+    return (_pillTop + _pillHeight + labelHeight + 3).clamp(
+      height,
+      double.infinity,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final decor = PageWickDecor.of(context);
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final labelStyle = theme.textTheme.labelMedium!.copyWith(
-      color: decor.onBar.withValues(alpha: 0.72),
-    );
+    final labelStyle = LibraryTabBar.labelStyle(context);
     final selectedStyle = labelStyle.copyWith(
       color: decor.onBar,
       fontWeight: FontWeight.w600,
     );
-    // Room for the label under the icon, however large the text.
-    final labelHeight = MediaQuery.textScalerOf(context)
-        .scale(labelStyle.fontSize! * (labelStyle.height ?? 1.34));
-    final barHeight = (_pillTop + _pillHeight + labelHeight + 3).clamp(
-      height,
-      double.infinity,
-    );
+    final barHeight = LibraryTabBar.barHeight(context);
 
     return Material(
       color: decor.barBackground,

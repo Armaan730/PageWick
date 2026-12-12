@@ -396,6 +396,39 @@
   "allPdfsShowAsGrid": "Show as grid",
   "allPdfsShowAsList": "Show as list",
   "allPdfsFavourite": "Favourite",
+  "allPdfsSelectHint": "Select",
+  "allPdfsUnselectHint": "Unselect",
+  "allPdfsStopSelecting": "Stop selecting",
+  "allPdfsSelectedCount": "{count} selected",
+  "@allPdfsSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allPdfsCombine": "Combine",
+  "allPdfsShare": "Share",
+  "allPdfsDelete": "Delete",
+  "allPdfsCombineNeedsTwo": "Select at least 2 PDFs to combine",
+  "allPdfsTrashed": "{count, plural, =1{1 PDF moved to the trash} other{{count} PDFs moved to the trash}}",
+  "@allPdfsTrashed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allPdfsTrashFailed": "Couldn't move the PDFs to the trash.",
+  "allPdfsDeleteTitle": "{count, plural, =1{Delete 1 PDF?} other{Delete {count} PDFs?}}",
+  "@allPdfsDeleteTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allPdfsDeleteBody": "They go to the phone's trash, and Android deletes them for good after 30 days. They also leave Recent and Favourites.",
   "allPdfsNoneInFolder": "No PDFs in {folder}.",
   "@allPdfsNoneInFolder": {
     "placeholders": {

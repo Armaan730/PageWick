@@ -719,6 +719,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allPdfsFavourite => 'Favourite';
 
   @override
+  String get allPdfsSelectHint => 'Select';
+
+  @override
+  String get allPdfsUnselectHint => 'Unselect';
+
+  @override
+  String get allPdfsStopSelecting => 'Stop selecting';
+
+  @override
+  String allPdfsSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get allPdfsCombine => 'Combine';
+
+  @override
+  String get allPdfsShare => 'Share';
+
+  @override
+  String get allPdfsDelete => 'Delete';
+
+  @override
+  String get allPdfsCombineNeedsTwo => 'Select at least 2 PDFs to combine';
+
+  @override
+  String allPdfsTrashed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs moved to the trash',
+      one: '1 PDF moved to the trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allPdfsTrashFailed => 'Couldn\'t move the PDFs to the trash.';
+
+  @override
+  String allPdfsDeleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count PDFs?',
+      one: 'Delete 1 PDF?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allPdfsDeleteBody =>
+      'They go to the phone\'s trash, and Android deletes them for good after 30 days. They also leave Recent and Favourites.';
+
+  @override
   String allPdfsNoneInFolder(String folder) {
     return 'No PDFs in $folder.';
   }
