@@ -166,6 +166,23 @@ class SettingsStore {
   Future<void> setAllPdfsGrid(bool grid) =>
       _prefs.setBool(_allPdfsGridKey, grid);
 
+  static const _folderSortKey = 'folderSort';
+
+  /// How Folders is sorted, by the sort's name; null until one is chosen.
+  String? get folderSort => _prefs.getString(_folderSortKey);
+
+  Future<void> setFolderSort(String sort) =>
+      _prefs.setString(_folderSortKey, sort);
+
+  static const _pinnedFoldersKey = 'pinnedFolders';
+
+  /// The folders pinned at the top of Folders, by path, in the order pinned.
+  List<String> get pinnedFolders =>
+      _prefs.getStringList(_pinnedFoldersKey) ?? const [];
+
+  Future<void> setPinnedFolders(List<String> paths) =>
+      _prefs.setStringList(_pinnedFoldersKey, paths);
+
   static const _newPdfPageSizeKey = 'newPdfPageSize';
 
   /// The page size last chosen for a PDF made from photos; null until one

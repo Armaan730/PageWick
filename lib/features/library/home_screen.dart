@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/error_view.dart';
-import '../../core/platform/document_source.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
@@ -11,6 +9,7 @@ import '../settings/settings_screen.dart';
 import '../updates/update_ui.dart';
 import 'all_pdfs.dart';
 import 'folder_view.dart';
+import 'folders_tab.dart';
 import 'home_tab.dart';
 import 'library_tab_bar.dart';
 import 'pdf_selection.dart';
@@ -90,10 +89,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: child,
     );
 
-    // Selecting in All PDFs: the selection bar takes the tabs' place, and
-    // Back stops selecting.
+    // Selecting in All PDFs or Folders: the selection bar takes the tabs'
+    // place, and Back stops selecting.
     final selecting =
-        _tab == _allPdfsTab && ref.watch(pdfSelectionProvider).isNotEmpty;
+        _tab != _homeTab && ref.watch(pdfSelectionProvider).isNotEmpty;
 
     return PopScope(
       canPop: !selecting,
@@ -158,7 +157,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     HomeTab(onBrowseFolders: () => _show(_foldersTab)),
                   ),
                   tab(_allPdfsTab, AllPdfsTab(searchFocus: _searchFocus)),
-                  tab(_foldersTab, const _StorageFolders()),
+                  tab(_foldersTab, const FoldersTab()),
                 ],
               ),
             ),
@@ -286,32 +285,6 @@ class _NewPdfButton extends ConsumerWidget {
         ),
       ],
     );
-  }
-}
-
-/// The folder browser for internal storage, with SD cards pinned on top.
-class _StorageFolders extends ConsumerWidget {
-  const _StorageFolders();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ref
-        .watch(storageRootsProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const ErrorView(),
-          data: (roots) {
-            final internal = roots.where((r) => r.kind == StorageKind.internal);
-            if (internal.isEmpty) return const ErrorView();
-            return FolderView(
-              path: internal.first.path,
-              otherRoots: [
-                for (final r in roots)
-                  if (r.kind == StorageKind.sdCard) r,
-              ],
-            );
-          },
-        );
   }
 }
 

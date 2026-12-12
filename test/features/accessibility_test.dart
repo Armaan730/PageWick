@@ -155,6 +155,23 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('Folders'));
     await tester.pumpAndSettle();
   },
+  // Pinned, then All folders.
+  'Folders, one pinned': (tester) async {
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pin Download'));
+    await tester.pumpAndSettle();
+  },
+  // The phone's storage, with every folder.
+  'Storage': (tester) async {
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    final storage = find.text('Storage');
+    await tester.ensureVisible(storage);
+    await tester.pumpAndSettle();
+    await tester.tap(storage);
+    await tester.pumpAndSettle();
+  },
   'a folder': (tester) async {
     await tester.tap(find.text('Folders'));
     await tester.pumpAndSettle();

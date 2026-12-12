@@ -22,6 +22,10 @@
   "noAccessBody": "To browse folders, allow \"All files access\" in Android settings. You can still open PDFs from other apps.",
   "noAccessGrant": "Allow access",
   "sdCard": "SD card",
+  "phoneStorage": "Storage",
+  "@phoneStorage": {
+    "description": "Last row on Folders: the phone's own storage, which opens on every folder in it."
+  },
   "folderEmpty": "No PDFs or folders here",
   "folderReadError": "This folder couldn't be read.",
   "sortTooltip": "Sort",
@@ -1207,5 +1211,58 @@
   "homeShowFavourites": "Show favourites",
   "@homeShowFavourites": {
     "description": "Arrow beside Favourites on Home, when folded: shows its cards again."
-  }
+  },
+  "foldersPdfCount": "{count, plural, =1{1 PDF, newest {date}} other{{count} PDFs, newest {date}}}",
+  "@foldersPdfCount": {
+    "description": "Under a folder's name on Folders: how many PDFs it holds, counting its subfolders, and when the newest was last changed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String",
+        "example": "Dec 11"
+      }
+    }
+  },
+  "foldersNoPdfs": "No PDFs",
+  "foldersLoosePdfs": "PDFs",
+  "@foldersLoosePdfs": {
+    "description": "Heading on Folders over the PDFs kept in the phone's storage itself, outside any folder."
+  },
+  "foldersPdfCountIn": "{count, plural, =1{1 PDF, newest {date}, in {parent}} other{{count} PDFs, newest {date}, in {parent}}}",
+  "@foldersPdfCountIn": {
+    "description": "Under a pinned subfolder's name on Folders: as foldersPdfCount, then the folder it is in.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String",
+        "example": "Dec 4"
+      },
+      "parent": {
+        "type": "String",
+        "example": "Download"
+      }
+    }
+  },
+  "foldersPin": "Pin {name}",
+  "@foldersPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersUnpin": "Unpin {name}",
+  "@foldersUnpin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "foldersPinned": "Pinned",
+  "foldersAll": "All folders"
 }

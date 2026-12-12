@@ -230,8 +230,9 @@ class FakeDocumentSource implements DocumentSource {
   @override
   Stream<ImportProgress> get importProgress => progress.stream;
 
-  /// What [allPdfs] returns; set by tests.
-  List<PdfFileInfo> pdfsOnDevice = const [];
+  /// What [allPdfs] returns; set by tests. By default the PDFs in
+  /// [sampleEntries]: book.pdf at the top, and one in Download.
+  List<PdfFileInfo> pdfsOnDevice = samplePdfs;
 
   @override
   Future<List<PdfFileInfo>> allPdfs() async => pdfsOnDevice;
@@ -340,10 +341,13 @@ class FakeDocumentSource implements DocumentSource {
     return access;
   }
 
-  @override
-  Future<List<StorageRoot>> storageRoots() async => const [
+  /// The phone's storage; tests add an SD card.
+  List<StorageRoot> roots = const [
     StorageRoot('/storage/emulated/0', StorageKind.internal),
   ];
+
+  @override
+  Future<List<StorageRoot>> storageRoots() async => roots;
 }
 
 /// Stands in for pdfrx: no PDFium, just the password flow and outcomes.
@@ -566,6 +570,23 @@ final sampleEntries = [
     isDirectory: false,
     modified: DateTime(2026, 11, 30),
     sizeBytes: 1536,
+  ),
+];
+
+/// The PDFs Android's index finds on the fake phone, matching
+/// [sampleEntries] (Folders lists folders from these).
+final samplePdfs = [
+  PdfFileInfo(
+    path: '/storage/emulated/0/book.pdf',
+    name: 'book.pdf',
+    sizeBytes: 1536,
+    modified: DateTime(2026, 11, 30),
+  ),
+  PdfFileInfo(
+    path: '/storage/emulated/0/Download/notes.pdf',
+    name: 'notes.pdf',
+    sizeBytes: 2048,
+    modified: DateTime(2026, 11, 1),
   ),
 ];
 

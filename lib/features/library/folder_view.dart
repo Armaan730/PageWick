@@ -79,7 +79,7 @@ class FolderView extends ConsumerWidget {
 
   final String path;
 
-  /// Extra storage volumes (SD cards), pinned at the top of the home list.
+  /// Extra storage volumes (SD cards), at the top of the list.
   final List<StorageRoot> otherRoots;
 
   /// Set when picking a file instead of opening it; see [pickPdf].

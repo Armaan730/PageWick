@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sdCard => 'SD card';
 
   @override
+  String get phoneStorage => 'Storage';
+
+  @override
   String get folderEmpty => 'No PDFs or folders here';
 
   @override
@@ -1853,4 +1856,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeShowFavourites => 'Show favourites';
+
+  @override
+  String foldersPdfCount(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs, newest $date',
+      one: '1 PDF, newest $date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersNoPdfs => 'No PDFs';
+
+  @override
+  String get foldersLoosePdfs => 'PDFs';
+
+  @override
+  String foldersPdfCountIn(int count, String date, String parent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs, newest $date, in $parent',
+      one: '1 PDF, newest $date, in $parent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersPin(String name) {
+    return 'Pin $name';
+  }
+
+  @override
+  String foldersUnpin(String name) {
+    return 'Unpin $name';
+  }
+
+  @override
+  String get foldersPinned => 'Pinned';
+
+  @override
+  String get foldersAll => 'All folders';
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
+import '../../core/storage/settings_store.dart';
 
 class FolderEntry {
   const FolderEntry({
@@ -77,14 +80,45 @@ bool _isAppPrivate(String path) {
 final folderContentsProvider = FutureProvider.autoDispose
     .family<List<FolderEntry>, String>((ref, path) => listFolder(path));
 
-/// How folder lists are sorted. Kept for the session only.
+/// How Folders is sorted: by name (the default) or by date modified (the
+/// folder with the newest PDF first). Remembered.
 class FolderSortNotifier extends Notifier<FolderSort> {
   @override
-  FolderSort build() => FolderSort.name;
+  FolderSort build() =>
+      FolderSort.values.asNameMap()[ref
+          .watch(settingsStoreProvider)
+          .folderSort] ??
+      FolderSort.name;
 
-  void set(FolderSort sort) => state = sort;
+  void set(FolderSort sort) {
+    state = sort;
+    unawaited(ref.read(settingsStoreProvider).setFolderSort(sort.name));
+  }
 }
 
 final folderSortProvider = NotifierProvider<FolderSortNotifier, FolderSort>(
   FolderSortNotifier.new,
 );
+
+/// The folders pinned at the top of Folders, by path. A pinned folder stays
+/// pinned while it holds no PDFs (it's just not listed), so it comes back
+/// with its next PDF. Remembered.
+class PinnedFoldersNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() => ref.watch(settingsStoreProvider).pinnedFolders;
+
+  void toggle(String path) {
+    state = state.contains(path)
+        ? [
+            for (final pinned in state)
+              if (pinned != path) pinned,
+          ]
+        : [...state, path];
+    unawaited(ref.read(settingsStoreProvider).setPinnedFolders(state));
+  }
+}
+
+final pinnedFoldersProvider =
+    NotifierProvider<PinnedFoldersNotifier, List<String>>(
+      PinnedFoldersNotifier.new,
+    );

@@ -16,9 +16,9 @@ import 'pdf_selection.dart';
 import 'pdf_thumbnails.dart';
 
 /// The first page of a PDF on the phone: the one saved when it was opened
-/// ([saved]), or one drawn for All PDFs. Drawn only while All PDFs is on
-/// screen: another tab or a screen over it pauses the drawing (Flutter turns
-/// its tickers off), and what's already drawn still shows.
+/// ([saved]), or one drawn for All PDFs and Folders. Drawn only while its
+/// tab is on screen: another tab or a screen over it pauses the drawing
+/// (Flutter turns its tickers off), and what's already drawn still shows.
 class PdfFirstPage extends ConsumerWidget {
   const PdfFirstPage({
     super.key,

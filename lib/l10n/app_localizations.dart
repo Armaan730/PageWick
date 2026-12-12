@@ -226,6 +226,12 @@ abstract class AppLocalizations {
   /// **'SD card'**
   String get sdCard;
 
+  /// Last row on Folders: the phone's own storage, which opens on every folder in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get phoneStorage;
+
   /// No description provided for @folderEmpty.
   ///
   /// In en, this message translates to:
@@ -3045,6 +3051,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show favourites'**
   String get homeShowFavourites;
+
+  /// Under a folder's name on Folders: how many PDFs it holds, counting its subfolders, and when the newest was last changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF, newest {date}} other{{count} PDFs, newest {date}}}'**
+  String foldersPdfCount(int count, String date);
+
+  /// No description provided for @foldersNoPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs'**
+  String get foldersNoPdfs;
+
+  /// Heading on Folders over the PDFs kept in the phone's storage itself, outside any folder.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs'**
+  String get foldersLoosePdfs;
+
+  /// Under a pinned subfolder's name on Folders: as foldersPdfCount, then the folder it is in.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF, newest {date}, in {parent}} other{{count} PDFs, newest {date}, in {parent}}}'**
+  String foldersPdfCountIn(int count, String date, String parent);
+
+  /// No description provided for @foldersPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin {name}'**
+  String foldersPin(String name);
+
+  /// No description provided for @foldersUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin {name}'**
+  String foldersUnpin(String name);
+
+  /// No description provided for @foldersPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get foldersPinned;
+
+  /// No description provided for @foldersAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All folders'**
+  String get foldersAll;
 }
 
 class _AppLocalizationsDelegate
