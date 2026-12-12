@@ -180,6 +180,30 @@ void main() {
       expect(find.byTooltip('Add to favourites'), findsOneWidget);
     });
 
+    testWidgets('TalkBack hears the page in words, not the bar', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(
+        tester,
+        files: [_file('Novel.pdf')],
+        library: [_row('Novel.pdf')],
+      );
+      // The row says it; the bar isn't a stop of its own ("23").
+      expect(
+        find.bySemanticsLabel(RegExp('Page 48 of 212')),
+        findsOneWidget,
+      );
+      final bars = find.byType(LinearProgressIndicator);
+      expect(bars, findsOneWidget);
+      expect(
+        tester.getSemantics(bars).value,
+        isNot('23'),
+        reason: 'the bar is left out of what TalkBack reads',
+      );
+      semantics.dispose();
+    });
+
     testWidgets('a file changed since it was opened starts afresh', (
       tester,
     ) async {

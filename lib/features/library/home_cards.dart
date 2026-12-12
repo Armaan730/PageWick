@@ -213,13 +213,17 @@ class CardProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
     final pages = document.pageCount ?? 0;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: LinearProgressIndicator(
-        value: pages < 1 ? 0 : document.lastPage.clamp(1, pages) / pages,
-        minHeight: 3,
-        color: decor.progressFill,
-        backgroundColor: decor.progressTrack,
+    // Each card says "Page 48 of 212" in words; the bar alone would be a
+    // TalkBack stop reading "22".
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: LinearProgressIndicator(
+          value: pages < 1 ? 0 : document.lastPage.clamp(1, pages) / pages,
+          minHeight: 3,
+          color: decor.progressFill,
+          backgroundColor: decor.progressTrack,
+        ),
       ),
     );
   }

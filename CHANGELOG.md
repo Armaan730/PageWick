@@ -2,6 +2,41 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+A new library: a Home to get back to what you were reading and start something new, every PDF on the phone with its first page, and folders that show where your PDFs are. Select several PDFs to combine, share, move or delete them.
+
+### Home
+- The library opens on Home. *Recent* shows your PDFs as pages side by side, newest first. The first, *Continue reading*, says which page you're on and narrows as you slide the row. *Favourites* follow, then *Tools*.
+- *Tools* puts PageWick's tools in one place: Scan with camera, Photos to PDF, Combine PDFs, Extract or split, Organise pages, Recognise text, Print and Share PDF. The ones that work on a PDF ask which one first.
+- Home, All PDFs and Folders are now tabs at the bottom of the screen, where your thumb is.
+
+### All PDFs
+- Every PDF on the phone shows its first page, its folder, size and date, and how far you've read it. The star works for PDFs you've never opened too.
+- Chips under the search field show All, Favourites, Not opened yet, or one folder. The list is split under headings by date, letter or size, and sorted by name a letter rail down the side jumps to a letter.
+- *Show as grid* shows the PDFs as pages, three across on a phone.
+- Search, sort, chip and view are remembered.
+
+### Folders
+- Folders lists the folders that hold PDFs, each with its newest first pages, how many PDFs it holds and the date of the newest. Sort them by name or date.
+- Pin the folders you use most to keep them at the top. A pinned subfolder says which folder it's in.
+- *Storage* at the end of the list opens every folder on the phone, and an SD card has its own row.
+- Inside a folder, the path at the top takes you back to any folder above, and its PDFs show as in All PDFs, as a list or a grid.
+
+### Selecting several PDFs
+- Hold a PDF in All PDFs, Folders or inside a folder to select it, then tap others to add them.
+- *Combine* joins them into one PDF in the order you picked them. *Share* sends them all to another app.
+- *Move* puts them in another folder, chosen from every folder on the phone or SD card, with Undo. They keep their place in Recent, their stars, bookmarks, annotations and earlier versions.
+- *Delete* asks first, then moves them to the phone's trash, where they stay for 30 days and can be restored with a file manager such as Files by Google.
+- A folder left with nothing in it after a move or delete closes.
+
+### Updates
+- *What's new* in Settings shows what changed in the version you have, and Settings says when updates were last checked.
+- Release notes in the update sheet show their headings and lists, with the buttons always in reach.
+
+### Accessibility
+- TalkBack no longer stops on each reading-progress bar to read a bare number, in All PDFs, folders and Recent; the page is read out in words, as before.
+
 ## 1.4.0 (2026-12-09)
 
 Scanned PDFs can now be searched, selected and copied from: PageWick reads the text on their pages, on your phone. Also comments on selected text, and scrolling that feels like the rest of Android.

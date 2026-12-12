@@ -254,15 +254,20 @@ class PdfRow extends ConsumerWidget {
                             padding: const EdgeInsets.only(top: Tokens.space1),
                             child: Row(
                               children: [
+                                // "Page 48 of 212" beside it says the
+                                // same to TalkBack; the bar alone would be
+                                // a stop reading "22".
                                 SizedBox(
                                   width: 56,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(2),
-                                    child: LinearProgressIndicator(
-                                      value: page / pages,
-                                      minHeight: 3,
-                                      color: decor.progressFill,
-                                      backgroundColor: decor.progressTrack,
+                                  child: ExcludeSemantics(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(2),
+                                      child: LinearProgressIndicator(
+                                        value: page / pages,
+                                        minHeight: 3,
+                                        color: decor.progressFill,
+                                        backgroundColor: decor.progressTrack,
+                                      ),
                                     ),
                                   ),
                                 ),

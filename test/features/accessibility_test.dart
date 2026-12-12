@@ -6,6 +6,9 @@ import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/library/all_pdfs.dart';
+import 'package:pagewick/features/library/folder_browser.dart';
+import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
@@ -66,6 +69,43 @@ PdfFileInfo _file(String name) => PdfFileInfo(
   sizeBytes: 2048,
   modified: DateTime(2026, 11, 20),
 );
+
+const _storage = '/storage/emulated/0';
+const _download = '$_storage/Download';
+const _bills = '$_download/Bills';
+const _longFolder = '$_download/Scans from the office printer, December';
+const _sdCard = '/storage/1234-ABCD';
+
+/// A PDF in a subfolder, so Download has a folder row with pages and a pin.
+final _inBills = PdfFileInfo(
+  path: '$_bills/Electricity bill, November 2026 (paid).pdf',
+  name: 'Electricity bill, November 2026 (paid).pdf',
+  sizeBytes: 2048,
+  modified: DateTime(2026, 11, 21),
+);
+
+/// The phone's folders: Download with a subfolder, an empty folder with a
+/// long name, and the two PDFs All PDFs lists.
+Map<String, List<FolderEntry>> _folders() {
+  FolderEntry folder(String path) =>
+      FolderEntry(path: path, isDirectory: true, modified: DateTime(2026));
+  FolderEntry file(PdfFileInfo pdf) => FolderEntry(
+    path: pdf.path,
+    isDirectory: false,
+    modified: pdf.modified,
+    sizeBytes: pdf.sizeBytes,
+  );
+  return {
+    _storage: [folder(_download), folder('$_storage/Documents')],
+    _download: [
+      folder(_bills),
+      folder(_longFolder),
+      file(_file('Quarterly report, final version (signed).pdf')),
+      file(_file('menu.pdf')),
+    ],
+    _bills: [file(_inBills)],
+  };
+}
 
 /// The document the reader's tools work on.
 final _opened = OpenedDocument(
@@ -131,8 +171,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
-    await tester.ensureVisible(first);
-    await tester.pumpAndSettle();
+    await _reveal(tester, first);
     await tester.longPress(first);
     await tester.pumpAndSettle();
   },
@@ -141,8 +180,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
-    await tester.ensureVisible(first);
-    await tester.pumpAndSettle();
+    await _reveal(tester, first);
     await tester.longPress(first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Move'));
@@ -188,6 +226,56 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.tap(find.text('Folders'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Download'));
+    await tester.pumpAndSettle();
+  },
+  // Show as grid inside a folder (shared with All PDFs).
+  'a folder, as a grid': (tester) async {
+    await _openDownload(tester);
+    await tester.tap(find.byTooltip('Show as grid'));
+    await tester.pumpAndSettle();
+  },
+  // The selection bar on the folder's own screen.
+  'a folder, selecting': (tester) async {
+    await _openDownload(tester);
+    final first = find.textContaining('Quarterly report');
+    await _reveal(tester, first);
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+  },
+  // A path of three parts, the first a menu of storages.
+  'a subfolder': (tester) async {
+    await _openDownload(tester);
+    await tester.tap(find.text('Bills'));
+    await tester.pumpAndSettle();
+  },
+  'an empty folder': (tester) async {
+    await _openDownload(tester);
+    final empty = find.textContaining('Scans from the office');
+    await _reveal(tester, empty);
+    await tester.tap(empty);
+    await tester.pumpAndSettle();
+  },
+  'the storage menu': (tester) async {
+    await _openDownload(tester);
+    await tester.tap(find.byTooltip('Choose storage'));
+    await tester.pumpAndSettle();
+  },
+  // A folder opened in Move's tree, its subfolders stepped in.
+  'Move to, a folder opened': (tester) async {
+    await _openDownload(tester);
+    final first = find.textContaining('Quarterly report');
+    await _reveal(tester, first);
+    await tester.longPress(first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show folders in Download'));
+    await tester.pumpAndSettle();
+  },
+  'All PDFs, no favourites': (tester) async {
+    await tester.tap(find.text('All PDFs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Favourites'));
     await tester.pumpAndSettle();
   },
   'Settings': (tester) async {
@@ -316,8 +404,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.tap(find.text('All PDFs'));
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
-    await tester.ensureVisible(first);
-    await tester.pumpAndSettle();
+    await _reveal(tester, first);
     await tester.longPress(first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
@@ -399,6 +486,35 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
   },
 };
 
+/// Scrolls the list on screen (All PDFs or a folder) until [target] is
+/// built and in view: at 200% text in landscape it can start well below.
+Future<void> _reveal(WidgetTester tester, Finder target) async {
+  final list = find
+      .descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is AllPdfsTab || w is FolderBrowserScreen,
+        ),
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      )
+      .last;
+  await tester.scrollUntilVisible(target, 100, scrollable: list);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+}
+
+/// Folders → Download.
+Future<void> _openDownload(WidgetTester tester) async {
+  await tester.tap(find.text('Folders'));
+  await tester.pumpAndSettle();
+  final download = find.text('Download');
+  await tester.ensureVisible(download.first);
+  await tester.pumpAndSettle();
+  await tester.tap(download.first);
+  await tester.pumpAndSettle();
+}
+
 /// Taps a tool on Home, below the fold at 200% text.
 Future<void> _openTool(WidgetTester tester, String name) async {
   final tool = find.text(name);
@@ -450,7 +566,14 @@ Future<void> _start(
       ..pdfsOnDevice = [
         _file('Quarterly report, final version (signed).pdf'),
         _file('menu.pdf'),
+        _inBills,
+      ]
+      // An SD card too, so its row and the storage menu are checked.
+      ..roots = [
+        const StorageRoot(_storage, StorageKind.internal),
+        const StorageRoot(_sdCard, StorageKind.sdCard),
       ],
+    folders: _folders(),
     startOnFolders: false,
     recent: _recent,
     missingPaths: {_recent.last.path},

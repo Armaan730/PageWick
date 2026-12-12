@@ -428,13 +428,16 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
               ),
               if (!missing && pages > 0) ...[
                 const SizedBox(height: Tokens.space2),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: page / pages,
-                    minHeight: 3,
-                    color: decor.progressFill,
-                    backgroundColor: decor.progressTrack,
+                // The line above says the page in words.
+                ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: page / pages,
+                      minHeight: 3,
+                      color: decor.progressFill,
+                      backgroundColor: decor.progressTrack,
+                    ),
                   ),
                 ),
               ],
