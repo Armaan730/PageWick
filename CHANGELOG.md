@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.5.0 (2026-12-14)
 
 A new library: a Home to get back to what you were reading and start something new, every PDF on the phone with its first page, and folders that show where your PDFs are. Select several PDFs to combine, share, move or delete them.
 
@@ -13,7 +13,7 @@ A new library: a Home to get back to what you were reading and start something n
 
 ### All PDFs
 - Every PDF on the phone shows its first page, its folder, size and date, and how far you've read it. The star works for PDFs you've never opened too.
-- Chips under the search field show All, Favourites, Not opened yet, or one folder. The list is split under headings by date, letter or size, and sorted by name a letter rail down the side jumps to a letter.
+- Chips under the search field show All, Favourites, Not opened yet, or one folder. The list is split under headings by date, letter or size. Sorted by name, a letter rail down the side jumps to a letter.
 - *Show as grid* shows the PDFs as pages, three across on a phone.
 - Search, sort, chip and view are remembered.
 

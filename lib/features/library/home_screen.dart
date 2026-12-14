@@ -36,12 +36,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchFocus = FocusNode();
 
   /// Per tab: whether its list has scrolled under the top bar, which then
-  /// shows a line along its lower edge.
-  final _scrolled = List.filled(3, false);
+  /// shows a line along its lower edge. Notifiers, not state: only the line
+  /// listens, so a list reaching or leaving its top doesn't rebuild the
+  /// tabs (All PDFs regrouping every PDF made that frame take 37 ms).
+  final _scrolled = [for (var i = 0; i < 3; i++) ValueNotifier(false)];
 
   @override
   void dispose() {
     _searchFocus.dispose();
+    for (final scrolled in _scrolled) {
+      scrolled.dispose();
+    }
     super.dispose();
   }
 
@@ -62,8 +67,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
       return false;
     }
-    final scrolled = notification.metrics.extentBefore > 0;
-    if (scrolled != _scrolled[tab]) setState(() => _scrolled[tab] = scrolled);
+    _scrolled[tab].value = notification.metrics.extentBefore > 0;
     return false;
   }
 
@@ -136,12 +140,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
-            child: AnimatedContainer(
-              duration: fade,
-              height: 1,
-              color: _scrolled[_tab]
-                  ? theme.colorScheme.outlineVariant
-                  : theme.colorScheme.outlineVariant.withValues(alpha: 0),
+            child: ValueListenableBuilder(
+              valueListenable: _scrolled[_tab],
+              builder: (context, scrolled, _) => AnimatedContainer(
+                duration: fade,
+                height: 1,
+                color: scrolled
+                    ? theme.colorScheme.outlineVariant
+                    : theme.colorScheme.outlineVariant.withValues(alpha: 0),
+              ),
             ),
           ),
         ),

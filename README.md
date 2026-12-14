@@ -30,12 +30,12 @@ Open source, private by design, built with Flutter and PDFium.
 ## Features
 
 ### 📖 Reading & Finding Your Way
-- **Open from anywhere** — Browse folders, see every PDF on the phone, or open files from *Open with* and *Share*.
+- **A library that finds your PDFs** — *Home* picks up where you left off and gathers every tool in one place. *All PDFs* lists every PDF on the phone with its first page, filters, headings and a grid. *Folders* shows where they live, with the ones you use most pinned at the top. Files also open from *Open with* and *Share*.
 - **Comfortable reading** — Scroll continuously or one page at a time, pinch and double-tap zoom, fit to width or to page, and rotate the view.
 - **Two pages side by side** — Turn the phone or tablet sideways to read pages in pairs, like an open book.
 - **Find your way** — Table of contents, a page grid, *Go to page*, a page scrubber, and working links.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
-- **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them at the top of *Recent*, and reopen every document where you left off — even after moving or renaming the file.
+- **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
 - **Easy on the eyes** — Light and dark themes, *Normal*, *Sepia*, and *Night* page colours, and two styles to choose from.
 
 ### ✍️ Highlights, Notes & Drawing
@@ -53,6 +53,7 @@ Open source, private by design, built with Flutter and PDFium.
 ### 🔒 Library, Backups & Sharing
 - **Password PDFs** — Opens encrypted files. Passwords are never saved.
 - **Print, share and save** — Print through Android's print dialog, send the PDF to another app, or save a page as an image.
+- **Tidy your files** — Select several PDFs to combine them, share them, move them to another folder (with Undo; they keep their place, stars and annotations), or delete them to the phone's trash for 30 days.
 - **Your library, backed up** — Save *Recent*, your favourites, bookmarks, annotations, and reading positions to a `.zip`, and restore it on a new phone.
 
 > [!TIP]
@@ -140,6 +141,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.2** | Highlights, underlines, notes and freehand drawing, with undo, a list of them all, and export | ✅ Released |
 | **v1.3** | Document scanner and photos → PDF; page tools: reorder, turn, delete, extract, split and combine; earlier versions; annotations saved into the PDF | ✅ Released |
 | **v1.4** | Text recognition (OCR): search, select and copy text in scanned PDFs, and save a searchable copy | ✅ Released |
+| **v1.5** | A new library: Home with Recent and Tools, All PDFs with first pages, filters and a grid, Folders with pins; select several PDFs to combine, share, move or delete | ✅ Released |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
