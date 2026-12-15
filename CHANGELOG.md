@@ -2,6 +2,17 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Fixes
+- Printing with the pages turned no longer changes how the open PDF is shown, and recognised text stays selectable afterwards.
+- A PDF whose author turned copying off no longer offers Copy or Share for selected text, and its highlights don't keep the text.
+- Search no longer says *No matches* after you turn the pages, change the fit or switch to two pages: it says how many it found, and the arrows start from the page you're on. It no longer jumps back to the first match when recognised text arrives, and starts as soon as you press search on the keyboard.
+- A favourite taken out of Recent comes back to Recent on Home when you open it again.
+- A favourite whose file is gone can now be removed from Home.
+- Shared logs no longer show folder names that have spaces in them.
+- A very long page number in *Extract or split* says it's out of range instead of showing an error.
+
 ## 1.5.0 (2026-12-14)
 
 A new library: a Home to get back to what you were reading and start something new, every PDF on the phone with its first page, and folders that show where your PDFs are. Select several PDFs to combine, share, move or delete them.

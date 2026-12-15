@@ -54,6 +54,12 @@ void main() {
       expect(parsePageRanges('1, 6', 5).error, PageRangeError.outOfRange);
       expect(parsePageRanges('1-5', 5).isValid, isTrue);
     });
+
+    test('a number too long for the app is out of range, not a crash', () {
+      const huge = '99999999999999999999999';
+      expect(parsePageRanges(huge, 5).error, PageRangeError.outOfRange);
+      expect(parsePageRanges('1-$huge', 5).error, PageRangeError.outOfRange);
+    });
   });
 
   group('everyNPages', () {

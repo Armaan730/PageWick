@@ -13,6 +13,7 @@ OpenedDocument _document({bool encrypted = false}) => OpenedDocument(
   hash: 'h',
   path: '/storage/emulated/0/Download/book.pdf',
   displayName: 'book.pdf',
+  password: encrypted ? 'secret' : null,
   pdf: OpenedPdf(
     FakePdfDocument(),
     pageCount: 12,
@@ -41,7 +42,7 @@ void main() {
   tearDown(() => work.parent.deleteSync(recursive: true));
 
   test('an ordinary file is printed as it is, under its name', () async {
-    await printer.print(_document(), rotated: false);
+    await printer.print(_document(), quarterTurns: 0);
 
     expect(source.printed, [
       ('/storage/emulated/0/Download/book.pdf', 'book.pdf', false),
@@ -49,12 +50,12 @@ void main() {
     expect(pdf.unlockedCopies, isEmpty);
   });
 
-  for (final (what, encrypted, rotated) in [
-    ('a file with a password', true, false),
-    ('a rotated view', false, true),
+  for (final (what, encrypted, turns) in [
+    ('a file with a password', true, 0),
+    ('a rotated view', false, 1),
   ]) {
     test('$what is printed from a copy that is deleted afterwards', () async {
-      await printer.print(_document(encrypted: encrypted), rotated: rotated);
+      await printer.print(_document(encrypted: encrypted), quarterTurns: turns);
 
       final copy = pdf.unlockedCopies.single;
       expect(p.dirname(copy), work.path);
@@ -63,10 +64,19 @@ void main() {
     });
   }
 
+  test('the copy is written from the file itself, with its password and '
+      'the view\'s turn, never from the document the reader shows', () async {
+    await printer.print(_document(encrypted: true), quarterTurns: 3);
+
+    expect(pdf.unlockedFrom, [
+      ('/storage/emulated/0/Download/book.pdf', 'secret', 3),
+    ]);
+  });
+
   test('each print gets its own copy, so a second job never touches the '
       'first', () async {
-    await printer.print(_document(encrypted: true), rotated: false);
-    await printer.print(_document(encrypted: true), rotated: true);
+    await printer.print(_document(encrypted: true), quarterTurns: 0);
+    await printer.print(_document(encrypted: true), quarterTurns: 1);
 
     final copies = pdf.unlockedCopies;
     expect(copies.toSet(), hasLength(2));
@@ -81,7 +91,7 @@ void main() {
     final recent = File(p.join(work.path, 'print-2.pdf'))
       ..writeAsStringSync('%PDF-1.7 still printing');
 
-    await printer.print(_document(encrypted: true), rotated: false);
+    await printer.print(_document(encrypted: true), quarterTurns: 0);
 
     expect(stale.existsSync(), isFalse);
     expect(recent.existsSync(), isTrue, reason: 'may still be printing');
@@ -91,7 +101,7 @@ void main() {
     pdf.copyFails = true;
 
     await expectLater(
-      printer.print(_document(encrypted: true), rotated: false),
+      printer.print(_document(encrypted: true), quarterTurns: 0),
       throwsA(isA<PdfException>()),
     );
     expect(source.printed, isEmpty);

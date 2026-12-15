@@ -748,6 +748,18 @@ abstract class AppLocalizations {
   /// **'{current} / {total}+'**
   String searchCounterMore(int current, int total);
 
+  /// Matches found while none is picked yet; Previous and Next start from the page being read.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} found'**
+  String searchFound(int total);
+
+  /// No description provided for @searchFoundMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{total}+ found'**
+  String searchFoundMore(int total);
+
   /// No description provided for @searchRunning.
   ///
   /// In en, this message translates to:
@@ -1221,6 +1233,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from Recent'**
   String get missingRemove;
+
+  /// No description provided for @missingRemoveFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Favourites'**
+  String get missingRemoveFavourite;
+
+  /// No description provided for @missingRemoveBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Recent and Favourites'**
+  String get missingRemoveBoth;
 
   /// No description provided for @missingLocate.
   ///

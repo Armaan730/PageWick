@@ -368,6 +368,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchFound(int total) {
+    return '$total found';
+  }
+
+  @override
+  String searchFoundMore(int total) {
+    return '$total+ found';
+  }
+
+  @override
   String get searchRunning => 'Searching…';
 
   @override
@@ -647,6 +657,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missingRemove => 'Remove from Recent';
+
+  @override
+  String get missingRemoveFavourite => 'Remove from Favourites';
+
+  @override
+  String get missingRemoveBoth => 'Remove from Recent and Favourites';
 
   @override
   String get missingLocate => 'Locate…';

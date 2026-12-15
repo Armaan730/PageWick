@@ -16,6 +16,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `no-annotating.pdf` | Opens without a password, but its author turned off adding annotations (owner password `owner456`). 3 pages. Export annotated copy says it isn't allowed. |
 | `cropped-box.pdf` | Page 2 of the field guide with a crop box of [50 60 545 780] inside its A4 media box: positions measured from the visible corner must be shifted back when written into the file. 1 page. |
 | `no-printing.pdf` | Opens without a password, but its author turned printing off (owner password `owner456`; copying is still allowed). 3 pages. Print says it isn't allowed. |
+| `no-copying.pdf` | Opens without a password, but its author turned copying text off (owner password `owner456`; printing is still allowed). 3 pages. Selected text offers Highlight but not Copy or Share. |
 | `damaged.pdf` | The first 2000 bytes of a real PDF (truncated / corrupt). |
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
 | `scanned-2.pdf` | Two pages that are only pictures of text, with no text layer (like a scan): search shows the "scanned PDF" message. |

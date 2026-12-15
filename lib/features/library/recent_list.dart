@@ -100,6 +100,15 @@ Future<void> resolveMissingDocument(
   required VoidCallback onRemove,
 }) async {
   final l10n = AppLocalizations.of(context);
+  final library = ref.read(libraryRepositoryProvider);
+  final inRecent = document.lastOpenedAt != null;
+  // A favourite stays on Home after leaving Recent, so Remove takes it off
+  // both lists: the file is gone either way.
+  final remove = !document.isFavorite
+      ? l10n.missingRemove
+      : inRecent
+      ? l10n.missingRemoveBoth
+      : l10n.missingRemoveFavourite;
   final choice = await showDialog<_MissingChoice>(
     context: context,
     builder: (context) => AlertDialog(
@@ -108,7 +117,7 @@ Future<void> resolveMissingDocument(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(_MissingChoice.remove),
-          child: Text(l10n.missingRemove),
+          child: Text(remove),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_MissingChoice.locate),
@@ -119,6 +128,9 @@ Future<void> resolveMissingDocument(
   );
   if (!context.mounted) return;
   switch (choice) {
+    case _MissingChoice.remove when document.isFavorite:
+      await library.setFavorite(document.hash, false);
+      if (inRecent) await library.removeFromRecent(document.hash);
     case _MissingChoice.remove:
       onRemove();
     case _MissingChoice.locate:

@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-15 — Fixes from an outside code audit (v1.5.1)
+
+The user had another AI tool (Antigravity) audit the code at v1.5.0. Its claims were checked against the code and pdfrx's source before any fix; most held, some were overstated, and these were decided:
+
+- **Fixed for v1.5.1** (each with a test that fails without the fix): printing with the view turned rewrote the reader's open document (pdfrx's `saveTo` assembles first; the print copy now opens the file on its own); Copy and Share text read pdfrx's swapped permission bit (now bit 5, sample `no-copying.pdf`); search said *No matches* after the view changed (the new searcher was handed over during a build, a debug error, and pdfrx dropped the search until the viewer was ready; now swapped after the frame and run once it's ready, showing a new *N found* state with previous and next starting from the current page), and jumped to the first match when recognised text arrived; the search starts at once since the bar already waits for typing; Home kept a reopened favourite out of Recent; a missing favourite on Home couldn't be removed; logs leaked folder names with spaces and `file://` paths; a 20-digit page range threw; the pen's tap area counted the stroke's width twice; Share logged through a disposed `ref`; the OCR job stalled at "0 of 0" if PDFium failed while checking a page for text; a comment on a selection with nothing to mark was lost.
+- **Can't be fixed in PageWick:** on a PDF that forbids printing, pdfrx shows no selection menu at all (its copy check reads the print bit and hides the whole menu), so there is no Highlight either. Same in 1.5.0; worth reporting to pdfrx.
+- **Not a problem:** "more than 999 recognised pages break the SQLite query". The bundled SQLite allows 32,766 values per statement. Hidden and `Android/data` folders in Folders: Android 11+ doesn't put them in MediaStore, which Folders is built from.
+- **Left for later, to check with real samples first:** underline and strikethrough on pages the PDF itself turns 90° or 180° (needs a sample with `/Rotate`); *Recognise text* staying in the menu for PDFs that mix text and scanned pages (pages with their own text aren't recorded in `ocr_pages`).
+- **Kept for Phase 13 (Windows):** Win32 error codes in `_failureOf`/`_failureFor`, files Windows locks while the reader holds them, non-ASCII paths in `FPDF_LoadDocument`, and redacting `C:\Users\…` in logs.
+- The audit's feature ideas (Undo for Delete, New folder in Move to, Rename, Select all and others) are a backlog for the user to choose from, not planned.
+
 ## 2026-12-12 — Folders redesigned, built in steps
 
 The design system's Home page describes Folders too: the folders that hold PDFs with their first pages, pinned folders, a path row inside a folder with All PDFs' rows and grid, selecting there, and a Move action. Built in steps like All PDFs: (1) the list of folders, (2) pinned folders, (3) inside a folder, (4) selecting inside a folder, (5) Move, for Folders and All PDFs, with Undo, (6) accessibility, tests and docs.

@@ -403,12 +403,18 @@ class FakePdfService implements PdfService {
     int width = 160,
   }) async => null;
 
-  /// The pages [pageHasText] says have text of their own.
+  /// The pages [pageHasText] says have text of their own; it throws for
+  /// [textCheckFails].
   Set<int> pagesWithText = {};
+  Set<int> textCheckFails = {};
 
   @override
-  Future<bool> pageHasText(PdfDocument document, int pageNumber) async =>
-      pagesWithText.contains(pageNumber);
+  Future<bool> pageHasText(PdfDocument document, int pageNumber) async {
+    if (textCheckFails.contains(pageNumber)) {
+      throw const PdfException('page failed');
+    }
+    return pagesWithText.contains(pageNumber);
+  }
 
   /// What [renderPagePng] returns; null means the page couldn't be drawn.
   Uint8List? pagePng = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
@@ -432,13 +438,22 @@ class FakePdfService implements PdfService {
 
   /// Paths [writeUnlockedCopy] wrote to; set [copyFails] to make it throw.
   final unlockedCopies = <String>[];
+
+  /// What each copy was written from: the file, its password and the turns.
+  final unlockedFrom = <(String, String?, int)>[];
   bool copyFails = false;
 
   @override
-  Future<void> writeUnlockedCopy(PdfDocument document, String path) async {
+  Future<void> writeUnlockedCopy(
+    String source,
+    String path, {
+    String? password,
+    int quarterTurns = 0,
+  }) async {
     await File(path).writeAsString('%PDF-1.7 unlocked');
     if (copyFails) throw const PdfException('copy failed');
     unlockedCopies.add(path);
+    unlockedFrom.add((source, password, quarterTurns));
   }
 
   /// The pages of every PDF [writeJpegPdf] made, one list per PDF.
@@ -633,6 +648,8 @@ Future<SharedPreferences> pumpApp(
   FakePdfService? pdf,
   AppDatabase? db,
   List<Document> recent = const [],
+  // Recent as it changes; [recent] once if null.
+  Stream<List<Document>>? recentStream,
   Set<String> missingPaths = const {},
   Future<String> Function(String path)? hashFile,
   bool startOnFolders = true,
@@ -681,7 +698,9 @@ Future<SharedPreferences> pumpApp(
               Directory.systemTemp.createTempSync('pagewick_test_storage'),
         ),
         // drift's live queries don't advance on the test clock.
-        recentDocumentsProvider.overrideWith((ref) => Stream.value(recent)),
+        recentDocumentsProvider.overrideWith(
+          (ref) => recentStream ?? Stream.value(recent),
+        ),
         libraryByPathProvider.overrideWith(
           (ref) => Stream.value(groupByPath(recent)),
         ),

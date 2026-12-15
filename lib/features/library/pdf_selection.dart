@@ -167,11 +167,13 @@ class SelectionBar extends ConsumerWidget {
     List<PdfFileInfo> pdfs,
   ) async {
     final share = ref.read(shareFilesProvider);
+    // Read before clearing: the bar, and its ref, go with the selection.
+    final logger = ref.read(loggerProvider);
     ref.read(pdfSelectionProvider.notifier).clear();
     try {
       await share([for (final pdf in pdfs) (path: pdf.path, name: pdf.name)]);
     } catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'share PDFs');
+      logger.error(e, stack, context: 'share PDFs');
     }
   }
 

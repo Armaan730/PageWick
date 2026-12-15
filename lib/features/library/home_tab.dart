@@ -41,11 +41,13 @@ class HomeTab extends ConsumerStatefulWidget {
 }
 
 class _HomeTabState extends ConsumerState<HomeTab> {
-  /// Cards removed from Recent whose database change hasn't arrived yet.
-  final _hidden = <String>{};
+  /// Cards removed from Recent whose database change hasn't arrived yet,
+  /// with when they were last opened then: once that changes (taken out of
+  /// Recent, or opened again), the card follows the database again.
+  final _hidden = <String, DateTime?>{};
 
   void _remove(Document document) {
-    setState(() => _hidden.add(document.hash));
+    setState(() => _hidden[document.hash] = document.lastOpenedAt);
     removeFromRecentWithUndo(
       context,
       ref,
@@ -71,14 +73,19 @@ class _HomeTabState extends ConsumerState<HomeTab> {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => const ErrorView(),
           data: (all) {
-            _hidden.retainAll(all.map((d) => d.hash));
+            final opened = {for (final d in all) d.hash: d.lastOpenedAt};
+            // A favourite stays in the list after leaving Recent, so a hash
+            // still there doesn't mean its removal hasn't arrived.
+            _hidden.removeWhere(
+              (hash, at) => !opened.containsKey(hash) || opened[hash] != at,
+            );
             int newestFirst(Document a, Document b) =>
                 (b.lastOpenedAt ?? DateTime(0)).compareTo(
                   a.lastOpenedAt ?? DateTime(0),
                 );
             final recent = [
               for (final d in all)
-                if (d.lastOpenedAt != null && !_hidden.contains(d.hash)) d,
+                if (d.lastOpenedAt != null && !_hidden.containsKey(d.hash)) d,
             ]..sort(newestFirst);
             final favourites = [
               for (final d in all)

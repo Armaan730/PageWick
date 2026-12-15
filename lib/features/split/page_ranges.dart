@@ -41,9 +41,15 @@ ParsedRanges parsePageRanges(String text, int pageCount) {
     if (match == null) {
       return const ParsedRanges._([], PageRangeError.notUnderstood);
     }
-    final from = int.parse(match[1]!);
-    final to = match[2] == null ? from : int.parse(match[2]!);
-    if (from < 1 || to < 1 || from > pageCount || to > pageCount) {
+    // Too many digits for an int is beyond the last page too.
+    final from = int.tryParse(match[1]!);
+    final to = match[2] == null ? from : int.tryParse(match[2]!);
+    if (from == null ||
+        to == null ||
+        from < 1 ||
+        to < 1 ||
+        from > pageCount ||
+        to > pageCount) {
       return const ParsedRanges._([], PageRangeError.outOfRange);
     }
     final step = to >= from ? 1 : -1;

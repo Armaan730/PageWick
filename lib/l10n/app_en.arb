@@ -201,6 +201,23 @@
       }
     }
   },
+  "searchFound": "{total} found",
+  "@searchFound": {
+    "description": "Matches found while none is picked yet; Previous and Next start from the page being read.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchFoundMore": "{total}+ found",
+  "@searchFoundMore": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "searchRunning": "Searching…",
   "searchNoMatches": "No matches",
   "searchScanned": "This looks like a scanned PDF, so it has no text to search.",
@@ -370,6 +387,8 @@
     }
   },
   "missingRemove": "Remove from Recent",
+  "missingRemoveFavourite": "Remove from Favourites",
+  "missingRemoveBoth": "Remove from Recent and Favourites",
   "missingLocate": "Locate…",
   "locateTitle": "Find \"{name}\"",
   "@locateTitle": {

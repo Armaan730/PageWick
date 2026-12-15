@@ -86,6 +86,21 @@ writer.encrypt(
 with open(out / "no-printing.pdf", "wb") as f:
     writer.write(f)
 
+# 2b') Copying turned off by the author: opens without a password, but its
+#      permissions leave out copying text. Printing stays on, so the two
+#      samples catch a viewer that mixes up the two permission bits.
+writer = PdfWriter()
+for page in reader.pages[:3]:
+    writer.add_page(page)
+writer.encrypt(
+    user_password="",
+    owner_password="owner456",
+    algorithm="RC4-128",
+    permissions_flag=Perm.all() & ~Perm.EXTRACT,
+)
+with open(out / "no-copying.pdf", "wb") as f:
+    writer.write(f)
+
 # 2c) Annotating turned off by the author: opens without a password, but its
 #     permissions leave out adding or changing annotations (Phase 11's export).
 writer = PdfWriter()

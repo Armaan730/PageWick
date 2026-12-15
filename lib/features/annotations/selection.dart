@@ -19,7 +19,8 @@ int? annotationAt(
 }) {
   for (final stroke in strokes.reversed) {
     final id = stroke.id;
-    if (id != null && strokeTouches(stroke, point, reach + stroke.width / 2)) {
+    // strokeTouches adds the stroke's own half-width.
+    if (id != null && strokeTouches(stroke, point, reach)) {
       return id;
     }
   }

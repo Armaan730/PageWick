@@ -259,6 +259,14 @@ void main() {
       expect(at(const PdfPoint(150, 600)), isNull);
     });
 
+    test('a stroke reaches half its width plus the reach, no further', () {
+      // The red stroke is 4 wide along y = 694: 2 for its edge, 2 of reach.
+      int? at(PdfPoint p) =>
+          annotationAt(p, marks: const [], strokes: [stroke], reach: 2);
+      expect(at(const PdfPoint(150, 698)), 2);
+      expect(at(const PdfPoint(150, 699)), isNull);
+    });
+
     test('the newest of two overlapping strokes wins', () {
       final newer = InkStroke(
         id: 3,

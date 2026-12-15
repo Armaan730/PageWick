@@ -23,6 +23,7 @@ class OpenedPdf {
     required this.isEncrypted,
     required this.hasTextLayer,
     this.allowsPrinting = true,
+    this.allowsCopying = true,
   });
 
   /// The one shared document for this file (PLAN.md, design rule 3).
@@ -36,6 +37,10 @@ class OpenedPdf {
 
   /// False when the PDF's author turned printing off (its permission flags).
   final bool allowsPrinting;
+
+  /// False when the PDF's author turned copying text off. Copy, Share text
+  /// and the text kept with a highlight all follow it.
+  final bool allowsCopying;
 }
 
 /// The user closed the password dialog without opening the file.
@@ -114,10 +119,17 @@ abstract interface class PdfService {
   /// page that is only a picture, like a scan.
   Future<bool> pageHasText(PdfDocument document, int pageNumber);
 
-  /// Writes [document] as it is open (view rotation included) to [path],
-  /// without its password, for printing. Streams, so a large file isn't
-  /// held in memory.
-  Future<void> writeUnlockedCopy(PdfDocument document, String path);
+  /// Writes the PDF at [source] to [path] without its password, every page
+  /// turned [quarterTurns] clockwise, for printing. Opens a document of its
+  /// own: saving through pdfrx rewrites the document it saves, so the
+  /// reader's must never be used (docs/gotchas.md). Streams, so a large
+  /// file isn't held in memory.
+  Future<void> writeUnlockedCopy(
+    String source,
+    String path, {
+    String? password,
+    int quarterTurns = 0,
+  });
 
   /// Writes a new PDF to [path] with [pageCount] pages, asking [pageAt] for
   /// each one in turn (0-based), so only one page's picture is in memory at
@@ -219,6 +231,7 @@ class PdfrxPdfService implements PdfService {
       isEncrypted: document.isEncrypted,
       hasTextLayer: await _hasTextLayer(document),
       allowsPrinting: allowsPrinting(document.permissions),
+      allowsCopying: allowsCopying(document.permissions),
     );
   }
 
@@ -229,9 +242,48 @@ class PdfrxPdfService implements PdfService {
   static bool allowsPrinting(PdfPermissions? permissions) =>
       permissions == null || permissions.permissions & 4 != 0;
 
+  /// Bit 5 of the permission flags (PDF 32000-1, table 22): copying text.
+  /// pdfrx's own `allowsCopying` reads bit 3, the printing bit
+  /// (docs/gotchas.md), and its text selection uses it.
+  static bool allowsCopying(PdfPermissions? permissions) =>
+      permissions == null || permissions.permissions & 16 != 0;
+
   @override
-  Future<void> writeUnlockedCopy(PdfDocument document, String path) =>
-      _saveTo(document, path, removeSecurity: true);
+  Future<void> writeUnlockedCopy(
+    String source,
+    String path, {
+    String? password,
+    int quarterTurns = 0,
+  }) async {
+    final PdfDocument document;
+    // pdfrx asks again after a wrong password until it gets null.
+    var offered = false;
+    try {
+      document = await PdfDocument.openFile(
+        source,
+        passwordProvider: () {
+          if (offered) return null;
+          offered = true;
+          return password;
+        },
+        firstAttemptByEmptyPassword: password == null,
+      );
+    } on PdfPasswordException {
+      throw const PasswordCancelled();
+    }
+    try {
+      final turns = quarterTurns % 4;
+      if (turns != 0) {
+        final turn = PdfPageRotation.values[turns];
+        document.pages = [
+          for (final page in document.pages) page.rotatedBy(turn),
+        ];
+      }
+      await _saveTo(document, path, removeSecurity: true);
+    } finally {
+      await document.dispose();
+    }
+  }
 
   @override
   Future<void> writeJpegPdf(

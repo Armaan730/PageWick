@@ -32,10 +32,14 @@ class DocumentPrinter {
   /// (the app was killed), and is deleted.
   static const staleAfter = Duration(hours: 1);
 
-  /// Opens the print dialog. [rotated] is true when the view is rotated.
-  Future<void> print(OpenedDocument document, {required bool rotated}) async {
+  /// Opens the print dialog. [quarterTurns] is how far the view is turned
+  /// clockwise, so the pages print as they're shown.
+  Future<void> print(
+    OpenedDocument document, {
+    required int quarterTurns,
+  }) async {
     final opened = document.pdf;
-    if (!opened.isEncrypted && !rotated) {
+    if (!opened.isEncrypted && quarterTurns % 4 == 0) {
       return source.printPdf(
         document.path,
         jobName: document.displayName,
@@ -51,7 +55,12 @@ class DocumentPrinter {
       ),
     );
     try {
-      await pdf.writeUnlockedCopy(opened.document, copy.path);
+      await pdf.writeUnlockedCopy(
+        document.path,
+        copy.path,
+        password: document.password,
+        quarterTurns: quarterTurns,
+      );
       await source.printPdf(
         copy.path,
         jobName: document.displayName,

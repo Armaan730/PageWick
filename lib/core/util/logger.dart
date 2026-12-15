@@ -47,13 +47,17 @@ class AppLogger {
 /// Logs may be shared (About → Share logs), so file locations are cut down
 /// to the file name and content:// links to their app (PLAN.md, rule 6):
 /// "/storage/emulated/0/Download/Taxes/2025.pdf" becomes "…/2025.pdf".
+/// Folder names may hold spaces, so a location runs to the end of the line
+/// (or a quote, comma or bracket) and only what follows its last "/" stays.
 String redactPaths(String text) => text
     .replaceAllMapped(
       RegExp(r'content://([^/\s]+)[^\s]*'),
       (m) => 'content://${m[1]}/…',
     )
     .replaceAllMapped(
-      RegExp(r"""(?<![\w:/])/(?:storage|sdcard|data|mnt)/[^\s,)\]"']*"""),
+      RegExp(
+        r"""(?<![\w:])(?:file://)?/(?:storage|sdcard|data|mnt)/[^\n,)\]"']*""",
+      ),
       (m) => '…/${m[0]!.split('/').last}',
     );
 

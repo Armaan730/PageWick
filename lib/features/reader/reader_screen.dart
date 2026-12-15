@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,7 @@ import '../opening/open_document_screen.dart';
 import '../organise/organise_pages_screen.dart';
 import '../outline/outline_sheet.dart';
 import '../search/reader_search_bar.dart';
+import '../search/search_status.dart';
 import '../settings/keep_screen_on_provider.dart';
 import '../settings/reading_defaults_provider.dart';
 import '../split/extract_pages_screen.dart';
@@ -149,7 +151,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           for (final page in added) {
             shown[page - 1] = _pageAt(page, turns);
           }
+          // Changed pages make pdfrx run a search again, jumping to its
+          // first match. Run it again here instead, without moving the view.
+          final searching = _query.isNotEmpty && _searcher.value != null;
+          if (searching) _searcher.value!.resetTextSearch();
           document.pages = shown;
+          if (searching) _runSearch(goToFirstMatch: false);
         }
       } while (_textLoadAgain && mounted);
     }().whenComplete(() => _textLoad = null);
@@ -446,15 +453,56 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     duration: Duration.zero,
   );
 
+  /// A new viewer hands over its controller from `initState`, in the middle
+  /// of a build, when the search bar can't be told; so the searcher is
+  /// swapped once that frame is done.
   void _onViewerChanged() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _swapSearcher();
+      });
+      return;
+    }
+    _swapSearcher();
+  }
+
+  /// The viewer controller the current searcher was made for.
+  PdfViewerController? _searcherFor;
+
+  void _swapSearcher() {
     final controller = _viewerController.value;
+    if (controller == _searcherFor) return;
+    _searcherFor = controller;
     final old = _searcher.value;
     _searcher.value = controller == null
         ? null
         : PdfTextSearcher(controller, onNavigateToMatch: _showMatch);
     old?.dispose();
-    // Keep an ongoing search going on the new viewer, without jumping.
-    if (_query.isNotEmpty) _runSearch(goToFirstMatch: false);
+    // Keep an ongoing search going on the new viewer, without jumping. Its
+    // searcher does nothing until the viewer is ready (pdfrx), so wait for
+    // its first view.
+    if (_query.isNotEmpty && controller != null) _searchWhenReady(controller);
+  }
+
+  void _searchWhenReady(PdfViewerController controller) {
+    void run() {
+      if (!mounted || _viewerController.value != controller) return;
+      if (_query.isNotEmpty) _runSearch(goToFirstMatch: false);
+    }
+
+    if (controller.isReady) return run();
+    var done = false;
+    void onChange() {
+      if (done || !controller.isReady) return;
+      done = true;
+      // Not while pdfrx is going through its listeners (it can't take one
+      // being removed then).
+      scheduleMicrotask(() => controller.removeListener(onChange));
+      run();
+    }
+
+    controller.addListener(onChange);
   }
 
   void _openSearch() => _reader.setSearchOpen(true);
@@ -479,11 +527,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _runSearch(goToFirstMatch: true);
   }
 
+  /// Search's previous and next. With no match picked yet (the search was
+  /// run again without moving the view), they start from the page being
+  /// read rather than the document's first match.
+  void _stepMatch({required bool forward}) {
+    final searcher = _searcher.value;
+    if (searcher == null) return;
+    if (searcher.currentIndex != null) {
+      forward ? searcher.goToNextMatch() : searcher.goToPrevMatch();
+      return;
+    }
+    final index = matchFrom(
+      [for (final match in searcher.matches) match.pageNumber],
+      ref.read(readerProvider(widget.document)).pageNumber,
+      forward: forward,
+    );
+    if (index != null) searcher.goToMatchOfIndex(index);
+  }
+
   void _runSearch({required bool goToFirstMatch}) {
     _searcher.value?.startTextSearch(
       _query,
       caseInsensitive: true,
       goToFirstMatch: goToFirstMatch,
+      // The search bar already waits for typing to stop.
+      searchImmediately: true,
       // From where the reader is, wrapping round to the start.
       startPageNumber: ref.read(readerProvider(widget.document)).pageNumber,
       maxResults: maxSearchResults,
@@ -661,7 +729,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       final ranges = await selection.getSelectedTextRanges();
       // The text is kept for the annotations list, which shows and exports
       // it, so only when the PDF allows copying.
-      final keepText = selection.isCopyAllowed;
+      final keepText = widget.document.pdf.allowsCopying;
       final pieces = [
         for (final range in ranges)
           MarkedText(
@@ -673,6 +741,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
       ];
       await selection.clearTextSelection();
+      // Nothing to draw (only spaces were selected): no mark, and no comment
+      // written for nothing.
+      if (pieces.every((piece) => piece.lines.isEmpty)) return;
       String? text;
       if (comment) {
         if (!mounted) return;
@@ -996,8 +1067,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           .read(documentPrinterProvider)
           .print(
             widget.document,
-            rotated:
-                ref.read(readerProvider(widget.document)).rotationTurns != 0,
+            quarterTurns: ref
+                .read(readerProvider(widget.document))
+                .rotationTurns,
           );
     } on Object catch (e, stack) {
       _logger.error(e, stack, context: 'print');
@@ -1604,8 +1676,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   document: widget.document,
                   onRecogniseText: _recogniseText,
                   onQuery: _onSearchQuery,
-                  onPrevious: () => _searcher.value?.goToPrevMatch(),
-                  onNext: () => _searcher.value?.goToNextMatch(),
+                  onPrevious: () => _stepMatch(forward: false),
+                  onNext: () => _stepMatch(forward: true),
                   onClose: _closeSearch,
                 ),
               ),

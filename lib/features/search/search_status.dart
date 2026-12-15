@@ -34,6 +34,15 @@ final class SearchMatches extends SearchStatus {
   final bool more;
 }
 
+/// [total] matches found, none of them picked yet: the search was run
+/// again without moving the view (the view changed, or recognised text
+/// arrived), so previous and next start from the page being read.
+final class SearchFound extends SearchStatus {
+  const SearchFound(this.total, {this.more = false});
+  final int total;
+  final bool more;
+}
+
 SearchStatus describeSearch({
   required bool searchable,
   required String query,
@@ -48,6 +57,21 @@ SearchStatus describeSearch({
     // Matches show as soon as they're found, even while the scan goes on.
     return SearchMatches(currentIndex + 1, matchCount, more: limitReached);
   }
+  if (matchCount > 0) return SearchFound(matchCount, more: limitReached);
   if (isSearching) return const SearchRunning();
   return const SearchNoMatches();
+}
+
+/// The match previous or next goes to when none is picked yet: the first at
+/// or after [page] going forward, the last at or before it going back,
+/// wrapping round at the ends. [matchPages] is each match's page, in order.
+/// Null when there are no matches.
+int? matchFrom(List<int> matchPages, int page, {required bool forward}) {
+  if (matchPages.isEmpty) return null;
+  if (forward) {
+    final i = matchPages.indexWhere((p) => p >= page);
+    return i == -1 ? 0 : i;
+  }
+  final i = matchPages.lastIndexWhere((p) => p <= page);
+  return i == -1 ? matchPages.length - 1 : i;
 }

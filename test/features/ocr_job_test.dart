@@ -217,6 +217,17 @@ void main() {
       expect(await repository().recognisedPages('scan'), {1, 3, 5});
     });
 
+    test('a page PDFium can\'t check for text is still tried, and the job '
+        'finishes', () async {
+      pdf.textCheckFails = {3};
+
+      await job().start();
+
+      final done = seen.last as OcrDone;
+      expect((done.read, done.failed), (5, 0));
+      expect(await repository().recognisedPages('scan'), {1, 2, 3, 4, 5});
+    });
+
     test('page after page failing: it gives up', () async {
       ocr.error = const OcrFailed('broken');
 

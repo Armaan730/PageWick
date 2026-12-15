@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -239,8 +240,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     });
   }
 
-  /// Long-press selects text (pdfrx). Its menu already has Copy and Select
-  /// all. This adds Highlight first, as the most used, then Comment
+  /// Long-press selects text (pdfrx). Its menu already has Copy (replaced
+  /// here, see [fixCopyItem]) and Select all. This adds Highlight first, as
+  /// the most used, then Comment
   /// (highlight and write a comment in one go), Share (when the PDF allows
   /// copying its text), Underline and Strikethrough; Android moves what
   /// doesn't fit into the menu's overflow.
@@ -262,10 +264,24 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         widget.onMarkText(selection, kind, comment: comment);
       },
     );
+    final allowsCopying = widget.document.pdf.allowsCopying;
+    // pdfrx decides Copy from the wrong permission bit (docs/gotchas.md), so
+    // its item is replaced by one that follows the PDF's real permission.
+    fixCopyItem(
+      items,
+      allowed: allowsCopying,
+      onCopy: () async {
+        final text = await selection.getSelectedText();
+        params.dismissContextMenu();
+        if (text.isEmpty) return;
+        await Clipboard.setData(ClipboardData(text: text));
+        await selection.clearTextSelection();
+      },
+    );
     items
       ..insert(0, mark(l10n.markHighlight, AnnotationKind.highlight))
       ..add(mark(l10n.commentTitle, AnnotationKind.highlight, comment: true));
-    if (selection.isCopyAllowed) {
+    if (allowsCopying) {
       items.add(
         ContextMenuButtonItem(
           label: l10n.shareText,
@@ -416,4 +432,20 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       ),
     );
   }
+}
+
+/// Leaves exactly one Copy item in a text selection menu when [allowed],
+/// placed where pdfrx puts its own (first), and none otherwise.
+@visibleForTesting
+void fixCopyItem(
+  List<ContextMenuButtonItem> items, {
+  required bool allowed,
+  required VoidCallback onCopy,
+}) {
+  items.removeWhere((item) => item.type == ContextMenuButtonType.copy);
+  if (!allowed) return;
+  items.insert(
+    0,
+    ContextMenuButtonItem(onPressed: onCopy, type: ContextMenuButtonType.copy),
+  );
 }

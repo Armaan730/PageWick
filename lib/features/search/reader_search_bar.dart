@@ -172,8 +172,14 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
         more
             ? l10n.searchCounterMore(current, total)
             : l10n.searchCounter(current, total),
+      SearchFound(:final total, :final more) =>
+        more ? l10n.searchFoundMore(total) : l10n.searchFound(total),
     };
-    final canStep = status is SearchMatches && status.total > 1;
+    final canStep = switch (status) {
+      SearchMatches(:final total) => total > 1,
+      SearchFound() => true,
+      _ => false,
+    };
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

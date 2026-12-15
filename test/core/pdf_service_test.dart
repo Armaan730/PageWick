@@ -162,4 +162,114 @@ void main() {
       );
     }, skip: !locked.existsSync());
   });
+
+  group('writeUnlockedCopy (printing)', () {
+    late Directory dir;
+    setUp(() async {
+      await pdfrxInitialize();
+      dir = Directory.systemTemp.createTempSync('pagewick_print_copy');
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('writes the pages turned, without the password, and leaves the '
+        "reader's document as it was", () async {
+      // The reader's document, turned for viewing as the reader does it.
+      final shown = await PdfDocument.openFile(
+        locked.path,
+        passwordProvider: () => 'xpdf123',
+      );
+      try {
+        final upright = [for (final page in shown.pages) page.rotation];
+        shown.pages = [
+          for (final page in shown.pages)
+            page.rotatedBy(PdfPageRotation.clockwise90),
+        ];
+        final turnedPages = shown.pages;
+
+        final out = p.join(dir.path, 'print.pdf');
+        await PdfrxPdfService().writeUnlockedCopy(
+          locked.path,
+          out,
+          password: 'xpdf123',
+          quarterTurns: 1,
+        );
+
+        // pdfrx's saveTo would have swapped in its own pages and written the
+        // turn into the document (docs/gotchas.md).
+        expect(identical(shown.pages, turnedPages), isTrue);
+        final printed = await PdfDocument.openFile(
+          out,
+          passwordProvider: () => null,
+        );
+        try {
+          expect(printed.isEncrypted, isFalse);
+          expect(printed.pages, hasLength(upright.length));
+          for (var i = 0; i < upright.length; i++) {
+            expect(
+              printed.pages[i].rotation.index,
+              (upright[i].index + 1) % 4,
+              reason: 'page ${i + 1}',
+            );
+          }
+        } finally {
+          await printed.dispose();
+        }
+      } finally {
+        await shown.dispose();
+      }
+    }, skip: !locked.existsSync());
+
+    test('a wrong password is refused', () async {
+      await expectLater(
+        PdfrxPdfService().writeUnlockedCopy(
+          locked.path,
+          p.join(dir.path, 'print.pdf'),
+          password: 'nope',
+        ),
+        throwsA(isA<PasswordCancelled>()),
+      );
+    }, skip: !locked.existsSync());
+  });
+
+  group('the "copying allowed" flag', () {
+    // PDF 32000-1, table 22: bit 3 (value 4) is printing, bit 5 (16) copying.
+    const all = 0xFFFFFFFC;
+    test('not encrypted: allowed', () {
+      expect(PdfrxPdfService.allowsCopying(null), isTrue);
+    });
+    test('copying turned off, printing on: not allowed', () {
+      expect(
+        PdfrxPdfService.allowsCopying(const PdfPermissions(all & ~16, 4)),
+        isFalse,
+      );
+    });
+    test('printing turned off, copying on: allowed', () {
+      expect(
+        PdfrxPdfService.allowsCopying(const PdfPermissions(all & ~4, 4)),
+        isTrue,
+      );
+    });
+
+    for (final (file, copying, printing) in [
+      ('no-copying.pdf', false, true),
+      ('no-printing.pdf', true, false),
+    ]) {
+      test(
+        '$file opens with copying $copying and printing $printing',
+        () async {
+          await pdfrxInitialize();
+          final opened = await PdfrxPdfService().open(
+            'test_assets/$file',
+            () => null,
+          );
+          try {
+            expect(opened.allowsCopying, copying);
+            expect(opened.allowsPrinting, printing);
+          } finally {
+            await opened.document.dispose();
+          }
+        },
+      );
+    }
+  });
 }

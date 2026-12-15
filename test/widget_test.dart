@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -277,6 +278,39 @@ void recentTests() {
     expect(find.text('Gone.pdf'), findsNothing);
     expect(find.text('Removed from Recent'), findsOneWidget);
   });
+
+  for (final (what, opened, label) in [
+    ('in Recent', true, 'Remove from Recent and Favourites'),
+    ('only in Favourites', false, 'Remove from Favourites'),
+  ]) {
+    testWidgets('a missing favourite $what: Remove takes it off both lists', (
+      tester,
+    ) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final gone = doc(name: 'Gone.pdf').copyWith(
+        isFavorite: true,
+        lastOpenedAt: opened ? Value(DateTime(2026, 12, 1)) : const Value(null),
+      );
+      await db.into(db.documents).insert(gone);
+      await pumpApp(
+        tester,
+        db: db,
+        startOnFolders: false,
+        recent: [gone],
+        missingPaths: {gone.path},
+      );
+
+      // Its card in Favourites on Home.
+      await tester.tap(find.text('Gone').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+
+      final row = (await LibraryRepository(db).findByHash(gone.hash))!;
+      expect(row.isFavorite, isFalse);
+      expect(row.lastOpenedAt, isNull);
+    });
+  }
 
   testWidgets('swiping an entry away removes it, and Undo brings it back', (
     tester,

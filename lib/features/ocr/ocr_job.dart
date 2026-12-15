@@ -99,7 +99,14 @@ class OcrJob extends Notifier<OcrProgress> {
     for (var page = 1; page <= document.pdf.pageCount; page++) {
       if (_cancelled || !ref.mounted) return _finish(cancelled: true);
       if (done.contains(page)) continue;
-      if (await pdf.pageHasText(pdfDocument, page)) continue;
+      try {
+        if (await pdf.pageHasText(pdfDocument, page)) continue;
+      } on Object catch (e, stack) {
+        // The reader closed under it: the document is gone.
+        if (_cancelled || !ref.mounted) return _finish(cancelled: true);
+        // PDFium failing on this page: reading it will fail and be counted.
+        logger.error(e, stack, context: 'check page $page for text');
+      }
       pages.add(page);
     }
 

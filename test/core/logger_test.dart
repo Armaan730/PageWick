@@ -45,6 +45,28 @@ void main() {
       );
     });
 
+    test('folders with spaces in their names stay hidden', () {
+      expect(
+        redactPaths('Opening /storage/emulated/0/My Taxes/2025 final.pdf'),
+        'Opening …/2025 final.pdf',
+      );
+      expect(
+        redactPaths(
+          "PathNotFoundException: path = '/storage/emulated/0/Bank Statements"
+          "/May.pdf' (OS Error: No such file or directory, errno = 2)",
+        ),
+        "PathNotFoundException: path = '…/May.pdf' "
+        '(OS Error: No such file or directory, errno = 2)',
+      );
+    });
+
+    test('file:// links to a file are cut down too', () {
+      expect(
+        redactPaths('open file:///storage/emulated/0/Medical/scan.pdf'),
+        'open …/scan.pdf',
+      );
+    });
+
     test('keeps only the app part of content:// links', () {
       expect(
         redactPaths('uri=content://com.whatsapp.provider.media/item/123'),

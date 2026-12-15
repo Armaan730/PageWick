@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,6 +170,36 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Old'), findsOneWidget);
+  });
+
+  testWidgets('a favourite taken out of Recent comes back when opened '
+      'again', (tester) async {
+    _phone(tester);
+    final novel = _doc('Novel.pdf', day: 2);
+    final old = _doc('Old.pdf', favourite: true);
+    final recent = StreamController<List<Document>>();
+    addTearDown(recent.close);
+    recent.add([novel, old]);
+    await pumpApp(tester, startOnFolders: false, recentStream: recent.stream);
+    // In Recent and in Favourites.
+    expect(find.text('Old'), findsNWidgets(2));
+
+    await tester.longPress(find.text('Old').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from Recent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Old'), findsOneWidget, reason: 'still a favourite');
+
+    // The removal arrives (a favourite stays in the list), then it's opened.
+    recent.add([novel, old.copyWith(lastOpenedAt: const Value(null))]);
+    await tester.pumpAndSettle();
+    expect(find.text('Old'), findsOneWidget);
+    recent.add([
+      old.copyWith(lastOpenedAt: Value(DateTime(2026, 12, 9))),
+      novel,
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Old'), findsNWidgets(2), reason: 'back in Recent');
   });
 
   testWidgets('Favourites shows only once a PDF is starred', (tester) async {
