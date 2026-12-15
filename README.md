@@ -113,6 +113,7 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 - **Android 11 or newer only.** Windows is planned.
 - **Text recognition reads Latin script only** (English, French, Spanish, German and similar languages), and only in PDFs with no text of their own: a PDF with some typed pages and some scanned ones isn't offered it yet.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
+- **No text menu on PDFs that forbid printing.** When a PDF's author turned printing off, holding a word selects it but shows no menu, so it can't be copied or highlighted. The PDF engine's text selection checks the printing setting where it should check the copying one; the rest of the PDF works normally.
 - **Annotations made in other apps can't be edited in PageWick.** It shows them, but only its own highlights, notes and drawings can be changed. Likewise, once saved into a copy with *Save a copy with annotations*, PageWick's annotations are part of that copy and are edited in the original.
 - **64-bit phones only.** The release APK runs on 64-bit ARM, which covers every recent phone. Phones whose Android is 32-bit (some budget Android Go models) and devices with Intel or AMD processors (a few Chromebooks and tablets) can't install it; they can build it from source.
 

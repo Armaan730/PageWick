@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.5.1 (2026-12-15)
 
 ### Fixes
 - Printing with the pages turned no longer changes how the open PDF is shown, and recognised text stays selectable afterwards.
