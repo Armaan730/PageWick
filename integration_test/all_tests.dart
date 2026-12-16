@@ -34,6 +34,7 @@ import '../test/features/combine_test.dart' as combine;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/document_printer_test.dart' as document_printer;
 import '../test/features/copy_menu_test.dart' as copy_menu;
+import '../test/features/reader_menu_test.dart' as reader_menu;
 import '../test/features/earlier_versions_test.dart' as earlier_versions;
 import '../test/features/extract_pages_test.dart' as extract_pages;
 import '../test/features/folder_listing_test.dart' as folder_listing;
@@ -96,6 +97,7 @@ void main() {
   group('document_info', document_info.main);
   group('document_printer', document_printer.main);
   group('copy_menu', copy_menu.main);
+  group('reader_menu', reader_menu.main);
   group('earlier_versions', earlier_versions.main);
   group('extract_pages', extract_pages.main);
   group('folder_listing', folder_listing.main);

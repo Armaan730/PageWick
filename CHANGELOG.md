@@ -2,6 +2,11 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Reader
+- The ⋮ menu is now a sheet that slides up from the bottom, with its items under View, Pages, and Share and save. Scroll or One page, Fit width or Fit page, and Rotate view sit at the top, and the sheet stays open while you try them. Undo, Redo and Document info are beside the PDF's name.
+
 ## 1.5.1 (2026-12-15)
 
 ### Fixes

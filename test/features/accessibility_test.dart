@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:pagewick/features/annotations/annotation_history.dart';
+import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/library/folder_browser.dart';
@@ -22,6 +25,7 @@ import 'package:pagewick/features/organise/organise_pages_screen.dart';
 import 'package:pagewick/features/reader/document_info_sheet.dart';
 import 'package:pagewick/features/reader/go_to_page_dialog.dart';
 import 'package:pagewick/features/reader/page_colour_sheet.dart';
+import 'package:pagewick/features/reader/reader_menu.dart';
 import 'package:pagewick/features/split/extract_pages_screen.dart';
 import 'package:pagewick/features/updates/update_ui.dart';
 import 'package:path/path.dart' as p;
@@ -119,6 +123,24 @@ final _opened = OpenedDocument(
     hasTextLayer: true,
   ),
 );
+
+final _highlight = Annotation(
+  id: 1,
+  hash: 'Cookbook.pdf',
+  page: 1,
+  kind: AnnotationKind.highlight,
+  color: 0xFFFFD54F,
+  geometry: '[]',
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+/// A database nothing is written to, closed after the test.
+AppDatabase _unusedDatabase() {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  return db;
+}
 
 /// App storage with one earlier version of a PDF kept, as after a save.
 Directory _storageWithAVersion() {
@@ -428,6 +450,29 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     );
     await tester.pumpAndSettle();
   },
+  "the reader's menu": (tester) async {
+    showReaderMenu(
+      _context(tester),
+      document: _opened,
+      history: AnnotationHistory(AnnotationsRepository(_unusedDatabase())),
+      actions: ReaderMenuActions(
+        onUndo: () {},
+        onRedo: () {},
+        onShowInfo: () {},
+        onRecogniseText: () {},
+        onOrganise: () {},
+        onExtract: () {},
+        onCombine: () {},
+        onEarlierVersions: () {},
+        onShare: () {},
+        onPrint: () {},
+        onSavePageImage: () {},
+        onSaveAnnotated: () {},
+        onSaveSearchable: () {},
+      ),
+    );
+    await tester.pumpAndSettle();
+  },
   'the page colour sheet': (tester) async {
     showPageColourSheet(_context(tester));
     await tester.pumpAndSettle();
@@ -583,6 +628,13 @@ Future<void> _start(
     // A phone with Google Play services: New PDF is a menu, and the New PDF
     // screen has Scan more pages.
     scanner: FakeScanner(available: true),
+    // The reader's menu follows the document's annotations, and drift's live
+    // queries never close on the test clock. One, so its row is checked.
+    overrides: [
+      annotationsProvider.overrideWith(
+        (ref, hash) => Stream.value([_highlight]),
+      ),
+    ],
     storage: _storageWithAVersion(),
     // As many pages as the document the reader's tools are given.
     pdf: FakePdfService(pageCount: 12),

@@ -174,16 +174,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goToPageGo => 'Go';
 
   @override
-  String get modeContinuous => 'Scroll continuously';
+  String get menuView => 'View';
 
   @override
-  String get modePaged => 'One page at a time';
+  String get menuScroll => 'Scroll';
 
   @override
-  String get fitWidth => 'Fit to width';
+  String get menuOnePage => 'One page';
 
   @override
-  String get fitPage => 'Fit to page';
+  String get menuFitWidth => 'Fit width';
+
+  @override
+  String get menuFitPage => 'Fit page';
+
+  @override
+  String get menuPages => 'Pages';
+
+  @override
+  String get menuShareAndSave => 'Share and save';
 
   @override
   String get keepScreenOnLabel => 'Keep the screen on while reading';

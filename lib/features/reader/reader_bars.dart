@@ -5,20 +5,16 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
-import '../annotations/annotations_repository.dart';
 import '../bookmarks/bookmarks_controller.dart';
-import '../earlier_versions/earlier_versions_screen.dart';
 import '../opening/open_document.dart';
-import '../ocr/ocr_job.dart';
 import '../settings/reading_defaults_provider.dart';
 import 'draw_tools.dart';
 import 'page_colour_sheet.dart';
-import 'page_layouts.dart';
 import 'page_rail.dart';
 import 'reader_controller.dart';
+import 'reader_menu.dart';
 import 'reading_progress_line.dart';
 
 /// How much of the screen the reader's bars cover, top and bottom.
@@ -73,50 +69,18 @@ class ReaderTopBar extends ConsumerWidget {
   const ReaderTopBar({
     super.key,
     required this.document,
-    required this.onShowInfo,
-    required this.onShare,
-    required this.onSavePageImage,
-    this.onSaveAnnotated,
-    this.onSaveSearchable,
-    required this.onPrint,
-    required this.onOrganise,
-    required this.onExtract,
-    required this.onCombine,
-    this.onEarlierVersions,
-    this.onRecogniseText,
     required this.onOpenSearch,
     required this.history,
-    required this.onUndo,
-    required this.onRedo,
+    required this.menuActions,
     required this.searchBar,
   });
 
   final OpenedDocument document;
-  final VoidCallback onShowInfo;
-  final VoidCallback onShare;
-  final VoidCallback onSavePageImage;
-
-  /// Shown only when the document has annotations.
-  final VoidCallback? onSaveAnnotated;
-
-  /// Shown only for a scanned PDF with recognised text.
-  final VoidCallback? onSaveSearchable;
-  final VoidCallback onPrint;
-  final VoidCallback onOrganise;
-  final VoidCallback onExtract;
-  final VoidCallback onCombine;
-
-  /// Shown only when the file has earlier versions.
-  final VoidCallback? onEarlierVersions;
-
-  /// Shown only for a scanned document with pages left to read.
-  final VoidCallback? onRecogniseText;
   final VoidCallback onOpenSearch;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
   final AnnotationHistory history;
-  final VoidCallback onUndo;
-  final VoidCallback onRedo;
+  final ReaderMenuActions menuActions;
 
   /// Shown instead of the title and buttons while searching.
   final Widget searchBar;
@@ -155,22 +119,15 @@ class ReaderTopBar extends ConsumerWidget {
                   tooltip: AppLocalizations.of(context).searchTooltip,
                   onPressed: onOpenSearch,
                 ),
-                _MoreButton(
-                  document: document,
-                  onShowInfo: onShowInfo,
-                  onShare: onShare,
-                  onSavePageImage: onSavePageImage,
-                  onSaveAnnotated: onSaveAnnotated,
-                  onSaveSearchable: onSaveSearchable,
-                  onPrint: onPrint,
-                  onOrganise: onOrganise,
-                  onExtract: onExtract,
-                  onCombine: onCombine,
-                  onEarlierVersions: onEarlierVersions,
-                  onRecogniseText: onRecogniseText,
-                  history: history,
-                  onUndo: onUndo,
-                  onRedo: onRedo,
+                IconButton(
+                  icon: const Icon(Icons.more_vert),
+                  tooltip: AppLocalizations.of(context).moreTooltip,
+                  onPressed: () => showReaderMenu(
+                    context,
+                    document: document,
+                    history: history,
+                    actions: menuActions,
+                  ),
                 ),
               ],
       ),
@@ -470,239 +427,6 @@ class ReaderRail extends ConsumerWidget {
         }
         return preview;
       },
-    );
-  }
-}
-
-/// Undo and Redo, view options, rotation, sharing, printing and document
-/// info, behind one ⋮ button so the top bar stays uncluttered on narrow
-/// phones.
-class _MoreButton extends ConsumerWidget {
-  const _MoreButton({
-    required this.document,
-    required this.onShowInfo,
-    required this.onShare,
-    required this.onSavePageImage,
-    this.onSaveAnnotated,
-    this.onSaveSearchable,
-    required this.onPrint,
-    required this.onOrganise,
-    required this.onExtract,
-    required this.onCombine,
-    this.onEarlierVersions,
-    this.onRecogniseText,
-    required this.history,
-    required this.onUndo,
-    required this.onRedo,
-  });
-
-  final OpenedDocument document;
-  final VoidCallback onShowInfo;
-  final VoidCallback onShare;
-  final VoidCallback onSavePageImage;
-
-  /// Shown only when the document has annotations.
-  final VoidCallback? onSaveAnnotated;
-
-  /// Shown only for a scanned PDF with recognised text.
-  final VoidCallback? onSaveSearchable;
-  final VoidCallback onPrint;
-  final VoidCallback onOrganise;
-  final VoidCallback onExtract;
-  final VoidCallback onCombine;
-
-  /// Shown only when the file has earlier versions.
-  final VoidCallback? onEarlierVersions;
-
-  /// Shown only for a scanned document with pages left to read.
-  final VoidCallback? onRecogniseText;
-  final AnnotationHistory history;
-  final VoidCallback onUndo;
-  final VoidCallback onRedo;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final provider = readerProvider(document);
-    final state = ref.watch(provider);
-    final controller = ref.read(provider.notifier);
-    final continuous = state.mode == ScrollMode.continuous;
-    final hasEarlierVersions =
-        ref.watch(hasEarlierVersionsProvider(document.path)).value ?? false;
-    final canRecognise = canRecogniseText(ref, document);
-    final canSaveSearchable = canSaveSearchableCopy(ref, document);
-    final hasAnnotations = ref.watch(
-      annotationsProvider(document.hash)
-          .select((annotations) => annotations.value?.isNotEmpty ?? false),
-    );
-    return PopupMenuButton<VoidCallback>(
-      icon: const Icon(Icons.more_vert),
-      tooltip: l10n.moreTooltip,
-      onSelected: (action) => action(),
-      itemBuilder: (_) => [
-        // Only once something has been changed in this document.
-        if (history.canUndo || history.canRedo) ...[
-          PopupMenuItem(
-            value: onUndo,
-            enabled: history.canUndo,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              enabled: history.canUndo,
-              leading: const Icon(Icons.undo),
-              title: Text(l10n.undo),
-            ),
-          ),
-          PopupMenuItem(
-            value: onRedo,
-            enabled: history.canRedo,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              enabled: history.canRedo,
-              leading: const Icon(Icons.redo),
-              title: Text(l10n.redo),
-            ),
-          ),
-          const PopupMenuDivider(),
-        ],
-        CheckedPopupMenuItem(
-          value: () => controller.setMode(ScrollMode.continuous),
-          checked: continuous,
-          child: Text(l10n.modeContinuous),
-        ),
-        CheckedPopupMenuItem(
-          value: () => controller.setMode(ScrollMode.paged),
-          checked: !continuous,
-          child: Text(l10n.modePaged),
-        ),
-        const PopupMenuDivider(),
-        CheckedPopupMenuItem(
-          value: () => controller.setFit(ReaderFit.width),
-          checked: state.effectiveFit == ReaderFit.width,
-          // One-page mode always shows the whole page.
-          enabled: continuous,
-          child: Text(l10n.fitWidth),
-        ),
-        CheckedPopupMenuItem(
-          value: () => controller.setFit(ReaderFit.page),
-          checked: state.effectiveFit == ReaderFit.page,
-          enabled: continuous,
-          child: Text(l10n.fitPage),
-        ),
-        const PopupMenuDivider(),
-        // Only offered while the screen is turned sideways, where it applies;
-        // Settings has it at any time.
-        if (isWideWindow(MediaQuery.sizeOf(context)))
-          CheckedPopupMenuItem(
-            value: () => ref
-                .read(twoPagesProvider.notifier)
-                .set(!ref.read(twoPagesProvider)),
-            checked: ref.watch(twoPagesProvider),
-            child: Text(l10n.twoPagesMenu),
-          ),
-        PopupMenuItem(
-          value: controller.rotateClockwise,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.rotate_right),
-            title: Text(l10n.rotateView),
-          ),
-        ),
-        const PopupMenuDivider(),
-        if ((onRecogniseText, canRecognise) case (final recognise?, true))
-          PopupMenuItem(
-            value: recognise,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: Text(l10n.ocrMenu),
-            ),
-          ),
-        PopupMenuItem(
-          value: onOrganise,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.dashboard_customize_outlined),
-            title: Text(l10n.organiseMenu),
-          ),
-        ),
-        PopupMenuItem(
-          value: onExtract,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.call_split),
-            title: Text(l10n.extractMenu),
-          ),
-        ),
-        PopupMenuItem(
-          value: onCombine,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.library_add_outlined),
-            title: Text(l10n.combineMenu),
-          ),
-        ),
-        if ((onEarlierVersions, hasEarlierVersions) case (final open?, true))
-          PopupMenuItem(
-            value: open,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.history),
-              title: Text(l10n.earlierVersionsMenu),
-            ),
-          ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: onShare,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.share_outlined),
-            title: Text(l10n.sharePdf),
-          ),
-        ),
-        PopupMenuItem(
-          value: onSavePageImage,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.image_outlined),
-            title: Text(l10n.savePageImage),
-          ),
-        ),
-        if ((onSaveAnnotated, hasAnnotations) case (final save?, true))
-          PopupMenuItem(
-            value: save,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.border_color_outlined),
-              title: Text(l10n.annotatedCopyMenu),
-            ),
-          ),
-        if ((onSaveSearchable, canSaveSearchable) case (final save?, true))
-          PopupMenuItem(
-            value: save,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.find_in_page_outlined),
-              title: Text(l10n.searchableCopyMenu),
-            ),
-          ),
-        PopupMenuItem(
-          value: onPrint,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.print_outlined),
-            title: Text(l10n.printDocument),
-          ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: onShowInfo,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.info_outline),
-            title: Text(l10n.documentInfo),
-          ),
-        ),
-      ],
     );
   }
 }

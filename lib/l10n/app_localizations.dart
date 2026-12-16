@@ -388,29 +388,47 @@ abstract class AppLocalizations {
   /// **'Go'**
   String get goToPageGo;
 
-  /// No description provided for @modeContinuous.
+  /// No description provided for @menuView.
   ///
   /// In en, this message translates to:
-  /// **'Scroll continuously'**
-  String get modeContinuous;
+  /// **'View'**
+  String get menuView;
 
-  /// No description provided for @modePaged.
+  /// No description provided for @menuScroll.
   ///
   /// In en, this message translates to:
-  /// **'One page at a time'**
-  String get modePaged;
+  /// **'Scroll'**
+  String get menuScroll;
 
-  /// No description provided for @fitWidth.
+  /// No description provided for @menuOnePage.
   ///
   /// In en, this message translates to:
-  /// **'Fit to width'**
-  String get fitWidth;
+  /// **'One page'**
+  String get menuOnePage;
 
-  /// No description provided for @fitPage.
+  /// No description provided for @menuFitWidth.
   ///
   /// In en, this message translates to:
-  /// **'Fit to page'**
-  String get fitPage;
+  /// **'Fit width'**
+  String get menuFitWidth;
+
+  /// No description provided for @menuFitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit page'**
+  String get menuFitPage;
+
+  /// No description provided for @menuPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get menuPages;
+
+  /// No description provided for @menuShareAndSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Share and save'**
+  String get menuShareAndSave;
 
   /// No description provided for @keepScreenOnLabel.
   ///

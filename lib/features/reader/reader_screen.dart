@@ -61,6 +61,7 @@ import 'page_layouts.dart';
 import 'page_rail.dart';
 import 'reader_bars.dart';
 import 'reader_controller.dart';
+import 'reader_menu.dart';
 import 'reader_viewer.dart';
 
 /// The reader. Its parts are separate widgets so that a page change only
@@ -1656,21 +1657,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               right: 0,
               child: ReaderTopBar(
                 document: widget.document,
-                onShowInfo: _showInfo,
-                onShare: _share,
-                onSavePageImage: _savePageImage,
-                onSaveAnnotated: _saveAnnotatedCopy,
-                onSaveSearchable: _saveSearchableCopy,
-                onPrint: _print,
-                onOrganise: _organise,
-                onExtract: _extract,
-                onCombine: _combine,
-                onEarlierVersions: _earlierVersions,
-                onRecogniseText: _recogniseText,
                 onOpenSearch: _openSearch,
                 history: _history,
-                onUndo: _undo,
-                onRedo: _redo,
+                menuActions: ReaderMenuActions(
+                  onUndo: _undo,
+                  onRedo: _redo,
+                  onShowInfo: _showInfo,
+                  onRecogniseText: _recogniseText,
+                  onOrganise: _organise,
+                  onExtract: _extract,
+                  onCombine: _combine,
+                  onEarlierVersions: _earlierVersions,
+                  onShare: _share,
+                  onPrint: _print,
+                  onSavePageImage: _savePageImage,
+                  onSaveAnnotated: _saveAnnotatedCopy,
+                  onSaveSearchable: _saveSearchableCopy,
+                ),
                 searchBar: ReaderSearchBar(
                   searcher: _searcher,
                   document: widget.document,

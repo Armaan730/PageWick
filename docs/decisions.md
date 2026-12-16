@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-16 — The reader's ⋮ menu is a sheet
+
+The menu had grown to about 20 rows and ran off the bottom of a phone. Three layouts were drawn (a grouped list, view controls over lists, view controls over tiles); the user chose the second.
+
+- **`reader_menu.dart`**: `showReaderMenu` opens `ReaderMenuSheet`. The header has the PDF's name, the page, Undo and Redo (once something has changed, as before) and Document info. **View** has two toggles (Scroll / One page, Fit width / Fit page) and Rotate view, plus Two pages side by side while the screen is sideways. **Pages** and **Share and save** are rows with the names they had, under the same conditions as before. On a phone even every row at once fits without scrolling (there's a test for it).
+- **View choices leave the sheet open**, so several can be tried with the page showing above it; the old menu closed after each. Every other command closes the sheet first and then runs, so dialogs, messages and other screens never open over it.
+- **Undo and Redo close it too**: what they change is on the page behind.
+- The fit can't be changed in One page, which always shows the whole page; the choice comes back with Scroll.
+- The reader's commands are passed as one `ReaderMenuActions` instead of a dozen callbacks through the top bar.
+- Checked on the emulator: every command, the toggles, sideways, a scanned PDF, dark, and the Material style.
+
 ## 2026-12-15 — Fixes from an outside code audit (v1.5.1)
 
 The user had another AI tool (Antigravity) audit the code at v1.5.0. Its claims were checked against the code and pdfrx's source before any fix; most held, some were overstated, and these were decided:
