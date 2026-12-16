@@ -11,6 +11,15 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - Three more page colours: Grey, a soft Green, and Black for reading in the dark.
 - The ⋮ menu is now a sheet that slides up from the bottom, with its items under View, Pages, and Share and save. Scroll or One page, Fit width or Fit page, and Rotate view sit at the top, and the sheet stays open while you try them. Undo, Redo and Document info are beside the PDF's name.
 
+### Page tools and New PDF
+- *Organise pages*, *Extract or split*, *Combine PDFs* and *New PDF* have new screens, with a bar at the bottom that says what you'll get before you save it.
+- *Organise pages*: select several pages to turn, move, duplicate or delete them together, or drag them as one. *Move* sends them to the start, the end or after a page you type. Undo and Redo step through your changes, and pages you've moved show the number they had.
+- *Extract pages*: tap the pages you want, or hold one to take every page up to it. The page numbers are filled in for you, and you can still type them.
+- *Split* lists the PDFs it will make, with their first pages, before you save.
+- *Combine PDFs*: tick several PDFs at once from a list of every PDF on your phone. Each shows its first page and which pages it becomes.
+- *New PDF*: select several photos to turn, move or remove them together. Page size and picture quality moved into a sheet that says what each choice means.
+- You can name a combined PDF, or one made from photos or a scan, before it's made.
+
 ### Settings
 - Settings is a shorter list under clear headings, each row showing what it's set to. Style, Theme, Page colour and *PDFs open with* open in a sheet, and a new style or theme shows behind it as you choose.
 - The Material style comes in six colours (brown, slate blue, sea teal, mist blue, sage and lavender) and six schemes, from nearly grey to vibrant. Choose Material under Style to see them.

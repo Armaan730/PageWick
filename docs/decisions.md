@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-16 — New screens for Organise, Extract or split, Combine and New PDF
+
+Drawn first as interactive phones; the user approved all four as drawn.
+
+- **Shared parts** (`lib/features/tools/`): `ToolTitle` (the tool, and what it works on), `ToolBar` (what you'll get beside the button that makes it, in the style's bar colours), `ToolBarProgress`, `SelectionActionsBar` (All PDFs' selection bar uses it too), `PageTile`, `PageSheet` and `PageGridDelegate`, `DashedPage`, the Move and Name sheets (`tool_sheets.dart`), and moving several pages at once (`page_order.dart`). A new page tool should start from these.
+- **Organise pages** selects several pages; a drag takes the selected ones along. Undo and Redo keep whole page lists, and one drag is one step.
+- **Extract** has the typed pages and a grid that follow each other. A tapped page goes in page order, unless what's typed is in another order, then it goes last. A half-typed entry doesn't lose the pages chosen so far.
+- **Split** lists the PDFs it will make, and ticks each one once it's saved.
+- **Combine** adds PDFs from a sheet of every PDF on the phone, read where they are. *Browse folders* there is the Android file picker it used before, kept because cloud drives are only in that one.
+- **New PDF** shows page size and quality as one row that opens a sheet. *Add photos* and *Scan more* are a dashed page after the last one, or under the pages with large text. The progress is in the bar, not a dialog.
+- **Names**: Combine and New PDF suggest one, and tapping it changes it. `pdfFileName` takes out what Android or Windows refuse in a file name.
+- **Large text**: the bars put their buttons on a line of their own when the words wouldn't have room beside them.
+- Checked on the emulator: Organise, Extract, Split, Combine (with a locked PDF) and photos to PDF; each saved a real file. Both styles in light, the blotter in dark, and 200% text and sideways in dark. Scan more wasn't opened.
+
 ## 2026-12-16 — Five leathers, black backgrounds, three more page colours, and tools as rounded squares
 
 Drawn first and approved by the user, who also asked for the tools as rounded squares, from their design system's Material style page.

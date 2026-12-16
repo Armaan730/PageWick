@@ -7,9 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/tool_row.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/settings_store.dart';
@@ -17,7 +15,11 @@ import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
-import '../thumbnails/thumbnails_screen.dart' show ThumbnailGrid;
+import '../tools/dashed_page.dart';
+import '../tools/page_order.dart';
+import '../tools/page_tile.dart';
+import '../tools/tool_bar.dart';
+import '../tools/tool_sheets.dart';
 import 'crop_screen.dart';
 import 'page_setup.dart';
 import 'photo_pdf_maker.dart';
@@ -83,8 +85,8 @@ Future<List<String>> _getPhotos(
 }
 
 /// The photos about to become a PDF, shown as the pages they'll make, with
-/// the page size and quality to make them at (PLAN.md, Phase 10). Tap a
-/// page to crop, turn, move or remove it; hold it to drag it somewhere else.
+/// the page size and quality to make them at (PLAN.md, Phase 10). Tap pages
+/// to select them, then crop, turn, move or remove them; hold one to drag it.
 class PhotosToPdfScreen extends ConsumerStatefulWidget {
   const PhotosToPdfScreen({
     super.key,
@@ -107,16 +109,20 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   late final SettingsStore _settings;
   late PageSize _size;
   late PhotoQuality _quality;
-  late final List<PhotoPage> _pages = [
-    for (final path in widget.photos) PhotoPage(path),
-  ];
+  List<PhotoPage> _pages = [];
+
+  /// The new PDF's name; tapped in the bar to change it.
+  late String _name = photosPdfName(DateTime.now(), scan: widget.scanned);
 
   /// Every copy this screen has had, removed pages included (Undo may bring
   /// them back), so all of them are deleted at the end.
   late final Set<String> _copies = {...widget.photos};
 
-  /// The page whose tools show in the bottom bar, by path.
-  String? _selected;
+  /// The selected pages, by path.
+  final _selected = <String>{};
+
+  /// While creating the PDF: how many pages are done.
+  int? _done;
 
   /// True once the pages differ from what was picked, so Back asks first.
   bool _edited = false;
@@ -135,6 +141,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
         _settings.newPdfPageSize ??
         defaultPageSize(PlatformDispatcher.instance.locale.countryCode);
     _quality = _settings.newPdfQuality;
+    _pages = [for (final path in widget.photos) PhotoPage(path)];
   }
 
   @override
@@ -162,69 +169,122 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     super.dispose();
   }
 
-  int get _selectedIndex => _pages.indexWhere((p) => p.path == _selected);
+  bool _isSelected(PhotoPage page) => _selected.contains(page.path);
 
-  void _select(String path) =>
-      setState(() => _selected = _selected == path ? null : path);
+  void _select(String path) => setState(() {
+    if (!_selected.remove(path)) _selected.add(path);
+  });
+
+  void _unselect() => setState(_selected.clear);
 
   void _change(void Function() change) => setState(() {
     change();
     _edited = true;
   });
 
-  void _rotate() {
-    final i = _selectedIndex;
-    _change(() => _pages[i] = _pages[i].rotated());
-  }
+  void _rotate() => _change(
+    () => _pages = [
+      for (final page in _pages) _isSelected(page) ? page.rotated() : page,
+    ],
+  );
 
+  /// Crops the one page selected.
   Future<void> _crop() async {
-    final page = _pages[_selectedIndex];
+    final page = _pages.firstWhere(_isSelected);
     final crop = await cropPhoto(context, page);
     if (crop == null || crop == page.crop || !mounted) return;
-    // Found again by path: nothing else can change while cropping, but
-    // that's cheap to be sure of.
-    final i = _pages.indexWhere((p) => p.path == page.path);
-    if (i >= 0) _change(() => _pages[i] = _pages[i].cropped(crop));
+    _change(
+      () => _pages = [
+        for (final other in _pages)
+          other.path == page.path ? other.cropped(crop) : other,
+      ],
+    );
   }
 
-  /// Moves the selected page [by] places (-1 earlier, 1 later).
-  void _step(int by) {
-    final i = _selectedIndex;
-    _change(() => _pages.insert(i + by, _pages.removeAt(i)));
+  Future<void> _move() async {
+    final after = await askWhereToMove(
+      context,
+      count: _selected.length,
+      pageCount: _pages.length,
+    );
+    if (after == null || !mounted) return;
+    _change(() {
+      _pages = movedAfter(_pages, _pages.where(_isSelected).toSet(), after);
+      _selected.clear();
+    });
   }
 
-  /// While dragging [path] over another page: it takes that page's place.
-  void _moveTo(String path, String over) {
-    final from = _pages.indexWhere((p) => p.path == path);
-    final to = _pages.indexWhere((p) => p.path == over);
-    if (from < 0 || to < 0 || from == to) return;
-    _change(() => _pages.insert(to, _pages.removeAt(from)));
+  /// While dragging page [path] over page [over]: it takes that page's
+  /// place, along with the selected pages.
+  void _dragOver(String path, String over) {
+    PhotoPage? find(String path) =>
+        _pages.where((page) => page.path == path).firstOrNull;
+    final (dragged, target) = (find(path), find(over));
+    if (dragged == null || target == null) return;
+    final moved = movedOver(
+      _pages,
+      group: {dragged, ..._pages.where(_isSelected)},
+      dragged: dragged,
+      over: target,
+    );
+    if (!identical(moved, _pages)) _change(() => _pages = moved);
   }
 
   void _remove() {
     final l10n = AppLocalizations.of(context);
-    final i = _selectedIndex;
-    final page = _pages[i];
+    final removed = _pages.indexed.where((p) => _isSelected(p.$2)).toList();
     _change(() {
-      _pages.removeAt(i);
-      _selected = null;
+      _pages = [
+        for (final page in _pages)
+          if (!_isSelected(page)) page,
+      ];
+      _selected.clear();
     });
     _removedMessage = true;
     _messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(l10n.newPdfPageRemoved),
+          content: Text(l10n.newPdfPagesRemoved(removed.length)),
           action: SnackBarAction(
             label: l10n.undo,
             onPressed: () {
-              if (!mounted) return;
-              setState(() => _pages.insert(math.min(i, _pages.length), page));
+              if (!mounted || _done != null) return;
+              // First to last, so each goes back to the place it had.
+              final pages = List.of(_pages);
+              for (final (i, page) in removed) {
+                pages.insert(math.min(i, pages.length), page);
+              }
+              setState(() => _pages = pages);
             },
           ),
         ),
       );
   }
+
+  Future<void> _rename() async {
+    final name = await askPdfName(context, _name);
+    if (name != null && mounted) setState(() => _name = name);
+  }
+
+  Future<void> _options() => showToolSheet<void>(
+    context,
+    title: AppLocalizations.of(context).newPdfOptions,
+    children: (_) => [
+      _PageOptions(
+        size: _size,
+        quality: _quality,
+        onSize: (size) {
+          setState(() => _size = size);
+          _settings.setNewPdfPageSize(size);
+        },
+        onQuality: (quality) {
+          setState(() => _quality = quality);
+          _settings.setNewPdfQuality(quality);
+        },
+      ),
+    ],
+  );
 
   /// Adds photos, or with [scan] scanned pages, at the end.
   Future<void> _add({bool scan = false}) async {
@@ -239,8 +299,8 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     if (added.isEmpty || !mounted) return;
     _copies.addAll(added);
     _change(() {
-      _pages.addAll([for (final path in added) PhotoPage(path)]);
-      _selected = null;
+      _pages = [..._pages, for (final path in added) PhotoPage(path)];
+      _selected.clear();
     });
     // Show where they went: at the end.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -254,11 +314,12 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     });
   }
 
-  /// Back: first lets go of the selected page, then asks before throwing
+  /// Back: first lets go of the selected pages, then asks before throwing
   /// away pages the user has worked on.
   Future<void> _back() async {
-    if (_selected != null) {
-      setState(() => _selected = null);
+    if (_done != null) return;
+    if (_selected.isNotEmpty) {
+      _unselect();
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -286,169 +347,170 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final count = _pages.length;
-    final selected = _selectedIndex;
+    final creating = _done != null;
     return PopScope(
-      canPop: _selected == null && !_edited,
+      canPop: _selected.isEmpty && !_edited && !creating,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.newPdfTitle),
-          actions: [
-            if (ref.watch(scannerAvailableProvider).value ?? false)
-              IconButton(
-                icon: const Icon(Icons.document_scanner_outlined),
-                tooltip: l10n.newPdfScanMore,
-                onPressed: () => _add(scan: true),
-              ),
-            IconButton(
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              tooltip: l10n.newPdfAddPhotos,
-              onPressed: _add,
-            ),
-          ],
+          toolbarHeight: ToolTitle.height(context),
+          title: ToolTitle(
+            title: l10n.newPdfTitle,
+            subtitle: l10n.newPdfPhotoCount(_pages.length),
+          ),
         ),
-        body: LayoutBuilder(
-          builder: (context, constraints) => CustomScrollView(
+        body: AbsorbPointer(
+          absorbing: creating,
+          child: CustomScrollView(
             controller: _scroll,
             slivers: [
               SliverPadding(
                 padding: readableInsets(
                   context,
-                  const EdgeInsets.only(top: Tokens.space2),
+                  const EdgeInsets.fromLTRB(
+                    Tokens.space4,
+                    Tokens.space2,
+                    Tokens.space4,
+                    0,
+                  ),
                 ),
                 sliver: SliverList.list(
                   children: [
-                    _Labeled(
-                      label: l10n.newPdfPageSize,
-                      child: SegmentedButton<PageSize>(
-                        showSelectedIcon: false,
-                        segments: [
-                          for (final size in PageSize.values)
-                            ButtonSegment(
-                              value: size,
-                              label: Text(pageSizeName(l10n, size)),
-                            ),
-                        ],
-                        selected: {_size},
-                        onSelectionChanged: (selection) {
-                          setState(() => _size = selection.single);
-                          _settings.setNewPdfPageSize(_size);
-                        },
-                      ),
+                    _OptionsRow(
+                      size: _size,
+                      quality: _quality,
+                      onTap: _options,
                     ),
-                    _Labeled(
-                      label: l10n.newPdfQuality,
-                      child: SegmentedButton<PhotoQuality>(
-                        showSelectedIcon: false,
-                        segments: [
-                          for (final quality in PhotoQuality.values)
-                            ButtonSegment(
-                              value: quality,
-                              label: Text(qualityName(l10n, quality)),
-                            ),
-                        ],
-                        selected: {_quality},
-                        onSelectionChanged: (selection) {
-                          setState(() => _quality = selection.single);
-                          _settings.setNewPdfQuality(_quality);
-                        },
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Tokens.space4,
-                        Tokens.space4,
-                        Tokens.space4,
-                        0,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.newPdfPageCount(count),
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          const SizedBox(height: Tokens.space1),
-                          Text(
-                            count == 0 ? l10n.newPdfEmpty : l10n.newPdfHint,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: Tokens.space4),
+                    Text(
+                      _pages.isEmpty ? l10n.newPdfEmpty : l10n.newPdfTapHint,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
-              SliverPadding(
-                padding: readableInsets(
-                  context,
-                  const EdgeInsets.all(ThumbnailGrid.padding),
-                ),
-                sliver: SliverGrid.builder(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: ThumbnailGrid.columnsFor(
-                      constraints.maxWidth.clamp(0, Tokens.readableWidth),
-                    ),
-                    mainAxisSpacing: ThumbnailGrid.spacing,
-                    crossAxisSpacing: ThumbnailGrid.spacing,
-                    childAspectRatio: ThumbnailGrid.tileAspectRatio,
-                  ),
-                  itemCount: count,
-                  // Pages keep their tile (and its loaded preview) as they
-                  // move, and a page being dragged keeps its drag.
-                  findChildIndexCallback: (key) {
-                    final i = _pages.indexWhere((p) => ValueKey(p.path) == key);
-                    return i < 0 ? null : i;
-                  },
-                  itemBuilder: (context, index) {
-                    final page = _pages[index];
-                    return _PageTile(
-                      key: ValueKey(page.path),
-                      page: page,
-                      size: _size,
-                      number: index + 1,
-                      pageCount: count,
-                      selected: page.path == _selected,
-                      onTap: () => _select(page.path),
-                      onDragOver: (dragged) => _moveTo(dragged, page.path),
-                    );
-                  },
-                ),
-              ),
+              ..._grid(l10n),
             ],
           ),
         ),
-        // Padding, not ReadableWidth: its Center would fill the whole height.
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: readableInsets(
-              context,
-              const EdgeInsets.symmetric(
-                horizontal: Tokens.space4,
-                vertical: Tokens.space3,
+        bottomNavigationBar: _bar(l10n),
+      ),
+    );
+  }
+
+  /// The pages, then Add photos and Scan more: a dashed page after the last
+  /// one, or under the pages when the text is too large for that.
+  List<Widget> _grid(AppLocalizations l10n) {
+    final count = _pages.length;
+    final add = _AddTile(
+      onPhotos: _add,
+      onScan: ref.watch(scannerAvailableProvider).value ?? false
+          ? () => _add(scan: true)
+          : null,
+      below: MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3,
+    );
+    return [
+      SliverPadding(
+        padding: readableInsets(context, const EdgeInsets.all(Tokens.space4)),
+        sliver: SliverGrid.builder(
+          gridDelegate: PageGridDelegate(context),
+          itemCount: count + (add.below ? 0 : 1),
+          // Pages keep their tile (and its loaded preview) as they move,
+          // and a page being dragged keeps its drag.
+          findChildIndexCallback: (key) {
+            final i = _pages.indexWhere((p) => ValueKey(p.path) == key);
+            return i < 0 ? null : i;
+          },
+          itemBuilder: (context, index) {
+            if (index == count) return add;
+            final page = _pages[index];
+            final selected = _isSelected(page);
+            return PageTile<String>(
+              key: ValueKey(page.path),
+              id: page.path,
+              page: PagePreview(
+                path: page.path,
+                quarterTurns: page.quarterTurns,
+                crop: page.crop,
+                size: _size,
+                selected: selected,
               ),
-            ),
-            child: selected < 0
-                ? FilledButton.icon(
-                    onPressed: count == 0 ? null : _create,
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: Text(l10n.newPdfCreate),
-                  )
-                : _PageTools(
-                    number: selected + 1,
-                    onCrop: _crop,
-                    onRotate: _rotate,
-                    onEarlier: selected > 0 ? () => _step(-1) : null,
-                    onLater: selected < count - 1 ? () => _step(1) : null,
-                    onRemove: _remove,
-                    onDone: () => setState(() => _selected = null),
-                  ),
-          ),
+              number: index + 1,
+              pageCount: count,
+              selected: selected,
+              dragged: _selected.length + (selected ? 0 : 1),
+              onTap: () => _select(page.path),
+              onDragOver: (dragged) => _dragOver(dragged, page.path),
+            );
+          },
         ),
       ),
+      if (add.below)
+        SliverPadding(
+          padding: readableInsets(
+            context,
+            const EdgeInsets.fromLTRB(
+              Tokens.space4,
+              0,
+              Tokens.space4,
+              Tokens.space4,
+            ),
+          ),
+          sliver: SliverToBoxAdapter(child: add),
+        ),
+    ];
+  }
+
+  Widget _bar(AppLocalizations l10n) {
+    final count = _pages.length;
+    if (_done case final done?) {
+      return ToolBarProgress(
+        label: l10n.newPdfProgress(done, count),
+        value: done / count,
+      );
+    }
+    if (_selected.isEmpty) {
+      return ToolBar(
+        title: _name,
+        detail: l10n.pagesWhere(count),
+        onEditTitle: _rename,
+        actions: [
+          ToolBarButton(
+            label: l10n.newPdfCreate,
+            onPressed: count == 0 ? null : _create,
+          ),
+        ],
+      );
+    }
+    return SelectionActionsBar(
+      count: _selected.length,
+      onStop: _unselect,
+      tall: true,
+      actions: [
+        BarAction(
+          icon: Icons.crop,
+          label: l10n.newPdfCrop,
+          disabledReason: _selected.length > 1 ? l10n.newPdfCropOne : null,
+          onTap: _crop,
+        ),
+        BarAction(
+          icon: Icons.rotate_right,
+          label: l10n.newPdfRotate,
+          onTap: _rotate,
+        ),
+        BarAction(
+          icon: Icons.low_priority,
+          label: l10n.allPdfsMove,
+          onTap: _move,
+        ),
+        BarAction(
+          icon: Icons.delete_outline,
+          label: l10n.newPdfRemove,
+          onTap: _remove,
+        ),
+      ],
     );
   }
 
@@ -457,30 +519,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final pages = List.of(_pages);
-    final total = pages.length;
-    final done = ValueNotifier(0);
-    final progress = showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: Text(l10n.newPdfMaking),
-          content: ValueListenableBuilder(
-            valueListenable: done,
-            builder: (context, done, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LinearProgressIndicator(value: done / total),
-                const SizedBox(height: Tokens.space3),
-                Text(l10n.newPdfProgress(done, total)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    setState(() => _done = 0);
     String? path;
     String? failure;
     try {
@@ -490,14 +529,16 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
             pages,
             size: _size,
             quality: _quality,
-            name: photosPdfName(DateTime.now(), scan: widget.scanned),
-            onProgress: (n) => done.value = n,
+            name: _name,
+            onProgress: (n) {
+              if (mounted) setState(() => _done = n);
+            },
           );
     } on PhotoUnreadable catch (e, stack) {
       ref.read(loggerProvider).error(e, stack, context: 'photos to pdf');
       failure = l10n.newPdfPhotoUnreadable(e.index + 1);
       // Its tools are right there, to remove it.
-      if (mounted) setState(() => _selected = pages[e.index].path);
+      _selected.add(pages[e.index].path);
     } on Object catch (e, stack) {
       ref.read(loggerProvider).error(e, stack, context: 'photos to pdf');
       failure =
@@ -506,8 +547,6 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
           ? l10n.errorNoSpace
           : l10n.newPdfFailed;
     }
-    navigator.pop(); // the progress dialog
-    await progress;
     if (path != null) {
       // The new PDF takes this screen's place, so Back goes home.
       await navigator.pushReplacement(
@@ -516,69 +555,9 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
         ),
       );
     } else if (failure != null) {
+      if (mounted) setState(() => _done = null);
       messenger.showSnackBar(SnackBar(content: Text(failure)));
     }
-  }
-}
-
-/// The selected page's tools, in place of Create PDF.
-class _PageTools extends StatelessWidget {
-  const _PageTools({
-    required this.number,
-    required this.onCrop,
-    required this.onRotate,
-    required this.onEarlier,
-    required this.onLater,
-    required this.onRemove,
-    required this.onDone,
-  });
-
-  final int number;
-  final VoidCallback onCrop;
-  final VoidCallback onRotate;
-  final VoidCallback? onEarlier;
-  final VoidCallback? onLater;
-  final VoidCallback onRemove;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ToolRow(
-      label: l10n.newPdfPageNumber(number),
-      tools: [
-        IconButton(
-          icon: const Icon(Icons.crop),
-          tooltip: l10n.newPdfCrop,
-          onPressed: onCrop,
-        ),
-        IconButton(
-          icon: const Icon(Icons.rotate_right),
-          tooltip: l10n.newPdfRotate,
-          onPressed: onRotate,
-        ),
-        IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: l10n.newPdfMoveEarlier,
-          onPressed: onEarlier,
-        ),
-        IconButton(
-          icon: const Icon(Icons.arrow_forward),
-          tooltip: l10n.newPdfMoveLater,
-          onPressed: onLater,
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: l10n.newPdfRemove,
-          onPressed: onRemove,
-        ),
-        IconButton(
-          icon: const Icon(Icons.check),
-          tooltip: l10n.selectionDone,
-          onPressed: onDone,
-        ),
-      ],
-    );
   }
 }
 
@@ -595,121 +574,254 @@ String qualityName(AppLocalizations l10n, PhotoQuality quality) =>
       PhotoQuality.best => l10n.qualityBest,
     };
 
-/// A small label above a control.
-class _Labeled extends StatelessWidget {
-  const _Labeled({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Tokens.space4,
-      Tokens.space2,
-      Tokens.space4,
-      Tokens.space2,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: Tokens.space2),
-        SizedBox(width: double.infinity, child: child),
-      ],
-    ),
-  );
-}
-
-/// One photo as the page it will become, with its page number underneath.
-/// Tap to select it; hold to drag it to another place.
-class _PageTile extends StatelessWidget {
-  const _PageTile({
-    super.key,
-    required this.page,
+/// "A4 pages, standard quality": opens the sheet to choose them in.
+class _OptionsRow extends StatelessWidget {
+  const _OptionsRow({
     required this.size,
-    required this.number,
-    required this.pageCount,
-    required this.selected,
+    required this.quality,
     required this.onTap,
-    required this.onDragOver,
   });
 
-  final PhotoPage page;
   final PageSize size;
-  final int number;
-  final int pageCount;
-  final bool selected;
+  final PhotoQuality quality;
   final VoidCallback onTap;
-
-  /// Another page, by path, is being dragged over this one.
-  final void Function(String dragged) onDragOver;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colours = Theme.of(context).colorScheme;
-    final labels = Theme.of(context).textTheme.labelMedium!.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-      color: selected ? colours.primary : null,
-      fontWeight: selected ? FontWeight.w700 : null,
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final preview = PagePreview(
-          path: page.path,
-          quarterTurns: page.quarterTurns,
-          crop: page.crop,
-          size: size,
-          selected: selected,
-        );
-        return DragTarget<String>(
-          onWillAcceptWithDetails: (details) {
-            if (details.data != page.path) onDragOver(details.data);
-            return true;
-          },
-          builder: (context, _, _) => LongPressDraggable<String>(
-            data: page.path,
-            // The page lifted under the finger, at its size in the grid.
-            feedback: SizedBox(
-              width: box.maxWidth,
-              height: box.maxHeight * 0.85,
-              child: Opacity(opacity: 0.9, child: preview),
-            ),
-            childWhenDragging: Opacity(
-              opacity: 0.3,
-              child: Column(
-                children: [
-                  Expanded(child: preview),
-                  const SizedBox(height: Tokens.space1),
-                  Text('$number', style: labels),
-                ],
-              ),
-            ),
-            // One TalkBack stop per page: "Page 3 of 5", selected or not.
-            child: MergeSemantics(
-              child: Semantics(
-                selected: selected,
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(Tokens.space1),
-                  child: Column(
-                    children: [
-                      Expanded(child: preview),
-                      const SizedBox(height: Tokens.space1),
-                      Text(
-                        '$number',
-                        semanticsLabel: l10n.pageOfCount(number, pageCount),
-                        style: labels,
+    final theme = Theme.of(context);
+    final colours = theme.colorScheme;
+    final qualityWord = qualityName(l10n, quality).toLowerCase();
+    return Material(
+      color: colours.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colours.outlineVariant),
+        borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Tokens.space4,
+                  vertical: Tokens.space2,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.tune, color: colours.onSurfaceVariant),
+                    const SizedBox(width: Tokens.space4),
+                    Expanded(
+                      child: Text(
+                        size == PageSize.fit
+                            ? l10n.newPdfOptionsFit(qualityWord)
+                            : l10n.newPdfOptionsPaper(
+                                pageSizeName(l10n, size),
+                                qualityWord,
+                              ),
+                        style: theme.textTheme.bodyLarge,
                       ),
-                    ],
-                  ),
+                    ),
+                    Icon(Icons.expand_more, color: colours.onSurfaceVariant),
+                  ],
                 ),
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+/// The page sizes and picture qualities, each with what it means.
+class _PageOptions extends StatefulWidget {
+  const _PageOptions({
+    required this.size,
+    required this.quality,
+    required this.onSize,
+    required this.onQuality,
+  });
+
+  final PageSize size;
+  final PhotoQuality quality;
+  final ValueChanged<PageSize> onSize;
+  final ValueChanged<PhotoQuality> onQuality;
+
+  @override
+  State<_PageOptions> createState() => _PageOptionsState();
+}
+
+class _PageOptionsState extends State<_PageOptions> {
+  late PageSize _size = widget.size;
+  late PhotoQuality _quality = widget.quality;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: Tokens.space2),
+      child: Semantics(
+        header: true,
+        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+      ),
+    );
+    Widget choice<T>(T value, String name, String note) => RadioListTile<T>(
+      value: value,
+      contentPadding: EdgeInsets.zero,
+      title: Text(name),
+      subtitle: Text(note),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading(l10n.newPdfPageSize),
+        RadioGroup<PageSize>(
+          groupValue: _size,
+          onChanged: (size) {
+            if (size == null) return;
+            setState(() => _size = size);
+            widget.onSize(size);
+          },
+          child: Column(
+            children: [
+              for (final size in PageSize.values)
+                choice(size, pageSizeName(l10n, size), switch (size) {
+                  PageSize.a4 => l10n.pageSizeA4Note,
+                  PageSize.letter => l10n.pageSizeLetterNote,
+                  PageSize.fit => l10n.pageSizeFitNote,
+                }),
+            ],
+          ),
+        ),
+        heading(l10n.newPdfQuality),
+        RadioGroup<PhotoQuality>(
+          groupValue: _quality,
+          onChanged: (quality) {
+            if (quality == null) return;
+            setState(() => _quality = quality);
+            widget.onQuality(quality);
+          },
+          child: Column(
+            children: [
+              for (final quality in PhotoQuality.values)
+                choice(quality, qualityName(l10n, quality), switch (quality) {
+                  PhotoQuality.smaller => l10n.qualitySmallerNote,
+                  PhotoQuality.standard => l10n.qualityStandardNote,
+                  PhotoQuality.best => l10n.qualityBestNote,
+                }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Add photos and Scan more: in a dashed page after the last one, or with
+/// [below] one under the other, as wide as the screen.
+class _AddTile extends StatelessWidget {
+  const _AddTile({
+    required this.onPhotos,
+    required this.onScan,
+    required this.below,
+  });
+
+  final VoidCallback onPhotos;
+
+  /// Null on phones without the scanner.
+  final VoidCallback? onScan;
+  final bool below;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colour = theme.colorScheme.primary;
+    Widget button(IconData icon, String label, VoidCallback onTap) {
+      final text = Text(
+        label,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.labelLarge?.copyWith(color: colour),
+      );
+      return MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            child: below
+                ? Padding(
+                    padding: const EdgeInsets.all(Tokens.space3),
+                    child: Row(
+                      children: [
+                        Icon(icon, color: colour),
+                        const SizedBox(width: Tokens.space3),
+                        Flexible(child: text),
+                      ],
+                    ),
+                  )
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(icon, color: colour),
+                      const SizedBox(height: Tokens.space1),
+                      text,
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
+    final photos = button(
+      Icons.add_photo_alternate_outlined,
+      l10n.newPdfAddPhotos,
+      onPhotos,
+    );
+    final scan = onScan == null
+        ? null
+        : button(
+            Icons.document_scanner_outlined,
+            l10n.newPdfScanMoreShort,
+            onScan!,
+          );
+    final line = Divider(
+      height: 1,
+      indent: Tokens.space4,
+      endIndent: Tokens.space4,
+      color: theme.colorScheme.outlineVariant,
+    );
+    if (below) {
+      return DashedPage(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            photos,
+            if (scan != null) ...[line, scan],
+          ],
+        ),
+      );
+    }
+    // Level with the pages beside it, which have a number underneath.
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: PageTile.labelGap + MediaQuery.textScalerOf(context).scale(16),
+      ),
+      child: DashedPage(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: photos),
+            if (scan != null) ...[line, Expanded(child: scan)],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -734,7 +846,7 @@ class PagePreview extends StatefulWidget {
   /// See [PhotoPage.crop].
   final Rect crop;
 
-  /// Outlined, as the page whose tools are showing.
+  /// Outlined and ticked.
   final bool selected;
 
   /// Pixels across the preview is decoded at; enough for a grid tile.
@@ -787,7 +899,6 @@ class _PagePreviewState extends State<PagePreview> {
 
   @override
   Widget build(BuildContext context) {
-    final decor = PageWickDecor.of(context);
     final image = _image?.image;
     final photo = image == null
         ? null
@@ -799,58 +910,36 @@ class _PagePreviewState extends State<PagePreview> {
     final layout = photo == null ? null : layoutPage(photo, widget.size);
     // Until the photo has loaded, a blank portrait page.
     final page = layout?.page ?? (widget.size.paper ?? PageSize.a4.paper!);
-    return Center(
-      child: AspectRatio(
-        aspectRatio: page.width / page.height,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [?decor.pageShadow],
-          ),
-          position: DecorationPosition.background,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: widget.selected
-                  ? Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 3,
-                    )
-                  : Border.all(color: decor.thumbnailBorder, width: 0.5),
-            ),
-            position: DecorationPosition.foreground,
-            child: LayoutBuilder(
-              builder: (context, box) {
-                if (_failed) {
-                  return const Center(
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.grey,
-                    ),
-                  );
-                }
-                if (layout == null) return const SizedBox.expand();
-                final scale = box.maxWidth / layout.page.width;
-                final rect = layout.image;
-                return Stack(
-                  children: [
-                    Positioned(
-                      left: rect.left * scale,
-                      top: rect.top * scale,
-                      width: rect.width * scale,
-                      height: rect.height * scale,
-                      child: RotatedBox(
-                        quarterTurns: widget.quarterTurns,
-                        child: CustomPaint(
-                          painter: PhotoPartPainter(image!, widget.crop),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
+    return PageSheet(
+      aspectRatio: page.width / page.height,
+      selected: widget.selected,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (_failed) {
+            return const Center(
+              child: Icon(Icons.broken_image_outlined, color: Colors.grey),
+            );
+          }
+          if (layout == null) return const SizedBox.expand();
+          final scale = box.maxWidth / layout.page.width;
+          final rect = layout.image;
+          return Stack(
+            children: [
+              Positioned(
+                left: rect.left * scale,
+                top: rect.top * scale,
+                width: rect.width * scale,
+                height: rect.height * scale,
+                child: RotatedBox(
+                  quarterTurns: widget.quarterTurns,
+                  child: CustomPaint(
+                    painter: PhotoPartPainter(image!, widget.crop),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

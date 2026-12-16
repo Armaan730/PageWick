@@ -2,17 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import '../../app/theme/app_theme.dart';
-import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../reader/page_export.dart' show sharePdfs;
+import '../tools/tool_bar.dart';
 import 'all_pdfs.dart' show allPdfsProvider;
 import 'folder_listing.dart' show folderContentsProvider;
 import 'library_repository.dart';
-import 'library_tab_bar.dart';
 import 'move_to_screen.dart';
 import 'pdf_mover.dart';
 import 'storage_access.dart';
@@ -88,67 +86,37 @@ class SelectionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final decor = PageWickDecor.of(context);
     final selected = ref.watch(pdfSelectionProvider);
     final selection = ref.read(pdfSelectionProvider.notifier);
-    return Material(
-      color: decor.barBackground,
-      shape: Border(top: decor.barEdge),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: LibraryTabBar.barHeight(context),
-          child: Row(
-            children: [
-              const SizedBox(width: Tokens.space1),
-              IconButton(
-                icon: Icon(Icons.close, color: decor.onBar),
-                tooltip: l10n.allPdfsStopSelecting,
-                onPressed: selection.clear,
-              ),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.allPdfsSelectedCount(selected.length),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: decor.onBar,
-                    ),
-                  ),
-                ),
-              ),
-              _BarAction(
-                icon: Icons.library_add_outlined,
-                label: l10n.allPdfsCombine,
-                // Dimmed until there are two, and says why when tapped.
-                disabledReason: selected.length < 2
-                    ? l10n.allPdfsCombineNeedsTwo
-                    : null,
-                onTap: () => _combine(context, ref, selected),
-              ),
-              _BarAction(
-                icon: Icons.share_outlined,
-                label: l10n.allPdfsShare,
-                onTap: () => _share(context, ref, selected),
-              ),
-              _BarAction(
-                icon: Icons.drive_file_move_outline,
-                label: l10n.allPdfsMove,
-                onTap: () => _move(context, ref, selected),
-              ),
-              _BarAction(
-                icon: Icons.delete_outline,
-                label: l10n.allPdfsDelete,
-                onTap: () => _delete(context, ref, selected),
-              ),
-              const SizedBox(width: Tokens.space1),
-            ],
-          ),
+    return SelectionActionsBar(
+      count: selected.length,
+      onStop: selection.clear,
+      actions: [
+        BarAction(
+          icon: Icons.library_add_outlined,
+          label: l10n.allPdfsCombine,
+          // Dimmed until there are two, and says why when tapped.
+          disabledReason: selected.length < 2
+              ? l10n.allPdfsCombineNeedsTwo
+              : null,
+          onTap: () => _combine(context, ref, selected),
         ),
-      ),
+        BarAction(
+          icon: Icons.share_outlined,
+          label: l10n.allPdfsShare,
+          onTap: () => _share(context, ref, selected),
+        ),
+        BarAction(
+          icon: Icons.drive_file_move_outline,
+          label: l10n.allPdfsMove,
+          onTap: () => _move(context, ref, selected),
+        ),
+        BarAction(
+          icon: Icons.delete_outline,
+          label: l10n.allPdfsDelete,
+          onTap: () => _delete(context, ref, selected),
+        ),
+      ],
     );
   }
 
@@ -298,71 +266,5 @@ class SelectionBar extends ConsumerWidget {
       ref.read(loggerProvider).error(e, stack, context: 'trash PDFs');
       messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsTrashFailed)));
     }
-  }
-}
-
-/// An action in [SelectionBar]: an icon over its name, like the tabs.
-class _BarAction extends StatelessWidget {
-  const _BarAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.disabledReason,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  /// Why it can't be used yet; null when it can.
-  final String? disabledReason;
-
-  @override
-  Widget build(BuildContext context) {
-    final decor = PageWickDecor.of(context);
-    final enabled = disabledReason == null;
-    final colour = enabled ? decor.onBar : decor.onBar.withValues(alpha: 0.5);
-    final style = LibraryTabBar.labelStyle(context).copyWith(color: colour);
-    Widget action = Semantics(
-      button: true,
-      enabled: enabled,
-      excludeSemantics: true,
-      label: label,
-      hint: disabledReason,
-      onTap: enabled ? onTap : null,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        overlayColor: WidgetStatePropertyAll(
-          decor.onBar.withValues(alpha: 0.08),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 56, maxWidth: 88),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 24, color: colour),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (!enabled) {
-      action = Tooltip(
-        message: disabledReason,
-        triggerMode: TooltipTriggerMode.tap,
-        child: action,
-      );
-    }
-    return action;
   }
 }

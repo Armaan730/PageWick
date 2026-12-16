@@ -270,6 +270,9 @@ abstract final class Tokens {
   /// [blotterBrass] would be too faint (2.1:1; this is 3.6:1).
   static const Color blotterBrassDeep = Color(0xFF9A7A2C);
 
+  /// Lettering on any of the metals, as on a brass plate.
+  static const Color onMetal = Color(0xFF1C1A12);
+
   /// Serif for headings and document names in the blotter style. Bundled in
   /// assets/fonts (SIL Open Font License; made by tool/make_fonts.py).
   static const String serif = 'Literata';

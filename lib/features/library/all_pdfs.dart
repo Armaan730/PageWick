@@ -259,7 +259,13 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
           ),
           child: Row(
             children: [
-              Expanded(child: _searchField(context, l10n)),
+              Expanded(
+                child: PdfSearchField(
+                  controller: _search,
+                  focusNode: widget.searchFocus,
+                  onChanged: _searchChanged,
+                ),
+              ),
               const _SortMenu(),
               const PdfViewSwitch(),
             ],
@@ -279,43 +285,6 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _searchField(BuildContext context, AppLocalizations l10n) {
-    final scheme = Theme.of(context).colorScheme;
-    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(Tokens.blotterRadius),
-      borderSide: BorderSide(color: color, width: width),
-    );
-    return TextField(
-      controller: _search,
-      focusNode: widget.searchFocus,
-      decoration: InputDecoration(
-        hintText: l10n.allPdfsSearchHint,
-        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-        prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
-        suffixIcon: _search.text.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.clear),
-                tooltip: l10n.allPdfsClearSearch,
-                onPressed: () {
-                  _search.clear();
-                  _searchChanged();
-                },
-              ),
-        filled: true,
-        fillColor: scheme.surfaceContainerHighest,
-        // 48 high, like the design's field.
-        constraints: const BoxConstraints(minHeight: 48),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        isDense: true,
-        border: edge(scheme.outline, 1),
-        enabledBorder: edge(scheme.outline, 1),
-        focusedBorder: edge(scheme.primary, 2),
-      ),
-      onChanged: (_) => _searchChanged(),
     );
   }
 
@@ -638,6 +607,61 @@ class PdfViewSwitch extends ConsumerWidget {
       ),
       tooltip: grid ? l10n.allPdfsShowAsList : l10n.allPdfsShowAsGrid,
       onPressed: ref.read(allPdfsGridProvider.notifier).toggle,
+    );
+  }
+}
+
+/// Searches PDFs by name: All PDFs' field, and the one in Combine's sheet.
+class PdfSearchField extends StatelessWidget {
+  const PdfSearchField({
+    super.key,
+    required this.controller,
+    required this.onChanged,
+    this.focusNode,
+  });
+
+  final TextEditingController controller;
+  final FocusNode? focusNode;
+
+  /// Typed in or cleared; the owner rebuilds this.
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      decoration: InputDecoration(
+        hintText: l10n.allPdfsSearchHint,
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
+        suffixIcon: controller.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.clear),
+                tooltip: l10n.allPdfsClearSearch,
+                onPressed: () {
+                  controller.clear();
+                  onChanged();
+                },
+              ),
+        filled: true,
+        fillColor: scheme.surfaceContainerHighest,
+        // 48 high, like the design's field.
+        constraints: const BoxConstraints(minHeight: 48),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        isDense: true,
+        border: edge(scheme.outline, 1),
+        enabledBorder: edge(scheme.outline, 1),
+        focusedBorder: edge(scheme.primary, 2),
+      ),
+      onChanged: (_) => onChanged(),
     );
   }
 }

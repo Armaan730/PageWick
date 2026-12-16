@@ -1407,11 +1407,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPdfCreate => 'Create PDF';
 
   @override
-  String get newPdfMaking => 'Creating PDF';
-
-  @override
   String newPdfProgress(int done, int total) {
-    return '$done of $total pages';
+    return 'Creating PDF, $done of $total pages';
   }
 
   @override
@@ -1430,31 +1427,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPdfAddPhotos => 'Add photos';
 
   @override
-  String get newPdfHint =>
-      'Tap a page to crop, turn, move or remove it. Hold a page to drag it.';
-
-  @override
   String get newPdfEmpty => 'No photos left. Add some to make a PDF.';
-
-  @override
-  String newPdfPageNumber(int number) {
-    return 'Page $number';
-  }
 
   @override
   String get newPdfRotate => 'Rotate';
 
   @override
-  String get newPdfMoveEarlier => 'Move earlier';
-
-  @override
-  String get newPdfMoveLater => 'Move later';
-
-  @override
   String get newPdfRemove => 'Remove';
-
-  @override
-  String get newPdfPageRemoved => 'Page removed';
 
   @override
   String get newPdfDiscardTitle => 'Discard these photos?';
@@ -1501,9 +1480,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPdfChoosePhotos => 'Choose photos';
 
   @override
-  String get newPdfScanMore => 'Scan more pages';
-
-  @override
   String get newPdfScanFailed =>
       'The scanner couldn\'t start. It needs Google Play services, and the first time, a moment to download.';
 
@@ -1515,16 +1491,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get organiseHint =>
-      'Tap a page to turn, move, duplicate or delete it. Hold a page to drag it. Nothing changes until you save.';
+      'Tap pages to select them. Hold one to drag it, with any others you selected.';
 
   @override
   String get organiseDuplicate => 'Duplicate';
 
   @override
   String get organiseDelete => 'Delete';
-
-  @override
-  String get organisePageDeleted => 'Page deleted';
 
   @override
   String get organiseSave => 'Save';
@@ -1582,11 +1555,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extractModeSplit => 'Split';
 
   @override
-  String extractHint(int count) {
-    return 'Save some of the $count pages as a new PDF, in the order you type them. This document stays as it is.';
-  }
-
-  @override
   String get extractPagesLabel => 'Pages';
 
   @override
@@ -1599,11 +1567,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String pageRangesOutOfRange(int count) {
     return 'Pages go from 1 to $count.';
-  }
-
-  @override
-  String splitHint(int count) {
-    return 'Save all $count pages as several PDFs. This document stays as it is.';
   }
 
   @override
@@ -1623,35 +1586,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitRangesExample => 'For example 1-10, 11-30, 31-120';
-
-  @override
-  String extractSummary(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Makes a PDF with $count pages.',
-      one: 'Makes a PDF with 1 page.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String splitSummary(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Makes $count PDFs.',
-      one: 'Makes 1 PDF.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get extractWhere =>
-      'Saved in Documents/PageWick, with the bookmarks and annotations of their pages.';
-
-  @override
-  String get extractSave => 'Save to Documents';
 
   @override
   String extractProgress(int done, int total) {
@@ -1691,10 +1625,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add the PDFs to combine. Their pages go into one new PDF, in the order listed.';
 
   @override
-  String get combineHint =>
-      'Drag a PDF by its handle to change the order. The PDFs themselves stay as they are.';
-
-  @override
   String combineSummary(int files, int pages) {
     String _temp0 = intl.Intl.pluralLogic(
       files,
@@ -1721,9 +1651,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String combineRemove(String name) {
     return 'Remove $name';
   }
-
-  @override
-  String get combineAdd => 'Add PDF';
 
   @override
   String get combineAction => 'Combine';
@@ -2079,4 +2006,260 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderChooseStorage => 'Choose storage';
+
+  @override
+  String get nameTitle => 'Name the new PDF';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get nameChange => 'Change the name';
+
+  @override
+  String get savedWhere => 'Saved in Documents/PageWick';
+
+  @override
+  String pagesWhere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0, in Documents/PageWick';
+  }
+
+  @override
+  String movePagesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move $count pages',
+      one: 'Move 1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get moveToStart => 'To the start';
+
+  @override
+  String get moveToEnd => 'To the end';
+
+  @override
+  String get moveAfterPage => 'After page';
+
+  @override
+  String get toolsSelectAll => 'Select all';
+
+  @override
+  String get toolsNeedsPage => 'A PDF needs at least one page.';
+
+  @override
+  String get organiseNoChanges => 'No changes yet';
+
+  @override
+  String organiseDeletedCount(int count) {
+    return '$count deleted';
+  }
+
+  @override
+  String organiseRotatedCount(int count) {
+    return '$count rotated';
+  }
+
+  @override
+  String organiseMovedCount(int count) {
+    return '$count moved';
+  }
+
+  @override
+  String organiseDuplicatedCount(int count) {
+    return '$count duplicated';
+  }
+
+  @override
+  String organiseWas(int page) {
+    return 'was $page';
+  }
+
+  @override
+  String organiseWasLabel(int page) {
+    return 'was page $page';
+  }
+
+  @override
+  String get organiseCopy => 'copy';
+
+  @override
+  String extractSubtitle(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$name, $_temp0';
+  }
+
+  @override
+  String get extractTapHint =>
+      'Tap pages, or type their numbers. Hold a page to take every page up to it.';
+
+  @override
+  String get extractNothing => 'No pages chosen';
+
+  @override
+  String get extractNothingDetail => 'The PDF itself stays as it is';
+
+  @override
+  String get splitNothing => 'No ranges yet';
+
+  @override
+  String get splitRangesHint => 'Each range becomes its own PDF.';
+
+  @override
+  String splitNewPdfs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new PDFs',
+      one: '1 new PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitWhere => 'In Documents/PageWick';
+
+  @override
+  String splitPart(String pages) {
+    return 'Pages $pages';
+  }
+
+  @override
+  String splitPartOne(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get splitFewer => 'Fewer pages';
+
+  @override
+  String get splitMore => 'More pages';
+
+  @override
+  String get splitPartSaved => 'Saved';
+
+  @override
+  String get combineSubtitleEmpty => 'Several PDFs into one';
+
+  @override
+  String get combineOrderHint => 'Drag a PDF to change the order.';
+
+  @override
+  String combineBecomes(int count, int first, int last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Become pages $first to $last',
+      one: 'Becomes page $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get combineAddPdfs => 'Add PDFs';
+
+  @override
+  String get combineNothing => 'Nothing to combine yet';
+
+  @override
+  String get combineOneMore => 'Add one more PDF';
+
+  @override
+  String get combineStay => 'The PDFs themselves stay as they are';
+
+  @override
+  String get combineLocked => 'Has a password';
+
+  @override
+  String combineAddCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count PDFs',
+      one: 'Add 1 PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get combineAddNone => 'Add';
+
+  @override
+  String get combineBrowse => 'Browse folders';
+
+  @override
+  String newPdfPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get newPdfTapHint => 'Tap photos to select them. Hold one to drag it.';
+
+  @override
+  String get newPdfOptions => 'Pages';
+
+  @override
+  String newPdfOptionsPaper(String size, String quality) {
+    return '$size pages, $quality quality';
+  }
+
+  @override
+  String newPdfOptionsFit(String quality) {
+    return 'Pages fit each photo, $quality quality';
+  }
+
+  @override
+  String get pageSizeA4Note => '210 x 297 mm';
+
+  @override
+  String get pageSizeLetterNote => '8.5 x 11 inches';
+
+  @override
+  String get pageSizeFitNote => 'Each page is the shape of its photo';
+
+  @override
+  String get qualitySmallerNote => 'A smaller file, for sending';
+
+  @override
+  String get qualityStandardNote => 'Clear on screen and in print';
+
+  @override
+  String get qualityBestNote => 'Full detail, a larger file';
+
+  @override
+  String get newPdfCropOne => 'Crop works on one photo at a time.';
+
+  @override
+  String newPdfPagesRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages removed',
+      one: 'Page removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get newPdfScanMoreShort => 'Scan more';
 }

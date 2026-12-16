@@ -431,7 +431,7 @@ void main() {
 
       expect(source.imagePicks, [true], reason: 'a fresh pick');
       expect(find.text('New PDF'), findsOneWidget);
-      expect(find.text('2 pages'), findsOneWidget);
+      expect(find.text('2 photos'), findsOneWidget);
       expect(find.bySemanticsLabel('Page 2 of 2'), findsOneWidget);
     });
 
@@ -458,9 +458,15 @@ void main() {
       await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.textContaining('standard quality'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Fit photo'));
+      await tester.ensureVisible(find.text('Best'));
       await tester.tap(find.text('Best'));
       await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Pages fit each photo, best quality'), findsOneWidget);
 
       expect(prefs.getString('newPdfPageSize'), 'fit');
       expect(prefs.getString('newPdfQuality'), 'best');
@@ -489,7 +495,19 @@ void main() {
       await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('A4 pages, standard quality'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Smaller'));
       await tester.tap(find.text('Smaller'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      // Its name can be changed.
+      await tester.tap(find.textContaining('Photos 20'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Receipts');
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Create PDF'));
       await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
       await tester.pump(const Duration(seconds: 1)); // the page transition
@@ -498,7 +516,7 @@ void main() {
         (photos[0], PageSize.a4, PhotoQuality.smaller),
         (photos[1], PageSize.a4, PhotoQuality.smaller),
       ]);
-      expect(source.documents.keys.single, startsWith('Photos '));
+      expect(source.documents.keys.single, 'Receipts.pdf');
       expect(find.text('Create PDF'), findsNothing, reason: 'replaced');
     });
 
@@ -526,7 +544,7 @@ void main() {
       await tester.tap(find.text('Create PDF'));
       await pumpUntilFound(tester, find.textContaining("Photo 2 couldn't"));
 
-      expect(find.text('Page 2'), findsOneWidget, reason: 'its tools');
+      expect(find.text('1 selected'), findsOneWidget, reason: 'its tools');
       expect(find.byType(OpenDocumentScreen), findsNothing);
       expect(source.documents, isEmpty);
     });
@@ -571,19 +589,19 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('tapping a page shows its tools; Done puts them away', (
+    testWidgets('tapping a page shows its tools; Stop selecting ends it', (
       tester,
     ) async {
       await open(tester);
 
       await tester.tap(pageTile(2));
       await tester.pumpAndSettle();
-      expect(find.text('Page 2'), findsOneWidget);
-      expect(find.byTooltip('Crop'), findsOneWidget);
-      expect(find.byTooltip('Rotate'), findsOneWidget);
+      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('Crop'), findsOneWidget);
+      expect(find.text('Rotate'), findsOneWidget);
       expect(find.text('Create PDF'), findsNothing);
 
-      await tester.tap(find.byTooltip('Done'));
+      await tester.tap(find.byTooltip('Stop selecting'));
       await tester.pumpAndSettle();
       expect(find.text('Create PDF'), findsOneWidget);
     });
@@ -595,21 +613,13 @@ void main() {
 
       await tester.tap(pageTile(3));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rotate'));
-      await tester.tap(find.byTooltip('Rotate'));
-      await tester.tap(find.byTooltip('Move earlier'));
-      await tester.tap(find.byTooltip('Move earlier'));
+      await tester.tap(find.text('Rotate'));
+      await tester.tap(find.text('Rotate'));
+      await tester.tap(find.text('Move'));
       await tester.pumpAndSettle();
-      expect(find.text('Page 1'), findsOneWidget, reason: 'it went first');
-      final earlier = tester.widget<IconButton>(
-        find.ancestor(
-          of: find.byTooltip('Move earlier'),
-          matching: find.byType(IconButton),
-        ),
-      );
-      expect(earlier.onPressed, isNull, reason: 'nowhere earlier to go');
-      await tester.tap(find.byTooltip('Done'));
+      await tester.tap(find.text('To the start'));
       await tester.pumpAndSettle();
+      expect(find.text('Create PDF'), findsOneWidget, reason: 'let go');
       await create(tester);
 
       expect(
@@ -617,6 +627,43 @@ void main() {
         [photos[2], photos[0], photos[1]],
       );
       expect(render.turns, [2, 0, 0]);
+    });
+
+    testWidgets('several pages at once: turned, moved, removed and back', (
+      tester,
+    ) async {
+      final (render, _) = await open(tester);
+      await tester.tap(pageTile(2));
+      await tester.tap(pageTile(3));
+      await tester.pumpAndSettle();
+      expect(find.text('2 selected'), findsOneWidget);
+      expect(
+        find.byTooltip('Crop works on one photo at a time.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Rotate'));
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('To the start'));
+      await tester.pumpAndSettle();
+
+      // b, c, a now: take out the first and the last.
+      await tester.tap(pageTile(1));
+      await tester.tap(pageTile(3));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 photo'), findsOneWidget);
+      expect(find.text('2 pages removed'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      await create(tester);
+
+      expect(
+        [for (final c in render.calls) c.$1],
+        [photos[1], photos[2], photos[0]],
+      );
+      expect(render.turns, [1, 1, 0]);
     });
 
     testWidgets('hold and drag a page to move it', (tester) async {
@@ -643,14 +690,14 @@ void main() {
 
       await tester.tap(pageTile(2));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Remove'));
+      await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
-      expect(find.text('2 pages'), findsOneWidget);
+      expect(find.text('2 photos'), findsOneWidget);
       expect(find.text('Page removed'), findsOneWidget);
 
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
-      expect(find.text('3 pages'), findsOneWidget);
+      expect(find.text('3 photos'), findsOneWidget);
       await create(tester);
       expect([for (final c in render.calls) c.$1], photos);
     });
@@ -660,7 +707,7 @@ void main() {
       for (var i = 0; i < 3; i++) {
         await tester.tap(pageTile(1));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Remove'));
+        await tester.tap(find.text('Remove'));
         await tester.pumpAndSettle();
       }
 
@@ -681,11 +728,11 @@ void main() {
       final (render, source) = await open(tester);
       source.pickedImages.add(['/cache/photos/d.jpg']);
 
-      await tester.tap(find.byTooltip('Add photos'));
+      await tester.tap(find.text('Add photos'));
       await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true, false], reason: 'keeps the first pick');
-      expect(find.text('4 pages'), findsOneWidget);
+      expect(find.text('4 photos'), findsOneWidget);
       await create(tester);
       expect(render.calls.last.$1, '/cache/photos/d.jpg');
     });
@@ -697,16 +744,16 @@ void main() {
       source.pickedImages.add(['/cache/photos/d.jpg']);
       final hold = source.holdImages = Completer();
 
-      await tester.tap(find.byTooltip('Add photos'));
+      await tester.tap(find.text('Add photos'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Add photos'));
+      await tester.tap(find.text('Add photos'));
       await tester.pump();
       hold.complete();
       await tester.pumpAndSettle();
 
       expect(source.imagePicks, [true, false]);
       expect(find.textContaining("Couldn't get the photos"), findsNothing);
-      expect(find.text('4 pages'), findsOneWidget);
+      expect(find.text('4 photos'), findsOneWidget);
     });
 
     testWidgets('Back lets go of a page first, then asks before discarding', (
@@ -715,7 +762,7 @@ void main() {
       await open(tester);
       await tester.tap(pageTile(1));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rotate'));
+      await tester.tap(find.text('Rotate'));
       await tester.pumpAndSettle();
 
       await tester.pageBack();
@@ -789,7 +836,7 @@ void main() {
     Future<void> openCrop(WidgetTester tester, int page) async {
       await tester.tap(pageTile(page));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Crop'));
+      await tester.tap(find.text('Crop'));
       await tester.pumpAndSettle();
       // The photo is read from the file for real.
       await pumpUntilFound(tester, shownPhoto);
@@ -800,7 +847,7 @@ void main() {
     Future<void> finish(WidgetTester tester) async {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Done'));
+      await tester.tap(find.byTooltip('Stop selecting'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create PDF'));
       await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
@@ -870,7 +917,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Again: Reset, then Back instead of Done.
-      await tester.tap(find.byTooltip('Crop'));
+      await tester.tap(find.text('Crop'));
       await pumpUntilFound(tester, shownPhoto);
       await tester.pumpAndSettle();
       final reset = find.widgetWithText(TextButton, 'Reset');
@@ -881,7 +928,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(CropScreen), findsNothing);
-      await tester.tap(find.byTooltip('Done'));
+      await tester.tap(find.byTooltip('Stop selecting'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Create PDF'));
       await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
@@ -894,9 +941,9 @@ void main() {
       final render = await open(tester);
       await tester.tap(pageTile(1));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Rotate'));
+      await tester.tap(find.text('Rotate'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Crop'));
+      await tester.tap(find.text('Crop'));
       await pumpUntilFound(tester, shownPhoto);
       await tester.pumpAndSettle();
       final photo = tester.getRect(shownPhoto);
@@ -1001,7 +1048,7 @@ void main() {
 
       expect(scanner.calls, [true], reason: 'a fresh scan');
       expect(source.imagePicks, isEmpty);
-      expect(find.text('2 pages'), findsOneWidget);
+      expect(find.text('2 photos'), findsOneWidget);
     });
 
     testWidgets('Choose photos in the menu opens the photo picker', (
@@ -1017,7 +1064,7 @@ void main() {
 
       expect(source.imagePicks, [true]);
       expect(scanner.calls, isEmpty);
-      expect(find.text('2 pages'), findsOneWidget);
+      expect(find.text('2 photos'), findsOneWidget);
     });
 
     testWidgets('Scan more pages adds them at the end', (tester) async {
@@ -1029,11 +1076,11 @@ void main() {
       await tester.tap(find.text('Choose photos'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.tap(find.text('Scan more'));
       await tester.pumpAndSettle();
 
       expect(scanner.calls, [false], reason: 'keeps the photos so far');
-      expect(find.text('3 pages'), findsOneWidget);
+      expect(find.text('3 photos'), findsOneWidget);
     });
 
     testWidgets('a second tap while the scanner opens does nothing', (
@@ -1048,16 +1095,16 @@ void main() {
       await tester.pumpAndSettle();
       final hold = scanner.hold = Completer();
 
-      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.tap(find.text('Scan more'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Scan more pages'));
+      await tester.tap(find.text('Scan more'));
       await tester.pump();
       hold.complete();
       await tester.pumpAndSettle();
 
       expect(scanner.calls, [false]);
       expect(find.textContaining("The scanner couldn't start"), findsNothing);
-      expect(find.text('3 pages'), findsOneWidget);
+      expect(find.text('3 photos'), findsOneWidget);
     });
 
     testWidgets('a scanner that cannot start says so, and nothing opens', (
@@ -1072,7 +1119,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining("The scanner couldn't start"), findsOneWidget);
-      expect(find.text('Page size'), findsNothing);
+      expect(find.text('Create PDF'), findsNothing);
     });
 
     testWidgets(
@@ -1089,7 +1136,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(source.imagePicks, [true]);
-        expect(find.byTooltip('Scan more pages'), findsNothing);
+        expect(find.text('Scan more'), findsNothing);
       },
     );
   });

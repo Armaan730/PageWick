@@ -126,8 +126,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tool(WidgetTester tester, String tooltip) async {
+  /// Taps a tool in the selection bar, by its name.
+  Future<void> tool(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tip(WidgetTester tester, String tooltip) async {
     await tester.tap(find.byTooltip(tooltip));
+    await tester.pumpAndSettle();
+  }
+
+  /// Moves the selected pages after page [page].
+  Future<void> moveAfter(WidgetTester tester, int page) async {
+    await tool(tester, 'Move');
+    await tester.enterText(find.byType(TextField), '$page');
+    await tester.pumpAndSettle();
+    await tester.tap(button('Move'));
     await tester.pumpAndSettle();
   }
 
@@ -137,29 +152,115 @@ void main() {
     await pumpOrganise(tester);
 
     expect(find.text('Organise pages'), findsOneWidget);
+    expect(find.text('Book.pdf'), findsOneWidget);
     expect(find.text('3 pages'), findsOneWidget);
+    expect(find.text('No changes yet'), findsOneWidget);
     expect(pages(tester), ['p1', 'p2', 'p3']);
     expect(enabled(tester, 'Save'), isFalse);
     expect(enabled(tester, 'Save as copy'), isFalse);
   });
 
-  testWidgets('moves, duplicates and deletes pages, with Undo', (tester) async {
+  testWidgets('moves, duplicates and deletes pages, with Undo and Redo', (
+    tester,
+  ) async {
     await pumpOrganise(tester);
 
     await select(tester, 'p1');
-    expect(find.text('Page 1'), findsOneWidget);
-    await tool(tester, 'Move later');
+    expect(find.text('1 selected'), findsOneWidget);
+    await moveAfter(tester, 2);
     expect(pages(tester), ['p2', 'p1', 'p3']);
+    expect(find.text('1 moved'), findsOneWidget);
+    expect(find.textContaining('was 1', findRichText: true), findsOneWidget);
+
+    await select(tester, 'p1');
     await tool(tester, 'Duplicate');
     expect(pages(tester), ['p2', 'p1', 'p1', 'p3']);
+    await select(tester, 'p3');
     await tool(tester, 'Delete');
-    expect(pages(tester), ['p2', 'p1', 'p3']);
-    expect(find.text('Page deleted'), findsOneWidget);
+    expect(pages(tester), ['p2', 'p1', 'p1']);
+    expect(find.text('1 deleted, 1 moved, 1 duplicated'), findsOneWidget);
 
-    await tester.tap(find.text('Undo'));
-    await tester.pumpAndSettle();
+    await tip(tester, 'Undo');
     expect(pages(tester), ['p2', 'p1', 'p1', 'p3']);
+    await tip(tester, 'Undo');
+    await tip(tester, 'Undo');
+    expect(pages(tester), ['p1', 'p2', 'p3']);
+    expect(find.text('No changes yet'), findsOneWidget);
+    expect(enabled(tester, 'Save'), isFalse);
+
+    await tip(tester, 'Redo');
+    expect(pages(tester), ['p2', 'p1', 'p3']);
     expect(enabled(tester, 'Save'), isTrue);
+  });
+
+  testWidgets('several pages at once, to the start and the end', (
+    tester,
+  ) async {
+    await pumpOrganise(tester);
+
+    await select(tester, 'p2');
+    await select(tester, 'p3');
+    expect(find.text('2 selected'), findsOneWidget);
+    await tool(tester, 'Rotate');
+    // Still selected, to turn again.
+    expect(find.text('2 selected'), findsOneWidget);
+    await tool(tester, 'Move');
+    expect(find.text('Move 2 pages'), findsOneWidget);
+    await tool(tester, 'To the start');
+    expect(pages(tester), ['p2', 'p3', 'p1']);
+    // Page 1 was pushed along; only the two were moved.
+    expect(find.text('2 rotated, 2 moved'), findsOneWidget);
+
+    await select(tester, 'p2');
+    await tool(tester, 'Move');
+    await tool(tester, 'To the end');
+    expect(pages(tester), ['p3', 'p1', 'p2']);
+  });
+
+  testWidgets('Move only goes after a page that exists', (tester) async {
+    await pumpOrganise(tester);
+    await select(tester, 'p1');
+    await tool(tester, 'Move');
+    final go = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: button('Move'),
+    );
+    bool ready() => tester.widget<ButtonStyleButton>(go).onPressed != null;
+    expect(ready(), isFalse);
+    await tester.enterText(find.byType(TextField), '4');
+    await tester.pumpAndSettle();
+    expect(ready(), isFalse);
+    expect(find.text('Pages go from 1 to 3.'), findsWidgets);
+    await tester.enterText(find.byType(TextField), '3');
+    await tester.pumpAndSettle();
+    expect(ready(), isTrue);
+  });
+
+  testWidgets('dragging a page takes the selected ones along, as one step', (
+    tester,
+  ) async {
+    await pumpOrganise(tester);
+    await select(tester, 'p2');
+    await select(tester, 'p3');
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('p3')),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveTo(tester.getCenter(find.text('p1')));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(pages(tester), ['p2', 'p3', 'p1']);
+
+    await tip(tester, 'Undo');
+    expect(pages(tester), ['p1', 'p2', 'p3']);
+    expect(
+      tester
+          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.undo))
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('the last page can\'t be deleted', (tester) async {
@@ -180,10 +281,9 @@ void main() {
     );
 
     await select(tester, 'p1');
-    final delete = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.delete_outline),
-    );
-    expect(delete.onPressed, isNull);
+    await tool(tester, 'Delete');
+    expect(find.text('A PDF needs at least one page.'), findsOneWidget);
+    expect(pages(tester), ['p1']);
   });
 
   testWidgets('Save writes the new order over the file', (tester) async {
@@ -191,8 +291,7 @@ void main() {
 
     await select(tester, 'p3');
     await tool(tester, 'Rotate');
-    await tool(tester, 'Move earlier');
-    await tool(tester, 'Done');
+    await moveAfter(tester, 1);
     await tester.tap(button('Save'));
     await pumpUntil(tester, () => closed);
     await tester.pumpAndSettle();
@@ -250,8 +349,7 @@ void main() {
     );
 
     await select(tester, 'p1');
-    await tool(tester, 'Move later');
-    await tool(tester, 'Done');
+    await moveAfter(tester, 2);
     await tester.tap(button('Save'));
     await pumpUntilFound(tester, find.textContaining("can't change files"));
 
@@ -264,12 +362,13 @@ void main() {
   testWidgets('Back asks before throwing changes away', (tester) async {
     await pumpOrganise(tester);
     await select(tester, 'p1');
-    await tool(tester, 'Move later');
+    await moveAfter(tester, 2);
+    await select(tester, 'p1');
 
     // First Back lets go of the page, the second asks.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Page 1'), findsNothing);
+    expect(find.text('1 selected'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Discard changes?'), findsOneWidget);

@@ -102,6 +102,7 @@ ThemeData _material(
         barLine: black ? scheme.outlineVariant : null,
         onBar: scheme.onSurface,
         barMark: scheme.primary,
+        onBarMark: scheme.onPrimary,
         tabPill: scheme.secondaryContainer,
         railTab: railTab,
         railGrip: railGrip,
@@ -283,6 +284,7 @@ ThemeData _blotter(
         barLine: black ? p.outlineVariant : null,
         onBar: p.onFrame,
         barMark: p.metal,
+        onBarMark: Tokens.onMetal,
         tabPill: black ? p.leather : p.onFrame.withValues(alpha: 0.16),
         railTab: black ? p.leather : p.frame,
         railGrip: p.metal,
@@ -327,6 +329,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     this.barLine,
     required this.onBar,
     required this.barMark,
+    required this.onBarMark,
     required this.tabPill,
     required this.railTab,
     required this.railGrip,
@@ -354,6 +357,9 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   final Color barBackground;
   final Color onBar;
   final Color barMark;
+
+  /// The words on a button filled with [barMark] (the tools' main button).
+  final Color onBarMark;
 
   /// A line where a bar, or a dark page, meets the screen behind it. Only
   /// with black backgrounds, where nothing else would show the edge.
@@ -389,6 +395,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? barLine,
     Color? onBar,
     Color? barMark,
+    Color? onBarMark,
     Color? tabPill,
     Color? railTab,
     Color? railGrip,
@@ -404,6 +411,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     barLine: barLine ?? this.barLine,
     onBar: onBar ?? this.onBar,
     barMark: barMark ?? this.barMark,
+    onBarMark: onBarMark ?? this.onBarMark,
     tabPill: tabPill ?? this.tabPill,
     railTab: railTab ?? this.railTab,
     railGrip: railGrip ?? this.railGrip,
@@ -428,6 +436,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       barLine: Color.lerp(barLine, other.barLine, t),
       onBar: c(onBar, other.onBar),
       barMark: c(barMark, other.barMark),
+      onBarMark: c(onBarMark, other.onBarMark),
       tabPill: c(tabPill, other.tabPill),
       railTab: c(railTab, other.railTab),
       railGrip: c(railGrip, other.railGrip),

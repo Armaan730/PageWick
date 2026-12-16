@@ -347,7 +347,12 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(page);
+    // In landscape the page is taller than the space left for it.
+    await tester.ensureVisible(page);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getTopLeft(page) + const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
     await tester.pumpAndSettle();
   },
   'Crop photo': (tester) async {
@@ -370,7 +375,11 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
   },
   'Organise pages, a page selected': (tester) async {
     await screens['Organise pages']!(tester);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Page 1')).first);
+    final page = find.bySemanticsLabel(RegExp('^Page 1')).first;
+    // In landscape the page is taller than the space left for it.
+    await tester.ensureVisible(page);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getTopLeft(page) + const Offset(20, 20));
     await tester.pumpAndSettle();
   },
   'Extract pages': (tester) async {
@@ -382,7 +391,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       100,
       scrollable: find
           .descendant(
-            of: find.byType(ListView),
+            of: find.byType(CustomScrollView).last,
             matching: find.byType(Scrollable),
           )
           .first,
@@ -398,6 +407,10 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
   },
   'Combine PDFs': (tester) async {
     _push(tester, CombineScreen(first: _opened));
+    await tester.pumpAndSettle();
+  },
+  'Combine PDFs, with nothing yet': (tester) async {
+    _push(tester, const CombineScreen());
     await tester.pumpAndSettle();
   },
   'Earlier versions': _openEarlierVersions,
@@ -418,6 +431,29 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
   "an earlier version's actions": (tester) async {
     await _openEarlierVersions(tester);
     await tester.tap(find.text('Cookbook.pdf'));
+    await tester.pumpAndSettle();
+  },
+  'Add PDFs to combine': (tester) async {
+    _push(tester, const CombineScreen());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add PDFs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add PDFs'));
+    await tester.pumpAndSettle();
+  },
+  "a new PDF's pages": (tester) async {
+    await screens['New PDF']!(tester);
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+  },
+  "a new PDF's name": (tester) async {
+    await screens['New PDF']!(tester);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+  },
+  'where to move pages': (tester) async {
+    await screens['Organise pages, a page selected']!(tester);
+    await tester.tap(find.text('Move'));
     await tester.pumpAndSettle();
   },
   'the New PDF menu': (tester) async {

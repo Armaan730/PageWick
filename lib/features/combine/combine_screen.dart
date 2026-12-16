@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/document_source.dart';
@@ -16,6 +18,10 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../opening/password_dialog.dart';
+import '../tools/dashed_page.dart';
+import '../tools/tool_bar.dart';
+import '../tools/tool_sheets.dart';
+import 'add_pdfs_sheet.dart';
 
 /// "Combined 2026-12-07 11.30.pdf". Not translated, like New PDF's names.
 String combinedPdfName(DateTime time) =>
@@ -31,6 +37,7 @@ class CombineItem {
     required this.pageCount,
     this.password,
     this.ownCopy = false,
+    this.firstPage,
   });
 
   /// Tells two items of the same file apart.
@@ -42,11 +49,25 @@ class CombineItem {
 
   /// A copy PageWick made of a picked file, deleted when the screen goes.
   final bool ownCopy;
+
+  /// A picture of its first page (PNG), drawn while it was open.
+  final Uint8List? firstPage;
+
+  CombineItem withFirstPage(Uint8List? picture) => CombineItem(
+    id: id,
+    path: path,
+    name: name,
+    pageCount: pageCount,
+    password: password,
+    ownCopy: ownCopy,
+    firstPage: picture,
+  );
 }
 
 /// Home → New PDF → Combine PDFs, or reader → ⋮ → Combine with other PDFs
-/// (PLAN.md, Phase 11): PDFs in a list to put in order, then one new PDF
-/// with all their pages, saved in Documents/PageWick and opened.
+/// (PLAN.md, Phase 11): PDFs in a list to put in order, each saying which
+/// pages it becomes, then one new PDF with all their pages, saved in
+/// Documents/PageWick and opened.
 class CombineScreen extends ConsumerStatefulWidget {
   const CombineScreen({super.key, this.first, this.paths = const []});
 
@@ -72,6 +93,9 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
       ),
   ];
   int _nextId = 1;
+
+  /// The new PDF's name; tapped in the bar to change it.
+  late String _name = combinedPdfName(DateTime.now());
   bool _adding = false;
   bool _saving = false;
 
@@ -89,9 +113,38 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   @override
   void initState() {
     super.initState();
+    _drawFirst();
     if (widget.paths.isNotEmpty) {
       // After the first frame: a locked PDF asks for its password.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _addPaths());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _addPaths(widget.paths),
+      );
+    }
+  }
+
+  /// The open document's first page, from a copy of our own: the reader's
+  /// may be turned for viewing.
+  Future<void> _drawFirst() async {
+    final first = widget.first;
+    if (first == null) return;
+    final pdf = ref.read(pdfServiceProvider);
+    try {
+      final opened = await pdf.open(first.path, () => first.password);
+      final Uint8List? picture;
+      try {
+        picture = await pdf.renderThumbnailPng(opened.document);
+      } finally {
+        await opened.document.dispose();
+      }
+      if (!mounted) return;
+      final index = _items.indexWhere((item) => item.id == 0);
+      if (index < 0) return; // removed meanwhile
+      setState(() => _items[index] = _items[index].withFirstPage(picture));
+    } catch (e, stack) {
+      // Only its picture is missing.
+      if (mounted) {
+        ref.read(loggerProvider).error(e, stack, context: 'combine: picture');
+      }
     }
   }
 
@@ -99,12 +152,25 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   bool get _edited =>
       _items.length > (widget.first == null ? widget.paths.length : 1);
 
-  /// Adds [CombineScreen.paths], one at a time. They're the user's own
-  /// files, read where they are, so no copies.
-  Future<void> _addPaths() async {
+  /// Add PDFs: ticked in a sheet, or one from Android's file picker.
+  Future<void> _add() async {
+    final chosen = await askPdfsToAdd(context);
+    if (!mounted) return;
+    switch (chosen) {
+      case AddPaths(:final paths):
+        await _addPaths(paths);
+      case BrowseForPdf():
+        await _browse();
+      case null:
+    }
+  }
+
+  /// Adds [paths], one at a time. They're the user's own files, read where
+  /// they are, so no copies.
+  Future<void> _addPaths(List<String> paths) async {
     setState(() => _adding = true);
     try {
-      for (final path in widget.paths) {
+      for (final path in paths) {
         if (!mounted) return;
         final item = await _open(path, id: _nextId++, ownCopy: false);
         if (item != null && mounted) setState(() => _items.add(item));
@@ -138,7 +204,15 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
           wrongPassword: attempts++ > 0,
         );
       });
-      await opened.document.dispose();
+      Uint8List? firstPage;
+      try {
+        firstPage = await pdf.renderThumbnailPng(opened.document);
+      } catch (e, stack) {
+        // Only its picture is missing: it can still be combined.
+        ref.read(loggerProvider).error(e, stack, context: 'combine: picture');
+      } finally {
+        await opened.document.dispose();
+      }
       return CombineItem(
         id: id,
         path: path,
@@ -146,6 +220,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         pageCount: opened.pageCount,
         password: opened.isEncrypted ? password : null,
         ownCopy: ownCopy,
+        firstPage: firstPage,
       );
     } on PasswordCancelled {
       // They chose not to add it.
@@ -157,7 +232,8 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     }
   }
 
-  Future<void> _add() async {
+  /// Adds a PDF from Android's file picker, where cloud drives are too.
+  Future<void> _browse() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final source = ref.read(documentSourceProvider);
@@ -195,6 +271,11 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
 
   void _remove(CombineItem item) => setState(() => _items.remove(item));
 
+  Future<void> _rename() async {
+    final name = await askPdfName(context, _name);
+    if (name != null && mounted) setState(() => _name = name);
+  }
+
   Future<void> _combine() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -205,7 +286,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     setState(() => _saving = true);
     try {
       final path = await saver.saveNew(
-        name: combinedPdfName(DateTime.now()),
+        name: _name,
         pageCount: items.fold(0, (sum, item) => sum + item.pageCount),
         write: (path) => pdf.writeCombined(path, [
           for (final item in items)
@@ -263,13 +344,31 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     final theme = Theme.of(context);
     final pages = _items.fold(0, (sum, item) => sum + item.pageCount);
     final protected = _items.any((item) => item.password != null);
+    final soft = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // Each PDF's first page in the new one.
+    final starts = <int>[];
+    var next = 1;
+    for (final item in _items) {
+      starts.add(next);
+      next += item.pageCount;
+    }
     return PopScope(
       canPop: !_edited && !_saving,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.combineTitle)),
+        appBar: AppBar(
+          toolbarHeight: ToolTitle.height(context),
+          title: ToolTitle(
+            title: l10n.combineTitle,
+            subtitle: _items.isEmpty
+                ? l10n.combineSubtitleEmpty
+                : l10n.combineSummary(_items.length, pages),
+          ),
+        ),
         body: AbsorbPointer(
           absorbing: _saving,
           child: CustomScrollView(
@@ -279,33 +378,17 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                   context,
                   const EdgeInsets.fromLTRB(
                     Tokens.space4,
-                    Tokens.space3,
+                    Tokens.space2,
                     Tokens.space4,
                     Tokens.space2,
                   ),
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_items.isNotEmpty)
-                        Text(
-                          l10n.combineSummary(_items.length, pages),
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      const SizedBox(height: Tokens.space1),
-                      Text(
-                        _items.isEmpty ? l10n.combineEmpty : l10n.combineHint,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      if (protected) ...[
-                        const SizedBox(height: Tokens.space1),
-                        Text(
-                          l10n.combineNoPassword,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    _items.length < 2
+                        ? l10n.combineEmpty
+                        : l10n.combineOrderHint,
+                    style: soft,
                   ),
                 ),
               ),
@@ -313,84 +396,243 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                 padding: readableInsets(context, EdgeInsets.zero),
                 sliver: SliverReorderableList(
                   itemCount: _items.length,
+                  // Lifted off the list, so it doesn't run into the others.
+                  proxyDecorator: (child, _, _) => Material(
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    elevation: 3,
+                    child: child,
+                  ),
                   onReorderItem: (from, to) =>
                       setState(() => _items.insert(to, _items.removeAt(from))),
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    return Material(
-                      key: ValueKey(item.id),
-                      type: MaterialType.transparency,
-                      child: ListTile(
-                        leading: ReorderableDragStartListener(
-                          index: index,
-                          child: Tooltip(
-                            message: l10n.combineDragHandle,
-                            child: const Padding(
-                              padding: EdgeInsets.all(Tokens.space2),
-                              child: Icon(Icons.drag_handle),
+                  itemBuilder: (context, index) => Material(
+                    key: ValueKey(_items[index].id),
+                    type: MaterialType.transparency,
+                    // Held anywhere, or by its handle without waiting.
+                    child: ReorderableDelayedDragStartListener(
+                      index: index,
+                      child: CombineRow(
+                        item: _items[index],
+                        index: index,
+                        start: starts[index],
+                        onRemove: () => _remove(_items[index]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: readableInsets(context, EdgeInsets.zero),
+                sliver: SliverList.list(
+                  children: [
+                    _AddRow(busy: _adding, onTap: _add),
+                    if (protected)
+                      Padding(
+                        padding: const EdgeInsets.all(Tokens.space4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.lock_outline,
+                              size: 18,
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                          ),
-                        ),
-                        title: Text(
-                          item.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(l10n.newPdfPageCount(item.pageCount)),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.close),
-                          tooltip: l10n.combineRemove(item.name),
-                          onPressed: () => _remove(item),
+                            const SizedBox(width: Tokens.space3),
+                            Expanded(
+                              child: Text(l10n.combineNoPassword, style: soft),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
+                  ],
                 ),
               ),
             ],
           ),
         ),
-        // Padding, not ReadableWidth: its Center would fill the whole height.
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: readableInsets(
-              context,
-              const EdgeInsets.symmetric(
-                horizontal: Tokens.space4,
-                vertical: Tokens.space3,
+        bottomNavigationBar: _saving
+            ? ToolBarProgress(label: l10n.combineSaving)
+            : ToolBar(
+                title: switch (_items.length) {
+                  0 => l10n.combineNothing,
+                  1 => l10n.combineOneMore,
+                  _ => _name,
+                },
+                detail: _items.length < 2
+                    ? l10n.combineStay
+                    : l10n.pagesWhere(pages),
+                onEditTitle: _items.length < 2 ? null : _rename,
+                actions: [
+                  ToolBarButton(
+                    label: l10n.combineAction,
+                    onPressed: _items.length < 2 || _adding ? null : _combine,
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// How big the first pages in the list are.
+const _pageSize = Size(46, 65);
+
+/// A PDF in the list: its handle, first page, name, and the pages it
+/// becomes, from [start].
+class CombineRow extends StatelessWidget {
+  const CombineRow({
+    super.key,
+    required this.item,
+    required this.index,
+    required this.start,
+    required this.onRemove,
+  });
+
+  final CombineItem item;
+  final int index;
+  final int start;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final decor = PageWickDecor.of(context);
+    final soft = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
+      child: Row(
+        children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: Tooltip(
+              message: l10n.combineDragHandle,
+              child: SizedBox.square(
+                dimension: 48,
+                child: Icon(
+                  Icons.drag_indicator,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-            child: _saving
-                ? Row(
-                    children: [
-                      const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          Container(
+            width: _pageSize.width,
+            height: _pageSize.height,
+            color: Colors.white,
+            foregroundDecoration: BoxDecoration(
+              border: Border.all(color: decor.thumbnailBorder),
+            ),
+            child: switch (item.firstPage) {
+              final picture? => Image.memory(
+                picture,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox.expand(),
+              ),
+              null => null,
+            },
+          ),
+          const SizedBox(width: Tokens.space4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: decor.documentTitle,
                       ),
-                      const SizedBox(width: Tokens.space3),
-                      Text(l10n.combineSaving),
+                    ),
+                    if (item.password != null) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.lock_outline,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                        semanticLabel: l10n.combineLocked,
+                      ),
                     ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _adding ? null : _add,
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.combineAdd),
-                        ),
-                      ),
-                      const SizedBox(width: Tokens.space3),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _items.length < 2 || _adding
-                              ? null
-                              : _combine,
-                          child: Text(l10n.combineAction),
-                        ),
-                      ),
-                    ],
+                  ],
+                ),
+                Text(l10n.newPdfPageCount(item.pageCount), style: soft),
+                Text(
+                  l10n.combineBecomes(
+                    item.pageCount,
+                    start,
+                    start + item.pageCount - 1,
                   ),
+                  style: soft,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: l10n.combineRemove(item.name),
+            onPressed: onRemove,
+          ),
+          const SizedBox(width: Tokens.space2),
+        ],
+      ),
+    );
+  }
+}
+
+/// Add PDFs, as a dashed page under the list.
+class _AddRow extends StatelessWidget {
+  const _AddRow({required this.busy, required this.onTap});
+
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colour = theme.colorScheme.primary;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: !busy,
+        child: InkWell(
+          onTap: busy ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              48,
+              Tokens.space2,
+              Tokens.space4,
+              Tokens.space2,
+            ),
+            child: Row(
+              children: [
+                DashedPage(
+                  child: SizedBox.fromSize(
+                    size: _pageSize,
+                    child: Center(
+                      child: busy
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(Icons.add, color: colour),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Tokens.space4),
+                Expanded(
+                  child: Text(
+                    l10n.combineAddPdfs,
+                    style: theme.textTheme.titleMedium?.copyWith(color: colour),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

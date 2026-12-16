@@ -49,6 +49,7 @@ import '../test/features/ocr_search_test.dart' as ocr_search;
 import '../test/features/ocr_test.dart' as ocr;
 import '../test/features/open_document_test.dart' as open_document;
 import '../test/features/organise_pages_test.dart' as organise_pages;
+import '../test/features/page_order_test.dart' as page_order;
 import '../test/features/page_ranges_test.dart' as page_ranges;
 import '../test/features/outline_sheet_test.dart' as outline_sheet;
 import '../test/features/page_export_test.dart' as page_export;
@@ -112,6 +113,7 @@ void main() {
   group('ocr_search', ocr_search.main);
   group('open_document', open_document.main);
   group('organise_pages', organise_pages.main);
+  group('page_order', page_order.main);
   group('page_ranges', page_ranges.main);
   group('outline_sheet', outline_sheet.main);
   group('page_export', page_export.main);

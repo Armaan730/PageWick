@@ -97,6 +97,7 @@ void main() {
         test('the reader bars and page rail meet the contrast targets', () {
           expect(contrast(decor.onBar, decor.barBackground), greaterThan(4.5));
           expect(contrast(decor.barMark, decor.barBackground), greaterThan(3));
+          expect(contrast(decor.onBarMark, decor.barMark), greaterThan(4.5));
           expect(contrast(decor.railTab, Colors.white), greaterThan(3));
           expect(contrast(decor.railGrip, decor.railTab), greaterThan(3));
         });

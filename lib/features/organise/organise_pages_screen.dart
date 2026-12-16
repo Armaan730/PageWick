@@ -1,21 +1,20 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
-import '../../app/tool_row.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/saving/page_map.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
-import '../thumbnails/thumbnails_screen.dart' show ThumbnailGrid;
+import '../tools/page_order.dart';
+import '../tools/page_tile.dart';
+import '../tools/tool_bar.dart';
+import '../tools/tool_sheets.dart';
 
 /// What became of the pages once [OrganisePagesScreen] closed.
 sealed class OrganiseResult {
@@ -59,21 +58,39 @@ final pageThumbnailProvider = Provider<PageThumbnail>(
 );
 
 /// One page in the new order: page [source] of the file, turned [turns]
-/// quarter turns clockwise more. [id] tells copies of a page apart.
+/// quarter turns clockwise more. [id] tells copies of a page apart. The
+/// same page in an earlier step of Undo is an equal slot.
 @immutable
 class _Slot {
-  const _Slot(this.id, this.source, [this.turns = 0]);
+  const _Slot(
+    this.id,
+    this.source, {
+    this.turns = 0,
+    this.moved = false,
+    this.copy = false,
+  });
 
   final int id;
   final int source;
   final int turns;
 
-  _Slot turned() => _Slot(id, source, (turns + 1) % 4);
+  /// The user moved it, so it says which page it was.
+  final bool moved;
+
+  /// Made by Duplicate.
+  final bool copy;
+
+  _Slot turned() =>
+      _Slot(id, source, turns: (turns + 1) % 4, moved: moved, copy: copy);
+
+  _Slot movedByUser() =>
+      _Slot(id, source, turns: turns, moved: true, copy: copy);
 }
 
 /// Reader → ⋮ → Organise pages (PLAN.md, Phase 11): the document's pages in
-/// a grid, to reorder, turn, duplicate and delete, then save over the file
-/// or as a copy. Changes nothing until saved.
+/// a grid, to select (several at once), reorder, turn, duplicate and delete,
+/// with Undo and Redo, then save over the file or as a copy. Changes nothing
+/// until saved.
 class OrganisePagesScreen extends ConsumerStatefulWidget {
   const OrganisePagesScreen({super.key, required this.document});
 
@@ -90,21 +107,27 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   OpenedPdf? _pdf;
   bool _loadFailed = false;
 
-  late final List<_Slot> _slots = [
-    for (var page = 1; page <= widget.document.pdf.pageCount; page++)
-      _Slot(page, page),
+  /// The pages as they are now. Never changed in place: the lists before
+  /// and after each change are kept for Undo and Redo.
+  late List<_Slot> _slots = [
+    for (var page = 1; page <= _pageCount; page++) _Slot(page, page),
   ];
-  late int _nextId = _slots.length + 1;
+  final _past = <List<_Slot>>[];
+  final _future = <List<_Slot>>[];
+  late int _nextId = _pageCount + 1;
 
-  /// The page whose tools show in the bottom bar, by [_Slot.id].
-  int? _selected;
+  /// The selected pages, by [_Slot.id].
+  final _selected = <int>{};
   bool _saving = false;
+
+  /// While dragging: whether this drag has been added to [_past] yet. One
+  /// drag is one step of Undo, however many places it passes.
+  bool _dragKept = false;
 
   final _scroll = ScrollController();
   ScaffoldMessengerState? _messenger;
 
-  /// True once "Page deleted" has been shown, so it's taken away on leaving.
-  bool _deletedMessage = false;
+  int get _pageCount => widget.document.pdf.pageCount;
 
   @override
   void initState() {
@@ -136,13 +159,6 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
 
   @override
   void dispose() {
-    // "Page deleted" and its Undo mean nothing once the screen is gone.
-    final messenger = _messenger;
-    if (_deletedMessage && messenger != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (messenger.mounted) messenger.hideCurrentSnackBar();
-      });
-    }
     _scroll.dispose();
     _pdf?.document.dispose();
     super.dispose();
@@ -150,77 +166,129 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
 
   /// Whether the pages differ from the file's.
   bool get _changed {
-    if (_slots.length != widget.document.pdf.pageCount) return true;
+    if (_slots.length != _pageCount) return true;
     for (var i = 0; i < _slots.length; i++) {
       if (_slots[i].source != i + 1 || _slots[i].turns != 0) return true;
     }
     return false;
   }
 
-  int get _selectedIndex => _slots.indexWhere((s) => s.id == _selected);
-
-  void _select(int id) =>
-      setState(() => _selected = _selected == id ? null : id);
-
-  void _rotate() {
-    final i = _selectedIndex;
-    setState(() => _slots[i] = _slots[i].turned());
+  /// "1 deleted, 2 rotated": what Save would do.
+  String _summary(AppLocalizations l10n) {
+    if (!_changed) return l10n.organiseNoChanges;
+    final kept = {for (final slot in _slots) slot.source}.length;
+    final rotated = _slots.where((slot) => slot.turns != 0).length;
+    final moved = _slots.indexed.where((s) => _wasMoved(s.$1, s.$2)).length;
+    return [
+      if (kept < _pageCount) l10n.organiseDeletedCount(_pageCount - kept),
+      if (rotated > 0) l10n.organiseRotatedCount(rotated),
+      if (moved > 0) l10n.organiseMovedCount(moved),
+      if (_slots.length > kept)
+        l10n.organiseDuplicatedCount(_slots.length - kept),
+    ].join(', ');
   }
 
-  /// Moves the selected page [by] places (-1 earlier, 1 later).
-  void _step(int by) {
-    final i = _selectedIndex;
-    setState(() => _slots.insert(i + by, _slots.removeAt(i)));
-  }
+  /// Moved by the user, and not put back where it was.
+  bool _wasMoved(int index, _Slot slot) =>
+      slot.moved && slot.source != index + 1;
 
-  /// While dragging page [id] over page [over]: it takes that page's place.
-  void _moveTo(int id, int over) {
-    final from = _slots.indexWhere((s) => s.id == id);
-    final to = _slots.indexWhere((s) => s.id == over);
-    if (from < 0 || to < 0 || from == to) return;
-    setState(() => _slots.insert(to, _slots.removeAt(from)));
-  }
+  /// Makes [slots] the pages, as one step of Undo.
+  void _change(List<_Slot> slots, {bool unselect = false}) => setState(() {
+    _past.add(_slots);
+    _future.clear();
+    _slots = slots;
+    if (unselect) _selected.clear();
+  });
 
-  /// Puts a copy of the selected page right after it.
-  void _duplicate() {
-    final i = _selectedIndex;
-    final slot = _slots[i];
-    setState(
-      () => _slots.insert(i + 1, _Slot(_nextId++, slot.source, slot.turns)),
+  void _undo() => setState(() {
+    _future.add(_slots);
+    _slots = _past.removeLast();
+    _selected.clear();
+  });
+
+  void _redo() => setState(() {
+    _past.add(_slots);
+    _slots = _future.removeLast();
+    _selected.clear();
+  });
+
+  void _select(int id) => setState(() {
+    if (!_selected.remove(id)) _selected.add(id);
+  });
+
+  void _selectAll() =>
+      setState(() => _selected.addAll([for (final slot in _slots) slot.id]));
+
+  void _unselect() => setState(_selected.clear);
+
+  bool _isSelected(_Slot slot) => _selected.contains(slot.id);
+
+  void _rotate() => _change([
+    for (final slot in _slots) _isSelected(slot) ? slot.turned() : slot,
+  ]);
+
+  /// [slots] with the pages in [group] marked as moved.
+  List<_Slot> _marked(List<_Slot> slots, Set<_Slot> group) => [
+    for (final slot in slots) group.contains(slot) ? slot.movedByUser() : slot,
+  ];
+
+  Future<void> _move() async {
+    final after = await askWhereToMove(
+      context,
+      count: _selected.length,
+      pageCount: _slots.length,
     );
+    if (after == null || !mounted) return;
+    final group = _slots.where(_isSelected).toSet();
+    _change(_marked(movedAfter(_slots, group, after), group), unselect: true);
   }
 
-  void _delete() {
-    final l10n = AppLocalizations.of(context);
-    final i = _selectedIndex;
-    final slot = _slots[i];
+  /// While dragging page [id] over page [over]: it takes that page's place,
+  /// along with the selected pages.
+  void _dragOver(int id, int over) {
+    final group = {
+      for (final slot in _slots)
+        if (slot.id == id || _isSelected(slot)) slot,
+    };
+    final dragged = _slots.where((slot) => slot.id == id).firstOrNull;
+    final target = _slots.where((slot) => slot.id == over).firstOrNull;
+    if (dragged == null || target == null || group.contains(target)) return;
+    final moved = movedOver(
+      _slots,
+      group: group,
+      dragged: dragged,
+      over: target,
+    );
     setState(() {
-      _slots.removeAt(i);
-      _selected = null;
+      if (!_dragKept) {
+        _past.add(_slots);
+        _future.clear();
+        _dragKept = true;
+      }
+      _slots = _marked(moved, group);
     });
-    _deletedMessage = true;
-    _messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.organisePageDeleted),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () {
-              if (!mounted) return;
-              setState(() => _slots.insert(math.min(i, _slots.length), slot));
-            },
-          ),
-        ),
-      );
   }
 
-  /// Back: first lets go of the selected page, then asks before throwing
+  /// Puts a copy of each selected page right after it.
+  void _duplicate() => _change([
+    for (final slot in _slots) ...[
+      slot,
+      if (_isSelected(slot))
+        _Slot(_nextId++, slot.source, turns: slot.turns, copy: true),
+    ],
+  ], unselect: true);
+
+  void _delete() => _change([
+    for (final slot in _slots)
+      if (!_isSelected(slot)) slot,
+  ], unselect: true);
+
+  /// Back: first lets go of the selected pages, then asks before throwing
   /// away changes.
   Future<void> _back() async {
     if (_saving) return;
-    if (_selected != null) {
-      setState(() => _selected = null);
+    if (_selected.isNotEmpty) {
+      _unselect();
       return;
     }
     final l10n = AppLocalizations.of(context);
@@ -266,9 +334,8 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
 
     setState(() {
       _saving = true;
-      _selected = null;
+      _selected.clear();
     });
-    _messenger?.hideCurrentSnackBar(); // an Undo can't apply any more
     try {
       final SavedFile saved;
       if (copy) {
@@ -320,100 +387,89 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final count = _slots.length;
-    final selected = _selectedIndex;
     final changed = _changed;
     return PopScope(
-      canPop: _selected == null && !changed && !_saving,
+      canPop: _selected.isEmpty && !changed && !_saving,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.organiseTitle)),
+        appBar: AppBar(
+          toolbarHeight: ToolTitle.height(context),
+          title: ToolTitle(
+            title: l10n.organiseTitle,
+            subtitle: widget.document.displayName,
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.undo),
+              tooltip: l10n.undo,
+              onPressed: _past.isEmpty || _saving ? null : _undo,
+            ),
+            IconButton(
+              icon: const Icon(Icons.redo),
+              tooltip: l10n.redo,
+              onPressed: _future.isEmpty || _saving ? null : _redo,
+            ),
+            IconButton(
+              icon: const Icon(Icons.select_all),
+              tooltip: l10n.toolsSelectAll,
+              onPressed: _pdf == null || _saving || _selected.length == count
+                  ? null
+                  : _selectAll,
+            ),
+          ],
+        ),
         body: _body(l10n),
-        // Padding, not ReadableWidth: its Center would fill the whole height.
         bottomNavigationBar: _pdf == null
             ? null
-            : SafeArea(
-                child: Padding(
-                  padding: readableInsets(
-                    context,
-                    const EdgeInsets.symmetric(
-                      horizontal: Tokens.space4,
-                      vertical: Tokens.space3,
-                    ),
+            : _saving
+            ? ToolBarProgress(label: l10n.organiseSaving)
+            : _selected.isEmpty
+            ? ToolBar(
+                title: l10n.newPdfPageCount(count),
+                detail: _summary(l10n),
+                actions: [
+                  ToolBarButton(
+                    label: l10n.organiseSaveCopy,
+                    main: false,
+                    onPressed: changed ? () => _save(copy: true) : null,
                   ),
-                  child: _saving
-                      ? Row(
-                          children: [
-                            const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: Tokens.space3),
-                            Text(l10n.organiseSaving),
-                          ],
-                        )
-                      : selected < 0
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: changed
-                                    ? () => _save(copy: true)
-                                    : null,
-                                child: Text(l10n.organiseSaveCopy),
-                              ),
-                            ),
-                            const SizedBox(width: Tokens.space3),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: changed
-                                    ? () => _save(copy: false)
-                                    : null,
-                                child: Text(l10n.organiseSave),
-                              ),
-                            ),
-                          ],
-                        )
-                      : ToolRow(
-                          label: l10n.newPdfPageNumber(selected + 1),
-                          tools: [
-                            IconButton(
-                              icon: const Icon(Icons.rotate_right),
-                              tooltip: l10n.newPdfRotate,
-                              onPressed: _rotate,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.arrow_back),
-                              tooltip: l10n.newPdfMoveEarlier,
-                              onPressed: selected > 0 ? () => _step(-1) : null,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.arrow_forward),
-                              tooltip: l10n.newPdfMoveLater,
-                              onPressed: selected < count - 1
-                                  ? () => _step(1)
-                                  : null,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.content_copy_outlined),
-                              tooltip: l10n.organiseDuplicate,
-                              onPressed: _duplicate,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              tooltip: l10n.organiseDelete,
-                              // A PDF needs at least one page.
-                              onPressed: count > 1 ? _delete : null,
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.check),
-                              tooltip: l10n.selectionDone,
-                              onPressed: () => setState(() => _selected = null),
-                            ),
-                          ],
-                        ),
-                ),
+                  ToolBarButton(
+                    label: l10n.organiseSave,
+                    onPressed: changed ? () => _save(copy: false) : null,
+                  ),
+                ],
+              )
+            : SelectionActionsBar(
+                count: _selected.length,
+                onStop: _unselect,
+                tall: true,
+                actions: [
+                  BarAction(
+                    icon: Icons.rotate_right,
+                    label: l10n.newPdfRotate,
+                    onTap: _rotate,
+                  ),
+                  BarAction(
+                    icon: Icons.low_priority,
+                    label: l10n.allPdfsMove,
+                    onTap: _move,
+                  ),
+                  BarAction(
+                    icon: Icons.content_copy_outlined,
+                    label: l10n.organiseDuplicate,
+                    onTap: _duplicate,
+                  ),
+                  BarAction(
+                    icon: Icons.delete_outline,
+                    label: l10n.organiseDelete,
+                    disabledReason: _selected.length == count
+                        ? l10n.toolsNeedsPage
+                        : null,
+                    onTap: _delete,
+                  ),
+                ],
               ),
       ),
     );
@@ -434,190 +490,74 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     final thumbnail = ref.watch(pageThumbnailProvider);
     return AbsorbPointer(
       absorbing: _saving,
-      child: LayoutBuilder(
-        builder: (context, constraints) => CustomScrollView(
-          controller: _scroll,
-          slivers: [
-            SliverPadding(
-              padding: readableInsets(
-                context,
-                const EdgeInsets.fromLTRB(
-                  Tokens.space4,
-                  Tokens.space3,
-                  Tokens.space4,
-                  0,
-                ),
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.newPdfPageCount(count),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: Tokens.space1),
-                    Text(
-                      l10n.organiseHint,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
+      child: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverPadding(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                l10n.organiseHint,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-            SliverPadding(
-              padding: readableInsets(
-                context,
-                const EdgeInsets.all(ThumbnailGrid.padding),
-              ),
-              sliver: SliverGrid.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: ThumbnailGrid.columnsFor(
-                    constraints.maxWidth.clamp(0, Tokens.readableWidth),
-                  ),
-                  mainAxisSpacing: ThumbnailGrid.spacing,
-                  crossAxisSpacing: ThumbnailGrid.spacing,
-                  childAspectRatio: ThumbnailGrid.tileAspectRatio,
-                ),
-                itemCount: count,
-                // Pages keep their tile (and its rendered preview) as they
-                // move, and a page being dragged keeps its drag.
-                findChildIndexCallback: (key) {
-                  final i = _slots.indexWhere((s) => ValueKey(s.id) == key);
-                  return i < 0 ? null : i;
-                },
-                itemBuilder: (context, index) {
-                  final slot = _slots[index];
-                  final page = pdf.document.pages[slot.source - 1];
-                  final rotation = PdfPageRotation
-                      .values[(page.rotation.index + slot.turns) % 4];
-                  final sideways = slot.turns.isOdd;
-                  return _PageTile(
-                    key: ValueKey(slot.id),
-                    id: slot.id,
-                    aspectRatio: sideways
+          ),
+          SliverPadding(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.all(Tokens.space4),
+            ),
+            sliver: SliverGrid.builder(
+              gridDelegate: PageGridDelegate(context),
+              itemCount: count,
+              // Pages keep their tile (and its rendered preview) as they
+              // move, and a page being dragged keeps its drag.
+              findChildIndexCallback: (key) {
+                final i = _slots.indexWhere((s) => ValueKey(s.id) == key);
+                return i < 0 ? null : i;
+              },
+              itemBuilder: (context, index) {
+                final slot = _slots[index];
+                final page = pdf.document.pages[slot.source - 1];
+                final rotation = PdfPageRotation
+                    .values[(page.rotation.index + slot.turns) % 4];
+                final selected = _isSelected(slot);
+                final moved = _wasMoved(index, slot);
+                return PageTile<int>(
+                  key: ValueKey(slot.id),
+                  id: slot.id,
+                  page: PageSheet(
+                    aspectRatio: slot.turns.isOdd
                         ? page.height / page.width
                         : page.width / page.height,
-                    preview: thumbnail(pdf.document, slot.source, rotation),
-                    number: index + 1,
-                    pageCount: count,
-                    selected: slot.id == _selected,
-                    onTap: () => _select(slot.id),
-                    onDragOver: (dragged) => _moveTo(dragged, slot.id),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One page, shaped like the page it will be, with its new number
-/// underneath. Tap to select it; hold to drag it to another place.
-class _PageTile extends StatelessWidget {
-  const _PageTile({
-    super.key,
-    required this.id,
-    required this.aspectRatio,
-    required this.preview,
-    required this.number,
-    required this.pageCount,
-    required this.selected,
-    required this.onTap,
-    required this.onDragOver,
-  });
-
-  final int id;
-  final double aspectRatio;
-  final Widget preview;
-  final int number;
-  final int pageCount;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// Another page, by id, is being dragged over this one.
-  final void Function(int dragged) onDragOver;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colours = Theme.of(context).colorScheme;
-    final decor = PageWickDecor.of(context);
-    final labels = Theme.of(context).textTheme.labelMedium!.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-      color: selected ? colours.primary : null,
-      fontWeight: selected ? FontWeight.w700 : null,
-    );
-    final page = Center(
-      child: AspectRatio(
-        aspectRatio: aspectRatio,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [?decor.pageShadow],
-          ),
-          position: DecorationPosition.background,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: selected
-                  ? Border.all(color: colours.primary, width: 3)
-                  : Border.all(color: decor.thumbnailBorder, width: 0.5),
-            ),
-            position: DecorationPosition.foreground,
-            child: preview,
-          ),
-        ),
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, box) => DragTarget<int>(
-        onWillAcceptWithDetails: (details) {
-          if (details.data != id) onDragOver(details.data);
-          return true;
-        },
-        builder: (context, _, _) => LongPressDraggable<int>(
-          data: id,
-          // The page lifted under the finger, at its size in the grid.
-          feedback: SizedBox(
-            width: box.maxWidth,
-            height: box.maxHeight * 0.85,
-            child: Opacity(opacity: 0.9, child: page),
-          ),
-          childWhenDragging: Opacity(
-            opacity: 0.3,
-            child: Column(
-              children: [
-                Expanded(child: page),
-                const SizedBox(height: Tokens.space1),
-                Text('$number', style: labels),
-              ],
+                    selected: selected,
+                    child: thumbnail(pdf.document, slot.source, rotation),
+                  ),
+                  number: index + 1,
+                  pageCount: count,
+                  selected: selected,
+                  note: moved
+                      ? l10n.organiseWas(slot.source)
+                      : slot.copy
+                      ? l10n.organiseCopy
+                      : null,
+                  noteLabel: moved
+                      ? l10n.organiseWasLabel(slot.source)
+                      : slot.copy
+                      ? l10n.organiseCopy
+                      : null,
+                  dragged: _selected.length + (selected ? 0 : 1),
+                  onTap: () => _select(slot.id),
+                  onDragStarted: () => _dragKept = false,
+                  onDragOver: (dragged) => _dragOver(dragged, slot.id),
+                );
+              },
             ),
           ),
-          // One TalkBack stop per page: "Page 3 of 5", selected or not.
-          child: MergeSemantics(
-            child: Semantics(
-              selected: selected,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(Tokens.space1),
-                child: Column(
-                  children: [
-                    Expanded(child: page),
-                    const SizedBox(height: Tokens.space1),
-                    Text(
-                      '$number',
-                      semanticsLabel: l10n.pageOfCount(number, pageCount),
-                      style: labels,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        ],
       ),
     );
   }

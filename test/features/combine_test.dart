@@ -11,6 +11,7 @@ import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/saving/document_saver.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/util/logger.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/library_repository.dart';
@@ -18,6 +19,7 @@ import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 
@@ -27,9 +29,12 @@ void main() {
   late FakePdfService pdf;
   late FakeDocumentSource source;
   late AppDatabase db;
+  late SettingsStore settings;
   late bool closed;
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    settings = SettingsStore(await SharedPreferences.getInstance());
     dir = Directory.systemTemp.createTempSync('pagewick_combine');
     storage = Directory(p.join(dir.path, 'storage'))..createSync();
     pdf = FakePdfService(pageCount: 3);
@@ -57,6 +62,8 @@ void main() {
           pdfServiceProvider.overrideWithValue(pdf),
           documentSourceProvider.overrideWithValue(source),
           appStorageDirProvider.overrideWithValue(storage),
+          settingsStoreProvider.overrideWithValue(settings),
+          libraryRepositoryProvider.overrideWithValue(LibraryRepository(db)),
           loggerProvider.overrideWithValue(
             AppLogger(Directory(p.join(dir.path, 'logs'))),
           ),
@@ -113,18 +120,34 @@ void main() {
   bool enabled(WidgetTester tester, String label) =>
       tester.widget<ButtonStyleButton>(button(label)).onPressed != null;
 
-  Future<void> add(WidgetTester tester, String path) async {
+  /// Opens Add PDFs and its Browse folders, Android's file picker.
+  Future<void> browse(WidgetTester tester, String path) async {
     source.pickedFile = path;
-    await tester.tap(button('Add PDF'));
-    await tester.pump(); // now busy: copying and opening for real
-    await pumpUntil(tester, () => enabled(tester, 'Add PDF'));
+    await tester.tap(find.text('Add PDFs'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Browse folders'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500)); // the sheet closes
+  }
+
+  /// Until what was picked has been copied and opened for real.
+  Future<void> added(WidgetTester tester) async {
+    await pumpUntil(
+      tester,
+      () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> add(WidgetTester tester, String path) async {
+    await browse(tester, path);
+    await added(tester);
   }
 
   /// The names listed, top to bottom.
   List<String> listed(WidgetTester tester) => [
-    for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
-      (tile.title! as Text).data!,
+    for (final row in tester.widgetList<CombineRow>(find.byType(CombineRow)))
+      row.item.name,
   ];
 
   testWidgets('adds PDFs, then combines them into one and opens it', (
@@ -142,6 +165,18 @@ void main() {
     expect(find.text('2 PDFs, 6 pages'), findsOneWidget);
     expect(find.text("The combined PDF won't have a password."), findsNothing);
 
+    expect(find.text('Become pages 1 to 3'), findsOneWidget);
+    expect(find.text('Become pages 4 to 6'), findsOneWidget);
+
+    // Its name can be changed.
+    await tester.tap(find.textContaining('Combined 20'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Holiday papers');
+    await tester.pump();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 pages, in Documents/PageWick'), findsOneWidget);
+
     await tester.tap(button('Combine'));
     await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
 
@@ -153,7 +188,7 @@ void main() {
     );
     expect(sources.every((s) => p.isWithin(copies().path, s.path)), isTrue);
     final name = source.documents.keys.single;
-    expect(name, startsWith('Combined '));
+    expect(name, 'Holiday papers.pdf');
     final request = tester
         .widget<OpenDocumentScreen>(find.byType(OpenDocumentScreen))
         .request;
@@ -178,8 +213,8 @@ void main() {
         displayName: 'Book.pdf',
         password: 'secret',
         pdf: OpenedPdf(
-          FakePdfDocument(pageCount: 4),
-          pageCount: 4,
+          FakePdfDocument(pageCount: 3),
+          pageCount: 3,
           isEncrypted: true,
           hasTextLayer: true,
         ),
@@ -191,15 +226,12 @@ void main() {
       findsOneWidget,
     );
 
-    source.pickedFile = download('locked.pdf');
-    await tester.tap(button('Add PDF'));
+    await browse(tester, download('locked.pdf'));
     await pumpUntilFound(tester, find.text('Password needed'));
     await tester.enterText(find.byType(TextField), 'secret');
     await tester.tap(find.text('Open'));
-    await tester.pump();
-    await pumpUntil(tester, () => enabled(tester, 'Add PDF'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 PDFs, 7 pages'), findsOneWidget);
+    await added(tester);
+    expect(find.text('2 PDFs, 6 pages'), findsOneWidget);
 
     await tester.tap(button('Combine'));
     await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
@@ -208,6 +240,39 @@ void main() {
       PdfSource(book.path, password: 'secret'),
       PdfSource(p.join(copies().path, '1-locked.pdf'), password: 'secret'),
     ]);
+  });
+
+  testWidgets('adds the PDFs ticked, in that order, where they are', (
+    tester,
+  ) async {
+    PdfFileInfo info(String name, int day) => PdfFileInfo(
+      path: download(name),
+      name: name,
+      sizeBytes: 2048,
+      modified: DateTime(2026, 12, day),
+    );
+    final [a, b, c] = [info('a.pdf', 3), info('b.pdf', 2), info('c.pdf', 1)];
+    source.pdfsOnDevice = [a, b, c];
+    await pumpCombine(tester);
+    await tester.tap(find.text('Add PDFs'));
+    await tester.pumpAndSettle();
+    expect(enabled(tester, 'Add'), isFalse);
+
+    await tester.tap(find.text('c.pdf'));
+    await tester.enterText(find.byType(TextField), 'a');
+    await tester.pumpAndSettle();
+    expect(find.text('b.pdf'), findsNothing);
+    await tester.tap(find.text('a.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 2 PDFs'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await added(tester);
+
+    expect(listed(tester), ['c.pdf', 'a.pdf']);
+    await tester.tap(button('Combine'));
+    await pumpUntilFound(tester, find.byType(OpenDocumentScreen));
+    expect([for (final s in pdf.combined.single) s.path], [c.path, a.path]);
   });
 
   testWidgets('drags a PDF to another place in the list', (tester) async {
@@ -279,13 +344,10 @@ void main() {
     pdf = FakePdfService(password: 'secret');
     await pumpCombine(tester);
 
-    source.pickedFile = download('locked.pdf');
-    await tester.tap(button('Add PDF'));
+    await browse(tester, download('locked.pdf'));
     await pumpUntilFound(tester, find.text('Password needed'));
     await tester.tap(find.text('Cancel'));
-    await tester.pump();
-    await pumpUntil(tester, () => enabled(tester, 'Add PDF'));
-    await tester.pumpAndSettle();
+    await added(tester);
 
     expect(listed(tester), isEmpty);
     expect(find.text("Couldn't open that PDF."), findsNothing);

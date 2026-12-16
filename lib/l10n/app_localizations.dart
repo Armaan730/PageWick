@@ -2416,16 +2416,10 @@ abstract class AppLocalizations {
   /// **'Create PDF'**
   String get newPdfCreate;
 
-  /// No description provided for @newPdfMaking.
-  ///
-  /// In en, this message translates to:
-  /// **'Creating PDF'**
-  String get newPdfMaking;
-
   /// No description provided for @newPdfProgress.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} pages'**
+  /// **'Creating PDF, {done} of {total} pages'**
   String newPdfProgress(int done, int total);
 
   /// No description provided for @newPdfPhotoUnreadable.
@@ -2452,23 +2446,11 @@ abstract class AppLocalizations {
   /// **'Add photos'**
   String get newPdfAddPhotos;
 
-  /// No description provided for @newPdfHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a page to crop, turn, move or remove it. Hold a page to drag it.'**
-  String get newPdfHint;
-
   /// No description provided for @newPdfEmpty.
   ///
   /// In en, this message translates to:
   /// **'No photos left. Add some to make a PDF.'**
   String get newPdfEmpty;
-
-  /// No description provided for @newPdfPageNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Page {number}'**
-  String newPdfPageNumber(int number);
 
   /// No description provided for @newPdfRotate.
   ///
@@ -2476,29 +2458,11 @@ abstract class AppLocalizations {
   /// **'Rotate'**
   String get newPdfRotate;
 
-  /// No description provided for @newPdfMoveEarlier.
-  ///
-  /// In en, this message translates to:
-  /// **'Move earlier'**
-  String get newPdfMoveEarlier;
-
-  /// No description provided for @newPdfMoveLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Move later'**
-  String get newPdfMoveLater;
-
   /// No description provided for @newPdfRemove.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
   String get newPdfRemove;
-
-  /// No description provided for @newPdfPageRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Page removed'**
-  String get newPdfPageRemoved;
 
   /// No description provided for @newPdfDiscardTitle.
   ///
@@ -2584,12 +2548,6 @@ abstract class AppLocalizations {
   /// **'Choose photos'**
   String get newPdfChoosePhotos;
 
-  /// No description provided for @newPdfScanMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan more pages'**
-  String get newPdfScanMore;
-
   /// No description provided for @newPdfScanFailed.
   ///
   /// In en, this message translates to:
@@ -2611,7 +2569,7 @@ abstract class AppLocalizations {
   /// No description provided for @organiseHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a page to turn, move, duplicate or delete it. Hold a page to drag it. Nothing changes until you save.'**
+  /// **'Tap pages to select them. Hold one to drag it, with any others you selected.'**
   String get organiseHint;
 
   /// No description provided for @organiseDuplicate.
@@ -2625,12 +2583,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get organiseDelete;
-
-  /// No description provided for @organisePageDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Page deleted'**
-  String get organisePageDeleted;
 
   /// No description provided for @organiseSave.
   ///
@@ -2734,12 +2686,6 @@ abstract class AppLocalizations {
   /// **'Split'**
   String get extractModeSplit;
 
-  /// No description provided for @extractHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Save some of the {count} pages as a new PDF, in the order you type them. This document stays as it is.'**
-  String extractHint(int count);
-
   /// No description provided for @extractPagesLabel.
   ///
   /// In en, this message translates to:
@@ -2763,12 +2709,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pages go from 1 to {count}.'**
   String pageRangesOutOfRange(int count);
-
-  /// No description provided for @splitHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Save all {count} pages as several PDFs. This document stays as it is.'**
-  String splitHint(int count);
 
   /// No description provided for @splitEveryN.
   ///
@@ -2805,30 +2745,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For example 1-10, 11-30, 31-120'**
   String get splitRangesExample;
-
-  /// No description provided for @extractSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Makes a PDF with 1 page.} other{Makes a PDF with {count} pages.}}'**
-  String extractSummary(int count);
-
-  /// No description provided for @splitSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Makes 1 PDF.} other{Makes {count} PDFs.}}'**
-  String splitSummary(int count);
-
-  /// No description provided for @extractWhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved in Documents/PageWick, with the bookmarks and annotations of their pages.'**
-  String get extractWhere;
-
-  /// No description provided for @extractSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to Documents'**
-  String get extractSave;
 
   /// No description provided for @extractProgress.
   ///
@@ -2878,12 +2794,6 @@ abstract class AppLocalizations {
   /// **'Add the PDFs to combine. Their pages go into one new PDF, in the order listed.'**
   String get combineEmpty;
 
-  /// No description provided for @combineHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag a PDF by its handle to change the order. The PDFs themselves stay as they are.'**
-  String get combineHint;
-
   /// No description provided for @combineSummary.
   ///
   /// In en, this message translates to:
@@ -2907,12 +2817,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {name}'**
   String combineRemove(String name);
-
-  /// No description provided for @combineAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add PDF'**
-  String get combineAdd;
 
   /// No description provided for @combineAction.
   ///
@@ -3399,6 +3303,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose storage'**
   String get folderChooseStorage;
+
+  /// No description provided for @nameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the new PDF'**
+  String get nameTitle;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @nameChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the name'**
+  String get nameChange;
+
+  /// No description provided for @savedWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in Documents/PageWick'**
+  String get savedWhere;
+
+  /// No description provided for @pagesWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}, in Documents/PageWick'**
+  String pagesWhere(int count);
+
+  /// No description provided for @movePagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Move 1 page} other{Move {count} pages}}'**
+  String movePagesTitle(int count);
+
+  /// No description provided for @moveToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'To the start'**
+  String get moveToStart;
+
+  /// No description provided for @moveToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'To the end'**
+  String get moveToEnd;
+
+  /// No description provided for @moveAfterPage.
+  ///
+  /// In en, this message translates to:
+  /// **'After page'**
+  String get moveAfterPage;
+
+  /// No description provided for @toolsSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get toolsSelectAll;
+
+  /// No description provided for @toolsNeedsPage.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF needs at least one page.'**
+  String get toolsNeedsPage;
+
+  /// No description provided for @organiseNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet'**
+  String get organiseNoChanges;
+
+  /// No description provided for @organiseDeletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} deleted'**
+  String organiseDeletedCount(int count);
+
+  /// No description provided for @organiseRotatedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rotated'**
+  String organiseRotatedCount(int count);
+
+  /// No description provided for @organiseMovedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} moved'**
+  String organiseMovedCount(int count);
+
+  /// No description provided for @organiseDuplicatedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} duplicated'**
+  String organiseDuplicatedCount(int count);
+
+  /// No description provided for @organiseWas.
+  ///
+  /// In en, this message translates to:
+  /// **'was {page}'**
+  String organiseWas(int page);
+
+  /// No description provided for @organiseWasLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'was page {page}'**
+  String organiseWasLabel(int page);
+
+  /// No description provided for @organiseCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'copy'**
+  String get organiseCopy;
+
+  /// No description provided for @extractSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {count, plural, =1{1 page} other{{count} pages}}'**
+  String extractSubtitle(String name, int count);
+
+  /// No description provided for @extractTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap pages, or type their numbers. Hold a page to take every page up to it.'**
+  String get extractTapHint;
+
+  /// No description provided for @extractNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages chosen'**
+  String get extractNothing;
+
+  /// No description provided for @extractNothingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF itself stays as it is'**
+  String get extractNothingDetail;
+
+  /// No description provided for @splitNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No ranges yet'**
+  String get splitNothing;
+
+  /// No description provided for @splitRangesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each range becomes its own PDF.'**
+  String get splitRangesHint;
+
+  /// No description provided for @splitNewPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new PDF} other{{count} new PDFs}}'**
+  String splitNewPdfs(int count);
+
+  /// No description provided for @splitWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'In Documents/PageWick'**
+  String get splitWhere;
+
+  /// No description provided for @splitPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages {pages}'**
+  String splitPart(String pages);
+
+  /// No description provided for @splitPartOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String splitPartOne(String page);
+
+  /// No description provided for @splitFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer pages'**
+  String get splitFewer;
+
+  /// No description provided for @splitMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More pages'**
+  String get splitMore;
+
+  /// No description provided for @splitPartSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get splitPartSaved;
+
+  /// No description provided for @combineSubtitleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Several PDFs into one'**
+  String get combineSubtitleEmpty;
+
+  /// No description provided for @combineOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a PDF to change the order.'**
+  String get combineOrderHint;
+
+  /// No description provided for @combineBecomes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Becomes page {first}} other{Become pages {first} to {last}}}'**
+  String combineBecomes(int count, int first, int last);
+
+  /// No description provided for @combineAddPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PDFs'**
+  String get combineAddPdfs;
+
+  /// No description provided for @combineNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to combine yet'**
+  String get combineNothing;
+
+  /// No description provided for @combineOneMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one more PDF'**
+  String get combineOneMore;
+
+  /// No description provided for @combineStay.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDFs themselves stay as they are'**
+  String get combineStay;
+
+  /// No description provided for @combineLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a password'**
+  String get combineLocked;
+
+  /// No description provided for @combineAddCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 PDF} other{Add {count} PDFs}}'**
+  String combineAddCount(int count);
+
+  /// No description provided for @combineAddNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get combineAddNone;
+
+  /// No description provided for @combineBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse folders'**
+  String get combineBrowse;
+
+  /// No description provided for @newPdfPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String newPdfPhotoCount(int count);
+
+  /// No description provided for @newPdfTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap photos to select them. Hold one to drag it.'**
+  String get newPdfTapHint;
+
+  /// No description provided for @newPdfOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get newPdfOptions;
+
+  /// No description provided for @newPdfOptionsPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} pages, {quality} quality'**
+  String newPdfOptionsPaper(String size, String quality);
+
+  /// No description provided for @newPdfOptionsFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages fit each photo, {quality} quality'**
+  String newPdfOptionsFit(String quality);
+
+  /// No description provided for @pageSizeA4Note.
+  ///
+  /// In en, this message translates to:
+  /// **'210 x 297 mm'**
+  String get pageSizeA4Note;
+
+  /// No description provided for @pageSizeLetterNote.
+  ///
+  /// In en, this message translates to:
+  /// **'8.5 x 11 inches'**
+  String get pageSizeLetterNote;
+
+  /// No description provided for @pageSizeFitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each page is the shape of its photo'**
+  String get pageSizeFitNote;
+
+  /// No description provided for @qualitySmallerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A smaller file, for sending'**
+  String get qualitySmallerNote;
+
+  /// No description provided for @qualityStandardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear on screen and in print'**
+  String get qualityStandardNote;
+
+  /// No description provided for @qualityBestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Full detail, a larger file'**
+  String get qualityBestNote;
+
+  /// No description provided for @newPdfCropOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop works on one photo at a time.'**
+  String get newPdfCropOne;
+
+  /// No description provided for @newPdfPagesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Page removed} other{{count} pages removed}}'**
+  String newPdfPagesRemoved(int count);
+
+  /// No description provided for @newPdfScanMoreShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan more'**
+  String get newPdfScanMoreShort;
 }
 
 class _AppLocalizationsDelegate

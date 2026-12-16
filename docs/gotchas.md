@@ -26,6 +26,7 @@ Pitfalls hit so far, so they only cost time once.
 - **Localization delegates moved too.** Use `GlobalMaterialLocalizations.delegates` from `material_ui`, not the generated `AppLocalizations.localizationsDelegates` (which still points at the deprecated `flutter_localizations`). See `lib/app/app.dart`.
 - **There is no `l10n.yaml`, on purpose; generate the strings by hand.** With an `l10n.yaml`, `flutter pub get` and `flutter test` regenerate `lib/l10n/app_localizations*.dart` and then sometimes deleted them again. Flutter's build system records each output's path and deletes outputs that "disappeared" since the last run, comparing paths case-sensitively. A run started from PowerShell records `C:\...`; one from VS Code or Git Bash records `c:\...`. The same file then looks like an old output and is deleted right after it's written. It happened three times (once the files were dropped from a commit). Without `l10n.yaml` that step is skipped, and `flutter gen-l10n --no-nullable-getter --format` (the same settings as the old file) regenerates them. Keep `generate: true` in `pubspec.yaml`: `flutter gen-l10n` refuses to run without it. The command writes CRLF line endings; git normalises them, so `git diff` shows nothing even if `git status` lists the files.
 - **After editing an `.arb` file or a drift table, regenerate:** `flutter gen-l10n --no-nullable-getter --format` for the strings, and `dart run build_runner build` for `database.g.dart`. CI fails if the committed generated code is out of date.
+- **Large text isn't one multiplier.** Android 14+ enlarges big sizes less than small ones, so `textScaler.scale(128)` is about 128 even at 200%. To grow a width with the text, multiply it by `textScaler.scale(14) / 14`.
 
 ## Widget tests
 
@@ -115,6 +116,7 @@ Pitfalls hit so far, so they only cost time once.
 - **"Downloading… 100%" can sit for many seconds on the emulator:** the network (localhost) is faster than the emulated disk, so the file sink buffers and `close()` waits for the flush. The sheet shows "Checking the download…" at that point.
 - **`ndk.abiFilters` in `build.gradle.kts` does nothing:** Flutter's Gradle plugin clears it and sets all its ABIs. To leave an ABI out, exclude its `lib/<abi>/**` at packaging (see the release block at the end of `build.gradle.kts`). Gradle also reported the old APK as up to date, so check `native-code` in `aapt2 dump badging`, not just the build log.
 - **The release APK uses compressed native libraries** (`useLegacyPackaging = true`, so `extractNativeLibs=true`). Leaving the default doubles the download size (docs/decisions.md).
+- **`adb shell monkey` turns auto-rotate back on.** Set `accelerometer_rotation 0` and `user_rotation 1` after launching the app with it, or the sideways check silently stays upright.
 
 ## pdfrx
 
