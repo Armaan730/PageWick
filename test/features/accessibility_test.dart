@@ -165,6 +165,18 @@ void _push(WidgetTester tester, Widget screen) =>
     Navigator.of(_context(tester))
         .push(MaterialPageRoute<void>(builder: (_) => screen));
 
+/// Settings, then one of its rows.
+Future<void> _openSetting(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  final row = find.text(name);
+  await tester.scrollUntilVisible(row, 200);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openEarlierVersions(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
@@ -307,8 +319,10 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
   'About': (tester) async {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    final about = find.text('About');
+    final about = find.text('About PageWick');
     await tester.scrollUntilVisible(about, 200);
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
     await tester.tap(about);
     await tester.pumpAndSettle();
   },
@@ -392,6 +406,8 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
 /// Dialogs and sheets, opened over the home screen. The reader's own ones
 /// are opened directly (the reader needs PDFium).
 final overlays = <String, Future<void> Function(WidgetTester)>{
+  for (final row in ['Style', 'Theme', 'PDFs open with', 'Page colour'])
+    "Settings' $row sheet": (tester) => _openSetting(tester, row),
   "an earlier version's actions": (tester) async {
     await _openEarlierVersions(tester);
     await tester.tap(find.text('Cookbook.pdf'));
@@ -494,12 +510,9 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     );
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    final row = find.text('Version 1.4.0');
+    final row = find.text("What's new");
     // The changelog is read from a real file.
-    await pumpUntilFound(
-      tester,
-      find.text('Version 1.4.0', skipOffstage: false),
-    );
+    await pumpUntilFound(tester, find.text("What's new", skipOffstage: false));
     await tester.scrollUntilVisible(row, 200);
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();

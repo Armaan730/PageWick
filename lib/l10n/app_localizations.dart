@@ -433,7 +433,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepScreenOnLabel.
   ///
   /// In en, this message translates to:
-  /// **'Keep the screen on while reading'**
+  /// **'Keep the screen on'**
   String get keepScreenOnLabel;
 
   /// No description provided for @contentsTooltip.
@@ -625,7 +625,7 @@ abstract class AppLocalizations {
   /// No description provided for @twoPagesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'When the screen is turned sideways, show pages in pairs like an open book'**
+  /// **'While the screen is sideways'**
   String get twoPagesSubtitle;
 
   /// No description provided for @twoPagesMenu.
@@ -1564,53 +1564,59 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get settingsLibrary;
 
-  /// No description provided for @defaultModeLabel.
+  /// No description provided for @settingsBackup.
   ///
   /// In en, this message translates to:
-  /// **'New documents open in'**
-  String get defaultModeLabel;
+  /// **'Backup'**
+  String get settingsBackup;
 
-  /// No description provided for @defaultModeScroll.
+  /// No description provided for @settingsUpdatesAndAbout.
   ///
   /// In en, this message translates to:
-  /// **'Scroll'**
-  String get defaultModeScroll;
+  /// **'Updates and about'**
+  String get settingsUpdatesAndAbout;
 
-  /// No description provided for @defaultModePaged.
+  /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:
-  /// **'Page by page'**
-  String get defaultModePaged;
+  /// **'About PageWick'**
+  String get settingsAbout;
 
-  /// No description provided for @defaultFitLabel.
+  /// No description provided for @settingsNone.
   ///
   /// In en, this message translates to:
-  /// **'New documents fit'**
-  String get defaultFitLabel;
+  /// **'None'**
+  String get settingsNone;
 
-  /// No description provided for @defaultFitWidth.
+  /// No description provided for @pdfsOpenWith.
   ///
   /// In en, this message translates to:
-  /// **'Width'**
-  String get defaultFitWidth;
+  /// **'PDFs open with'**
+  String get pdfsOpenWith;
 
-  /// No description provided for @defaultFitPage.
+  /// No description provided for @openWithScrollFitWidth.
   ///
   /// In en, this message translates to:
-  /// **'Whole page'**
-  String get defaultFitPage;
+  /// **'Scroll, fit width'**
+  String get openWithScrollFitWidth;
+
+  /// No description provided for @openWithScrollFitPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll, fit page'**
+  String get openWithScrollFitPage;
+
+  /// No description provided for @openWithNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF you\'ve opened before keeps its own choice of Scroll or One page.'**
+  String get openWithNote;
 
   /// No description provided for @clearRecentTitle.
   ///
   /// In en, this message translates to:
   /// **'Clear the Recent list'**
   String get clearRecentTitle;
-
-  /// No description provided for @clearRecentSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading positions are kept'**
-  String get clearRecentSubtitle;
 
   /// No description provided for @clearRecentConfirmTitle.
   ///
@@ -1641,12 +1647,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Imported copies'**
   String get importedCopiesTitle;
-
-  /// No description provided for @importedCopiesSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'PDFs copied from other apps'**
-  String get importedCopiesSubtitle;
 
   /// No description provided for @importedCopiesTotal.
   ///
@@ -1777,7 +1777,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads'**
+  /// **'Recent, reading positions, bookmarks and annotations, as a .zip in Downloads'**
   String get backupSubtitle;
 
   /// No description provided for @backupWorking.
@@ -1807,7 +1807,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Add the documents, bookmarks and annotations from a PageWick backup'**
+  /// **'Adds the documents, bookmarks and annotations from a PageWick backup'**
   String get restoreSubtitle;
 
   /// No description provided for @restoreConfirmTitle.
@@ -1924,22 +1924,16 @@ abstract class AppLocalizations {
   /// **'Page {page} of {count}'**
   String pageOfCount(int page, int count);
 
-  /// No description provided for @updatesSectionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Updates'**
-  String get updatesSectionTitle;
-
   /// No description provided for @updatesAutoLabel.
   ///
   /// In en, this message translates to:
-  /// **'Check for updates automatically'**
+  /// **'Check automatically'**
   String get updatesAutoLabel;
 
   /// No description provided for @updatesAutoSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.'**
+  /// **'Asks GitHub once a day. Nothing else is sent.'**
   String get updatesAutoSubtitle;
 
   /// No description provided for @updatesCheckNow.
@@ -1983,12 +1977,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last checked on {date}'**
   String updatesCheckedOn(String date);
-
-  /// No description provided for @updatesWhatsNewSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Version {version}'**
-  String updatesWhatsNewSubtitle(String version);
 
   /// No description provided for @updatesWhatsNewTitle.
   ///
@@ -2775,12 +2763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earlier versions of PDFs'**
   String get earlierVersionsSettings;
-
-  /// No description provided for @earlierVersionsSettingsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Kept when PageWick saves changes over a PDF'**
-  String get earlierVersionsSettingsSubtitle;
 
   /// No description provided for @earlierVersionsEmpty.
   ///

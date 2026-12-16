@@ -195,7 +195,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuShareAndSave => 'Share and save';
 
   @override
-  String get keepScreenOnLabel => 'Keep the screen on while reading';
+  String get keepScreenOnLabel => 'Keep the screen on';
 
   @override
   String get contentsTooltip => 'Contents and bookmarks';
@@ -300,8 +300,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get twoPagesLabel => 'Two pages side by side';
 
   @override
-  String get twoPagesSubtitle =>
-      'When the screen is turned sideways, show pages in pairs like an open book';
+  String get twoPagesSubtitle => 'While the screen is sideways';
 
   @override
   String get twoPagesMenu => 'Two pages side by side';
@@ -873,28 +872,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLibrary => 'Library';
 
   @override
-  String get defaultModeLabel => 'New documents open in';
+  String get settingsBackup => 'Backup';
 
   @override
-  String get defaultModeScroll => 'Scroll';
+  String get settingsUpdatesAndAbout => 'Updates and about';
 
   @override
-  String get defaultModePaged => 'Page by page';
+  String get settingsAbout => 'About PageWick';
 
   @override
-  String get defaultFitLabel => 'New documents fit';
+  String get settingsNone => 'None';
 
   @override
-  String get defaultFitWidth => 'Width';
+  String get pdfsOpenWith => 'PDFs open with';
 
   @override
-  String get defaultFitPage => 'Whole page';
+  String get openWithScrollFitWidth => 'Scroll, fit width';
+
+  @override
+  String get openWithScrollFitPage => 'Scroll, fit page';
+
+  @override
+  String get openWithNote =>
+      'A PDF you\'ve opened before keeps its own choice of Scroll or One page.';
 
   @override
   String get clearRecentTitle => 'Clear the Recent list';
-
-  @override
-  String get clearRecentSubtitle => 'Reading positions are kept';
 
   @override
   String get clearRecentConfirmTitle => 'Clear the Recent list?';
@@ -911,9 +914,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importedCopiesTitle => 'Imported copies';
-
-  @override
-  String get importedCopiesSubtitle => 'PDFs copied from other apps';
 
   @override
   String importedCopiesTotal(int count, String size) {
@@ -997,7 +997,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupSubtitle =>
-      'Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads';
+      'Recent, reading positions, bookmarks and annotations, as a .zip in Downloads';
 
   @override
   String get backupWorking => 'Backing up…';
@@ -1015,7 +1015,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreSubtitle =>
-      'Add the documents, bookmarks and annotations from a PageWick backup';
+      'Adds the documents, bookmarks and annotations from a PageWick backup';
 
   @override
   String get restoreConfirmTitle => 'Restore this backup?';
@@ -1117,14 +1117,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get updatesSectionTitle => 'Updates';
-
-  @override
-  String get updatesAutoLabel => 'Check for updates automatically';
+  String get updatesAutoLabel => 'Check automatically';
 
   @override
   String get updatesAutoSubtitle =>
-      'Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.';
+      'Asks GitHub once a day. Nothing else is sent.';
 
   @override
   String get updatesCheckNow => 'Check for updates';
@@ -1155,11 +1152,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String updatesCheckedOn(String date) {
     return 'Last checked on $date';
-  }
-
-  @override
-  String updatesWhatsNewSubtitle(String version) {
-    return 'Version $version';
   }
 
   @override
@@ -1651,10 +1643,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earlierVersionsSettings => 'Earlier versions of PDFs';
-
-  @override
-  String get earlierVersionsSettingsSubtitle =>
-      'Kept when PageWick saves changes over a PDF';
 
   @override
   String get earlierVersionsEmpty =>

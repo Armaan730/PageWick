@@ -89,7 +89,7 @@ Full details are documented in [PRIVACY.md](PRIVACY.md).
 
 ### Updates
 
-The first time you open PageWick, it asks whether to check for updates. If you say yes, it asks GitHub about once a day whether there's a newer release, and shows a bar when there is one. One tap downloads it, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm the update. You can turn this off, or check by hand, in **Settings → Updates**.
+The first time you open PageWick, it asks whether to check for updates. If you say yes, it asks GitHub about once a day whether there's a newer release, and shows a bar when there is one. One tap downloads it, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm the update. You can turn this off, or check by hand, in **Settings**.
 
 If you'd rather PageWick never goes online, say no and download new versions yourself from the [releases page](https://github.com/Armaan730/PageWick/releases).
 

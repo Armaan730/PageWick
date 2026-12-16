@@ -97,7 +97,7 @@
   "menuFitPage": "Fit page",
   "menuPages": "Pages",
   "menuShareAndSave": "Share and save",
-  "keepScreenOnLabel": "Keep the screen on while reading",
+  "keepScreenOnLabel": "Keep the screen on",
   "contentsTooltip": "Contents and bookmarks",
   "contentsTitle": "Contents",
   "contentsEmpty": "This document has no table of contents.",
@@ -160,7 +160,7 @@
   "pageImageFailed": "Couldn't save this page as an image.",
   "printDocument": "Print",
   "twoPagesLabel": "Two pages side by side",
-  "twoPagesSubtitle": "When the screen is turned sideways, show pages in pairs like an open book",
+  "twoPagesSubtitle": "While the screen is sideways",
   "twoPagesMenu": "Two pages side by side",
   "printNotAllowed": "This PDF's author has turned off printing.",
   "printFailed": "Couldn't start printing this file.",
@@ -512,20 +512,20 @@
   "settingsAppearance": "Appearance",
   "settingsReading": "Reading",
   "settingsLibrary": "Library",
-  "defaultModeLabel": "New documents open in",
-  "defaultModeScroll": "Scroll",
-  "defaultModePaged": "Page by page",
-  "defaultFitLabel": "New documents fit",
-  "defaultFitWidth": "Width",
-  "defaultFitPage": "Whole page",
+  "settingsBackup": "Backup",
+  "settingsUpdatesAndAbout": "Updates and about",
+  "settingsAbout": "About PageWick",
+  "settingsNone": "None",
+  "pdfsOpenWith": "PDFs open with",
+  "openWithScrollFitWidth": "Scroll, fit width",
+  "openWithScrollFitPage": "Scroll, fit page",
+  "openWithNote": "A PDF you've opened before keeps its own choice of Scroll or One page.",
   "clearRecentTitle": "Clear the Recent list",
-  "clearRecentSubtitle": "Reading positions are kept",
   "clearRecentConfirmTitle": "Clear the Recent list?",
   "clearRecentConfirmBody": "Documents leave the list, but each one still opens where you left off.",
   "clearRecentConfirm": "Clear",
   "recentCleared": "Recent list cleared",
   "importedCopiesTitle": "Imported copies",
-  "importedCopiesSubtitle": "PDFs copied from other apps",
   "importedCopiesTotal": "{count, plural, =1{1 file, {size}} other{{count} files, {size}}}",
   "@importedCopiesTotal": {
     "placeholders": {
@@ -571,7 +571,7 @@
   "logsNote": "File locations are shortened to the file name. Nothing is sent unless you share it.",
   "logsShare": "Share",
   "backupTitle": "Back up library",
-  "backupSubtitle": "Save Recent, reading positions, bookmarks and annotations as a .zip in Downloads",
+  "backupSubtitle": "Recent, reading positions, bookmarks and annotations, as a .zip in Downloads",
   "backupWorking": "Backing up…",
   "backupSaved": "Saved to Downloads as {name}",
   "@backupSaved": {
@@ -583,7 +583,7 @@
   },
   "backupFailed": "The backup couldn't be saved.",
   "restoreTitle": "Restore from backup",
-  "restoreSubtitle": "Add the documents, bookmarks and annotations from a PageWick backup",
+  "restoreSubtitle": "Adds the documents, bookmarks and annotations from a PageWick backup",
   "restoreConfirmTitle": "Restore this backup?",
   "restoreConfirmBody": "Made {date}, with {count, plural, =1{1 document} other{{count} documents}}.\n\nThey're added to your library. A document that's in both keeps whichever was read more recently. Bookmarks and annotations from both are kept.",
   "@restoreConfirmBody": {
@@ -647,9 +647,8 @@
       }
     }
   },
-  "updatesSectionTitle": "Updates",
-  "updatesAutoLabel": "Check for updates automatically",
-  "updatesAutoSubtitle": "Once a day, PageWick asks GitHub whether a newer version is out. Nothing else is sent.",
+  "updatesAutoLabel": "Check automatically",
+  "updatesAutoSubtitle": "Asks GitHub once a day. Nothing else is sent.",
   "updatesCheckNow": "Check for updates",
   "updatesInstalled": "You have version {version}",
   "@updatesInstalled": {
@@ -688,14 +687,6 @@
   "@updatesCheckedOn": {
     "placeholders": {
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "updatesWhatsNewSubtitle": "Version {version}",
-  "@updatesWhatsNewSubtitle": {
-    "placeholders": {
-      "version": {
         "type": "String"
       }
     }
@@ -1006,7 +997,6 @@
   "earlierVersionsTitle": "Earlier versions",
   "earlierVersionsMenu": "Earlier versions",
   "earlierVersionsSettings": "Earlier versions of PDFs",
-  "earlierVersionsSettingsSubtitle": "Kept when PageWick saves changes over a PDF",
   "earlierVersionsEmpty": "No earlier versions.\n\nWhen PageWick saves changes over a PDF, it keeps the version it replaced here, so you can put it back.",
   "earlierVersionsTotal": "{count, plural, =1{1 earlier version, {size}} other{{count} earlier versions, {size}}}",
   "@earlierVersionsTotal": {

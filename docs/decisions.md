@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-16 — Settings is a short list, with each choice in a sheet
+
+Two layouts were drawn: everything on the page under headings, or a short list whose rows show the current value and open a sheet. The user chose the second.
+
+- **Groups** (`settings_group.dart`: `SettingsGroup`, `SettingsRow`): Appearance, Reading, Library, Backup, Updates and about, each on a bordered panel like Home's Tools. A row's value is at its end, or under its name with large text.
+- **Sheets** (`settings_sheets.dart`): Style, Theme and *PDFs open with*; Page colour reuses the reader's sheet. They don't dim the screen, so the change shows behind them, and they stay open to compare. The Desk blotter style's sheets now have an outline, since an undimmed one disappeared into a panel of the same colour.
+- ***PDFs open with*, not "New PDFs open with"** as drawn: each PDF remembers Scroll or One page, but the fit isn't saved per PDF, so this setting applies every time any PDF opens. The sheet's note says which part a PDF keeps. The fit can't be chosen with One page, as in the reader.
+- **Imported copies and Earlier versions show their total size**, or *None*.
+- *Check for updates* says when it last checked, plus anything there is to report; the installed version is beside *What's new*. Builds without the updater show only What's new and About there.
+- Checked on the emulator: every sheet, both styles in light and dark, sideways, 200% text, and a failed update check.
+
 ## 2026-12-16 — The reader's ⋮ menu is a sheet
 
 The menu had grown to about 20 rows and ran off the bottom of a phone. Three layouts were drawn (a grouped list, view controls over lists, view controls over tiles); the user chose the second.

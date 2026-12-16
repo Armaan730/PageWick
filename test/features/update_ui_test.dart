@@ -180,13 +180,11 @@ void main() {
       await tester.scrollUntilVisible(find.text('Check for updates'), 200);
     }
 
-    testWidgets('no Updates section in builds without the updater', (
-      tester,
-    ) async {
+    testWidgets('no update rows in builds without the updater', (tester) async {
       await start(tester, updater: false);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('About'), 200);
+      await tester.scrollUntilVisible(find.text('About PageWick'), 200);
       expect(find.text('Check for updates'), findsNothing);
     });
 
@@ -201,7 +199,7 @@ void main() {
         installer: installer,
       );
       await openSettings(tester);
-      await tapInList(tester, find.text('Check for updates automatically'));
+      await tapInList(tester, find.text('Check automatically'));
       await tester.pumpAndSettle();
       expect(prefs.getBool('updateChecks'), isFalse);
     });
@@ -243,7 +241,9 @@ void main() {
         },
       );
       await openSettings(tester);
+      // On its own: the version is only said when nothing else is.
       expect(find.textContaining('Last checked yesterday at '), findsOneWidget);
+      expect(find.textContaining('You have version'), findsNothing);
 
       await tapInList(tester, find.text('Check for updates'));
       await pumpUntilFound(tester, find.textContaining('is the latest'));
@@ -284,12 +284,9 @@ void main() {
         );
         await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
-        final row = find.text('Version 1.4.0');
+        final row = find.text('1.4.0');
         // The changelog is read from a real file.
-        await pumpUntilFound(
-          tester,
-          find.text('Version 1.4.0', skipOffstage: false),
-        );
+        await pumpUntilFound(tester, find.text('1.4.0', skipOffstage: false));
         await tester.scrollUntilVisible(row, 200);
         await tapInList(tester, row);
         await tester.pumpAndSettle();
@@ -301,11 +298,8 @@ void main() {
         await start(tester, updater: false);
         await tester.tap(find.byTooltip('Settings'));
         await tester.pumpAndSettle();
-        await pumpUntilFound(
-          tester,
-          find.text('Version 1.4.0', skipOffstage: false),
-        );
-        await tester.scrollUntilVisible(find.text('Version 1.4.0'), 200);
+        await pumpUntilFound(tester, find.text('1.4.0', skipOffstage: false));
+        await tester.scrollUntilVisible(find.text('1.4.0'), 200);
         expect(find.text('Check for updates'), findsNothing);
       });
     });

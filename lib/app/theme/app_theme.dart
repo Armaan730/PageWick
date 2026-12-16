@@ -150,8 +150,11 @@ ThemeData _blotter(Brightness brightness) {
       backgroundColor: p.paperLowest,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: p.outline,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
+      // Outlined, as Settings' sheets and Page colour don't dim what's behind
+      // them and can meet a panel of the same colour.
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: p.outline),
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(Tokens.blotterRadiusLarge),
         ),
       ),

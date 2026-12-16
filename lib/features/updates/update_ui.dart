@@ -9,6 +9,7 @@ import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
 import '../settings/about_screen.dart' show packageInfoProvider;
+import '../settings/settings_group.dart';
 import 'app_release.dart';
 import 'update_controller.dart';
 
@@ -368,58 +369,59 @@ final whatsNewProvider = FutureProvider<({String version, String notes})?>((
   return notes == null ? null : (version: version, notes: notes);
 });
 
-/// Settings' Updates section: automatic checks and "Check for updates" with
-/// when it last asked (only in builds GitHub releases can update), and
-/// what's new in the installed version.
+/// Settings' last group: automatic checks and "Check for updates" with when
+/// it last asked (only in builds GitHub releases can update), what's new in
+/// the installed version, and About.
 class UpdateSettings extends ConsumerWidget {
-  const UpdateSettings({super.key, required this.title});
+  const UpdateSettings({super.key, required this.about});
 
-  /// The section heading, drawn by Settings.
-  final Widget title;
+  /// The row that opens About, drawn by Settings.
+  final Widget about;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final config = ref.watch(updaterConfigProvider);
     final whatsNew = ref.watch(whatsNewProvider).value;
-    if (!config.enabled && whatsNew == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
     final state = ref.watch(updateControllerProvider);
     final release = state.release;
+    // Read on every rebuild: a check changes the state, and saves the time.
+    final lastCheck = ref.read(settingsStoreProvider).lastUpdateCheck;
     final status = switch (state.step) {
       UpdateStep.checking => l10n.updatesChecking,
       UpdateStep.upToDate => l10n.updatesLatest(config.installedVersion),
       UpdateStep.failed when state.failure == UpdateFailure.check =>
         l10n.updatesCheckFailed,
       _ when release != null => l10n.updatesAvailableShort(release.version),
+      // Nothing to report: when it last checked says enough.
+      _ when lastCheck != null => null,
       _ => l10n.updatesInstalled(config.installedVersion),
     };
-    // Read on every rebuild: a check changes the state, and saves the time.
-    final lastCheck = ref.read(settingsStoreProvider).lastUpdateCheck;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SettingsGroup(
+      title: config.enabled || whatsNew != null
+          ? l10n.settingsUpdatesAndAbout
+          : l10n.aboutTitle,
       children: [
-        title,
         if (config.enabled) ...[
           SwitchListTile(
+            secondary: const Icon(Icons.update),
             title: Text(l10n.updatesAutoLabel),
             subtitle: Text(l10n.updatesAutoSubtitle),
             value: ref.watch(updateChecksProvider) ?? false,
             onChanged: ref.read(updateChecksProvider.notifier).set,
           ),
-          ListTile(
-            leading: const Icon(Icons.system_update_outlined),
-            title: Text(l10n.updatesCheckNow),
-            subtitle: Text(
-              [
-                status,
-                if (lastCheck != null && state.step != UpdateStep.checking)
-                  _lastChecked(
-                    context,
-                    lastCheck,
-                    ref.read(updateClockProvider)(),
-                  ),
-              ].join('\n'),
-            ),
+          SettingsRow(
+            icon: Icons.system_update_outlined,
+            title: l10n.updatesCheckNow,
+            subtitle: [
+              ?status,
+              if (lastCheck != null && state.step != UpdateStep.checking)
+                _lastChecked(
+                  context,
+                  lastCheck,
+                  ref.read(updateClockProvider)(),
+                ),
+            ].join('\n'),
             enabled: !state.busy,
             onTap: () async {
               final controller = ref.read(updateControllerProvider.notifier);
@@ -432,13 +434,14 @@ class UpdateSettings extends ConsumerWidget {
           ),
         ],
         if (whatsNew != null)
-          ListTile(
-            leading: const Icon(Icons.new_releases_outlined),
-            title: Text(l10n.updateWhatsNew),
-            subtitle: Text(l10n.updatesWhatsNewSubtitle(whatsNew.version)),
+          SettingsRow(
+            icon: Icons.new_releases_outlined,
+            title: l10n.updateWhatsNew,
+            value: whatsNew.version,
             onTap: () =>
                 _showWhatsNew(context, whatsNew.version, whatsNew.notes),
           ),
+        about,
       ],
     );
   }

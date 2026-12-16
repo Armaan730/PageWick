@@ -41,6 +41,12 @@ void main() {
     await tester.tap(find.text(text));
   }
 
+  /// What a settings row says it's set to.
+  Finder rowValue(String title, String value) => find.descendant(
+    of: find.widgetWithText(ListTile, title),
+    matching: find.text(value),
+  );
+
   Future<void> recordAt(AppDatabase db, String hash, String path) =>
       LibraryRepository(db).recordOpened(
         hash: hash,
@@ -67,11 +73,17 @@ void main() {
     expect(primary(), Tokens.blotterGreen);
 
     await openSettings(tester);
+    expect(rowValue('Style', 'Desk blotter'), findsOneWidget);
+    await tester.tap(find.text('Style'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Material'));
     await tester.pumpAndSettle();
 
     expect(prefs.getString('appStyle'), 'material');
     expect(primary(), isNot(Tokens.blotterGreen));
+    // The sheet stays open, so the other style can be compared.
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(rowValue('Style', 'Material'), findsOneWidget);
   });
 
   testWidgets('page colour is saved', (tester) async {
@@ -79,10 +91,13 @@ void main() {
     final prefs = await pumpApp(tester);
     await openSettings(tester);
 
-    await tapSetting(tester, 'Sepia');
+    await tapSetting(tester, 'Page colour');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sepia'));
     await tester.pumpAndSettle();
 
     expect(prefs.getString('pageColour'), 'sepia');
+    expect(rowValue('Page colour', 'Sepia'), findsOneWidget);
   });
 
   testWidgets('reading defaults are saved', (tester) async {
@@ -90,12 +105,35 @@ void main() {
     final prefs = await pumpApp(tester);
     await openSettings(tester);
 
-    await tester.tap(find.text('Page by page'));
-    await tester.tap(find.text('Whole page'));
+    expect(rowValue('PDFs open with', 'Scroll, fit width'), findsOneWidget);
+    await tester.tap(find.text('PDFs open with'));
     await tester.pumpAndSettle();
-
-    expect(prefs.getString('defaultScrollMode'), 'paged');
+    await tester.tap(find.text('Fit page'));
+    await tester.pumpAndSettle();
     expect(prefs.getBool('defaultFitWidth'), isFalse);
+    expect(rowValue('PDFs open with', 'Scroll, fit page'), findsOneWidget);
+
+    await tester.tap(find.text('One page'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('defaultScrollMode'), 'paged');
+    expect(rowValue('PDFs open with', 'One page'), findsOneWidget);
+
+    // One page always shows the whole page, so there's no fit to choose.
+    await tester.tap(find.text('Fit width'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('defaultFitWidth'), isFalse);
+  });
+
+  testWidgets('with large text, a value goes under its name', (tester) async {
+    usePhoneSize(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester);
+    await openSettings(tester);
+
+    final row = find.widgetWithText(ListTile, 'Style');
+    expect(tester.widget<ListTile>(row).trailing, isNull);
+    expect(rowValue('Style', 'Desk blotter'), findsOneWidget);
   });
 
   testWidgets('clearing the Recent list asks first', (tester) async {
@@ -141,6 +179,7 @@ void main() {
 
       await pumpApp(tester, db: db, storage: storage);
       await openSettings(tester);
+      await pumpUntilFound(tester, rowValue('Imported copies', '3.0 KB'));
       await tapSetting(tester, 'Imported copies');
       await pumpUntilFound(tester, find.text('shared.pdf'));
       await tester.pumpAndSettle(); // let the page finish sliding in
@@ -167,12 +206,17 @@ void main() {
         isNull,
       );
       expect(find.text('1 file, 2.0 KB'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(rowValue('Imported copies', '2.0 KB'), findsOneWidget);
     });
 
     testWidgets('says so when there are none', (tester) async {
       usePhoneSize(tester);
       await pumpApp(tester);
       await openSettings(tester);
+      await pumpUntilFound(tester, rowValue('Imported copies', 'None'));
       await tapSetting(tester, 'Imported copies');
       await pumpUntilFound(tester, find.textContaining('No imported copies'));
 
@@ -195,7 +239,7 @@ void main() {
       usePhoneSize(tester);
       await pumpApp(tester);
       await openSettings(tester);
-      await tapSetting(tester, 'About');
+      await tapSetting(tester, 'About PageWick');
       await tester.pumpAndSettle();
     }
 

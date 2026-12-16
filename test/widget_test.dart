@@ -28,6 +28,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Theme'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
 
@@ -42,10 +44,7 @@ void main() {
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
-      final toggle = find.widgetWithText(
-        SwitchListTile,
-        'Keep the screen on while reading',
-      );
+      final toggle = find.widgetWithText(SwitchListTile, 'Keep the screen on');
       await tester.scrollUntilVisible(toggle, 100);
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();

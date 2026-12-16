@@ -8,27 +8,29 @@ import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/settings_group.dart';
 import 'library_backup.dart';
 
-/// Settings → Library: "Back up library" and "Restore from backup".
-class BackupTiles extends ConsumerWidget {
-  const BackupTiles({super.key});
+/// Settings → Backup: "Back up library" and "Restore from backup".
+class BackupSettings extends ConsumerWidget {
+  const BackupSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Column(
+    return SettingsGroup(
+      title: l10n.settingsBackup,
       children: [
-        ListTile(
-          leading: const Icon(Icons.backup_outlined),
-          title: Text(l10n.backupTitle),
-          subtitle: Text(l10n.backupSubtitle),
+        SettingsRow(
+          icon: Icons.backup_outlined,
+          title: l10n.backupTitle,
+          subtitle: l10n.backupSubtitle,
           onTap: () => _backUp(context, ref),
         ),
-        ListTile(
-          leading: const Icon(Icons.settings_backup_restore),
-          title: Text(l10n.restoreTitle),
-          subtitle: Text(l10n.restoreSubtitle),
+        SettingsRow(
+          icon: Icons.settings_backup_restore,
+          title: l10n.restoreTitle,
+          subtitle: l10n.restoreSubtitle,
           onTap: () => _restore(context, ref),
         ),
       ],
