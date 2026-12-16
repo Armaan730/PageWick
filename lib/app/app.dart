@@ -103,11 +103,15 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   @override
   Widget build(BuildContext context) {
     final style = ref.watch(appStyleProvider);
+    final colour = ref.watch(materialColourProvider);
+    final scheme = ref.watch(materialSchemeProvider);
+    ThemeData theme(Brightness brightness) =>
+        buildTheme(style, brightness, colour: colour, scheme: scheme);
     return MaterialApp(
       navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: buildTheme(style, Brightness.light),
-      darkTheme: buildTheme(style, Brightness.dark),
+      theme: theme(Brightness.light),
+      darkTheme: theme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       // Switching style or light/dark cross-fades instead of jumping.
       themeAnimationDuration: Tokens.themeChange,

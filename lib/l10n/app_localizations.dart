@@ -1888,6 +1888,126 @@ abstract class AppLocalizations {
   /// **'Material'**
   String get styleMaterial;
 
+  /// No description provided for @materialColourLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get materialColourLabel;
+
+  /// No description provided for @materialColourBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Candle-wood brown'**
+  String get materialColourBrown;
+
+  /// No description provided for @materialColourSlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Slate blue'**
+  String get materialColourSlate;
+
+  /// No description provided for @materialColourTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea teal'**
+  String get materialColourTeal;
+
+  /// No description provided for @materialColourMist.
+  ///
+  /// In en, this message translates to:
+  /// **'Mist blue'**
+  String get materialColourMist;
+
+  /// No description provided for @materialColourSage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sage'**
+  String get materialColourSage;
+
+  /// No description provided for @materialColourDusk.
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk lavender'**
+  String get materialColourDusk;
+
+  /// No description provided for @materialSchemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheme'**
+  String get materialSchemeLabel;
+
+  /// No description provided for @materialSchemeTonalSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal spot'**
+  String get materialSchemeTonalSpot;
+
+  /// No description provided for @materialSchemeTonalSpotNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm, mostly the colour\'s own hue'**
+  String get materialSchemeTonalSpotNote;
+
+  /// No description provided for @materialSchemeNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Neutral'**
+  String get materialSchemeNeutral;
+
+  /// No description provided for @materialSchemeNeutralNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly grey, with a hint of the colour'**
+  String get materialSchemeNeutralNote;
+
+  /// No description provided for @materialSchemeVibrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrant'**
+  String get materialSchemeVibrant;
+
+  /// No description provided for @materialSchemeVibrantNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuller colour everywhere'**
+  String get materialSchemeVibrantNote;
+
+  /// No description provided for @materialSchemeExpressive.
+  ///
+  /// In en, this message translates to:
+  /// **'Expressive'**
+  String get materialSchemeExpressive;
+
+  /// No description provided for @materialSchemeExpressiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifts the hues for playful contrasts'**
+  String get materialSchemeExpressiveNote;
+
+  /// No description provided for @materialSchemeFidelity.
+  ///
+  /// In en, this message translates to:
+  /// **'Fidelity'**
+  String get materialSchemeFidelity;
+
+  /// No description provided for @materialSchemeFidelityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays as close to the colour as it can'**
+  String get materialSchemeFidelityNote;
+
+  /// No description provided for @materialSchemeMonochrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Monochrome'**
+  String get materialSchemeMonochrome;
+
+  /// No description provided for @materialSchemeMonochromeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Greys only, whatever the colour'**
+  String get materialSchemeMonochromeNote;
+
   /// No description provided for @pageColourTitle.
   ///
   /// In en, this message translates to:

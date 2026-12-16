@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-16 — The Material style in six colours and six schemes
+
+The user asked for more Material themes, from the mixer in their design system's Material style page.
+
+- **Colour** (`MaterialColour`, its seed) and **Scheme** (`MaterialScheme`, Flutter's `DynamicSchemeVariant`) in `tokens.dart`, passed to `buildTheme` and saved as `materialColour` and `materialScheme`. Brown and Tonal spot stay the defaults, so nobody's app changes by itself.
+- They're in the Style sheet, shown once Material is chosen. Any colour goes with any scheme except Monochrome, which is greys only, so its colours are greyed out and the choice is kept for later.
+- The theme test checks contrast in all 36 combinations, light and dark. It found one problem: Monochrome's dark primary container is nearly white, so the page rail's tab uses the secondary container there.
+- **Corners**, the mixer's third row (standard, rounder, sharper), isn't built: it changes shapes, not colours, and needs every component's theme.
+
 ## 2026-12-16 — Settings is a short list, with each choice in a sheet
 
 Two layouts were drawn: everything on the page under headings, or a short list whose rows show the current value and open a sheet. The user chose the second.

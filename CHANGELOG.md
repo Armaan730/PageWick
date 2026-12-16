@@ -9,6 +9,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ### Settings
 - Settings is a shorter list under clear headings, each row showing what it's set to. Style, Theme, Page colour and *PDFs open with* open in a sheet, and a new style or theme shows behind it as you choose.
+- The Material style comes in six colours (brown, slate blue, sea teal, mist blue, sage and lavender) and six schemes, from nearly grey to vibrant. Choose Material under Style to see them.
 - The list also shows how much space imported copies and earlier versions of PDFs take.
 
 ## 1.5.1 (2026-12-15)

@@ -9,6 +9,35 @@ enum AppStyle {
   material,
 }
 
+/// The colours the Material style can be built from. Material 3 makes the
+/// whole light and dark palette from the one [seed].
+enum MaterialColour {
+  brown(Color(0xFF7A5230)), // candle-wood, the default
+  slate(Color(0xFF4F6D8F)),
+  teal(Color(0xFF2F6F73)),
+  mist(Color(0xFF5F7C8A)),
+  sage(Color(0xFF6B8F71)),
+  dusk(Color(0xFF5A5F9A));
+
+  const MaterialColour(this.seed);
+
+  final Color seed;
+}
+
+/// How Material turns that colour into a palette.
+enum MaterialScheme {
+  tonalSpot(DynamicSchemeVariant.tonalSpot), // Flutter's default, and ours
+  neutral(DynamicSchemeVariant.neutral),
+  vibrant(DynamicSchemeVariant.vibrant),
+  expressive(DynamicSchemeVariant.expressive),
+  fidelity(DynamicSchemeVariant.fidelity),
+  monochrome(DynamicSchemeVariant.monochrome);
+
+  const MaterialScheme(this.variant);
+
+  final DynamicSchemeVariant variant;
+}
+
 /// Every colour, size, radius and timing the app uses lives here, so the
 /// look can be changed in one file (PLAN.md, Phase 6).
 abstract final class Tokens {
@@ -24,9 +53,6 @@ abstract final class Tokens {
   static const double iconHero = 64;
 
   // ---- Material style ----------------------------------------------------
-
-  /// Material 3 builds the whole light and dark palette from this colour.
-  static const Color materialSeed = Color(0xFF7A5230); // candle-wood brown
 
   /// The Material style's typeface, for all its text: Atkinson Hyperlegible,
   /// designed by the Braille Institute so that similar letters (I l 1,

@@ -176,7 +176,10 @@ class _StylePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(appStyleProvider);
-    return Row(
+    final colour = ref.watch(materialColourProvider);
+    final scheme = ref.watch(materialSchemeProvider);
+    final brightness = Theme.of(context).brightness;
+    final styles = Row(
       children: [
         for (final (style, label) in [
           (AppStyle.blotter, l10n.styleBlotter),
@@ -185,7 +188,12 @@ class _StylePicker extends ConsumerWidget {
           if (style != AppStyle.blotter) const SizedBox(width: Tokens.space3),
           Expanded(
             child: _StyleOption(
-              style: style,
+              preview: buildTheme(
+                style,
+                brightness,
+                colour: colour,
+                scheme: scheme,
+              ),
               label: label,
               selected: style == selected,
               onTap: () => ref.read(appStyleProvider.notifier).set(style),
@@ -194,18 +202,201 @@ class _StylePicker extends ConsumerWidget {
         ],
       ],
     );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        styles,
+        // The sheet grows when Material is chosen, and shrinks back.
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : Tokens.barSlide,
+          curve: Tokens.enterCurve,
+          alignment: Alignment.topCenter,
+          child: selected == AppStyle.material
+              ? const _MaterialPicker()
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
   }
 }
 
-class _StyleOption extends StatelessWidget {
-  const _StyleOption({
-    required this.style,
+String _colourName(AppLocalizations l10n, MaterialColour colour) =>
+    switch (colour) {
+      MaterialColour.brown => l10n.materialColourBrown,
+      MaterialColour.slate => l10n.materialColourSlate,
+      MaterialColour.teal => l10n.materialColourTeal,
+      MaterialColour.mist => l10n.materialColourMist,
+      MaterialColour.sage => l10n.materialColourSage,
+      MaterialColour.dusk => l10n.materialColourDusk,
+    };
+
+/// A scheme's name, and what it does in a few words.
+(String, String) _schemeText(AppLocalizations l10n, MaterialScheme scheme) =>
+    switch (scheme) {
+      MaterialScheme.tonalSpot => (
+        l10n.materialSchemeTonalSpot,
+        l10n.materialSchemeTonalSpotNote,
+      ),
+      MaterialScheme.neutral => (
+        l10n.materialSchemeNeutral,
+        l10n.materialSchemeNeutralNote,
+      ),
+      MaterialScheme.vibrant => (
+        l10n.materialSchemeVibrant,
+        l10n.materialSchemeVibrantNote,
+      ),
+      MaterialScheme.expressive => (
+        l10n.materialSchemeExpressive,
+        l10n.materialSchemeExpressiveNote,
+      ),
+      MaterialScheme.fidelity => (
+        l10n.materialSchemeFidelity,
+        l10n.materialSchemeFidelityNote,
+      ),
+      MaterialScheme.monochrome => (
+        l10n.materialSchemeMonochrome,
+        l10n.materialSchemeMonochromeNote,
+      ),
+    };
+
+/// The Material style's colour and scheme. Any colour goes with any scheme,
+/// except Monochrome, which has no use for one.
+class _MaterialPicker extends ConsumerWidget {
+  const _MaterialPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final soft = Theme.of(context).colorScheme.onSurfaceVariant;
+    final colour = ref.watch(materialColourProvider);
+    final scheme = ref.watch(materialSchemeProvider);
+    final usesColour = scheme != MaterialScheme.monochrome;
+
+    // The heading with what's chosen after it: the circles have no names.
+    Widget heading(String title, String? chosen) => Text.rich(
+      TextSpan(
+        text: title,
+        style: text.titleSmall,
+        children: [
+          if (chosen != null)
+            TextSpan(
+              text: '  $chosen',
+              style: text.bodyMedium?.copyWith(color: soft),
+            ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Tokens.space4),
+        heading(
+          l10n.materialColourLabel,
+          usesColour ? _colourName(l10n, colour) : null,
+        ),
+        // Moved by the circles' own margin, so they line up with the heading.
+        Transform.translate(
+          offset: const Offset(-(48 - _ColourCircle.size) / 2, 0),
+          child: Wrap(
+            children: [
+              for (final c in MaterialColour.values)
+                _ColourCircle(
+                  colour: c.seed,
+                  label: l10n.annotationColour(_colourName(l10n, c)),
+                  selected: usesColour && c == colour,
+                  onTap: usesColour
+                      ? () => ref.read(materialColourProvider.notifier).set(c)
+                      : null,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Tokens.space2),
+        heading(l10n.materialSchemeLabel, null),
+        Wrap(
+          spacing: Tokens.space2,
+          children: [
+            for (final s in MaterialScheme.values)
+              ChoiceChip(
+                label: Text(_schemeText(l10n, s).$1),
+                selected: s == scheme,
+                onSelected: (_) =>
+                    ref.read(materialSchemeProvider.notifier).set(s),
+              ),
+          ],
+        ),
+        const SizedBox(height: Tokens.space1),
+        Text(
+          _schemeText(l10n, scheme).$2,
+          style: text.bodyMedium?.copyWith(color: soft),
+        ),
+      ],
+    );
+  }
+}
+
+/// One seed colour: a circle in a 48 dp target, ticked when chosen.
+class _ColourCircle extends StatelessWidget {
+  const _ColourCircle({
+    required this.colour,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final AppStyle style;
+  static const double size = 36;
+
+  final Color colour;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    selected: selected,
+    inMutuallyExclusiveGroup: true,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 24,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: Opacity(
+            opacity: onTap == null ? 0.38 : 1,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+              child: selected
+                  ? const Icon(Icons.check, size: 20, color: Colors.white)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _StyleOption extends StatelessWidget {
+  const _StyleOption({
+    required this.preview,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// The theme this choice gives.
+  final ThemeData preview;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -213,7 +404,6 @@ class _StyleOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = Theme.of(context);
-    final preview = buildTheme(style, current.brightness);
     final scheme = preview.colorScheme;
     final decor = preview.extension<PageWickDecor>()!;
     final radius = BorderRadius.circular(Tokens.blotterRadius);

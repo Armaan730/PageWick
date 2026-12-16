@@ -33,6 +33,26 @@ class SettingsStore {
   Future<void> setAppStyle(AppStyle style) =>
       _prefs.setString(_appStyleKey, style.name);
 
+  static const _materialColourKey = 'materialColour';
+
+  /// The colour the Material style is built from. Brown by default.
+  MaterialColour get materialColour =>
+      MaterialColour.values.asNameMap()[_prefs.getString(_materialColourKey)] ??
+      MaterialColour.brown;
+
+  Future<void> setMaterialColour(MaterialColour colour) =>
+      _prefs.setString(_materialColourKey, colour.name);
+
+  static const _materialSchemeKey = 'materialScheme';
+
+  /// How that colour becomes a palette. Tonal spot by default.
+  MaterialScheme get materialScheme =>
+      MaterialScheme.values.asNameMap()[_prefs.getString(_materialSchemeKey)] ??
+      MaterialScheme.tonalSpot;
+
+  Future<void> setMaterialScheme(MaterialScheme scheme) =>
+      _prefs.setString(_materialSchemeKey, scheme.name);
+
   static const _onboardingDoneKey = 'onboardingDone';
 
   /// True once the user has answered the All files access screen,

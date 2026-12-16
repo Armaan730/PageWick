@@ -1097,6 +1097,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get styleMaterial => 'Material';
 
   @override
+  String get materialColourLabel => 'Colour';
+
+  @override
+  String get materialColourBrown => 'Candle-wood brown';
+
+  @override
+  String get materialColourSlate => 'Slate blue';
+
+  @override
+  String get materialColourTeal => 'Sea teal';
+
+  @override
+  String get materialColourMist => 'Mist blue';
+
+  @override
+  String get materialColourSage => 'Sage';
+
+  @override
+  String get materialColourDusk => 'Dusk lavender';
+
+  @override
+  String get materialSchemeLabel => 'Scheme';
+
+  @override
+  String get materialSchemeTonalSpot => 'Tonal spot';
+
+  @override
+  String get materialSchemeTonalSpotNote =>
+      'Calm, mostly the colour\'s own hue';
+
+  @override
+  String get materialSchemeNeutral => 'Neutral';
+
+  @override
+  String get materialSchemeNeutralNote =>
+      'Nearly grey, with a hint of the colour';
+
+  @override
+  String get materialSchemeVibrant => 'Vibrant';
+
+  @override
+  String get materialSchemeVibrantNote => 'Fuller colour everywhere';
+
+  @override
+  String get materialSchemeExpressive => 'Expressive';
+
+  @override
+  String get materialSchemeExpressiveNote =>
+      'Shifts the hues for playful contrasts';
+
+  @override
+  String get materialSchemeFidelity => 'Fidelity';
+
+  @override
+  String get materialSchemeFidelityNote =>
+      'Stays as close to the colour as it can';
+
+  @override
+  String get materialSchemeMonochrome => 'Monochrome';
+
+  @override
+  String get materialSchemeMonochromeNote => 'Greys only, whatever the colour';
+
+  @override
   String get pageColourTitle => 'Page colour';
 
   @override

@@ -11,10 +11,18 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  for (final style in AppStyle.values) {
+  // Desk blotter, then Material in every colour and scheme.
+  final looks = {
+    'blotter': (Brightness b) => buildTheme(AppStyle.blotter, b),
+    for (final colour in MaterialColour.values)
+      for (final scheme in MaterialScheme.values)
+        'material ${colour.name} ${scheme.name}': (Brightness b) =>
+            buildTheme(AppStyle.material, b, colour: colour, scheme: scheme),
+  };
+  for (final MapEntry(key: name, value: build) in looks.entries) {
     for (final brightness in Brightness.values) {
-      group('${style.name} ${brightness.name}', () {
-        final theme = buildTheme(style, brightness);
+      group('$name ${brightness.name}', () {
+        final theme = build(brightness);
         final scheme = theme.colorScheme;
         final decor = theme.extension<PageWickDecor>()!;
 
@@ -100,6 +108,19 @@ void main() {
       Tokens.blotterGreen,
     );
     expect(light.appBarTheme.backgroundColor, Tokens.blotterLight.paper);
+  });
+
+  // The Style sheet is open while the styles cross-fade. A colour only one
+  // of them names would fade through see-through.
+  test('a sheet stays solid while the style changes', () {
+    for (final brightness in Brightness.values) {
+      final halfway = ThemeData.lerp(
+        buildTheme(AppStyle.blotter, brightness),
+        buildTheme(AppStyle.material, brightness),
+        0.5,
+      );
+      expect(halfway.bottomSheetTheme.backgroundColor!.a, 1);
+    }
   });
 
   test('Material sets all its text in Atkinson Hyperlegible', () {

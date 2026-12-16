@@ -34,3 +34,35 @@ class AppStyleNotifier extends Notifier<AppStyle> {
 final appStyleProvider = NotifierProvider<AppStyleNotifier, AppStyle>(
   AppStyleNotifier.new,
 );
+
+/// The Material style's colour (the Style sheet, with Material chosen).
+class MaterialColourNotifier extends Notifier<MaterialColour> {
+  @override
+  MaterialColour build() => ref.watch(settingsStoreProvider).materialColour;
+
+  Future<void> set(MaterialColour colour) async {
+    state = colour;
+    await ref.read(settingsStoreProvider).setMaterialColour(colour);
+  }
+}
+
+final materialColourProvider =
+    NotifierProvider<MaterialColourNotifier, MaterialColour>(
+      MaterialColourNotifier.new,
+    );
+
+/// How that colour becomes a palette.
+class MaterialSchemeNotifier extends Notifier<MaterialScheme> {
+  @override
+  MaterialScheme build() => ref.watch(settingsStoreProvider).materialScheme;
+
+  Future<void> set(MaterialScheme scheme) async {
+    state = scheme;
+    await ref.read(settingsStoreProvider).setMaterialScheme(scheme);
+  }
+}
+
+final materialSchemeProvider =
+    NotifierProvider<MaterialSchemeNotifier, MaterialScheme>(
+      MaterialSchemeNotifier.new,
+    );

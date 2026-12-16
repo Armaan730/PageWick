@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:pagewick/app/licenses.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -84,6 +85,77 @@ void main() {
     // The sheet stays open, so the other style can be compared.
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(rowValue('Style', 'Material'), findsOneWidget);
+  });
+
+  testWidgets('Material can be another colour and scheme', (tester) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    ColorScheme scheme() =>
+        Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme;
+    ColorScheme expected(MaterialColour colour, MaterialScheme scheme) =>
+        buildTheme(
+          AppStyle.material,
+          Brightness.light,
+          colour: colour,
+          scheme: scheme,
+        ).colorScheme;
+    await openSettings(tester);
+    await tester.tap(find.text('Style'));
+    await tester.pumpAndSettle();
+    // Only the Material style has them.
+    expect(find.text('Scheme'), findsNothing);
+    await tester.tap(find.text('Material'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Candle-wood brown'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Colour: Sea teal'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('materialColour'), 'teal');
+    expect(find.textContaining('Sea teal'), findsOneWidget);
+    expect(
+      scheme().primary,
+      expected(MaterialColour.teal, MaterialScheme.tonalSpot).primary,
+    );
+
+    await tester.tap(find.text('Vibrant'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('materialScheme'), 'vibrant');
+    expect(find.text('Fuller colour everywhere'), findsOneWidget);
+    expect(
+      scheme().primary,
+      expected(MaterialColour.teal, MaterialScheme.vibrant).primary,
+    );
+
+    // Monochrome has no use for a colour, but the choice is kept.
+    await tester.tap(find.text('Monochrome'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Colour: Sage'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('materialColour'), 'teal');
+  });
+
+  testWidgets('a saved colour and scheme are used on the next launch', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      prefsValues: {
+        'onboardingDone': true,
+        'appStyle': 'material',
+        'materialColour': 'dusk',
+        'materialScheme': 'fidelity',
+        'themeMode': 'dark',
+      },
+    );
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+      buildTheme(
+        AppStyle.material,
+        Brightness.dark,
+        colour: MaterialColour.dusk,
+        scheme: MaterialScheme.fidelity,
+      ).colorScheme.primary,
+    );
   });
 
   testWidgets('page colour is saved', (tester) async {

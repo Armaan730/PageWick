@@ -4,10 +4,16 @@ import 'tokens.dart';
 
 /// The full theme for [style] in light or dark. Widgets read colours and
 /// text styles from `Theme.of(context)`, plus [PageWickDecor] for the few
-/// things Material has no slot for.
-ThemeData buildTheme(AppStyle style, Brightness brightness) => switch (style) {
+/// things Material has no slot for. [colour] and [scheme] only matter to the
+/// Material style.
+ThemeData buildTheme(
+  AppStyle style,
+  Brightness brightness, {
+  MaterialColour colour = MaterialColour.brown,
+  MaterialScheme scheme = MaterialScheme.tonalSpot,
+}) => switch (style) {
   AppStyle.blotter => _blotter(brightness),
-  AppStyle.material => _material(brightness),
+  AppStyle.material => _material(brightness, colour, scheme),
 };
 
 // ---- Material 3 --------------------------------------------------------
@@ -27,16 +33,36 @@ TextTheme _untracked(TextTheme t) {
   );
 }
 
-ThemeData _material(Brightness brightness) {
+ThemeData _material(
+  Brightness brightness,
+  MaterialColour colour,
+  MaterialScheme materialScheme,
+) {
   final scheme = ColorScheme.fromSeed(
-    seedColor: Tokens.materialSeed,
+    seedColor: colour.seed,
     brightness: brightness,
+    dynamicSchemeVariant: materialScheme.variant,
   );
+  // The page rail's tab sits on white pages in both modes, so it stays dark.
+  // (Monochrome's dark primary container is nearly white.)
+  final (railTab, railGrip) = switch (brightness) {
+    Brightness.light => (scheme.primary, scheme.onPrimary),
+    Brightness.dark when materialScheme == MaterialScheme.monochrome => (
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+    ),
+    Brightness.dark => (scheme.primaryContainer, scheme.onPrimaryContainer),
+  };
   final base = ThemeData(colorScheme: scheme, fontFamily: Tokens.materialFont);
   final text = _untracked(base.textTheme);
   return base.copyWith(
     textTheme: text,
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Material's own colour, named so that an open sheet stays solid while
+    // the styles cross-fade.
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+    ),
     extensions: [
       PageWickDecor(
         documentTitle: text.titleMedium!,
@@ -54,13 +80,8 @@ ThemeData _material(Brightness brightness) {
         onBar: scheme.onSurface,
         barMark: scheme.primary,
         tabPill: scheme.secondaryContainer,
-        // The tab sits on white pages in both modes, so it stays dark.
-        railTab: brightness == Brightness.light
-            ? scheme.primary
-            : scheme.primaryContainer,
-        railGrip: brightness == Brightness.light
-            ? scheme.onPrimary
-            : scheme.onPrimaryContainer,
+        railTab: railTab,
+        railGrip: railGrip,
       ),
     ],
   );

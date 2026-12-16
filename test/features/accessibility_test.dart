@@ -408,6 +408,13 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
 final overlays = <String, Future<void> Function(WidgetTester)>{
   for (final row in ['Style', 'Theme', 'PDFs open with', 'Page colour'])
     "Settings' $row sheet": (tester) => _openSetting(tester, row),
+  "Material's colours and schemes": (tester) async {
+    await _openSetting(tester, 'Style');
+    await tester.ensureVisible(find.text('Material').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Material').last);
+    await tester.pumpAndSettle();
+  },
   "an earlier version's actions": (tester) async {
     await _openEarlierVersions(tester);
     await tester.tap(find.text('Cookbook.pdf'));
