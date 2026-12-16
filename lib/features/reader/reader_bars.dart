@@ -97,6 +97,7 @@ class ReaderTopBar extends ConsumerWidget {
       child: AppBar(
         backgroundColor: decor.barBackground,
         foregroundColor: decor.onBar,
+        shape: Border(bottom: decor.barEdge),
         automaticallyImplyLeading: !searching,
         titleSpacing: searching ? 0 : null,
         title: searching

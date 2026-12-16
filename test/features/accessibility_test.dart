@@ -662,7 +662,9 @@ Future<void> _start(
       'updateChecks': false,
       'onboardingDone': !onboarding,
       'appStyle': style,
-      'themeMode': theme,
+      // "black" is dark with black backgrounds.
+      'themeMode': theme == 'black' ? 'dark' : theme,
+      'blackBackgrounds': theme == 'black',
     },
   );
 }
@@ -754,7 +756,7 @@ void main() {
 
     group(name, () {
       for (final style in ['blotter', 'material']) {
-        for (final theme in ['light', 'dark']) {
+        for (final theme in ['light', 'dark', 'black']) {
           testWidgets('$style $theme: labels, 48 dp targets, contrast', (
             tester,
           ) async {

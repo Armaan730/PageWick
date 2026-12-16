@@ -54,7 +54,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsRow(
                 icon: Icons.brightness_6_outlined,
                 title: l10n.themeLabel,
-                value: themeModeName(l10n, ref.watch(themeModeProvider)),
+                value: themeSummary(
+                  l10n,
+                  ref.watch(themeModeProvider),
+                  black: ref.watch(blackBackgroundsProvider),
+                ),
                 onTap: () => showThemeSheet(context),
               ),
             ],

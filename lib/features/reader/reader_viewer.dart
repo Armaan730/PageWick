@@ -381,6 +381,16 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     return true;
   }
 
+  /// The page's outline, as thin at any zoom.
+  void _paintPageEdge(Canvas canvas, Rect pageRect, Color colour) =>
+      canvas.drawRect(
+        pageRect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 / _controller.currentZoom
+          ..color = colour,
+      );
+
   @override
   Widget build(BuildContext context) {
     final paged = widget.mode == ScrollMode.paged;
@@ -419,6 +429,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           onViewerReady: _onViewerReady,
           // Annotations first, so search matches show on top of them.
           pagePaintCallbacks: [
+            // A dark page on a black desk would have no edge.
+            if (decor.barLine case final line? when widget.pageColour.isDark)
+              (canvas, pageRect, _) => _paintPageEdge(canvas, pageRect, line),
             widget.paintAnnotations,
             widget.paintSearchMatches,
           ],

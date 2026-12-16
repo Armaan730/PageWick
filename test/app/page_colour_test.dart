@@ -26,7 +26,7 @@ void main() {
     expect(PageColour.normal.apply(Colors.red), Colors.red);
   });
 
-  for (final colour in [PageColour.sepia, PageColour.night]) {
+  for (final colour in PageColour.values.skip(1)) {
     group(colour.name, () {
       test('white becomes the paper and black the ink', () {
         expect(colour.apply(Colors.white), closeToColour(colour.paper!));
@@ -45,15 +45,18 @@ void main() {
     });
   }
 
-  test('Night keeps hues: red stays red, grey stays grey', () {
-    final red = PageColour.night.apply(const Color(0xFFD03030));
-    expect(red.r, greaterThan(red.g));
-    expect(red.r, greaterThan(red.b));
+  for (final dark in [PageColour.night, PageColour.black]) {
+    test('${dark.name} keeps hues: red stays red, grey stays grey', () {
+      expect(dark.isDark, isTrue);
+      final red = dark.apply(const Color(0xFFD03030));
+      expect(red.r, greaterThan(red.g));
+      expect(red.r, greaterThan(red.b));
 
-    final grey = PageColour.night.apply(const Color(0xFF808080));
-    expect((grey.r - grey.g).abs(), lessThan(0.05));
-    expect((grey.g - grey.b).abs(), lessThan(0.05));
-  });
+      final grey = dark.apply(const Color(0xFF808080));
+      expect((grey.r - grey.g).abs(), lessThan(0.05));
+      expect((grey.g - grey.b).abs(), lessThan(0.05));
+    });
+  }
 
   testWidgets('the chooser saves the picked colour', (tester) async {
     SharedPreferences.setMockInitialValues({});

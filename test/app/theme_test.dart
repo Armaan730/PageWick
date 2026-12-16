@@ -11,18 +11,30 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  // Desk blotter, then Material in every colour and scheme.
+  // Desk blotter in every leather, then Material in every colour and scheme.
   final looks = {
-    'blotter': (Brightness b) => buildTheme(AppStyle.blotter, b),
+    for (final leather in Leather.values)
+      'blotter ${leather.name}': (Brightness b, bool black) =>
+          buildTheme(AppStyle.blotter, b, leather: leather, black: black),
     for (final colour in MaterialColour.values)
       for (final scheme in MaterialScheme.values)
-        'material ${colour.name} ${scheme.name}': (Brightness b) =>
-            buildTheme(AppStyle.material, b, colour: colour, scheme: scheme),
+        'material ${colour.name} ${scheme.name}': (Brightness b, bool black) =>
+            buildTheme(
+              AppStyle.material,
+              b,
+              colour: colour,
+              scheme: scheme,
+              black: black,
+            ),
   };
   for (final MapEntry(key: name, value: build) in looks.entries) {
-    for (final brightness in Brightness.values) {
-      group('$name ${brightness.name}', () {
-        final theme = build(brightness);
+    for (final (mode, brightness, black) in [
+      ('light', Brightness.light, false),
+      ('dark', Brightness.dark, false),
+      ('black', Brightness.dark, true),
+    ]) {
+      group('$name $mode', () {
+        final theme = build(brightness, black);
         final scheme = theme.colorScheme;
         final decor = theme.extension<PageWickDecor>()!;
 
@@ -107,8 +119,32 @@ void main() {
       light.extension<PageWickDecor>()!.barBackground,
       Tokens.blotterGreen,
     );
-    expect(light.appBarTheme.backgroundColor, Tokens.blotterLight.paper);
+    expect(light.appBarTheme.backgroundColor, Leather.green.light.paper);
   });
+
+  for (final style in AppStyle.values) {
+    test('${style.name}: black backgrounds are black, in dark mode only', () {
+      final black = buildTheme(style, Brightness.dark, black: true);
+      final decor = black.extension<PageWickDecor>()!;
+      for (final colour in [
+        black.colorScheme.surface,
+        black.scaffoldBackgroundColor,
+        decor.barBackground,
+        decor.readerBackdrop,
+      ]) {
+        expect(colour, const Color(0xFF000000));
+      }
+      // Material would tint the top bar once the screen scrolls under it.
+      expect(black.colorScheme.surfaceTint.a, 0);
+      // Nothing else would show where a black bar ends.
+      expect(decor.barLine, isNotNull);
+
+      final light = buildTheme(style, Brightness.light, black: true);
+      final usual = buildTheme(style, Brightness.light);
+      expect(light.colorScheme, usual.colorScheme);
+      expect(light.extension<PageWickDecor>()!.barLine, isNull);
+    });
+  }
 
   // The Style sheet is open while the styles cross-fade. A colour only one
   // of them names would fade through see-through.

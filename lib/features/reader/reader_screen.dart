@@ -9,7 +9,6 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -566,13 +565,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final pageColour = ref.read(pageColourProvider);
     final marks = _textMarks[number];
     if (marks != null) {
-      paintTextMarks(
-        canvas,
-        pageRect,
-        page,
-        marks,
-        night: pageColour == PageColour.night,
-      );
+      paintTextMarks(canvas, pageRect, page, marks, night: pageColour.isDark);
     }
     final live = _liveStroke;
     final strokes = [

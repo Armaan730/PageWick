@@ -94,6 +94,7 @@ class SelectionBar extends ConsumerWidget {
     final selection = ref.read(pdfSelectionProvider.notifier);
     return Material(
       color: decor.barBackground,
+      shape: Border(top: decor.barEdge),
       child: SafeArea(
         top: false,
         child: SizedBox(

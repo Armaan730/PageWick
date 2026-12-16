@@ -10,14 +10,23 @@ enum PageColour {
   /// The PDF's own colours.
   normal(null, null),
 
+  /// A dimmer, plain grey sheet: less glare than white, without a tint.
+  grey(Color(0xFFD8D8D5), Color(0xFF262726)),
+
   /// Warm paper and brown ink. Each channel is mapped from black→[ink] to
   /// white→[paper], so colour pictures stay recognisable, only warmer.
   sepia(Color(0xFFF4EAD5), Color(0xFF3A2E22)),
 
+  /// Pale green paper and deep green ink, mapped like [sepia].
+  green(Color(0xFFDBE7D3), Color(0xFF22301F)),
+
   /// Dark paper and soft light ink. Light and dark swap but hues are kept
   /// (inverted, then turned half way round the colour wheel), so a red
   /// line in a chart stays red instead of turning cyan.
-  night(Color(0xFF1D201E), Color(0xFFD6D2C8));
+  night(Color(0xFF1D201E), Color(0xFFD6D2C8)),
+
+  /// As [night], on true black.
+  black(Color(0xFF000000), Color(0xFFC4C1B8));
 
   const PageColour(this.paper, this.ink);
 
@@ -26,12 +35,15 @@ enum PageColour {
   final Color? paper;
   final Color? ink;
 
+  /// Light text on dark paper.
+  bool get isDark => this == night || this == black;
+
   /// The 4×5 matrix for [ColorFilter.matrix]: rows R, G, B, A; columns R,
   /// G, B, A and an offset in 0–255. Null for [normal].
   List<double>? get matrix => switch (this) {
     normal => null,
-    sepia => _channelRamp(ink!, paper!),
-    night => _hueKeepingInvert(paper!, ink!),
+    grey || sepia || green => _channelRamp(ink!, paper!),
+    night || black => _hueKeepingInvert(paper!, ink!),
   };
 
   ColorFilter? get filter => switch (matrix) {

@@ -87,6 +87,63 @@ void main() {
     expect(rowValue('Style', 'Material'), findsOneWidget);
   });
 
+  testWidgets('Desk blotter can be another leather', (tester) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    ThemeData theme() => Theme.of(tester.element(find.byType(Scaffold).first));
+    await openSettings(tester);
+    await tester.tap(find.text('Style'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Green and brass'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Leather: Navy and silver'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('leather'), 'navy');
+    expect(find.textContaining('Navy and silver'), findsOneWidget);
+    expect(theme().colorScheme.primary, Leather.navy.light.leather);
+    expect(
+      theme().extension<PageWickDecor>()!.barBackground,
+      Leather.navy.light.leather,
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Leather: Navy and silver')),
+      isSemantics(isSelected: true, isButton: true),
+    );
+
+    // Material has its own colours instead.
+    await tester.tap(find.text('Material'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leather'), findsNothing);
+  });
+
+  testWidgets('dark mode can have black backgrounds', (tester) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    Color surface() =>
+        Theme.of(tester.element(find.byType(Scaffold).first))
+            .colorScheme
+            .surface;
+    await openSettings(tester);
+    await tester.tap(find.text('Theme'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Black backgrounds'));
+    await tester.pumpAndSettle();
+    expect(prefs.getBool('blackBackgrounds'), isTrue);
+    expect(rowValue('Theme', 'System, black'), findsOneWidget);
+    // The test's system theme is light, so nothing is black yet.
+    expect(surface(), Leather.green.light.paper);
+
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(rowValue('Theme', 'Light'), findsOneWidget);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(rowValue('Theme', 'Dark, black'), findsOneWidget);
+    expect(surface(), const Color(0xFF000000));
+  });
+
   testWidgets('Material can be another colour and scheme', (tester) async {
     usePhoneSize(tester);
     final prefs = await pumpApp(tester);
@@ -156,6 +213,22 @@ void main() {
         scheme: MaterialScheme.fidelity,
       ).colorScheme.primary,
     );
+  });
+
+  testWidgets('a saved leather and black backgrounds are used on the next '
+      'launch', (tester) async {
+    await pumpApp(
+      tester,
+      prefsValues: {
+        'onboardingDone': true,
+        'leather': 'walnut',
+        'blackBackgrounds': true,
+        'themeMode': 'dark',
+      },
+    );
+    final theme = Theme.of(tester.element(find.byType(Scaffold).first));
+    expect(theme.colorScheme.primary, Leather.walnut.dark.primary);
+    expect(theme.colorScheme.surface, const Color(0xFF000000));
   });
 
   testWidgets('page colour is saved', (tester) async {

@@ -33,6 +33,25 @@ class SettingsStore {
   Future<void> setAppStyle(AppStyle style) =>
       _prefs.setString(_appStyleKey, style.name);
 
+  static const _blackBackgroundsKey = 'blackBackgrounds';
+
+  /// True black instead of dark paper while the theme is dark. Off by
+  /// default.
+  bool get blackBackgrounds => _prefs.getBool(_blackBackgroundsKey) ?? false;
+
+  Future<void> setBlackBackgrounds(bool value) =>
+      _prefs.setBool(_blackBackgroundsKey, value);
+
+  static const _leatherKey = 'leather';
+
+  /// The Desk blotter style's leather. Green by default.
+  Leather get leather =>
+      Leather.values.asNameMap()[_prefs.getString(_leatherKey)] ??
+      Leather.green;
+
+  Future<void> setLeather(Leather leather) =>
+      _prefs.setString(_leatherKey, leather.name);
+
   static const _materialColourKey = 'materialColour';
 
   /// The colour the Material style is built from. Brown by default.
@@ -80,7 +99,7 @@ class SettingsStore {
   static const _defaultModeKey = 'defaultScrollMode';
   static const _pageColourKey = 'pageColour';
 
-  /// Normal, sepia or night pages in the reader.
+  /// The colour of the pages in the reader. Normal by default.
   PageColour get pageColour =>
       PageColour.values.asNameMap()[_prefs.getString(_pageColourKey)] ??
       PageColour.normal;

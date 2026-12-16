@@ -4,17 +4,23 @@ import 'tokens.dart';
 
 /// The full theme for [style] in light or dark. Widgets read colours and
 /// text styles from `Theme.of(context)`, plus [PageWickDecor] for the few
-/// things Material has no slot for. [colour] and [scheme] only matter to the
-/// Material style.
+/// things Material has no slot for. [leather] only matters to Desk blotter,
+/// [colour] and [scheme] to the Material style. With [black], dark mode has
+/// black backgrounds.
 ThemeData buildTheme(
   AppStyle style,
   Brightness brightness, {
+  Leather leather = Leather.green,
   MaterialColour colour = MaterialColour.brown,
   MaterialScheme scheme = MaterialScheme.tonalSpot,
-}) => switch (style) {
-  AppStyle.blotter => _blotter(brightness),
-  AppStyle.material => _material(brightness, colour, scheme),
-};
+  bool black = false,
+}) {
+  final onBlack = black && brightness == Brightness.dark;
+  return switch (style) {
+    AppStyle.blotter => _blotter(brightness, leather, black: onBlack),
+    AppStyle.material => _material(brightness, colour, scheme, black: onBlack),
+  };
+}
 
 // ---- Material 3 --------------------------------------------------------
 
@@ -36,13 +42,26 @@ TextTheme _untracked(TextTheme t) {
 ThemeData _material(
   Brightness brightness,
   MaterialColour colour,
-  MaterialScheme materialScheme,
-) {
-  final scheme = ColorScheme.fromSeed(
+  MaterialScheme materialScheme, {
+  required bool black,
+}) {
+  var scheme = ColorScheme.fromSeed(
     seedColor: colour.seed,
     brightness: brightness,
     dynamicSchemeVariant: materialScheme.variant,
   );
+  if (black) {
+    scheme = scheme.copyWith(
+      surface: Blacks.paper,
+      surfaceContainerLowest: Blacks.lowest,
+      surfaceContainerLow: Blacks.low,
+      surfaceContainer: Blacks.mid,
+      surfaceContainerHigh: Blacks.high,
+      surfaceContainerHighest: Blacks.highest,
+      // A top bar turns grey, not green, when the screen scrolls under it.
+      surfaceTint: Colors.transparent,
+    );
+  }
   // The page rail's tab sits on white pages in both modes, so it stays dark.
   // (Monochrome's dark primary container is nearly white.)
   final (railTab, railGrip) = switch (brightness) {
@@ -63,6 +82,7 @@ ThemeData _material(
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surfaceContainerLow,
     ),
+    dialogTheme: black ? _outlinedDialog(scheme.outlineVariant, 28) : null,
     extensions: [
       PageWickDecor(
         documentTitle: text.titleMedium!,
@@ -70,13 +90,16 @@ ThemeData _material(
         progressTrack: scheme.surfaceContainerHighest,
         thumbnailRadius: 6,
         thumbnailBorder: scheme.outlineVariant,
-        readerBackdrop: brightness == Brightness.light
+        readerBackdrop: black
+            ? Blacks.paper
+            : brightness == Brightness.light
             ? scheme.surfaceContainerHighest
             : scheme.surfaceContainerLowest,
         pageShadow: brightness == Brightness.light
             ? const BoxShadow(color: Color(0x29000000), blurRadius: 4)
             : null,
-        barBackground: scheme.surfaceContainer,
+        barBackground: black ? Blacks.paper : scheme.surfaceContainer,
+        barLine: black ? scheme.outlineVariant : null,
         onBar: scheme.onSurface,
         barMark: scheme.primary,
         tabPill: scheme.secondaryContainer,
@@ -87,14 +110,30 @@ ThemeData _material(
   );
 }
 
+/// A dialog's edge would be lost on a black screen.
+DialogThemeData _outlinedDialog(Color line, double radius) => DialogThemeData(
+  shape: RoundedRectangleBorder(
+    side: BorderSide(color: line),
+    borderRadius: BorderRadius.circular(radius),
+  ),
+);
+
 // ---- Desk blotter ------------------------------------------------------
 
-ThemeData _blotter(Brightness brightness) {
+ThemeData _blotter(
+  Brightness brightness,
+  Leather leather, {
+  required bool black,
+}) {
   final light = brightness == Brightness.light;
-  final p = light ? Tokens.blotterLight : Tokens.blotterDark;
+  final p = light
+      ? leather.light
+      : black
+      ? BlotterPalette.blackFrom(leather.dark)
+      : leather.dark;
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: Tokens.blotterGreen,
+        seedColor: p.leather,
         brightness: brightness,
       ).copyWith(
         primary: p.primary,
@@ -118,8 +157,8 @@ ThemeData _blotter(Brightness brightness) {
         error: p.error,
         inverseSurface: light ? const Color(0xFF26302B) : p.ink,
         onInverseSurface: light ? p.paper : const Color(0xFF131715),
-        inversePrimary: light ? Tokens.blotterBrass : Tokens.blotterBrassDeep,
-        // No green wash on raised surfaces; layers differ by tone instead.
+        inversePrimary: light ? p.metal : leather.light.mark,
+        // No wash of colour on raised surfaces; layers differ by tone instead.
         surfaceTint: Colors.transparent,
       );
   final base = ThemeData(colorScheme: scheme);
@@ -133,7 +172,7 @@ ThemeData _blotter(Brightness brightness) {
     textTheme: text,
     scaffoldBackgroundColor: p.paper,
     splashFactory: InkRipple.splashFactory, // calmer than the sparkle
-    // The signature: like a desk blotter, the paper sits in a green frame.
+    // The signature: like a desk blotter, the paper sits in a leather frame.
     // The frame is Home's tab bar and the reader's bars; every other top
     // bar is paper, like the screen below it, with its icons in soft ink.
     appBarTheme: AppBarTheme(
@@ -163,6 +202,8 @@ ThemeData _blotter(Brightness brightness) {
       backgroundColor: p.paperLowest,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
+        // A dialog's edge would be lost on a black screen.
+        side: black ? BorderSide(color: p.outlineVariant) : BorderSide.none,
         borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
       ),
       titleTextStyle: text.titleLarge,
@@ -183,9 +224,7 @@ ThemeData _blotter(Brightness brightness) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       shape: firm,
-      actionTextColor: light
-          ? Tokens.blotterBrass
-          : Tokens.blotterLight.secondary,
+      actionTextColor: light ? p.metal : leather.light.secondary,
     ),
     cardTheme: CardThemeData(
       color: p.paperLowest,
@@ -196,7 +235,9 @@ ThemeData _blotter(Brightness brightness) {
     popupMenuTheme: PopupMenuThemeData(
       color: p.paperLowest,
       surfaceTintColor: Colors.transparent,
-      shape: firm,
+      shape: black
+          ? firm.copyWith(side: BorderSide(color: p.outlineVariant))
+          : firm,
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(style: firmButton),
     filledButtonTheme: FilledButtonThemeData(style: firmButton),
@@ -232,20 +273,19 @@ ThemeData _blotter(Brightness brightness) {
         thumbnailRadius: Tokens.thumbnailRadius,
         thumbnailBorder: p.outlineVariant,
         // The pages lie on the blotter, with the frame as the bars.
-        readerBackdrop: light
-            ? Tokens.blotterDeskLight
-            : Tokens.blotterDeskDark,
+        readerBackdrop: p.desk,
         pageShadow: const BoxShadow(
           color: Color(0x47000000),
           blurRadius: 3,
           offset: Offset(0, 1),
         ),
         barBackground: p.frame,
+        barLine: black ? p.outlineVariant : null,
         onBar: p.onFrame,
-        barMark: Tokens.blotterBrass,
-        tabPill: p.onFrame.withValues(alpha: 0.16),
-        railTab: p.frame,
-        railGrip: Tokens.blotterBrass,
+        barMark: p.metal,
+        tabPill: black ? p.leather : p.onFrame.withValues(alpha: 0.16),
+        railTab: black ? p.leather : p.frame,
+        railGrip: p.metal,
       ),
     ],
   );
@@ -284,6 +324,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     required this.readerBackdrop,
     required this.pageShadow,
     required this.barBackground,
+    this.barLine,
     required this.onBar,
     required this.barMark,
     required this.tabPill,
@@ -314,6 +355,16 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   final Color onBar;
   final Color barMark;
 
+  /// A line where a bar, or a dark page, meets the screen behind it. Only
+  /// with black backgrounds, where nothing else would show the edge.
+  final Color? barLine;
+
+  /// [barLine] as a border's side, or none.
+  BorderSide get barEdge => switch (barLine) {
+    final line? => BorderSide(color: line),
+    null => BorderSide.none,
+  };
+
   /// Behind the selected tab's icon in Home's tab bar, which is drawn in
   /// [barBackground] and [onBar] too.
   final Color tabPill;
@@ -335,6 +386,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? readerBackdrop,
     BoxShadow? pageShadow,
     Color? barBackground,
+    Color? barLine,
     Color? onBar,
     Color? barMark,
     Color? tabPill,
@@ -349,6 +401,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     readerBackdrop: readerBackdrop ?? this.readerBackdrop,
     pageShadow: pageShadow ?? this.pageShadow,
     barBackground: barBackground ?? this.barBackground,
+    barLine: barLine ?? this.barLine,
     onBar: onBar ?? this.onBar,
     barMark: barMark ?? this.barMark,
     tabPill: tabPill ?? this.tabPill,
@@ -372,6 +425,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       // A shadow can't fade to "none" smoothly; switch half way.
       pageShadow: t < 0.5 ? pageShadow : other.pageShadow,
       barBackground: c(barBackground, other.barBackground),
+      barLine: Color.lerp(barLine, other.barLine, t),
       onBar: c(onBar, other.onBar),
       barMark: c(barMark, other.barMark),
       tabPill: c(tabPill, other.tabPill),

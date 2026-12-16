@@ -31,6 +31,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get themeSystemBlack => 'System, black';
+
+  @override
+  String get themeDarkBlack => 'Dark, black';
+
+  @override
+  String get blackBackgrounds => 'Black backgrounds';
+
+  @override
+  String get blackBackgroundsNote => 'When the theme is dark';
+
+  @override
   String get errorTitle => 'Something went wrong';
 
   @override
@@ -1097,6 +1109,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get styleMaterial => 'Material';
 
   @override
+  String get leatherLabel => 'Leather';
+
+  @override
+  String get leatherGreen => 'Green and brass';
+
+  @override
+  String get leatherOxblood => 'Oxblood and brass';
+
+  @override
+  String get leatherNavy => 'Navy and silver';
+
+  @override
+  String get leatherWalnut => 'Walnut and copper';
+
+  @override
+  String get leatherBlack => 'Black and pewter';
+
+  @override
+  String leatherNamed(String name) {
+    return 'Leather: $name';
+  }
+
+  @override
   String get materialColourLabel => 'Colour';
 
   @override
@@ -1167,10 +1202,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageColourNormal => 'Normal';
 
   @override
+  String get pageColourGrey => 'Grey';
+
+  @override
   String get pageColourSepia => 'Sepia';
 
   @override
+  String get pageColourGreen => 'Green';
+
+  @override
   String get pageColourNight => 'Night';
+
+  @override
+  String get pageColourBlack => 'Black';
 
   @override
   String get railLabel => 'Scroll to a page';

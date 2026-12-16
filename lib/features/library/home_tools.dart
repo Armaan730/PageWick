@@ -21,15 +21,15 @@ import 'home_cards.dart' show CardMetrics;
 import 'recent_list.dart';
 import 'storage_access.dart';
 
-/// Home's tools, in one panel: making a new PDF on the first row, working
-/// on one on the second. Everything is shown; nothing slides.
+/// Home's tools, each a rounded square with its name under it: making a new
+/// PDF on the first row, working on one on the second. Everything is shown;
+/// nothing slides.
 class ToolsPanel extends ConsumerWidget {
   const ToolsPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     // Only with Google Play services (PLAN.md, rule 10); the others move up.
     final canScan = ref.watch(scannerAvailableProvider).value ?? false;
     final tools = [
@@ -81,34 +81,29 @@ class ToolsPanel extends ConsumerWidget {
     return Padding(
       padding: readableInsets(
         context,
-        const EdgeInsets.symmetric(horizontal: Tokens.space4),
+        const EdgeInsets.symmetric(horizontal: Tokens.space2),
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLowest,
-          border: Border.all(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(Tokens.blotterRadius),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.space1),
-          child: Column(
-            children: [
-              for (final row in rows)
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < perRow; i++)
-                        Expanded(
-                          child: i < row.length
-                              ? _ToolButton(tool: row[i])
-                              : const SizedBox.shrink(),
-                        ),
-                    ],
-                  ),
+      // Its own Material, so the squares and the ripples on them scroll and
+      // clip with the list.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (final row in rows)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < perRow; i++)
+                      Expanded(
+                        child: i < row.length
+                            ? _ToolButton(tool: row[i])
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -128,20 +123,31 @@ class _ToolButton extends StatelessWidget {
 
   final _Tool tool;
 
+  static const _square = 56.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return InkWell(
       onTap: tool.onTap,
-      borderRadius: BorderRadius.circular(Tokens.blotterRadius - 2),
+      borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Tokens.space1,
-          vertical: Tokens.space3,
+          vertical: Tokens.space2,
         ),
         child: Column(
           children: [
-            Icon(tool.icon, color: theme.colorScheme.primary),
+            Ink(
+              width: _square,
+              height: _square,
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
+              ),
+              child: Icon(tool.icon, color: scheme.onSecondaryContainer),
+            ),
             const SizedBox(height: Tokens.space2),
             Text(
               tool.label,
@@ -151,7 +157,7 @@ class _ToolButton extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 12,
                 height: 16 / 12,
-                color: theme.colorScheme.onSurface,
+                color: scheme.onSurface,
               ),
             ),
           ],

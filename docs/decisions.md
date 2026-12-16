@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-16 — Five leathers, black backgrounds, three more page colours, and tools as rounded squares
+
+Drawn first and approved by the user, who also asked for the tools as rounded squares, from their design system's Material style page.
+
+- **Leathers** (`Leather` in `tokens.dart`; green, oxblood, navy, walnut, black): Desk blotter's counterpart to the Material style's colours, shown in the Style sheet once Desk blotter is chosen and saved as `leather`. Each has a metal (brass for green and oxblood, then silver, copper, pewter) and its own light and dark `BlotterPalette`. Green and brass stays the default and looks as it did.
+- **Black backgrounds** (`blackBackgrounds`, a switch in the Theme sheet, off by default): dark mode in either style gets black screens, bars and reader backdrop (`Blacks` in `tokens.dart`); cards and sheets stay a little lighter. Light mode ignores it, so Settings says "Dark, black" or "System, black", and plain "Light". With nothing but black on both sides, edges need a line: `PageWickDecor.barLine` draws one along the tab bar, the selection bar and the reader's bars, and round dark pages in the reader; dialogs and menus get an outline. Material's accent tint is off there: with a vivid scheme it turned a scrolled top bar green, and now it's dark grey.
+- **Page colours** Grey, Green and Black join Normal, Sepia and Night (`page_colour.dart`), in two rows of three. `PageColour.isDark` (Night, Black) replaces the checks for Night.
+- **Tools on Home** are 56 dp rounded squares with the name underneath, without the panel around them, in both styles; the design system shows them only for Material.
+- The theme test checks contrast in every leather and every Material mix in light, dark and black, and the accessibility test opens every screen on black too.
+- **Not built:** a page colour that follows dark mode, and colours from the wallpaper (suggested, not asked for).
+
 ## 2026-12-16 — The Material style in six colours and six schemes
 
 The user asked for more Material themes, from the mixer in their design system's Material style page.

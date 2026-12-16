@@ -4,12 +4,18 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
+### Home
+- *Tools* are rounded squares in the colour of your style, each with its name underneath.
+
 ### Reader
+- Three more page colours: Grey, a soft Green, and Black for reading in the dark.
 - The ⋮ menu is now a sheet that slides up from the bottom, with its items under View, Pages, and Share and save. Scroll or One page, Fit width or Fit page, and Rotate view sit at the top, and the sheet stays open while you try them. Undo, Redo and Document info are beside the PDF's name.
 
 ### Settings
 - Settings is a shorter list under clear headings, each row showing what it's set to. Style, Theme, Page colour and *PDFs open with* open in a sheet, and a new style or theme shows behind it as you choose.
 - The Material style comes in six colours (brown, slate blue, sea teal, mist blue, sage and lavender) and six schemes, from nearly grey to vibrant. Choose Material under Style to see them.
+- The Desk blotter style comes in five leathers: green and brass, oxblood and brass, navy and silver, walnut and copper, and black and pewter. Choose Desk blotter under Style to see them.
+- *Black backgrounds*, under Theme, makes dark mode fully black, which can save battery on OLED screens.
 - The list also shows how much space imported copies and earlier versions of PDFs take.
 
 ## 1.5.1 (2026-12-15)

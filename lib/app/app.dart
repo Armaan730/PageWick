@@ -103,10 +103,18 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   @override
   Widget build(BuildContext context) {
     final style = ref.watch(appStyleProvider);
+    final leather = ref.watch(leatherProvider);
     final colour = ref.watch(materialColourProvider);
     final scheme = ref.watch(materialSchemeProvider);
-    ThemeData theme(Brightness brightness) =>
-        buildTheme(style, brightness, colour: colour, scheme: scheme);
+    final black = ref.watch(blackBackgroundsProvider);
+    ThemeData theme(Brightness brightness) => buildTheme(
+      style,
+      brightness,
+      leather: leather,
+      colour: colour,
+      scheme: scheme,
+      black: black,
+    );
     return MaterialApp(
       navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

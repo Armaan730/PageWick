@@ -136,6 +136,30 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// No description provided for @themeSystemBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'System, black'**
+  String get themeSystemBlack;
+
+  /// No description provided for @themeDarkBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark, black'**
+  String get themeDarkBlack;
+
+  /// No description provided for @blackBackgrounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Black backgrounds'**
+  String get blackBackgrounds;
+
+  /// No description provided for @blackBackgroundsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When the theme is dark'**
+  String get blackBackgroundsNote;
+
   /// No description provided for @errorTitle.
   ///
   /// In en, this message translates to:
@@ -1888,6 +1912,48 @@ abstract class AppLocalizations {
   /// **'Material'**
   String get styleMaterial;
 
+  /// No description provided for @leatherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Leather'**
+  String get leatherLabel;
+
+  /// No description provided for @leatherGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green and brass'**
+  String get leatherGreen;
+
+  /// No description provided for @leatherOxblood.
+  ///
+  /// In en, this message translates to:
+  /// **'Oxblood and brass'**
+  String get leatherOxblood;
+
+  /// No description provided for @leatherNavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Navy and silver'**
+  String get leatherNavy;
+
+  /// No description provided for @leatherWalnut.
+  ///
+  /// In en, this message translates to:
+  /// **'Walnut and copper'**
+  String get leatherWalnut;
+
+  /// No description provided for @leatherBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black and pewter'**
+  String get leatherBlack;
+
+  /// No description provided for @leatherNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Leather: {name}'**
+  String leatherNamed(String name);
+
   /// No description provided for @materialColourLabel.
   ///
   /// In en, this message translates to:
@@ -2020,17 +2086,35 @@ abstract class AppLocalizations {
   /// **'Normal'**
   String get pageColourNormal;
 
+  /// No description provided for @pageColourGrey.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get pageColourGrey;
+
   /// No description provided for @pageColourSepia.
   ///
   /// In en, this message translates to:
   /// **'Sepia'**
   String get pageColourSepia;
 
+  /// No description provided for @pageColourGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get pageColourGreen;
+
   /// No description provided for @pageColourNight.
   ///
   /// In en, this message translates to:
   /// **'Night'**
   String get pageColourNight;
+
+  /// No description provided for @pageColourBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get pageColourBlack;
 
   /// No description provided for @railLabel.
   ///

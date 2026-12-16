@@ -278,6 +278,7 @@ class _PageRailState extends State<PageRail> {
       color: theme.colorScheme.surfaceContainerLowest,
       elevation: 3,
       shape: RoundedRectangleBorder(
+        side: PageWickDecor.of(context).barEdge,
         borderRadius: BorderRadius.circular(Tokens.blotterRadius),
       ),
       // At least the preview's width; wider when large text needs it, so

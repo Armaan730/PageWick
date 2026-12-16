@@ -7,13 +7,16 @@ import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/reading_defaults_provider.dart';
 
-/// Normal, sepia or night pages. The sheet doesn't dim the page, so each
+/// The colour of the pages, from white to black. The sheet doesn't dim the page, so each
 /// choice can be seen on the real page before closing it.
 Future<void> showPageColourSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
       barrierColor: Colors.transparent,
       showDragHandle: true,
+      // As tall as it needs: two rows are more than 9/16 of a small screen.
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const PageColourChooser(),
     );
 
@@ -24,8 +27,7 @@ class PageColourChooser extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final current = ref.watch(pageColourProvider);
-    // Scrolls when it doesn't fit: a sheet gets at most 9/16 of the screen's
-    // height, which large text can fill in landscape.
+    // Scrolls when it doesn't fit, as with large text in landscape.
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -43,23 +45,31 @@ class PageColourChooser extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: Tokens.space4),
-            Row(
-              children: [
-                for (final colour in PageColour.values) ...[
-                  if (colour != PageColour.values.first)
-                    const SizedBox(width: Tokens.space3),
-                  Expanded(
-                    child: _Swatch(
-                      colour: colour,
-                      label: pageColourName(l10n, colour),
-                      selected: colour == current,
-                      onTap: () =>
-                          ref.read(pageColourProvider.notifier).set(colour),
+            // Three to a row: the pale pages, then green and the dark ones.
+            for (final row in [
+              PageColour.values.sublist(0, 3),
+              PageColour.values.sublist(3),
+            ]) ...[
+              if (row.first != PageColour.values.first)
+                const SizedBox(height: Tokens.space2),
+              Row(
+                children: [
+                  for (final colour in row) ...[
+                    if (colour != row.first)
+                      const SizedBox(width: Tokens.space3),
+                    Expanded(
+                      child: _Swatch(
+                        colour: colour,
+                        label: pageColourName(l10n, colour),
+                        selected: colour == current,
+                        onTap: () =>
+                            ref.read(pageColourProvider.notifier).set(colour),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
           ],
         ),
       ),
@@ -70,8 +80,11 @@ class PageColourChooser extends ConsumerWidget {
 String pageColourName(AppLocalizations l10n, PageColour colour) =>
     switch (colour) {
       PageColour.normal => l10n.pageColourNormal,
+      PageColour.grey => l10n.pageColourGrey,
       PageColour.sepia => l10n.pageColourSepia,
+      PageColour.green => l10n.pageColourGreen,
       PageColour.night => l10n.pageColourNight,
+      PageColour.black => l10n.pageColourBlack,
     };
 
 /// A small page in that colour, with a line of type on it.
@@ -109,7 +122,7 @@ class _Swatch extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                height: 72,
+                height: 60,
                 decoration: BoxDecoration(
                   color: paper,
                   borderRadius: BorderRadius.circular(decor.thumbnailRadius),

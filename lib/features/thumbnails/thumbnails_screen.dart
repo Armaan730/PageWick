@@ -73,6 +73,7 @@ class ThumbnailsScreen extends StatelessWidget {
         title: Text(l10n.pagesTitle),
         backgroundColor: decor.barBackground,
         foregroundColor: decor.onBar,
+        shape: Border(bottom: decor.barEdge),
         titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle
             ?.copyWith(color: decor.onBar),
       ),
@@ -122,7 +123,10 @@ class _GridState extends ConsumerState<_Grid> {
     final decor = PageWickDecor.of(context);
     final labels = Theme.of(context).textTheme.labelMedium!
         .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final filter = ref.watch(pageColourProvider).filter;
+    final pageColour = ref.watch(pageColourProvider);
+    final filter = pageColour.filter;
+    // A dark page on a black desk would have no edge.
+    final edge = pageColour.isDark ? decor.barLine : null;
     final pageCount = widget.document.pages.length;
     final l10n = AppLocalizations.of(context);
     // Builds only the tiles on screen (plus a little margin), so a
@@ -165,6 +169,8 @@ class _GridState extends ConsumerState<_Grid> {
                 decoration: BoxDecoration(
                   border: current
                       ? Border.all(color: decor.barMark, width: 2)
+                      : edge != null
+                      ? Border.all(color: edge)
                       : null,
                 ),
                 position: DecorationPosition.foreground,

@@ -7,6 +7,10 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
+  "themeSystemBlack": "System, black",
+  "themeDarkBlack": "Dark, black",
+  "blackBackgrounds": "Black backgrounds",
+  "blackBackgroundsNote": "When the theme is dark",
   "errorTitle": "Something went wrong",
   "errorBody": "This part of the app couldn't be shown. The problem has been saved to the app's log.",
   "debugSectionTitle": "Developer (debug builds only)",
@@ -631,6 +635,20 @@
   "styleLabel": "Style",
   "styleBlotter": "Desk blotter",
   "styleMaterial": "Material",
+  "leatherLabel": "Leather",
+  "leatherGreen": "Green and brass",
+  "leatherOxblood": "Oxblood and brass",
+  "leatherNavy": "Navy and silver",
+  "leatherWalnut": "Walnut and copper",
+  "leatherBlack": "Black and pewter",
+  "leatherNamed": "Leather: {name}",
+  "@leatherNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "materialColourLabel": "Colour",
   "materialColourBrown": "Candle-wood brown",
   "materialColourSlate": "Slate blue",
@@ -653,8 +671,11 @@
   "materialSchemeMonochromeNote": "Greys only, whatever the colour",
   "pageColourTitle": "Page colour",
   "pageColourNormal": "Normal",
+  "pageColourGrey": "Grey",
   "pageColourSepia": "Sepia",
+  "pageColourGreen": "Green",
   "pageColourNight": "Night",
+  "pageColourBlack": "Black",
   "railLabel": "Scroll to a page",
   "pageOfCount": "Page {page} of {count}",
   "@pageOfCount": {

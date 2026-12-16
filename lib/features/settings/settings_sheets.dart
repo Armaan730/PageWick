@@ -71,6 +71,18 @@ String appStyleName(AppLocalizations l10n, AppStyle style) => switch (style) {
   AppStyle.material => l10n.styleMaterial,
 };
 
+/// "Dark, black". Black backgrounds go unsaid while the theme is Light,
+/// where they change nothing.
+String themeSummary(
+  AppLocalizations l10n,
+  ThemeMode mode, {
+  required bool black,
+}) => switch (mode) {
+  ThemeMode.dark when black => l10n.themeDarkBlack,
+  ThemeMode.system when black => l10n.themeSystemBlack,
+  _ => themeModeName(l10n, mode),
+};
+
 /// "Scroll, fit width". One page always shows the whole page, so it has no
 /// fit to name.
 String openWithSummary(
@@ -89,15 +101,31 @@ class _ThemePicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return SegmentedButton<ThemeMode>(
-      segments: [
-        for (final mode in ThemeMode.values)
-          ButtonSegment(value: mode, label: Text(themeModeName(l10n, mode))),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SegmentedButton<ThemeMode>(
+          segments: [
+            for (final mode in ThemeMode.values)
+              ButtonSegment(
+                value: mode,
+                label: Text(themeModeName(l10n, mode)),
+              ),
+          ],
+          selected: {ref.watch(themeModeProvider)},
+          // ref.read, not ref.watch, inside callbacks (PLAN.md, rule 5).
+          onSelectionChanged: (choice) =>
+              ref.read(themeModeProvider.notifier).set(choice.single),
+        ),
+        const SizedBox(height: Tokens.space2),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.blackBackgrounds),
+          subtitle: Text(l10n.blackBackgroundsNote),
+          value: ref.watch(blackBackgroundsProvider),
+          onChanged: ref.read(blackBackgroundsProvider.notifier).set,
+        ),
       ],
-      selected: {ref.watch(themeModeProvider)},
-      // ref.read, not ref.watch, inside callbacks (PLAN.md, rule 5).
-      onSelectionChanged: (choice) =>
-          ref.read(themeModeProvider.notifier).set(choice.single),
     );
   }
 }
@@ -176,6 +204,8 @@ class _StylePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(appStyleProvider);
+    final leather = ref.watch(leatherProvider);
+    final black = ref.watch(blackBackgroundsProvider);
     final colour = ref.watch(materialColourProvider);
     final scheme = ref.watch(materialSchemeProvider);
     final brightness = Theme.of(context).brightness;
@@ -191,8 +221,10 @@ class _StylePicker extends ConsumerWidget {
               preview: buildTheme(
                 style,
                 brightness,
+                leather: leather,
                 colour: colour,
                 scheme: scheme,
+                black: black,
               ),
               label: label,
               selected: style == selected,
@@ -206,7 +238,8 @@ class _StylePicker extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         styles,
-        // The sheet grows when Material is chosen, and shrinks back.
+        // Each style's own choices. Material has more, so the sheet grows
+        // for it and shrinks back.
         AnimatedSize(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -215,9 +248,138 @@ class _StylePicker extends ConsumerWidget {
           alignment: Alignment.topCenter,
           child: selected == AppStyle.material
               ? const _MaterialPicker()
-              : const SizedBox(width: double.infinity),
+              : const _LeatherPicker(),
         ),
       ],
+    );
+  }
+}
+
+String _leatherName(AppLocalizations l10n, Leather leather) =>
+    switch (leather) {
+      Leather.green => l10n.leatherGreen,
+      Leather.oxblood => l10n.leatherOxblood,
+      Leather.navy => l10n.leatherNavy,
+      Leather.walnut => l10n.leatherWalnut,
+      Leather.black => l10n.leatherBlack,
+    };
+
+/// A heading in the Style sheet, with what's chosen after it: the swatches
+/// under it have no names.
+class _ChoiceHeading extends StatelessWidget {
+  const _ChoiceHeading(this.title, {this.chosen});
+
+  final String title;
+  final String? chosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text.rich(
+      TextSpan(
+        text: title,
+        style: theme.textTheme.titleSmall,
+        children: [
+          if (chosen != null)
+            TextSpan(
+              text: '  $chosen',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Desk blotter's leather, each a swatch with its metal on it.
+class _LeatherPicker extends ConsumerWidget {
+  const _LeatherPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.watch(leatherProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: Tokens.space4),
+        _ChoiceHeading(l10n.leatherLabel, chosen: _leatherName(l10n, current)),
+        const SizedBox(height: Tokens.space2),
+        Row(
+          children: [
+            for (final leather in Leather.values) ...[
+              if (leather != Leather.values.first)
+                const SizedBox(width: Tokens.space2),
+              Expanded(
+                child: _LeatherSwatch(
+                  leather: leather,
+                  label: l10n.leatherNamed(_leatherName(l10n, leather)),
+                  selected: leather == current,
+                  onTap: () => ref.read(leatherProvider.notifier).set(leather),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LeatherSwatch extends StatelessWidget {
+  const _LeatherSwatch({
+    required this.leather,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Leather leather;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(Tokens.blotterRadius);
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        // A ring round the chosen one, with a gap so it shows on any leather.
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              width: 2,
+              color: selected ? scheme.primary : Colors.transparent,
+            ),
+          ),
+          child: Container(
+            alignment: Alignment.bottomCenter,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
+            decoration: BoxDecoration(
+              color: leather.light.leather,
+              borderRadius: BorderRadius.circular(Tokens.blotterRadius - 4),
+              // Dark leather on a dark sheet needs an edge.
+              border: dark ? Border.all(color: scheme.outlineVariant) : null,
+            ),
+            child: Container(height: 3, color: leather.light.metal),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -275,28 +437,13 @@ class _MaterialPicker extends ConsumerWidget {
     final scheme = ref.watch(materialSchemeProvider);
     final usesColour = scheme != MaterialScheme.monochrome;
 
-    // The heading with what's chosen after it: the circles have no names.
-    Widget heading(String title, String? chosen) => Text.rich(
-      TextSpan(
-        text: title,
-        style: text.titleSmall,
-        children: [
-          if (chosen != null)
-            TextSpan(
-              text: '  $chosen',
-              style: text.bodyMedium?.copyWith(color: soft),
-            ),
-        ],
-      ),
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Tokens.space4),
-        heading(
+        _ChoiceHeading(
           l10n.materialColourLabel,
-          usesColour ? _colourName(l10n, colour) : null,
+          chosen: usesColour ? _colourName(l10n, colour) : null,
         ),
         // Moved by the circles' own margin, so they line up with the heading.
         Transform.translate(
@@ -316,7 +463,7 @@ class _MaterialPicker extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: Tokens.space2),
-        heading(l10n.materialSchemeLabel, null),
+        _ChoiceHeading(l10n.materialSchemeLabel),
         Wrap(
           spacing: Tokens.space2,
           children: [

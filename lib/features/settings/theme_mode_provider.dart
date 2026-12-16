@@ -20,6 +20,22 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+/// Black backgrounds while the theme is dark (the Theme sheet).
+class BlackBackgroundsNotifier extends Notifier<bool> {
+  @override
+  bool build() => ref.watch(settingsStoreProvider).blackBackgrounds;
+
+  Future<void> set(bool value) async {
+    state = value;
+    await ref.read(settingsStoreProvider).setBlackBackgrounds(value);
+  }
+}
+
+final blackBackgroundsProvider =
+    NotifierProvider<BlackBackgroundsNotifier, bool>(
+      BlackBackgroundsNotifier.new,
+    );
+
 /// The look: Desk blotter or Material (Settings → Appearance → Style).
 class AppStyleNotifier extends Notifier<AppStyle> {
   @override
@@ -33,6 +49,21 @@ class AppStyleNotifier extends Notifier<AppStyle> {
 
 final appStyleProvider = NotifierProvider<AppStyleNotifier, AppStyle>(
   AppStyleNotifier.new,
+);
+
+/// Desk blotter's leather (the Style sheet, with Desk blotter chosen).
+class LeatherNotifier extends Notifier<Leather> {
+  @override
+  Leather build() => ref.watch(settingsStoreProvider).leather;
+
+  Future<void> set(Leather leather) async {
+    state = leather;
+    await ref.read(settingsStoreProvider).setLeather(leather);
+  }
+}
+
+final leatherProvider = NotifierProvider<LeatherNotifier, Leather>(
+  LeatherNotifier.new,
 );
 
 /// The Material style's colour (the Style sheet, with Material chosen).
