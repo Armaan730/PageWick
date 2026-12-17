@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.6.0 (2026-12-17)
 
 ### Home
 - *Tools* are rounded squares in the colour of your style, each with its name underneath.
@@ -34,6 +34,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - However many favourites you have, the PDFs you open still show in Recent.
 - Black underlines and strikethroughs show on Night and Black pages, like black pen strokes.
 - The outline round a selected mark is easy to see on light pages in dark mode.
+- Messages with a button, such as *Underline deleted* with *Undo*, close by themselves after a few seconds instead of covering the bar until you swipe them away. With TalkBack on, they still stay until you dismiss them.
 - The drawing tools fit narrow screens: slide them sideways to reach Undo and Redo.
 - *Combine PDFs* asks before Back throws away a list you've reordered, removed from or named. *New PDF* asks after you've named it.
 - With very large text on a tablet, the names in the bar for selected PDFs or pages are no longer cut short.

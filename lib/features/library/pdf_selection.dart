@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/action_message.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -184,26 +185,21 @@ class SelectionBar extends ConsumerWidget {
       return;
     }
     onFilesGone?.call();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          moves.length == wanted.length
-              ? l10n.allPdfsMoved(moves.length, name)
-              : l10n.allPdfsMovedSome(moves.length, wanted.length, name),
-        ),
-        action: SnackBarAction(
-          label: l10n.undo,
-          onPressed: () async {
-            final back = await mover.undo(moves);
-            _refresh(container);
-            if (back.length < moves.length) {
-              messenger.showSnackBar(
-                SnackBar(content: Text(l10n.allPdfsMoveBackFailed)),
-              );
-            }
-          },
-        ),
-      ),
+    showActionMessage(
+      messenger,
+      text: moves.length == wanted.length
+          ? l10n.allPdfsMoved(moves.length, name)
+          : l10n.allPdfsMovedSome(moves.length, wanted.length, name),
+      label: l10n.undo,
+      onPressed: () async {
+        final back = await mover.undo(moves);
+        _refresh(container);
+        if (back.length < moves.length) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.allPdfsMoveBackFailed)),
+          );
+        }
+      },
     );
   }
 

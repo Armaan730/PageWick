@@ -36,7 +36,7 @@ Open source, private by design, built with Flutter and PDFium.
 - **Find your way** — Table of contents, a page grid, *Go to page*, a page scrubber, and working links.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
 - **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
-- **Easy on the eyes** — Light and dark themes, *Normal*, *Sepia*, and *Night* page colours, and two styles to choose from.
+- **Easy on the eyes** — Light, dark, and fully black themes; six page colours, from *Normal* and *Sepia* to *Night* and *Black*; and two styles, *Desk blotter* in five leathers and *Material* in six colours.
 
 ### ✍️ Highlights, Notes & Drawing
 - **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change.
@@ -47,7 +47,7 @@ Open source, private by design, built with Flutter and PDFium.
 ### 🔍 Scanning, OCR & Page Tools
 - **Scanned PDFs too** — Recognise the text of scanned pages on your phone, offline, then search, select, and copy it, or save a searchable copy for other apps.
 - **Make a PDF** — Scan pages with the camera (on phones with Google Play services) or pick photos, then crop, turn, and order the pages before saving.
-- **Page tools** — Reorder, turn, duplicate, and delete pages; extract pages, split a PDF, or combine several. Bookmarks and annotations move with their pages.
+- **Page tools** — Reorder, turn, duplicate, and delete pages; extract pages, split a PDF, or combine several. Work on many pages at once, and see what you'll get before you save. Bookmarks and annotations move with their pages.
 - **Earlier versions** — Saving over a PDF keeps the version it replaced, so you can restore it.
 
 ### 🔒 Library, Backups & Sharing
@@ -143,6 +143,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.3** | Document scanner and photos → PDF; page tools: reorder, turn, delete, extract, split and combine; earlier versions; annotations saved into the PDF | ✅ Released |
 | **v1.4** | Text recognition (OCR): search, select and copy text in scanned PDFs, and save a searchable copy | ✅ Released |
 | **v1.5** | A new library: Home with Recent and Tools, All PDFs with first pages, filters and a grid, Folders with pins; select several PDFs to combine, share, move or delete | ✅ Released |
+| **v1.6** | New screens for the page tools; five leathers, six Material colours and black backgrounds; more page colours; a simpler Settings and reader menu | ✅ Released |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).

@@ -6,6 +6,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/action_message.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
@@ -242,25 +243,21 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
       _selected.clear();
     });
     _removedMessage = true;
-    _messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.newPdfPagesRemoved(removed.length)),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () {
-              if (!mounted || _done != null) return;
-              // First to last, so each goes back to the place it had.
-              final pages = List.of(_pages);
-              for (final (i, page) in removed) {
-                pages.insert(math.min(i, pages.length), page);
-              }
-              setState(() => _pages = pages);
-            },
-          ),
-        ),
-      );
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    showActionMessage(
+      messenger,
+      text: l10n.newPdfPagesRemoved(removed.length),
+      label: l10n.undo,
+      onPressed: () {
+        if (!mounted || _done != null) return;
+        // First to last, so each goes back to the place it had.
+        final pages = List.of(_pages);
+        for (final (i, page) in removed) {
+          pages.insert(math.min(i, pages.length), page);
+        }
+        setState(() => _pages = pages);
+      },
+    );
   }
 
   Future<void> _rename() async {

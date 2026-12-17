@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../app/action_message.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -874,17 +875,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       deleted = true;
     });
     if (!deleted || !mounted) return;
-    final message = messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.annotationDeleted(annotationKindName(l10n, kind))),
-        action: SnackBarAction(
-          label: l10n.undo,
-          // Never on a reader that has closed (see dispose).
-          onPressed: () {
-            if (mounted) _undo();
-          },
-        ),
-      ),
+    final message = showActionMessage(
+      messenger,
+      text: l10n.annotationDeleted(annotationKindName(l10n, kind)),
+      label: l10n.undo,
+      // Never on a reader that has closed (see dispose).
+      onPressed: () {
+        if (mounted) _undo();
+      },
     );
     _undoMessage = message;
     message.closed.whenComplete(() {
@@ -1167,16 +1165,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       return;
     }
     final path = paths.single;
-    _messenger.showSnackBar(
-      SnackBar(
-        content: Text(l10n.organiseCopySaved(p.basename(path))),
-        action: SnackBarAction(
-          label: l10n.organiseOpenCopy,
-          onPressed: () {
-            if (mounted) _openSaved(OpenPath(path));
-          },
-        ),
-      ),
+    showActionMessage(
+      _messenger,
+      text: l10n.organiseCopySaved(p.basename(path)),
+      label: l10n.organiseOpenCopy,
+      onPressed: () {
+        if (mounted) _openSaved(OpenPath(path));
+      },
     );
   }
 

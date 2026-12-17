@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/action_message.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/saving/document_saver.dart';
@@ -189,16 +190,13 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
   ) {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(text),
-        action: SnackBarAction(
-          label: l10n.organiseOpenCopy,
-          onPressed: () => navigator.push(
-            MaterialPageRoute<void>(
-              builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
-            ),
-          ),
+    showActionMessage(
+      messenger,
+      text: text,
+      label: l10n.organiseOpenCopy,
+      onPressed: () => navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
         ),
       ),
     );

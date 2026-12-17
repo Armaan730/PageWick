@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-17 — Messages with a button close by themselves
+
+"Underline deleted / Undo" used to stay until swiped away (Flutter's new default) and covered the reader's whole bottom bar. `showActionMessage` (`lib/app/action_message.dart`) now shows every message with a button for 6 seconds: longer than a plain message's 4, so there's time to reach Undo. With TalkBack on it stays, as Android's guidelines ask. After it closes, the reader's ⋮ menu still has Undo; a move, a removal from Recent and photos removed from a new PDF don't, which matches other apps.
+
 ## 2026-12-17 — Fixes from a second outside audit
 
 The audit listed about 40 items; each was checked against the code first. Eleven were worth fixing before the next release, and are. Some didn't hold up: the Add photos tile doesn't overflow with the app's real fonts, and Android shortens a file name that's too long by itself.

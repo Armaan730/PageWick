@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/action_message.dart';
 import '../../app/error_view.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/readable_width.dart';
@@ -73,22 +74,20 @@ Future<void> removeFromRecentWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
   final openedAt = await library.removeFromRecent(document.hash);
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(l10n.recentRemoved),
-        action: openedAt == null
-            ? null
-            : SnackBarAction(
-                label: l10n.undo,
-                onPressed: () async {
-                  await library.restoreToRecent(document.hash, openedAt);
-                  onUndone?.call();
-                },
-              ),
-      ),
-    );
+  messenger.hideCurrentSnackBar();
+  if (openedAt == null) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.recentRemoved)));
+    return;
+  }
+  showActionMessage(
+    messenger,
+    text: l10n.recentRemoved,
+    label: l10n.undo,
+    onPressed: () async {
+      await library.restoreToRecent(document.hash, openedAt);
+      onUndone?.call();
+    },
+  );
 }
 
 /// A recent document whose file has gone: offers to remove it from Recent
