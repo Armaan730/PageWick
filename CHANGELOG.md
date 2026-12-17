@@ -27,6 +27,11 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - *Black backgrounds*, under Theme, makes dark mode fully black, which can save battery on OLED screens.
 - The list also shows how much space imported copies and earlier versions of PDFs take.
 
+### Fixes
+- Turning the pages while *Recognise text* is running no longer puts a page's words in the wrong places.
+- Starring a large PDF in All PDFs or a folder keeps the star, even if you scroll on or leave before it's done.
+- When you have two copies of a PDF, starring one no longer puts the star on the other.
+
 ## 1.5.1 (2026-12-15)
 
 ### Fixes

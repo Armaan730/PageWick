@@ -92,19 +92,27 @@ Future<RecognisedPage> recognisePage({
   required int pageNumber,
   required Directory workDir,
 }) async {
+  // The page as it's drawn. Turning the view meanwhile swaps the document's
+  // pages, and the words would then be placed on a page turned differently.
+  final pages = document.pages;
+  final page = pageNumber >= 1 && pageNumber <= pages.length
+      ? pages[pageNumber - 1]
+      : null;
   final png = await pdf.renderPagePng(
     document,
     pageNumber,
     dpi: ocrDpi,
     background: true,
   );
-  if (png == null) throw OcrFailed('page $pageNumber could not be drawn');
+  if (png == null || page == null) {
+    throw OcrFailed('page $pageNumber could not be drawn');
+  }
   await workDir.create(recursive: true);
   final file = File(p.join(workDir.path, 'page-$pageNumber.png'));
   try {
     await file.writeAsBytes(png, flush: true);
     final image = await ocr.recognize(file.path);
-    return recognisedPageOf(image, document.pages[pageNumber - 1]);
+    return recognisedPageOf(image, page);
   } finally {
     if (file.existsSync()) await file.delete();
   }

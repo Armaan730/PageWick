@@ -311,15 +311,18 @@ class PdfRow extends ConsumerWidget {
     if (document case final document?) {
       return library.setFavorite(document.hash, !document.isFavorite);
     }
-    // Never opened: the library keeps documents by their fingerprint.
-    final hash = await ref.read(hashFileProvider)(pdf.path);
+    // Never opened: the library keeps documents by their fingerprint. That
+    // takes a while for a large file, and this row may have scrolled away or
+    // the tab been left by then, so `ref` is only used before it.
+    final hashFile = ref.read(hashFileProvider);
+    final thumbnails = ref.read(pdfThumbnailsProvider);
+    final cache = ref.read(thumbnailCacheProvider);
+    final hash = await hashFile(pdf.path);
     // Its first page, kept with the library's, for Home's Favourites.
     String? thumbPath;
-    final drawn = ref.read(pdfThumbnailsProvider).known(pdf);
+    final drawn = thumbnails.known(pdf);
     if (drawn != null) {
-      final saved = await ref
-          .read(thumbnailCacheProvider)
-          .save(hash, await File(drawn).readAsBytes());
+      final saved = await cache.save(hash, await File(drawn).readAsBytes());
       thumbPath = saved.path;
     }
     await library.addFavourite(

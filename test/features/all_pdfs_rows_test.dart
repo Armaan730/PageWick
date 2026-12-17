@@ -154,6 +154,7 @@ void main() {
       List<Document> library = const [],
       Map<String, Object> prefs = const {},
       AppDatabase? db,
+      Future<String> Function(String path)? hashFile,
     }) async {
       final prefsOut = await pumpApp(
         tester,
@@ -161,6 +162,7 @@ void main() {
         startOnFolders: false,
         recent: library,
         db: db,
+        hashFile: hashFile,
         prefsValues: {'onboardingDone': true, ...prefs},
       );
       await tester.tap(find.text('All PDFs'));
@@ -190,10 +192,7 @@ void main() {
         library: [_row('Novel.pdf')],
       );
       // The row says it; the bar isn't a stop of its own ("23").
-      expect(
-        find.bySemanticsLabel(RegExp('Page 48 of 212')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp('Page 48 of 212')), findsOneWidget);
       final bars = find.byType(LinearProgressIndicator);
       expect(bars, findsOneWidget);
       expect(
@@ -246,6 +245,34 @@ void main() {
       // Not opened, so not in Recent.
       expect(row?.lastOpenedAt, isNull);
       expect(row?.pageCount, isNull);
+    });
+
+    testWidgets('the star is kept when its row goes while the file is read', (
+      tester,
+    ) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final hash = Completer<String>();
+      await open(
+        tester,
+        files: [_file('Menu.pdf')],
+        db: db,
+        hashFile: (_) => hash.future,
+      );
+      await tester.tap(find.byTooltip('Add to favourites'));
+      await tester.pump();
+      // Nothing matches, so the row is gone before the file has been read.
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Menu.pdf'), findsNothing);
+      hash.complete('menu');
+      Document? row;
+      for (var i = 0; i < 50 && row == null; i++) {
+        await tester.runAsync(() async {
+          row = await LibraryRepository(db).findByHash('menu');
+        });
+        await tester.pump();
+      }
+      expect(row?.isFavorite, isTrue);
     });
 
     testWidgets('sort and search are remembered', (tester) async {

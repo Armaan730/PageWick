@@ -222,6 +222,33 @@ void main() {
     });
   });
 
+  test('starring a copy of a PDF in the library stars that copy', () async {
+    await record('same', DateTime(2026, 12, 1));
+    await library.saveReadingPosition(
+      'same',
+      page: 7,
+      zoomRatio: 2,
+      mode: ScrollMode.paged,
+    );
+
+    await library.addFavourite(
+      hash: 'same',
+      path: '/Copies/copy.pdf',
+      displayName: 'copy.pdf',
+      sizeBytes: 1,
+      mtime: DateTime(2026, 2),
+    );
+
+    final row = (await library.watchAll().first).single;
+    expect(row.path, '/Copies/copy.pdf');
+    expect(row.displayName, 'copy.pdf');
+    expect(row.mtime, DateTime(2026, 2));
+    expect(row.isFavorite, isTrue);
+    // The same PDF, so it keeps its place and its turn in Recent.
+    expect(row.lastPage, 7);
+    expect(row.lastOpenedAt, DateTime(2026, 12, 1));
+  });
+
   test('favourites come first and stay when removed from Recent', () async {
     await record('a', DateTime(2026, 12, 1));
     await record('b', DateTime(2026, 12, 3));

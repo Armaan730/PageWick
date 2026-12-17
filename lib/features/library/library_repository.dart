@@ -165,9 +165,11 @@ class LibraryRepository {
     _db.documents,
   )..orderBy([(d) => OrderingTerm.desc(d.lastOpenedAt)])).watch();
 
-  /// Stars a file that may never have been opened. A known [hash] is just
-  /// starred; a new one gets a row with no reading state, which stays out
-  /// of Recent until the file is opened (opening fills in the rest).
+  /// Stars a file that may never have been opened. A new [hash] gets a row
+  /// with no reading state, which stays out of Recent until the file is
+  /// opened (opening fills in the rest). A known one is the same PDF in
+  /// another place (a copy): its row now points at [path], as when that copy
+  /// is opened, so the star shows on the file it was tapped on.
   Future<void> addFavourite({
     required String hash,
     required String path,
@@ -176,7 +178,19 @@ class LibraryRepository {
     required DateTime mtime,
     String? thumbPath,
   }) => _db.transaction(() async {
-    if (await findByHash(hash) != null) return setFavorite(hash, true);
+    if (await findByHash(hash) != null) {
+      return _updateDocument(
+        hash,
+        DocumentsCompanion(
+          path: Value(path),
+          sourceKind: const Value(SourceKind.path),
+          displayName: Value(displayName),
+          sizeBytes: Value(sizeBytes),
+          mtime: Value(mtime),
+          isFavorite: const Value(true),
+        ),
+      );
+    }
     await _db
         .into(_db.documents)
         .insert(

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/core/platform/ocr_service.dart';
 import 'package:pagewick/features/ocr/recognised_page.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import '../helpers.dart';
 
@@ -17,6 +19,24 @@ OcrImageLine _line(int block, String text, List<(String, Rect)> words) =>
       box: words.map((w) => w.$2).reduce((a, b) => a.expandToInclude(b)),
       words: [for (final (text, box) in words) OcrImageWord(text, box)],
     );
+
+/// A one-page document whose page can be swapped, as turning the view does.
+class _TurningDocument extends FakePdfDocument {
+  _TurningDocument() : super(pageCount: 1);
+
+  List<PdfPage> shown = [FakePdfPage(1)];
+
+  @override
+  List<PdfPage> get pages => shown;
+}
+
+/// The page of [FakePdfDocument] turned a quarter clockwise.
+class _TurnedPage extends FakePdfPage {
+  _TurnedPage() : super(1, landscape: true);
+
+  @override
+  PdfPageRotation get rotation => PdfPageRotation.clockwise90;
+}
 
 void main() {
   test('reads what OcrEngine.kt sends', () {
@@ -141,6 +161,46 @@ void main() {
         expect(work.listSync(), isEmpty);
       },
     );
+
+    test('turning the view meanwhile doesn\'t move the words', () async {
+      Future<RecognisedPage> read({required bool turn}) async {
+        final ocr = FakeOcr()
+          ..hold = Completer<void>()
+          ..images.add(
+            OcrImage(
+              width: 1700,
+              height: 2200,
+              lines: [
+                _line(0, 'Hello', [
+                  ('Hello', const Rect.fromLTRB(100, 200, 300, 250)),
+                ]),
+              ],
+            ),
+          );
+        final document = _TurningDocument();
+        final reading = recognisePage(
+          pdf: FakePdfService(),
+          ocr: ocr,
+          document: document,
+          pageNumber: 1,
+          workDir: work,
+        );
+        while (ocr.asked.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        if (turn) document.shown = [_TurnedPage()];
+        ocr.hold!.complete();
+        return reading;
+      }
+
+      final still = await read(turn: false);
+      final turned = await read(turn: true);
+      expect(turned.lines.single.box, still.lines.single.box);
+      expect(
+        turned.lines.single.words.single.box,
+        still.lines.single.words.single.box,
+      );
+    });
 
     test('a page that can\'t be drawn, or recognition failing, throws '
         'OcrFailed and leaves nothing behind', () async {
