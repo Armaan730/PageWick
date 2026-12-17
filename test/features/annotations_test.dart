@@ -2,10 +2,12 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:pagewick/app/theme/page_colour.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/annotations/annotation_geometry.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
+import 'package:pagewick/features/annotations/pen.dart';
 import 'package:pagewick/features/annotations/text_marks.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 
@@ -36,6 +38,12 @@ class _Canvas extends Fake implements Canvas {
 /// A word box on a line of 12-point text whose bottom is at [y].
 PdfRect _word(double left, double right, {double y = 700}) =>
     PdfRect(left, y + 12, right, y);
+
+double _contrast(Color a, Color b) {
+  final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+  final (hi, lo) = la > lb ? (la, lb) : (lb, la);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 void main() {
   group('mergeLineRects', () {
@@ -115,7 +123,7 @@ void main() {
       final canvas = _Canvas();
       paintTextMarks(canvas, pageRect, _Page(), [
         mark(AnnotationKind.highlight),
-      ], night: false);
+      ], pageColour: PageColour.normal);
       final (rect, paint) = canvas.rects.single;
       // PDF y counts up from the bottom; the screen counts down from the top.
       expect(rect, const Rect.fromLTRB(82, 10 + 80, 210, 10 + 92));
@@ -126,7 +134,7 @@ void main() {
       final canvas = _Canvas();
       paintTextMarks(canvas, pageRect, _Page(), [
         mark(AnnotationKind.highlight),
-      ], night: true);
+      ], pageColour: PageColour.night);
       final (_, paint) = canvas.rects.single;
       expect(paint.blendMode, BlendMode.srcOver);
       expect(paint.color.a, closeTo(0.45, 0.01));
@@ -145,6 +153,33 @@ void main() {
       },
     );
 
+    test('a black line shows on every page colour', () {
+      for (final pageColour in PageColour.values) {
+        final canvas = _Canvas();
+        for (final kind in [
+          AnnotationKind.underline,
+          AnnotationKind.strikeout,
+        ]) {
+          paintTextMarks(canvas, pageRect, _Page(), [
+            TextMark(
+              id: 1,
+              kind: kind,
+              color: PenColour.black.color,
+              lines: const [PdfRect(72, 712, 200, 700)],
+            ),
+          ], pageColour: pageColour);
+        }
+        final paper = pageColour.apply(Colors.white);
+        for (final (_, paint) in canvas.rects) {
+          expect(
+            _contrast(paint.color, paper),
+            greaterThan(4.5),
+            reason: pageColour.name,
+          );
+        }
+      }
+    });
+
     test('marks stay on their text when the view is rotated', () {
       // Turned a quarter clockwise, the page is 792 wide and 612 tall, and a
       // line near the top of the page runs downwards along its right side.
@@ -154,7 +189,7 @@ void main() {
         const Rect.fromLTWH(0, 0, 792, 612),
         _Page(PdfPageRotation.clockwise90),
         [mark(AnnotationKind.highlight), mark(AnnotationKind.underline)],
-        night: false,
+        pageColour: PageColour.normal,
       );
       final highlight = canvas.rects[0].$1;
       final underline = canvas.rects[1].$1;

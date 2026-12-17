@@ -249,6 +249,27 @@ void main() {
     expect(row.lastOpenedAt, DateTime(2026, 12, 1));
   });
 
+  test('any number of favourites leaves room for what was opened', () async {
+    for (var i = 0; i < 60; i++) {
+      await library.addFavourite(
+        hash: 'favourite-$i',
+        path: '/favourite-$i.pdf',
+        displayName: 'favourite-$i.pdf',
+        sizeBytes: 1,
+        mtime: DateTime(2026),
+      );
+      await record('opened-$i', DateTime(2026, 12).add(Duration(minutes: i)));
+    }
+
+    final rows = await library.watchRecent().first;
+
+    expect(rows.where((d) => d.isFavorite), hasLength(60));
+    final others = rows.where((d) => !d.isFavorite).toList();
+    expect(others, hasLength(50));
+    expect(others.first.hash, 'opened-59');
+    expect(others.last.hash, 'opened-10');
+  });
+
   test('favourites come first and stay when removed from Recent', () async {
     await record('a', DateTime(2026, 12, 1));
     await record('b', DateTime(2026, 12, 3));

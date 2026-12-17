@@ -245,6 +245,29 @@ void main() {
     expect(rowValue('Page colour', 'Sepia'), findsOneWidget);
   });
 
+  // These say what they are themselves, so they must offer the tap too.
+  testWidgets('TalkBack can choose a style and a page colour', (tester) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    await openSettings(tester);
+
+    await tester.tap(find.text('Style'));
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Material'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('appStyle'), 'material');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapSetting(tester, 'Page colour');
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Sepia'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('pageColour'), 'sepia');
+    semantics.dispose();
+  });
+
   testWidgets('reading defaults are saved', (tester) async {
     usePhoneSize(tester);
     final prefs = await pumpApp(tester);

@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-17 — Fixes from a second outside audit
+
+The audit listed about 40 items; each was checked against the code first. Eleven were worth fixing before the next release, and are. Some didn't hold up: the Add photos tile doesn't overflow with the app's real fonts, and Android shortens a file name that's too long by itself.
+
+- **A copy of a PDF takes over its library entry when it's starred** (`addFavourite`), as it already did when opened. Identical files are one document (the key is the file's fingerprint), so two copies can't each have a star. Giving them one each would need a table of paths; not worth it now.
+- **Recent's limit of 50 doesn't count favourites** (`watchRecent`), which used to take the places first.
+- **Lines drawn on text go through the page colour** (`paintTextMarks`), as pen strokes do. Highlights still don't.
+- **The selection outline's second line is black when the outline is light** (`outlineHalo`), so it shows on every page colour in every theme; the theme test checks them all.
+- **Leftover working files** (`leftovers.dart`) are deleted at start-up only when a day old, because "Open with" can start a second PageWick beside one that's still saving. A folder in `backups/` goes only if it has no `backup.json`: that's written before the PDF is replaced, so without it the PDF was never changed. Not covered: a `.pagewick-tmp` or `.pagewick-move` file beside the user's own PDF, which the next save or move there overwrites.
+
 ## 2026-12-16 — New screens for Organise, Extract or split, Combine and New PDF
 
 Drawn first as interactive phones; the user approved all four as drawn.

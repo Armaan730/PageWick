@@ -124,7 +124,8 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   /// While creating the PDF: how many pages are done.
   int? _done;
 
-  /// True once the pages differ from what was picked, so Back asks first.
+  /// True once the pages differ from what was picked, or the PDF has been
+  /// named, so Back asks first.
   bool _edited = false;
 
   final _scroll = ScrollController();
@@ -264,7 +265,11 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
 
   Future<void> _rename() async {
     final name = await askPdfName(context, _name);
-    if (name != null && mounted) setState(() => _name = name);
+    if (name == null || name == _name || !mounted) return;
+    setState(() {
+      _name = name;
+      _edited = true;
+    });
   }
 
   Future<void> _options() => showToolSheet<void>(

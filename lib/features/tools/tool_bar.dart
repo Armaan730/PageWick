@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/readable_width.dart';
@@ -466,11 +468,10 @@ class BarAction extends StatelessWidget {
   final String? disabledReason;
 
   static const _minWidth = 56.0;
-  static const _maxWidth = 88.0;
 
-  /// How wide it is beside the count.
+  /// How wide it is beside the count: its whole name, at any text size.
   double widthIn(BuildContext context) =>
-      _labelWidth(context).clamp(_minWidth, _maxWidth);
+      math.max(_minWidth, _labelWidth(context));
 
   double _labelWidth(BuildContext context) =>
       _widthOf(context, label, LibraryTabBar.labelStyle(context)) +
@@ -495,10 +496,7 @@ class BarAction extends StatelessWidget {
           decor.onBar.withValues(alpha: 0.08),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: _minWidth,
-            maxWidth: _maxWidth,
-          ),
+          constraints: const BoxConstraints(minWidth: _minWidth),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
             child: Column(

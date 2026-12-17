@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'ink.dart';
@@ -56,3 +57,29 @@ PdfRect? selectionBounds(
   }
   return null;
 }
+
+/// Draws the selection outline round [area]: a rounded box of [colour], the
+/// same thickness at any [zoom], with an [outlineHalo] either side of it.
+void paintSelectionOutline(
+  Canvas canvas,
+  Rect area, {
+  required Color colour,
+  required double zoom,
+}) {
+  final box = RRect.fromRectAndRadius(
+    area.inflate(4 / zoom),
+    Radius.circular(4 / zoom),
+  );
+  Paint line(Color colour, double width) => Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width / zoom
+    ..color = colour;
+  canvas
+    ..drawRRect(box, line(outlineHalo(colour), 4))
+    ..drawRRect(box, line(colour, 2));
+}
+
+/// White round a dark outline, black round a light one (dark mode's), so one
+/// of the two shows on any page colour.
+Color outlineHalo(Color colour) =>
+    colour.computeLuminance() > 0.3 ? Colors.black : Colors.white;

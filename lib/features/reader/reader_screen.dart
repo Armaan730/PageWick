@@ -565,7 +565,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final pageColour = ref.read(pageColourProvider);
     final marks = _textMarks[number];
     if (marks != null) {
-      paintTextMarks(canvas, pageRect, page, marks, night: pageColour.isDark);
+      paintTextMarks(canvas, pageRect, page, marks, pageColour: pageColour);
     }
     final live = _liveStroke;
     final strokes = [
@@ -586,35 +586,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       strokes: _ink[number] ?? const [],
     );
     if (bounds == null) return;
-    _paintSelection(
+    paintSelectionOutline(
       canvas,
       bounds.toRectInDocument(page: page, pageRect: pageRect),
+      colour: _selectionColour,
+      zoom: _viewerController.value?.currentZoom ?? 1,
     );
-  }
-
-  /// A rounded box round [area], the same thickness at any zoom: a light
-  /// line under a coloured one, so it shows on white and Night pages alike.
-  void _paintSelection(Canvas canvas, Rect area) {
-    final zoom = _viewerController.value?.currentZoom ?? 1;
-    final box = RRect.fromRectAndRadius(
-      area.inflate(4 / zoom),
-      Radius.circular(4 / zoom),
-    );
-    canvas
-      ..drawRRect(
-        box,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4 / zoom
-          ..color = Colors.white.withValues(alpha: 0.9),
-      )
-      ..drawRRect(
-        box,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2 / zoom
-          ..color = _selectionColour,
-      );
   }
 
   void _repaint() {

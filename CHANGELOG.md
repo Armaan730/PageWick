@@ -31,6 +31,14 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - Turning the pages while *Recognise text* is running no longer puts a page's words in the wrong places.
 - Starring a large PDF in All PDFs or a folder keeps the star, even if you scroll on or leave before it's done.
 - When you have two copies of a PDF, starring one no longer puts the star on the other.
+- However many favourites you have, the PDFs you open still show in Recent.
+- Black underlines and strikethroughs show on Night and Black pages, like black pen strokes.
+- The outline round a selected mark is easy to see on light pages in dark mode.
+- The drawing tools fit narrow screens: slide them sideways to reach Undo and Redo.
+- *Combine PDFs* asks before Back throws away a list you've reordered, removed from or named. *New PDF* asks after you've named it.
+- With very large text on a tablet, the names in the bar for selected PDFs or pages are no longer cut short.
+- TalkBack can choose a style, and a page colour.
+- Files left behind when Android closes PageWick in the middle of something no longer take up space: they're deleted the next time it starts, once they're a day old.
 
 ## 1.5.1 (2026-12-15)
 

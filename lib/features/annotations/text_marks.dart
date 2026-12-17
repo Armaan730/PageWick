@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/theme/page_colour.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import 'annotation_geometry.dart';
@@ -60,18 +61,22 @@ Map<int, List<TextMark>> textMarksByPage(Iterable<Annotation> annotations) {
 ///
 /// Highlights multiply with the page, so the text stays as dark as it was.
 /// On a Night page (light text on dark) multiplying would hide them, so
-/// there they are see-through instead.
+/// there they are see-through instead. Lines go through the page's colour
+/// ([pageColour]) like pen strokes: a black one turns light on a Night page.
 void paintTextMarks(
   Canvas canvas,
   Rect pageRect,
   PdfPage page,
   List<TextMark> marks, {
-  required bool night,
+  required PageColour pageColour,
 }) {
   for (final mark in marks) {
-    final paint = Paint()..color = mark.color;
-    if (mark.kind == AnnotationKind.highlight) {
-      if (night) {
+    final paint = Paint();
+    if (mark.kind != AnnotationKind.highlight) {
+      paint.color = pageColour.apply(mark.color);
+    } else {
+      paint.color = mark.color;
+      if (pageColour.isDark) {
         paint.color = mark.color.withValues(alpha: 0.45);
       } else {
         paint.blendMode = BlendMode.multiply;

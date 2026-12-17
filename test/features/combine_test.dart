@@ -55,7 +55,11 @@ void main() {
 
   Directory copies() => Directory(p.join(storage.path, 'combine'));
 
-  Future<void> pumpCombine(WidgetTester tester, {OpenedDocument? first}) async {
+  Future<void> pumpCombine(
+    WidgetTester tester, {
+    OpenedDocument? first,
+    List<String> paths = const [],
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -96,7 +100,7 @@ void main() {
                 onPressed: () async {
                   await Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      builder: (_) => CombineScreen(first: first),
+                      builder: (_) => CombineScreen(first: first, paths: paths),
                     ),
                   );
                   closed = true;
@@ -322,6 +326,56 @@ void main() {
     );
     expect(copies().listSync(), isEmpty);
     expect(pdf.combined, isEmpty);
+  });
+
+  group('started from PDFs selected in All PDFs, Back', () {
+    Future<void> back(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> start(WidgetTester tester) async {
+      await pumpCombine(tester, paths: [download('a.pdf'), download('b.pdf')]);
+      await added(tester);
+      expect(listed(tester), ['a.pdf', 'b.pdf']);
+    }
+
+    testWidgets('just goes back when nothing was changed', (tester) async {
+      await start(tester);
+      await back(tester);
+      expect(closed, isTrue);
+    });
+
+    testWidgets('asks after one is removed', (tester) async {
+      await start(tester);
+      await tester.tap(find.byTooltip('Remove a.pdf'));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(find.text('Discard this list?'), findsOneWidget);
+    });
+
+    testWidgets('asks after one is moved', (tester) async {
+      await start(tester);
+      tester
+          .widget<SliverReorderableList>(find.byType(SliverReorderableList))
+          .onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+      expect(listed(tester), ['b.pdf', 'a.pdf']);
+      await back(tester);
+      expect(find.text('Discard this list?'), findsOneWidget);
+    });
+
+    testWidgets('asks after the new PDF is named', (tester) async {
+      await start(tester);
+      await tester.tap(find.textContaining('Combined 20'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Holiday papers');
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await back(tester);
+      expect(find.text('Discard this list?'), findsOneWidget);
+    });
   });
 
   testWidgets('Back with nothing added just goes back', (tester) async {

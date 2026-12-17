@@ -546,6 +546,24 @@ void main() {
       expect(pen.tool, PenTool.pen, reason: 'choosing a width picks it up');
     });
 
+    for (final width in [240.0, 320.0]) {
+      testWidgets('fits a screen $width wide', (tester) async {
+        tester.view.physicalSize = Size(width, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pump(tester);
+        expect(tester.takeException(), isNull);
+        // Done is always there; the rest slides.
+        expect(find.byTooltip('Done drawing').hitTestable(), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byTooltip('Redo'),
+          48,
+          scrollable: find.byType(Scrollable),
+        );
+        expect(find.byTooltip('Redo').hitTestable(), findsOneWidget);
+      });
+    }
+
     for (final style in AppStyle.values) {
       for (final brightness in Brightness.values) {
         testWidgets('usable: ${style.name} ${brightness.name}', (tester) async {

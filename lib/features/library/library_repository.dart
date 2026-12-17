@@ -148,16 +148,23 @@ class LibraryRepository {
 
   /// The home screen's list: favourites first, then documents opened
   /// before, each most recent first. A favourite stays even after it is
-  /// removed from Recent. Updates live.
-  Stream<List<Document>> watchRecent({int limit = 50}) =>
-      (_db.select(_db.documents)
-            ..where((d) => d.lastOpenedAt.isNotNull() | d.isFavorite)
-            ..orderBy([
-              (d) => OrderingTerm.desc(d.isFavorite),
-              (d) => OrderingTerm.desc(d.lastOpenedAt),
-            ])
-            ..limit(limit))
-          .watch();
+  /// removed from Recent. [limit] counts only the others, so that many
+  /// favourites don't push out what was just opened. Updates live.
+  Stream<List<Document>> watchRecent({int limit = 50}) {
+    final others = _db.alias(_db.documents, 'others');
+    final recent = _db.selectOnly(others)
+      ..addColumns([others.hash])
+      ..where(others.lastOpenedAt.isNotNull() & others.isFavorite.not())
+      ..orderBy([OrderingTerm.desc(others.lastOpenedAt)])
+      ..limit(limit);
+    return (_db.select(_db.documents)
+          ..where((d) => d.isFavorite | d.hash.isInQuery(recent))
+          ..orderBy([
+            (d) => OrderingTerm.desc(d.isFavorite),
+            (d) => OrderingTerm.desc(d.lastOpenedAt),
+          ]))
+        .watch();
+  }
 
   /// Every document the library knows, the most recently opened first and
   /// never-opened favourites last: All PDFs looks its files up in this.

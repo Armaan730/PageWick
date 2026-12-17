@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,8 +95,12 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   ];
   int _nextId = 1;
 
+  /// The PDFs it started with, by id, in order.
+  late final _startedWith = [for (final item in _items) item.id];
+
   /// The new PDF's name; tapped in the bar to change it.
   late String _name = combinedPdfName(DateTime.now());
+  bool _renamed = false;
   bool _adding = false;
   bool _saving = false;
 
@@ -117,7 +122,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     if (widget.paths.isNotEmpty) {
       // After the first frame: a locked PDF asks for its password.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _addPaths(widget.paths),
+        (_) => _addPaths(widget.paths, starting: true),
       );
     }
   }
@@ -148,9 +153,11 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     }
   }
 
-  /// Whether Back should ask first: the user has added something.
+  /// Whether Back should ask first: the user has added, removed or moved a
+  /// PDF, or named the new one.
   bool get _edited =>
-      _items.length > (widget.first == null ? widget.paths.length : 1);
+      _renamed ||
+      !listEquals([for (final item in _items) item.id], _startedWith);
 
   /// Add PDFs: ticked in a sheet, or one from Android's file picker.
   Future<void> _add() async {
@@ -166,14 +173,16 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   }
 
   /// Adds [paths], one at a time. They're the user's own files, read where
-  /// they are, so no copies.
-  Future<void> _addPaths(List<String> paths) async {
+  /// they are, so no copies. [starting]: the ones the screen opened with.
+  Future<void> _addPaths(List<String> paths, {bool starting = false}) async {
     setState(() => _adding = true);
     try {
       for (final path in paths) {
         if (!mounted) return;
         final item = await _open(path, id: _nextId++, ownCopy: false);
-        if (item != null && mounted) setState(() => _items.add(item));
+        if (item == null || !mounted) continue;
+        if (starting) _startedWith.add(item.id);
+        setState(() => _items.add(item));
       }
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -273,7 +282,11 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
 
   Future<void> _rename() async {
     final name = await askPdfName(context, _name);
-    if (name != null && mounted) setState(() => _name = name);
+    if (name == null || name == _name || !mounted) return;
+    setState(() {
+      _name = name;
+      _renamed = true;
+    });
   }
 
   Future<void> _combine() async {

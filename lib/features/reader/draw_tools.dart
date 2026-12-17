@@ -28,6 +28,9 @@ class DrawTools extends ConsumerWidget {
   final VoidCallback onRedo;
   final VoidCallback onDone;
 
+  /// Seven buttons and the bar's edges.
+  static const _fullWidth = 7 * 48.0 + 2 * Tokens.space1;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -35,49 +38,71 @@ class DrawTools extends ConsumerWidget {
     final pen = ref.watch(penProvider);
     final pens = ref.read(penProvider.notifier);
     final mark = decor.barMark;
-    return Row(
-      children: [
-        const SizedBox(width: Tokens.space1),
-        IconButton(
-          isSelected: pen.tool == PenTool.pen,
-          icon: const Icon(Icons.edit_outlined),
-          selectedIcon: Icon(Icons.edit, color: mark),
-          tooltip: l10n.penTool,
-          onPressed: () => pens.setTool(PenTool.pen),
-        ),
-        IconButton(
-          isSelected: pen.tool == PenTool.eraser,
-          icon: EraserIcon(color: decor.onBar),
-          selectedIcon: EraserIcon(color: mark, filled: true),
-          tooltip: l10n.eraserTool,
-          onPressed: () => pens.setTool(PenTool.eraser),
-        ),
-        const Spacer(),
-        _Choice<PenColour>(
-          tooltip: l10n.penColourLabel(pen.colour.label(l10n)),
-          values: PenColour.values,
-          selected: pen.colour,
-          label: (c) => c.label(l10n),
-          picture: (c, outline) => _Swatch(color: c.color, outline: outline),
-          onSelected: pens.setColour,
-        ),
-        _Choice<PenWidth>(
-          tooltip: l10n.penWidthLabel(pen.width.label(l10n)),
-          values: PenWidth.values,
-          selected: pen.width,
-          label: (w) => w.label(l10n),
-          picture: (w, outline) => _Line(width: w, color: outline),
-          onSelected: pens.setWidth,
-        ),
-        const Spacer(),
-        UndoRedoButtons(history: history, onUndo: onUndo, onRedo: onRedo),
-        IconButton(
-          icon: const Icon(Icons.check),
-          tooltip: l10n.drawDone,
-          onPressed: onDone,
-        ),
-        const SizedBox(width: Tokens.space1),
-      ],
+    final tools = [
+      IconButton(
+        isSelected: pen.tool == PenTool.pen,
+        icon: const Icon(Icons.edit_outlined),
+        selectedIcon: Icon(Icons.edit, color: mark),
+        tooltip: l10n.penTool,
+        onPressed: () => pens.setTool(PenTool.pen),
+      ),
+      IconButton(
+        isSelected: pen.tool == PenTool.eraser,
+        icon: EraserIcon(color: decor.onBar),
+        selectedIcon: EraserIcon(color: mark, filled: true),
+        tooltip: l10n.eraserTool,
+        onPressed: () => pens.setTool(PenTool.eraser),
+      ),
+    ];
+    final choices = [
+      _Choice<PenColour>(
+        tooltip: l10n.penColourLabel(pen.colour.label(l10n)),
+        values: PenColour.values,
+        selected: pen.colour,
+        label: (c) => c.label(l10n),
+        picture: (c, outline) => _Swatch(color: c.color, outline: outline),
+        onSelected: pens.setColour,
+      ),
+      _Choice<PenWidth>(
+        tooltip: l10n.penWidthLabel(pen.width.label(l10n)),
+        values: PenWidth.values,
+        selected: pen.width,
+        label: (w) => w.label(l10n),
+        picture: (w, outline) => _Line(width: w, color: outline),
+        onSelected: pens.setWidth,
+      ),
+    ];
+    final undoRedo = UndoRedoButtons(
+      history: history,
+      onUndo: onUndo,
+      onRedo: onRedo,
+    );
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          const SizedBox(width: Tokens.space1),
+          if (box.maxWidth >= _fullWidth) ...[
+            ...tools,
+            const Spacer(),
+            ...choices,
+            const Spacer(),
+            undoRedo,
+          ] else
+            // A narrow screen: the tools slide sideways, Done stays put.
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [...tools, ...choices, undoRedo]),
+              ),
+            ),
+          IconButton(
+            icon: const Icon(Icons.check),
+            tooltip: l10n.drawDone,
+            onPressed: onDone,
+          ),
+          const SizedBox(width: Tokens.space1),
+        ],
+      ),
     );
   }
 }

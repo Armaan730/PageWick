@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/theme/page_colour.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/features/annotations/selection.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -100,6 +104,22 @@ void main() {
           expect(contrast(decor.onBarMark, decor.barMark), greaterThan(4.5));
           expect(contrast(decor.railTab, Colors.white), greaterThan(3));
           expect(contrast(decor.railGrip, decor.railTab), greaterThan(3));
+        });
+
+        // The outline round a selected mark, or the line either side of it.
+        test('the selection outline shows on every page colour', () {
+          final outline = scheme.primary;
+          for (final page in PageColour.values) {
+            final paper = page.apply(Colors.white);
+            expect(
+              math.max(
+                contrast(outline, paper),
+                contrast(outlineHalo(outline), paper),
+              ),
+              greaterThan(3),
+              reason: page.name,
+            );
+          }
         });
       });
     }

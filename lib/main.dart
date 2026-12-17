@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -13,6 +14,7 @@ import 'app/app.dart';
 import 'app/licenses.dart';
 import 'app/error_view.dart';
 import 'core/storage/app_storage.dart';
+import 'core/storage/leftovers.dart';
 import 'core/storage/settings_store.dart';
 import 'core/util/logger.dart';
 import 'features/updates/update_controller.dart';
@@ -40,6 +42,8 @@ Future<void> main() async {
       child: const PageWickApp(),
     ),
   );
+  // Not awaited: it only frees space, so it mustn't hold up the start.
+  unawaited(deleteLeftovers(supportDir, log: logger));
 }
 
 /// The updater runs only in the release app: GitHub's APK would install
