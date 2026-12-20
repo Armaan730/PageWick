@@ -103,9 +103,9 @@ PdfRect? _areaOf(Annotation a) {
       point.y - _noteReach,
     );
   }
-  final rects = decodeRects(a.geometry);
-  if (rects.isEmpty) return null;
-  return rects.reduce((all, line) => all.merge(line));
+  final lines = decodeLines(a.geometry);
+  if (lines.isEmpty) return null;
+  return lines.map((line) => line.box).reduce((all, box) => all.merge(box));
 }
 
 String? _blankToNull(String? text) {

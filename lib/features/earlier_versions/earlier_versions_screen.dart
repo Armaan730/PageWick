@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -270,7 +272,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
           SnackBar(content: Text(l10n.earlierVersionDeleted)),
         );
       },
-      failed: l10n.earlierVersionRestoreFailed,
+      failed: l10n.earlierVersionDeleteFailed,
       logAs: 'delete version',
     );
   }
@@ -290,14 +292,23 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
     if (!confirmed) return;
     await _run(
       () async {
+        // One that can't be deleted doesn't keep the others.
+        (Object, StackTrace)? failure;
         for (final backup in versions) {
-          await saver.deleteBackup(backup);
+          try {
+            await saver.deleteBackup(backup);
+          } on FileSystemException catch (e, stack) {
+            failure ??= (e, stack);
+          }
+        }
+        if (failure case (final e, final stack)) {
+          Error.throwWithStackTrace(e, stack);
         }
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.earlierVersionsDeletedAll)),
         );
       },
-      failed: l10n.earlierVersionRestoreFailed,
+      failed: l10n.earlierVersionsDeleteAllFailed,
       logAs: 'delete versions',
     );
   }

@@ -39,12 +39,12 @@ class _LetterRailState extends State<LetterRail> {
       builder: (context, constraints) {
         final letters = widget.letters;
         final count = letters.length;
-        if (count == 0) return const SizedBox.shrink();
-        final step = constraints.maxHeight.isFinite
-            ? (count * LetterRail.slotHeight / constraints.maxHeight)
-                  .ceil()
-                  .clamp(1, count)
-            : 1;
+        // How many letters fit, in whole slots.
+        final room = constraints.maxHeight.isFinite
+            ? constraints.maxHeight ~/ LetterRail.slotHeight
+            : count;
+        if (count == 0 || room == 0) return const SizedBox.shrink();
+        final step = (count / room).ceil();
         final slots = (count / step).ceil();
         final height = slots * LetterRail.slotHeight;
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import 'annotation_geometry.dart';
 import 'ink.dart';
 import 'text_marks.dart';
 
@@ -26,7 +27,7 @@ int? annotationAt(
     }
   }
   for (final mark in marks.reversed) {
-    for (final line in mark.lines) {
+    for (final TextLine(box: line) in mark.lines) {
       if (point.x >= line.left - reach &&
           point.x <= line.right + reach &&
           point.y >= line.bottom - reach &&
@@ -52,7 +53,7 @@ PdfRect? selectionBounds(
   }
   for (final mark in marks) {
     if (mark.id == id && mark.lines.isNotEmpty) {
-      return mark.lines.reduce((a, b) => a.merge(b));
+      return mark.lines.map((line) => line.box).reduce((a, b) => a.merge(b));
     }
   }
   return null;

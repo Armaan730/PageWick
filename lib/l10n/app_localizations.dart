@@ -205,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingBody.
   ///
   /// In en, this message translates to:
-  /// **'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.'**
+  /// **'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". Your files stay on your phone.'**
   String get onboardingBody;
 
   /// No description provided for @onboardingWithout.
@@ -1723,7 +1723,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTagline.
   ///
   /// In en, this message translates to:
-  /// **'A private PDF reader. No internet access, no tracking.'**
+  /// **'A private PDF reader. No tracking, and online only to check for updates, if you turn that on.'**
   String get aboutTagline;
 
   /// No description provided for @aboutVersion.
@@ -2974,6 +2974,12 @@ abstract class AppLocalizations {
   /// **'Version deleted'**
   String get earlierVersionDeleted;
 
+  /// No description provided for @earlierVersionDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete this version. It\'s still here.'**
+  String get earlierVersionDeleteFailed;
+
   /// No description provided for @earlierVersionsDeleteAll.
   ///
   /// In en, this message translates to:
@@ -2997,6 +3003,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earlier versions deleted'**
   String get earlierVersionsDeletedAll;
+
+  /// No description provided for @earlierVersionsDeleteAllFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some versions couldn\'t be deleted.'**
+  String get earlierVersionsDeleteAllFailed;
 
   /// Reader ⋮ menu and the Annotations list's Export menu: saves a new PDF in Documents/PageWick with the highlights, notes and drawings written into it, so other apps show them.
   ///

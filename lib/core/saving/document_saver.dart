@@ -379,7 +379,8 @@ class DocumentSaver {
   /// Puts [backup] back where its file was, with the library data it had.
   /// The version it replaces is backed up first, so this can be undone the
   /// same way; [backup] itself is then deleted, being the file again. If
-  /// the file is gone, it's put back all the same. Returns the file's path.
+  /// the file is gone, it's put back all the same, and so is its folder.
+  /// Returns the file's path.
   /// Throws [SaveFailed]; the current file is then untouched.
   Future<String> restore(DocumentBackup backup) async {
     final path = backup.originalPath;
@@ -391,6 +392,9 @@ class DocumentSaver {
     try {
       await _deleteQuietly(temp);
       try {
+        // The folder may have been deleted or renamed since. On a card that
+        // was taken out this fails, and the file isn't put back.
+        await temp.parent.create(recursive: true);
         await File(backup.file).copy(temp.path);
       } on FileSystemException catch (e) {
         throw _failureOf(e);
@@ -464,9 +468,12 @@ class DocumentSaver {
     return path;
   }
 
-  /// Deletes [backup] for good.
-  Future<void> deleteBackup(DocumentBackup backup) =>
-      _deleteQuietly(Directory(backup.folder));
+  /// Deletes [backup] for good. One that's already gone counts as deleted.
+  /// Throws [FileSystemException] when it can't be deleted.
+  Future<void> deleteBackup(DocumentBackup backup) async {
+    final folder = Directory(backup.folder);
+    if (await folder.exists()) await folder.delete(recursive: true);
+  }
 
   Future<void> _trimBackups() async {
     try {

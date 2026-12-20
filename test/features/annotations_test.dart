@@ -88,20 +88,40 @@ void main() {
 
   group('geometry', () {
     test('boxes come back as saved, to a hundredth of a point', () {
-      const boxes = [PdfRect(72, 712.123, 200.5, 700), PdfRect(1, 2, 3, 0)];
-      final saved = encodeRects(boxes);
+      const boxes = [
+        TextLine(PdfRect(72, 712.123, 200.5, 700)),
+        TextLine(PdfRect(1, 2, 3, 0)),
+      ];
+      final saved = encodeLines(boxes);
       expect(saved, '[[72,712.12,200.5,700],[1,2,3,0]]');
-      expect(decodeRects(saved), const [
-        PdfRect(72, 712.12, 200.5, 700),
-        PdfRect(1, 2, 3, 0),
+      expect(decodeLines(saved), const [
+        TextLine(PdfRect(72, 712.12, 200.5, 700)),
+        TextLine(PdfRect(1, 2, 3, 0)),
       ]);
     });
 
+    test('text turned on the page keeps which way it reads', () {
+      const lines = [TextLine(PdfRect(130, 200, 142, 100), 1)];
+      final saved = encodeLines(lines);
+      expect(saved, '[[130,200,142,100,1]]');
+      expect(decodeLines(saved), lines);
+    });
+
+    test('a line can be turned upright and back', () {
+      const box = PdfRect(130, 200, 142, 100);
+      for (var turns = 0; turns < 4; turns++) {
+        const reason = 'the same box again';
+        final upright = TextLine(box, turns).upright;
+        expect(upright.width, turns.isEven ? 12 : 100);
+        expect(TextLine.fromUpright(upright, turns).box, box, reason: reason);
+      }
+    });
+
     test('a damaged value gives no boxes rather than an error', () {
-      expect(decodeRects('not json'), isEmpty);
-      expect(decodeRects('{"a": 1}'), isEmpty);
-      expect(decodeRects('[[1, 2, 3]]'), isEmpty);
-      expect(decodeRects('[[1, 2, 3, "x"]]'), isEmpty);
+      expect(decodeLines('not json'), isEmpty);
+      expect(decodeLines('{"a": 1}'), isEmpty);
+      expect(decodeLines('[[1, 2, 3]]'), isEmpty);
+      expect(decodeLines('[[1, 2, 3, "x"]]'), isEmpty);
     });
   });
 
@@ -113,7 +133,7 @@ void main() {
       id: 1,
       kind: kind,
       color: defaultMarkColor(kind),
-      lines: [line],
+      lines: [TextLine(line)],
     );
 
     // The page drawn at its own size, 10 points from the top left.
@@ -143,13 +163,14 @@ void main() {
     test(
       'underline at the bottom of the line, strikethrough in the middle',
       () {
-        const line = PdfRect(72, 712, 200, 700);
+        const line = TextLine(PdfRect(72, 712, 200, 700));
         final under = underlineOf(line);
         final strike = strikeoutOf(line);
-        expect(under.bottom, line.bottom);
+        expect(under.bottom, line.box.bottom);
         expect(under.height, closeTo(0.84, 0.01)); // 7% of 12 points
         expect((strike.top + strike.bottom) / 2, closeTo(706, 0.001));
-        expect(underlineOf(const PdfRect(0, 100, 10, 0)).height, 3); // capped
+        // Capped for tall letters.
+        expect(underlineOf(const TextLine(PdfRect(0, 100, 10, 0))).height, 3);
       },
     );
 
@@ -165,7 +186,7 @@ void main() {
               id: 1,
               kind: kind,
               color: PenColour.black.color,
-              lines: const [PdfRect(72, 712, 200, 700)],
+              lines: const [TextLine(PdfRect(72, 712, 200, 700))],
             ),
           ], pageColour: pageColour);
         }
@@ -218,7 +239,9 @@ void main() {
       ]);
       expect(byPage.keys, [3]);
       expect(byPage[3]!.map((m) => m.id), [1, 2]);
-      expect(byPage[3]!.first.lines, const [PdfRect(72, 712, 200, 700)]);
+      expect(byPage[3]!.first.lines, const [
+        TextLine(PdfRect(72, 712, 200, 700)),
+      ]);
     });
   });
 
@@ -256,7 +279,11 @@ void main() {
           color: 0xFFFFDD55,
           pieces: [
             for (final page in pages)
-              MarkedText(page: page, lines: [_word(72, 200)], quote: quote),
+              MarkedText(
+                page: page,
+                lines: [TextLine(_word(72, 200))],
+                quote: quote,
+              ),
           ],
           at: at,
         );
@@ -269,7 +296,7 @@ void main() {
       expect(rows.map((r) => r.page), [4, 5]);
       expect(rows.first.quote, 'the end of a sentence');
       expect(rows.first.kind, AnnotationKind.highlight);
-      expect(decodeRects(rows.first.geometry), [_word(72, 200)]);
+      expect(decodeLines(rows.first.geometry), [TextLine(_word(72, 200))]);
       expect(rows.first.createdAt, at);
     });
 
@@ -281,7 +308,11 @@ void main() {
         color: 0xFF1E6FD9,
         pieces: const [
           MarkedText(page: 1, lines: []),
-          MarkedText(page: 2, lines: [PdfRect(1, 2, 3, 0)], quote: '   '),
+          MarkedText(
+            page: 2,
+            lines: [TextLine(PdfRect(1, 2, 3, 0))],
+            quote: '   ',
+          ),
         ],
         at: at,
       );

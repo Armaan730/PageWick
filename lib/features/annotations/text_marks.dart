@@ -34,15 +34,15 @@ class TextMark {
         id: annotation.id,
         kind: annotation.kind,
         color: Color(annotation.color),
-        lines: decodeRects(annotation.geometry),
+        lines: decodeLines(annotation.geometry),
       );
 
   final int id;
   final AnnotationKind kind;
   final Color color;
 
-  /// One box per line of marked text, in PDF page coordinates.
-  final List<PdfRect> lines;
+  /// The lines of marked text, in PDF page coordinates.
+  final List<TextLine> lines;
 }
 
 /// The text marks of a document, by page number, for the painter.
@@ -86,7 +86,7 @@ void paintTextMarks(
       final box = switch (mark.kind) {
         AnnotationKind.underline => underlineOf(line),
         AnnotationKind.strikeout => strikeoutOf(line),
-        _ => line,
+        _ => line.box,
       };
       canvas.drawRect(
         box.toRectInDocument(page: page, pageRect: pageRect),
@@ -96,19 +96,28 @@ void paintTextMarks(
   }
 }
 
-/// How thick an underline or strikethrough is on [line], in points.
-double _thickness(PdfRect line) =>
-    (line.height * 0.07).clamp(0.6, 3.0).toDouble();
+/// How thick an underline or strikethrough is on text as tall as [upright],
+/// in points.
+double _thickness(PdfRect upright) =>
+    (upright.height * 0.07).clamp(0.6, 3.0).toDouble();
 
-/// A line along the bottom of [line] (PDF coordinates: up is +y).
-PdfRect underlineOf(PdfRect line) {
-  final t = _thickness(line);
-  return PdfRect(line.left, line.bottom + t, line.right, line.bottom);
+/// A line under the text of [line], whichever way it reads on the page.
+PdfRect underlineOf(TextLine line) {
+  final box = line.upright;
+  final t = _thickness(box);
+  return TextLine.fromUpright(
+    PdfRect(box.left, box.bottom + t, box.right, box.bottom),
+    line.turns,
+  ).box;
 }
 
-/// A line through the middle of [line].
-PdfRect strikeoutOf(PdfRect line) {
-  final t = _thickness(line);
-  final middle = line.bottom + line.height / 2;
-  return PdfRect(line.left, middle + t / 2, line.right, middle - t / 2);
+/// A line through the middle of the text of [line].
+PdfRect strikeoutOf(TextLine line) {
+  final box = line.upright;
+  final t = _thickness(box);
+  final middle = box.bottom + box.height / 2;
+  return TextLine.fromUpright(
+    PdfRect(box.left, middle + t / 2, box.right, middle - t / 2),
+    line.turns,
+  ).box;
 }

@@ -206,6 +206,49 @@ writer = PdfWriter(clone_from=str(ocr_pdf))
 writer.pages[1].rotate(90)
 writer.write(str(ocr_pdf))
 
+# 4c) Text stored turned on the page, for underlines and strikethroughs: pages
+#     1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter
+#     turn clockwise, each with the /Rotate that shows it upright. Page 4 is
+#     ordinary text with a label running up its margin, and page 5 ordinary
+#     text with a /Rotate of 90, so it's shown on its side.
+turned_pdf = out / "turned-text.pdf"
+c = canvas.Canvas(str(turned_pdf), pagesize=A4)
+
+
+def turned_page(title, lines=6):
+    c.setFont("Helvetica-Bold", 24)
+    c.drawString(56, H - 90, title)
+    c.setFont("Helvetica", 14)
+    for line in range(lines):
+        c.drawString(56, H - 140 - line * 28, f"Line {line + 1} of text that reads upright once the page is turned.")
+
+
+for title, size, move, angle in [
+    ("Stored anticlockwise", (H, W), (H, 0), 90),
+    ("Stored upside down", (W, H), (W, H), 180),
+    ("Stored clockwise", (H, W), (0, W), -90),
+]:
+    c.setPageSize(size)
+    c.translate(*move)
+    c.rotate(angle)
+    turned_page(title)
+    c.showPage()
+c.setPageSize(A4)
+turned_page("A label up the margin")
+c.saveState()
+c.translate(36, 300)
+c.rotate(90)
+c.drawString(0, 0, "Label running up the margin")
+c.restoreState()
+c.showPage()
+turned_page("Shown on its side")
+c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(turned_pdf))
+for index, angle in [(0, 90), (1, 180), (2, 270), (4, 90)]:
+    writer.pages[index].rotate(angle)
+writer.write(str(turned_pdf))
+
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
 if "--large" in sys.argv:

@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — Lines follow text that's stored turned, and four small fixes
+
+- **A marked line knows which way its text reads** (`TextLine` in `annotation_geometry.dart`). A PDF can store a page's text sideways or upside down and add a `/Rotate` that shows it upright. Positions are kept on the unturned page, so an underline at the bottom of the box came out as a short stroke at the start of the words, or above them. The direction is worked out when text is marked, from its first letter to its last (`textLinesOf`), not from the page's rotation: a page turned in Organise has ordinary text and a rotation too. Words are also joined into lines in that direction. Recognised text goes the same way.
+- **Saved as a fifth number** in each box of `geometry`, only for turned text, so there's no migration and ordinary marks are stored as before. An older PageWick restoring a newer backup doesn't show the turned ones.
+- **Marks made before this stay as they were drawn.** Nothing saved says which way their text read. Hebrew and Arabic across the page are always taken as upright, because some PDFs keep their letters backwards.
+- **In an annotated copy** the drawn line is right; the box an app would redraw it from (QuadPoints) still lists its corners as the page is stored, so an app that redraws the annotation may move the line.
+- **Restoring an earlier version makes its folder again** if it was deleted. When that's refused (an SD card that was taken out), the message suggests *Save as copy*.
+- **`DocumentSaver.deleteBackup` throws** when the version can't be deleted. It used to fail silently, and the screen said "Version deleted".
+- **The letter rail counts whole letters that fit** before choosing how many to skip; rounding the two separately could make it a few pixels too tall.
+- **The first screen and About** no longer claim there's no internet access (the update check, if it's turned on).
+- Sample: `test_assets/turned-text.pdf`.
+
 ## 2026-12-19 — Notes have no colour chip
 
 - **The colour filter in the Annotations list leaves notes out.** Every note has the same yellow (`defaultNoteColor`), which isn't one of the named colours, so any PDF with a note had an "Other colour" chip that only repeated *Notes*. Choosing a colour now shows marks and drawings only.

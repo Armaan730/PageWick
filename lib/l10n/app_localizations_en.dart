@@ -66,7 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingBody =>
-      'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.';
+      'To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". Your files stay on your phone.';
 
   @override
   String get onboardingWithout =>
@@ -965,7 +965,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTagline =>
-      'A private PDF reader. No internet access, no tracking.';
+      'A private PDF reader. No tracking, and online only to check for updates, if you turn that on.';
 
   @override
   String aboutVersion(String version) {
@@ -1748,6 +1748,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get earlierVersionDeleted => 'Version deleted';
 
   @override
+  String get earlierVersionDeleteFailed =>
+      'Couldn\'t delete this version. It\'s still here.';
+
+  @override
   String get earlierVersionsDeleteAll => 'Delete all';
 
   @override
@@ -1767,6 +1771,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earlierVersionsDeletedAll => 'Earlier versions deleted';
+
+  @override
+  String get earlierVersionsDeleteAllFailed =>
+      'Some versions couldn\'t be deleted.';
 
   @override
   String get annotatedCopyMenu => 'Save a copy with annotations';

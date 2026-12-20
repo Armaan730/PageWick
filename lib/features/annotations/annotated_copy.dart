@@ -33,7 +33,7 @@ PdfMark? _markOf(Annotation a) {
     case AnnotationKind.highlight ||
         AnnotationKind.underline ||
         AnnotationKind.strikeout:
-      final lines = decodeRects(a.geometry);
+      final lines = decodeLines(a.geometry);
       if (lines.isEmpty) return null;
       return PdfMark(
         page: a.page,
@@ -46,13 +46,13 @@ PdfMark? _markOf(Annotation a) {
         opacity: a.kind == AnnotationKind.highlight
             ? exportedHighlightOpacity
             : 1,
-        textBoxes: lines,
+        textBoxes: [for (final line in lines) line.box],
         shapes: [
           for (final line in lines)
             switch (a.kind) {
               AnnotationKind.underline => underlineOf(line),
               AnnotationKind.strikeout => strikeoutOf(line),
-              _ => line,
+              _ => line.box,
             },
         ],
         text: a.note,

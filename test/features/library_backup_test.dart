@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/annotations/annotation_geometry.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/annotations/ink.dart';
 import 'package:pagewick/features/ocr/ocr_repository.dart';
@@ -228,7 +229,7 @@ void main() {
         pieces: const [
           MarkedText(
             page: 3,
-            lines: [PdfRect(72, 700, 300, 688)],
+            lines: [TextLine(PdfRect(72, 700, 300, 688))],
             quote: 'Marked',
           ),
         ],

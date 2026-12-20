@@ -52,12 +52,12 @@ void main() {
         _row(
           1,
           AnnotationKind.highlight,
-          encodeRects([line]),
+          encodeLines([const TextLine(line)]),
           color: 0xFFFFDD55,
           note: 'Why?',
         ),
-        _row(2, AnnotationKind.underline, encodeRects([line])),
-        _row(3, AnnotationKind.strikeout, encodeRects([line])),
+        _row(2, AnnotationKind.underline, encodeLines([const TextLine(line)])),
+        _row(3, AnnotationKind.strikeout, encodeLines([const TextLine(line)])),
       ]);
 
       expect(highlight.kind, PdfMarkKind.highlight);
@@ -78,6 +78,22 @@ void main() {
 
       expect(strikeout.kind, PdfMarkKind.strikeout);
       expect(strikeout.shapes.single.center.y, closeTo(694, 0.01));
+    });
+
+    test('text stored sideways: the line is under it, not at its end', () {
+      // Reads up the page, so "under" is the right side.
+      const line = PdfRect(130, 200, 142, 100);
+      final mark = pdfMarksOf([
+        _row(
+          1,
+          AnnotationKind.underline,
+          encodeLines([const TextLine(line, 1)]),
+        ),
+      ]).single;
+      expect(mark.textBoxes, [line]);
+      final under = mark.shapes.single;
+      expect((under.top, under.bottom, under.right), (200, 100, 142));
+      expect(under.width, closeTo(0.84, 0.01));
     });
 
     test('a note at its point, with its words', () {
@@ -167,7 +183,7 @@ void main() {
         kind: AnnotationKind.highlight,
         color: 0xFFFFDD55,
         pieces: const [
-          MarkedText(page: 1, lines: [PdfRect(72, 700, 300, 688)]),
+          MarkedText(page: 1, lines: [TextLine(PdfRect(72, 700, 300, 688))]),
         ],
         at: _at,
       );

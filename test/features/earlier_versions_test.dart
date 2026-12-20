@@ -18,6 +18,29 @@ import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
 
+/// [saver], except that the version of [stuck] can't be deleted.
+class _StuckSaver extends DocumentSaver {
+  _StuckSaver(DocumentSaver saver, {required this.stuck})
+    : super(
+        pdf: saver.pdf,
+        library: saver.library,
+        source: saver.source,
+        hashFile: saver.hashFile,
+        backupsDir: saver.backupsDir,
+        workDir: saver.workDir,
+      );
+
+  final String stuck;
+
+  @override
+  Future<void> deleteBackup(DocumentBackup backup) async {
+    if (backup.name == stuck) {
+      throw FileSystemException('Deletion failed', backup.folder);
+    }
+    await super.deleteBackup(backup);
+  }
+}
+
 void main() {
   group('versionFolder', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
@@ -248,6 +271,38 @@ void main() {
     );
 
     expect(book.readAsStringSync(), '%PDF v2');
+  });
+
+  testWidgets("a version that can't be deleted says so and stays listed", (
+    tester,
+  ) async {
+    saver = _StuckSaver(saver, stuck: 'Book.pdf');
+    await pumpVersions(tester);
+
+    await choose(tester, 'Book.pdf', 'Delete this version');
+    await tester.tap(find.text('Delete'));
+    await pumpUntilFound(
+      tester,
+      find.text("Couldn't delete this version. It's still here."),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Version deleted'), findsNothing);
+    expect(listed(tester), ['Notes.pdf', 'Book.pdf']);
+
+    // Delete all still deletes the others.
+    ScaffoldMessenger.of(tester.element(find.byType(EarlierVersionsScreen)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete all'));
+    await pumpUntilFound(
+      tester,
+      find.text("Some versions couldn't be deleted."),
+    );
+    await pumpUntil(tester, () => listed(tester).length == 1);
+    expect(listed(tester), ['Book.pdf']);
+    expect(find.text('Earlier versions deleted'), findsNothing);
   });
 
   testWidgets('with nothing kept, says what will be', (tester) async {

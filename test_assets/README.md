@@ -21,6 +21,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
 | `scanned-2.pdf` | Two pages that are only pictures of text, with no text layer (like a scan): search shows the "scanned PDF" message. |
 | `scanned-text.pdf` | Three scanned pages with readable text, for text recognition: page 1 upright, page 2 stored sideways with a /Rotate of 90 (shown upright), page 3 blank. |
+| `turned-text.pdf` | Text stored turned, for underlines: pages 1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter turn clockwise, each with the /Rotate that shows it upright. Page 4 has a label up its margin; page 5 is ordinary text shown on its side. |
 
 ## Still missing (from PLAN.md Phase 0, step 8)
 

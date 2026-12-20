@@ -706,9 +706,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         for (final range in ranges)
           MarkedText(
             page: range.pageNumber,
-            lines: mergeLineRects(
-              range.enumerateFragmentBoundingRects().map((f) => f.bounds),
-            ),
+            lines: textLinesOf(range),
             quote: keepText ? range.text : null,
           ),
       ];

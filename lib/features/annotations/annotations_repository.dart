@@ -7,12 +7,12 @@ import '../../core/storage/tables.dart';
 import 'annotation_geometry.dart';
 import 'ink.dart';
 
-/// Text marked on one page: its line boxes (PDF coordinates) and the text.
+/// Text marked on one page: its lines (PDF coordinates) and the text.
 class MarkedText {
   const MarkedText({required this.page, required this.lines, this.quote});
 
   final int page;
-  final List<PdfRect> lines;
+  final List<TextLine> lines;
 
   /// Null when the PDF doesn't allow copying its text.
   final String? quote;
@@ -59,7 +59,7 @@ class AnnotationsRepository {
                 page: piece.page,
                 kind: kind,
                 color: color,
-                geometry: encodeRects(piece.lines),
+                geometry: encodeLines(piece.lines),
                 quote: Value(quote == null || quote.isEmpty ? null : quote),
                 createdAt: at,
                 updatedAt: at,

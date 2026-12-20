@@ -34,7 +34,7 @@ Annotation _mark(
   page: page,
   kind: kind,
   color: defaultMarkColor(kind).toARGB32(),
-  geometry: encodeRects(lines),
+  geometry: encodeLines([for (final line in lines) TextLine(line)]),
   quote: quote,
   note: note,
   createdAt: _at,

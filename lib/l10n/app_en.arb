@@ -18,7 +18,7 @@
   "debugThrowAsyncError": "Throw an async error",
   "debugAsyncErrorThrown": "Async error thrown. Check the log.",
   "onboardingTitle": "Let PageWick find your PDFs",
-  "onboardingBody": "To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". It never connects to the internet, so your files stay on your phone.",
+  "onboardingBody": "To show every PDF on your phone and open them where they are, PageWick needs \"All files access\". Your files stay on your phone.",
   "onboardingWithout": "You can skip this. PDFs you open from other apps, like Files, Gmail or WhatsApp, still work.",
   "onboardingAllow": "Allow access",
   "onboardingNotNow": "Not now",
@@ -555,7 +555,7 @@
   "delete": "Delete",
   "importedDeleted": "Copy deleted",
   "aboutTitle": "About",
-  "aboutTagline": "A private PDF reader. No internet access, no tracking.",
+  "aboutTagline": "A private PDF reader. No tracking, and online only to check for updates, if you turn that on.",
   "aboutVersion": "Version {version}",
   "@aboutVersion": {
     "placeholders": {
@@ -1041,6 +1041,7 @@
   "earlierVersionDeleteTitle": "Delete this version?",
   "earlierVersionDeleteBody": "It can't be brought back.",
   "earlierVersionDeleted": "Version deleted",
+  "earlierVersionDeleteFailed": "Couldn't delete this version. It's still here.",
   "earlierVersionsDeleteAll": "Delete all",
   "earlierVersionsDeleteAllTitle": "Delete all earlier versions?",
   "earlierVersionsDeleteAllBody": "{count, plural, =1{This deletes 1 version and frees {size}. It can't be brought back.} other{This deletes {count} versions and frees {size}. They can't be brought back.}}",
@@ -1055,6 +1056,7 @@
     }
   },
   "earlierVersionsDeletedAll": "Earlier versions deleted",
+  "earlierVersionsDeleteAllFailed": "Some versions couldn't be deleted.",
   "annotatedCopyMenu": "Save a copy with annotations",
   "@annotatedCopyMenu": {
     "description": "Reader ⋮ menu and the Annotations list's Export menu: saves a new PDF in Documents/PageWick with the highlights, notes and drawings written into it, so other apps show them."

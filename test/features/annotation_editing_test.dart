@@ -45,7 +45,7 @@ Annotation _row(
       geometry ??
       (kind == AnnotationKind.ink
           ? encodeInk(3, const [PdfPoint(100, 500), PdfPoint(200, 500)])
-          : encodeRects(const [PdfRect(72, 700, 300, 688)])),
+          : encodeLines(const [TextLine(PdfRect(72, 700, 300, 688))])),
   quote: kind == AnnotationKind.ink ? null : 'Marked',
   note: note,
   createdAt: _at,
@@ -230,7 +230,10 @@ void main() {
       id: 1,
       kind: AnnotationKind.highlight,
       color: const Color(_yellow),
-      lines: const [PdfRect(72, 700, 300, 688), PdfRect(72, 686, 200, 674)],
+      lines: const [
+        TextLine(PdfRect(72, 700, 300, 688)),
+        TextLine(PdfRect(72, 686, 200, 674)),
+      ],
     );
     final stroke = InkStroke(
       id: 2,

@@ -624,6 +624,27 @@ void main() {
         expect((await library.findByHash('%PDF v1'))!.lastPage, 3);
       });
 
+      test('a file whose folder is gone too is put back in it', () async {
+        final folder = Directory(p.join(dir.path, 'Taxes', '2025'))
+          ..createSync(recursive: true);
+        final file = File(p.join(folder.path, 'Book.pdf'))
+          ..writeAsStringSync('%PDF v1');
+        await saver().replace(
+          path: file.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: writeV2,
+        );
+        final backup = (await saver().backups()).single;
+        folder.parent.deleteSync(recursive: true);
+
+        expect(await saver().restore(backup), file.path);
+
+        expect(file.readAsStringSync(), '%PDF v1');
+        expect(folder.listSync(), hasLength(1)); // no temp file left
+        expect(await saver().backups(), isEmpty);
+      });
+
       test('a failed restore leaves the file and the versions alone', () async {
         final backup = await saveOver();
         File(backup.file).deleteSync(); // can't be copied
@@ -672,6 +693,8 @@ void main() {
         await saver().deleteBackup(backup);
         expect(await saver().backups(), isEmpty);
         expect(original.readAsStringSync(), '%PDF v2');
+        // Already gone: nothing left to do.
+        await saver().deleteBackup(backup);
       });
     });
 
