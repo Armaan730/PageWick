@@ -41,3 +41,14 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
    **The APK must be named `PageWick-x.y.z.apk` and the tag `vx.y.z`:** the in-app updater looks for exactly that asset on the latest release and compares the tag with its own version. Don't mark the release as a pre-release or draft, or `releases/latest` won't return it (that's also how to publish a test release nobody gets offered).
 8. **Check the release page:** download the APK on the phone from GitHub and install it once, as a new user would. On a phone with the previous release and update checks on, Settings → Check for updates should offer the new version and install it over the old one.
+
+## README pictures
+
+The three showcase pictures in `docs/images/` are screenshots from the Android emulator, composed by a script. Redo them when a release changes how the screens look.
+
+1. **Sample books.** `python tool/make_readme_books.py assets/fonts <dir>` makes seven public-domain books. Push them to the emulator as `Books/` (Pride and Prejudice, Alice in Wonderland, Frankenstein, The Time Machine), `Documents/Philosophy/` (Meditations, The Art of War) and `Download/` (Moby Dick), with nothing else on it: move the test samples aside and put them back afterwards. Then rescan: `adb shell content call --method scan_volume --uri content://media --arg external_primary`.
+2. **App.** `flutter build apk --profile` (no debug banner), install it, `adb shell pm clear com.armaan730.pagewick.debug`, and grant file access with `adb shell appops set com.armaan730.pagewick.debug MANAGE_EXTERNAL_STORAGE allow`.
+3. **Clean status bar.** `adb shell settings put global sysui_demo_allowed 1`, then broadcast `com.android.systemui.demo` with `enter`, `clock -e hhmm 0930`, `battery -e level 100`, and `notifications -e visible false`. Finish with `exit`.
+4. **Library.** Open each book at a different page, star four, and leave Pride and Prejudice last. On its first chapter page, add a highlight, a red underline with a comment, a sticky note, a pen circle and a bookmark. Back steps back through *Go to page* jumps, so after a jump, leave with the Home key and reopen the app.
+5. **Screenshots** (1080 × 2400, `adb exec-out screencap -p`), named as at the bottom of `tool/make_showcase.py`: Desk blotter in green leather, light theme for Home, All PDFs as a grid, the annotated page, its Annotations list and Organise pages with two turned pages selected; dark theme for the same page in Night, the Style sheet and the Page colour sheet; Material in Slate blue, light theme, for Home.
+6. **Compose.** `python tool/make_showcase.py <screenshots> assets/fonts docs/images`. Then put the emulator's settings and samples back.

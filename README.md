@@ -19,9 +19,9 @@ Open source, private by design, built with Flutter and PDFium.
 <br>
 
 <a id="look-inside"></a>
-<img src="docs/images/showcase.png" width="100%" alt="Three PageWick screens: the Recent list with Favourites and reading progress, a bookmarked page in the calm reader with its edge page rail, and the Night page colour with the dark theme">
+<img src="docs/images/showcase.png" width="100%" alt="Three PageWick screens: Home with Continue reading, Favourites and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
 
-<sub><i>Recent library &amp; reading progress · Calm reader with page rail · Dark theme with Night page colour</i></sub>
+<sub><i>Home with Continue reading and tools · Highlights, notes and drawing · Night reading in the dark theme</i></sub>
 
 </div>
 
@@ -37,6 +37,8 @@ Open source, private by design, built with Flutter and PDFium.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
 - **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
 - **Easy on the eyes** — Light, dark, and fully black themes; six page colours, from *Normal* and *Sepia* to *Night* and *Black*; and two styles, *Desk blotter* in five leathers and *Material* in six colours.
+
+<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Desk blotter's five leathers; and the six page colours, from Normal to Black"></p>
 
 ### ✍️ Highlights, Notes & Drawing
 - **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change.
@@ -55,6 +57,8 @@ Open source, private by design, built with Flutter and PDFium.
 - **Print, share and save** — Print through Android's print dialog, send the PDF to another app, or save a page as an image.
 - **Tidy your files** — Select several PDFs to combine them, share them, move them to another folder (with Undo; they keep their place, stars and annotations), or delete them to the phone's trash for 30 days.
 - **Your library, backed up** — Save *Recent*, your favourites, bookmarks, annotations, and reading positions to a `.zip`, and restore it on a new phone.
+
+<p align="center"><img src="docs/images/showcase-tools.png" width="100%" alt="Three PageWick screens: All PDFs as a grid of first pages with stars and reading progress; Organise pages with two turned pages selected; and the list of a book's annotations, filtered by kind and colour"></p>
 
 > [!TIP]
 > **Accessibility & layout:** PageWick is checked with TalkBack and at 200% text size, and lays out cleanly for tablets and landscape.
