@@ -19,6 +19,7 @@ import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/ocr/ocr_repository.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/opening/password_dialog.dart';
 import 'package:pagewick/features/organise/organise_pages_screen.dart';
@@ -684,12 +685,15 @@ Future<void> _start(
     // A phone with Google Play services: New PDF is a menu, and the New PDF
     // screen has Scan more pages.
     scanner: FakeScanner(available: true),
-    // The reader's menu follows the document's annotations, and drift's live
-    // queries never close on the test clock. One, so its row is checked.
+    // The reader's menu follows the document's annotations and recognised
+    // pages, and drift's live queries never close on the test clock. One of
+    // each, so their rows are checked.
     overrides: [
       annotationsProvider.overrideWith(
         (ref, hash) => Stream.value([_highlight]),
       ),
+      recognisedPageCountProvider.overrideWith((ref, hash) => Stream.value(1)),
+      recognisedTextCountProvider.overrideWith((ref, hash) => Stream.value(1)),
     ],
     storage: _storageWithAVersion(),
     // As many pages as the document the reader's tools are given.

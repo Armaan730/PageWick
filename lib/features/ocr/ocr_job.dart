@@ -18,7 +18,11 @@ sealed class OcrProgress {
 
 /// Not started, or finished and acknowledged.
 final class OcrIdle extends OcrProgress {
-  const OcrIdle();
+  const OcrIdle({this.left});
+
+  /// How many pages are still unread, when the job has been through the
+  /// document since it was opened; otherwise null.
+  final int? left;
 }
 
 /// Reading page [done] + 1 of [total]. [total] is 0 while working out which
@@ -31,13 +35,15 @@ final class OcrRunning extends OcrProgress {
 }
 
 /// Finished: [read] pages were read, text was found on [withText] of them,
-/// and [failed] couldn't be read. [cancelled] when the user stopped it,
+/// and [failed] couldn't be read; [left] are still unread, the failed ones
+/// among them, or null when it stopped before knowing. [cancelled] when the user stopped it,
 /// [gaveUp] when it stopped because page after page failed.
 final class OcrDone extends OcrProgress {
   const OcrDone({
     required this.read,
     required this.withText,
     required this.failed,
+    this.left,
     this.cancelled = false,
     this.gaveUp = false,
   });
@@ -45,6 +51,7 @@ final class OcrDone extends OcrProgress {
   final int read;
   final int withText;
   final int failed;
+  final int? left;
   final bool cancelled;
   final bool gaveUp;
 
@@ -78,7 +85,7 @@ class OcrJob extends Notifier<OcrProgress> {
 
   /// Back to [OcrIdle] once the result has been shown.
   void acknowledge() {
-    if (state is OcrDone) state = const OcrIdle();
+    if (state case OcrDone(:final left)) state = OcrIdle(left: left);
   }
 
   Future<void> start() async {
@@ -120,6 +127,7 @@ class OcrJob extends Notifier<OcrProgress> {
           read: read,
           withText: withText,
           failed: failed,
+          left: pages.length - read,
           cancelled: true,
         );
       }
@@ -148,6 +156,7 @@ class OcrJob extends Notifier<OcrProgress> {
             read: read,
             withText: withText,
             failed: failed,
+            left: pages.length - read,
             cancelled: true,
           );
         }
@@ -159,18 +168,20 @@ class OcrJob extends Notifier<OcrProgress> {
             read: read,
             withText: withText,
             failed: failed,
+            left: pages.length - read,
             gaveUp: true,
           );
         }
       }
     }
-    _finish(read: read, withText: withText, failed: failed);
+    _finish(read: read, withText: withText, failed: failed, left: failed);
   }
 
   void _finish({
     int read = 0,
     int withText = 0,
     int failed = 0,
+    int? left,
     bool cancelled = false,
     bool gaveUp = false,
   }) {
@@ -179,6 +190,7 @@ class OcrJob extends Notifier<OcrProgress> {
       read: read,
       withText: withText,
       failed: failed,
+      left: left,
       cancelled: cancelled,
       gaveUp: gaveUp,
     );
@@ -188,22 +200,45 @@ class OcrJob extends Notifier<OcrProgress> {
 final ocrJobProvider = NotifierProvider.autoDispose
     .family<OcrJob, OcrProgress, OpenedDocument>(OcrJob.new);
 
-/// Whether the reader offers *Recognise text* for [document]: a scanned PDF
-/// (no text found when it was opened), a recogniser on this phone, pages
-/// not read yet, and not reading them already.
-bool canRecogniseText(WidgetRef ref, OpenedDocument document) {
-  if (document.pdf.hasTextLayer) return false;
+/// Whether a page of a document has nothing to search or copy: no text of
+/// its own, and not read by the job yet. Checked again when pages are read.
+final pageNeedsReadingProvider = FutureProvider.autoDispose
+    .family<bool, (OpenedDocument, int)>((ref, key) async {
+      final (document, page) = key;
+      ref.watch(recognisedPageCountProvider(document.hash));
+      final read = await ref
+          .watch(ocrRepositoryProvider)
+          .recognisedPages(document.hash);
+      if (read.contains(page)) return false;
+      return !await ref
+          .watch(pdfServiceProvider)
+          .pageHasText(document.pdf.document, page);
+    });
+
+/// Whether the reader offers *Recognise text* for [document], with page
+/// [page] in view: a recogniser on this phone, pages left to read, and not
+/// reading them already.
+///
+/// Which pages of a PDF need reading is only known once the job has looked
+/// at them all. Before that, a scanned PDF (no text found when it was
+/// opened) is offered it until every page is read, and one that has text is
+/// offered it on a page without any.
+bool canRecogniseText(WidgetRef ref, OpenedDocument document, int page) {
   if (ref.watch(ocrAvailableProvider).value != true) return false;
-  if (ref.watch(ocrJobProvider(document)) is OcrRunning) return false;
+  final progress = ref.watch(ocrJobProvider(document));
+  if (progress is OcrRunning) return false;
+  if (progress case OcrIdle(:final left?)) return left > 0;
+  if (document.pdf.hasTextLayer) {
+    return ref.watch(pageNeedsReadingProvider((document, page))).value ?? false;
+  }
   final read = ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0;
   return read < document.pdf.pageCount;
 }
 
-/// Whether the reader offers *Save a searchable copy* for [document]: a
-/// scanned PDF with pages read, and not reading more just now.
+/// Whether the reader offers *Save a searchable copy* for [document]: text
+/// was found on some of its pages, and it isn't reading more just now.
 bool canSaveSearchableCopy(WidgetRef ref, OpenedDocument document) {
-  if (document.pdf.hasTextLayer) return false;
   if (ref.watch(ocrJobProvider(document)) is OcrRunning) return false;
-  final read = ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0;
-  return read > 0;
+  final found = ref.watch(recognisedTextCountProvider(document.hash)).value;
+  return (found ?? 0) > 0;
 }

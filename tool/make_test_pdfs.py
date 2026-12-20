@@ -206,6 +206,33 @@ writer = PdfWriter(clone_from=str(ocr_pdf))
 writer.pages[1].rotate(90)
 writer.write(str(ocr_pdf))
 
+# 4b2) Part typed, part scanned: pages 1 and 3 are ordinary text, page 2 is a
+#      scan and page 4 a scan stored sideways, as when a signed or photographed
+#      page is put into a typed document.
+c = canvas.Canvas(str(out / "part-scanned.pdf"), pagesize=A4)
+for n, scan in [
+    (1, None),
+    (2, (scan_page("Site visit"), A4)),
+    (3, None),
+    (4, (scan_page("Signed form", sideways=True), landscape(A4))),
+]:
+    if scan:
+        img, size = scan
+        c.setPageSize(size)
+        c.drawImage(ImageReader(img), 0, 0, width=size[0], height=size[1])
+    else:
+        c.setPageSize(A4)
+        c.setFont("Helvetica-Bold", 24)
+        c.drawString(56, H - 90, f"Typed page {n}")
+        c.setFont("Helvetica", 12)
+        for line in range(12):
+            c.drawString(56, H - 130 - line * 20, f"Line {line + 1} of the typed report on page {n}.")
+    c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(out / "part-scanned.pdf"))
+writer.pages[3].rotate(90)
+writer.write(str(out / "part-scanned.pdf"))
+
 # 4c) Text stored turned on the page, for underlines and strikethroughs: pages
 #     1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter
 #     turn clockwise, each with the /Rotate that shows it upright. Page 4 is

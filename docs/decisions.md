@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — Recognise text in PDFs that are part typed, part scanned
+
+- **Offered on a page that has no text** (`pageNeedsReadingProvider` in `ocr_job.dart`). Opening a PDF only checks a few of its pages for text, and checking all of them would slow down every long book, so the ⋮ menu looks at the page in view. The job itself already skipped typed pages.
+- **The job remembers how many pages are left** (`OcrIdle.left`), so after Cancel it's offered on every page until the rest are read, and goes away when there are none. Once the reader is closed, it's the page in view again.
+- **Recognised text now loads for every PDF,** not only those with no text at all, so search, selection and marks work on the scanned pages of a typed document.
+- ***Save a searchable copy* follows the pages where text was found,** not the pages read: a typed book with blank pages would otherwise have been offered a copy with nothing added.
+- **Known limits:** a scanned page with a little text of its own (a stamp or page number added by software) counts as typed, and *Recognise text* on Home still lists only PDFs with no text at all.
+- **No *Recognise again* with a finer scan.** Measured on the emulator with the real recogniser: 20 scans, Times and Arial from 5 to 10 pt, scanned at 200 and 300 dpi. Drawing the page at 200, 300 or 400 dpi read between 95% and 100% of the words, with no size better. 200 dpi stays. What small print loses, it has lost in the scan.
+- Sample: `test_assets/part-scanned.pdf`.
+
 ## 2026-12-20 — Extra frames when the screen settles
 
 - **The problem, on the user's phone only** (Redmi K20 Pro, a custom Android 17 build that draws with Mesa): PageWick was black after leaving the scanner and reopening it, and after unlocking, and *Scan with camera* was missing from Home. Nothing had crashed, and Home was complete underneath: the screen measured 100% black until something made PageWick draw again, then it was right. The phone holds back the last frames until others are drawn, and Flutter draws only when something changes.

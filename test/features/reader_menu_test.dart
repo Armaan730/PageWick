@@ -53,6 +53,7 @@ Future<List<String>> _open(
   bool earlierVersions = false,
   bool canRecognise = false,
   int recognisedPages = 0,
+  Set<int> typedPages = const {},
   AnnotationHistory? history,
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -61,6 +62,7 @@ Future<List<String>> _open(
   await pumpApp(
     tester,
     ocr: FakeOcr(available: canRecognise),
+    pdf: FakePdfService()..pagesWithText = typedPages,
     overrides: [
       annotationsProvider.overrideWith(
         (ref, hash) => Stream.value([if (annotated) _highlight]),
@@ -69,6 +71,9 @@ Future<List<String>> _open(
         (ref, path) async => earlierVersions,
       ),
       recognisedPageCountProvider.overrideWith(
+        (ref, hash) => Stream.value(recognisedPages),
+      ),
+      recognisedTextCountProvider.overrideWith(
         (ref, hash) => Stream.value(recognisedPages),
       ),
     ],
@@ -175,6 +180,17 @@ void main() {
       find.descendant(of: _sheet, matching: find.byType(Scrollable)),
     );
     expect(scroll.position.maxScrollExtent, 0);
+  });
+
+  testWidgets('a PDF with text is offered recognition on a page without any', (
+    tester,
+  ) async {
+    await _open(tester, canRecognise: true, typedPages: {2, 3});
+    expect(_inSheet('Recognise text'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(tester, canRecognise: true, typedPages: {1});
+    expect(_inSheet('Recognise text'), findsNothing);
   });
 
   testWidgets('a command closes the sheet and runs once', (tester) async {

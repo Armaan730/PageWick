@@ -241,7 +241,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            recognisedPageCountProvider('scan')
+            recognisedTextCountProvider('scan')
                 .overrideWith((ref) => Stream.value(recognised)),
             if (running)
               ocrJobProvider(document)
@@ -259,11 +259,11 @@ void main() {
       return offer;
     }
 
-    testWidgets('not before a page is recognised', (tester) async {
+    testWidgets('not before text is found on a page', (tester) async {
       expect(await offered(tester, scan(), recognised: 0), isFalse);
     });
 
-    testWidgets('once a page is recognised', (tester) async {
+    testWidgets('once text is found on a page', (tester) async {
       expect(await offered(tester, scan(), recognised: 1), isTrue);
     });
 
@@ -274,10 +274,10 @@ void main() {
       );
     });
 
-    testWidgets('not for a PDF with text of its own', (tester) async {
+    testWidgets('for a PDF with some typed pages too', (tester) async {
       expect(
         await offered(tester, scan(hasTextLayer: true), recognised: 1),
-        isFalse,
+        isTrue,
       );
     });
   });

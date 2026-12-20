@@ -2,6 +2,11 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Text recognition
+- *Recognise text* now works in PDFs that mix typed and scanned pages. Open a page without text and it's in the ⋮ menu; it reads only the pages that need it. Then you can search, select and copy their text, and *Save a searchable copy* for other apps.
+
 ## 1.6.1 (2026-12-20)
 
 ### Fixes

@@ -99,6 +99,9 @@ class ReaderMenuSheet extends ConsumerWidget {
       annotationsProvider(document.hash)
           .select((annotations) => annotations.value?.isNotEmpty ?? false),
     );
+    final page = ref.watch(
+      readerProvider(document).select((s) => s.pageNumber),
+    );
     return SafeArea(
       top: false,
       child: Column(
@@ -117,7 +120,7 @@ class ReaderMenuSheet extends ConsumerWidget {
                   _Heading(l10n.menuView),
                   _ViewControls(document: document),
                   _Heading(l10n.menuPages),
-                  if (canRecogniseText(ref, document))
+                  if (canRecogniseText(ref, document, page))
                     _MenuRow(
                       icon: Icons.document_scanner_outlined,
                       label: l10n.ocrMenu,

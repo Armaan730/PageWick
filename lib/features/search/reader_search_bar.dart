@@ -76,7 +76,8 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
     final searchable =
         document.pdf.hasTextLayer ||
         (ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0) > 0;
-    final canRecognise = !searchable && canRecogniseText(ref, document);
+    // With no text anywhere it's the same on every page.
+    final canRecognise = !searchable && canRecogniseText(ref, document, 1);
     final text = Theme.of(context).textTheme.bodyLarge;
     // The bar may be dark (the blotter's frame): text, hint, cursor and
     // buttons all take the bar's colours.

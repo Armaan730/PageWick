@@ -36,17 +36,18 @@ OcrImage _words(String text) => OcrImage(
   ],
 );
 
-OpenedDocument _scan({int pages = 5}) => OpenedDocument(
-  hash: 'scan',
-  path: '/docs/scan.pdf',
-  displayName: 'scan.pdf',
-  pdf: OpenedPdf(
-    FakePdfDocument(pageCount: pages),
-    pageCount: pages,
-    isEncrypted: false,
-    hasTextLayer: false,
-  ),
-);
+OpenedDocument _scan({int pages = 5, bool hasTextLayer = false}) =>
+    OpenedDocument(
+      hash: 'scan',
+      path: '/docs/scan.pdf',
+      displayName: 'scan.pdf',
+      pdf: OpenedPdf(
+        FakePdfDocument(pageCount: pages),
+        pageCount: pages,
+        isEncrypted: false,
+        hasTextLayer: hasTextLayer,
+      ),
+    );
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -198,7 +199,7 @@ void main() {
 
         final stopped = seen.last as OcrDone;
         expect(stopped.cancelled, isTrue);
-        expect(stopped.read, 1);
+        expect((stopped.read, stopped.left), (1, 4));
         expect(await repository().recognisedPages('scan'), {1});
 
         await job().start();
@@ -214,6 +215,7 @@ void main() {
 
       final done = seen.last as OcrDone;
       expect((done.read, done.failed, done.gaveUp), (3, 2, false));
+      expect(done.left, 2);
       expect(await repository().recognisedPages('scan'), {1, 3, 5});
     });
 
@@ -235,6 +237,7 @@ void main() {
 
       final done = seen.last as OcrDone;
       expect((done.read, done.failed, done.gaveUp), (0, 3, true));
+      expect(done.left, 5);
       expect(ocr.asked, hasLength(OcrJob.giveUpAfter));
     });
 
@@ -247,6 +250,119 @@ void main() {
       await running;
       expect(ocr.asked, hasLength(1));
     });
+  });
+
+  group('Recognise text is offered', () {
+    late AppDatabase db;
+    late FakePdfService pdf;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      pdf = FakePdfService()..pagesWithText = {1, 3};
+    });
+
+    /// Shows whether it's offered on [page], with the job at [progress].
+    Future<bool> offered(
+      WidgetTester tester,
+      OpenedDocument document,
+      int page, {
+      OcrProgress progress = const OcrIdle(),
+      Set<int> read = const {},
+      bool available = true,
+    }) async {
+      final repository = OcrRepository(db);
+      for (final page in read) {
+        await repository.save(
+          'scan',
+          RecognisedPage(page: page, lines: const []),
+          engine: 'fake',
+          at: DateTime(2026),
+        );
+      }
+      late bool offer;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            pdfServiceProvider.overrideWithValue(pdf),
+            ocrServiceProvider.overrideWithValue(FakeOcr(available: available)),
+            ocrJobProvider(document)
+                .overrideWith(() => _StandInJob(document, progress)),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              offer = canRecogniseText(ref, document, page);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Let the database's streams close.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      return offer;
+    }
+
+    tearDown(() => db.close());
+
+    testWidgets('part typed: on a page without text', (tester) async {
+      final mixed = _scan(hasTextLayer: true);
+      expect(await offered(tester, mixed, 2), isTrue);
+      expect(await offered(tester, mixed, 1), isFalse);
+      expect(await offered(tester, mixed, 2, available: false), isFalse);
+    });
+
+    testWidgets('part typed: not on a page read already', (tester) async {
+      final mixed = _scan(hasTextLayer: true);
+      expect(await offered(tester, mixed, 2, read: {2}), isFalse);
+      expect(await offered(tester, mixed, 4), isTrue);
+    });
+
+    testWidgets('a page that can\'t be checked: not offered', (tester) async {
+      pdf.textCheckFails = {2};
+      expect(await offered(tester, _scan(hasTextLayer: true), 2), isFalse);
+    });
+
+    testWidgets('after Cancel: on every page, while some are left', (
+      tester,
+    ) async {
+      final mixed = _scan(hasTextLayer: true);
+      const left = OcrIdle(left: 1);
+      expect(await offered(tester, mixed, 1, progress: left), isTrue);
+      const done = OcrIdle(left: 0);
+      expect(await offered(tester, mixed, 2, progress: done), isFalse);
+      expect(await offered(tester, _scan(), 2, progress: done), isFalse);
+      const running = OcrRunning(0, 2);
+      expect(await offered(tester, mixed, 2, progress: running), isFalse);
+    });
+
+    testWidgets('a scanned PDF: on any page until all are read', (
+      tester,
+    ) async {
+      expect(await offered(tester, _scan(pages: 2), 1), isTrue);
+      expect(await offered(tester, _scan(pages: 2), 1, read: {1, 2}), isFalse);
+    });
+  });
+
+  test('pages with text are counted apart from blank ones', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = OcrRepository(db);
+    final lines = recognisedPageOf(
+      _words('One'),
+      FakePdfDocument().pages[0],
+    ).lines;
+    for (final (page, found) in [(1, lines), (2, const <OcrLine>[])]) {
+      await repository.save(
+        'scan',
+        RecognisedPage(page: page, lines: found),
+        engine: 'fake',
+        at: DateTime(2026),
+      );
+    }
+    expect(await repository.watchCount('scan').first, 2);
+    expect(await repository.watchCount('scan', withText: true).first, 1);
   });
 
   test('what it says when it has finished', () {
@@ -345,12 +461,14 @@ void main() {
 
 /// A job whose progress the test sets.
 class _StandInJob extends OcrJob {
-  _StandInJob(super.document);
+  _StandInJob(super.document, [this.first = const OcrIdle()]);
+
+  final OcrProgress first;
 
   bool cancelled = false;
 
   @override
-  OcrProgress build() => const OcrIdle();
+  OcrProgress build() => first;
 
   void show(OcrProgress progress) => state = progress;
 

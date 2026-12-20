@@ -98,7 +98,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// these, so rotating four times returns exactly to them.
   late final List<PdfPage> _originalPages;
 
-  /// Recognised pages of a scanned PDF, as pages that have its text
+  /// Scanned pages whose text has been recognised, as pages that have its text
   /// (`RecognisedTextPage`), by page number. Made once each, so that
   /// putting them in doesn't change the other pages.
   final _textPages = <int, PdfPage>{};
@@ -237,7 +237,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Starting a search is one jump: Back returns to where reading was.
   bool _searchJumpRecorded = false;
 
-  /// Recognises the text of a scanned document (`ocr_job.dart`).
+  /// Recognises the text of scanned pages (`ocr_job.dart`).
   late final OcrJob _ocrJob;
 
   @override
@@ -293,16 +293,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _ocrJob.acknowledge();
     });
     _ocrJob = ref.read(ocrJobProvider(widget.document).notifier);
-    // A scanned PDF's recognised text: its pages are given it as soon as
-    // they're read, now or by the job, so text can be selected, copied and
-    // searched there.
-    if (!widget.document.pdf.hasTextLayer) {
-      ref.listenManual(
-        recognisedPageCountProvider(widget.document.hash),
-        (_, _) => _loadRecognisedText(),
-        fireImmediately: true,
-      );
-    }
+    // Recognised text: scanned pages are given it as soon as they're read,
+    // now or by the job, so text can be selected, copied and searched there.
+    ref.listenManual(
+      recognisedPageCountProvider(widget.document.hash),
+      (_, _) => _loadRecognisedText(),
+      fireImmediately: true,
+    );
     // After the first page is on screen, so it never delays reading.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _makeThumbnail();

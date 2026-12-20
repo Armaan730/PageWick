@@ -23,12 +23,15 @@ class OcrRepository {
       row.read(_db.ocrPages.page)!,
   };
 
-  /// How many pages of [hash] have been read. Updates live.
-  Stream<int> watchCount(String hash) {
+  /// How many pages of [hash] have been read, or with [withText] only those
+  /// where text was found. Updates live.
+  Stream<int> watchCount(String hash, {bool withText = false}) {
     final count = _db.ocrPages.page.count();
+    var which = _db.ocrPages.hash.equals(hash);
+    if (withText) which = which & _db.ocrPages.content.equals('').not();
     return (_db.selectOnly(_db.ocrPages)
           ..addColumns([count])
-          ..where(_db.ocrPages.hash.equals(hash)))
+          ..where(which))
         .map((row) => row.read(count) ?? 0)
         .watchSingle();
   }
@@ -84,4 +87,11 @@ final ocrRepositoryProvider = Provider<OcrRepository>(
 final recognisedPageCountProvider = StreamProvider.autoDispose
     .family<int, String>(
       (ref, hash) => ref.watch(ocrRepositoryProvider).watchCount(hash),
+    );
+
+/// How many of those pages text was found on. Updates live.
+final recognisedTextCountProvider = StreamProvider.autoDispose
+    .family<int, String>(
+      (ref, hash) =>
+          ref.watch(ocrRepositoryProvider).watchCount(hash, withText: true),
     );
