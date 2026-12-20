@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11. `signatures` is SignatureStore's folder. -->
+<full-backup-content>
+    <exclude domain="file" path="signatures/" />
+</full-backup-content>

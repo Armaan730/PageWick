@@ -56,6 +56,7 @@ class ReaderViewer extends ConsumerWidget {
     required this.onMarkText,
     required this.buildPageOverlays,
     required this.onPageTap,
+    required this.isSigning,
   });
 
   final OpenedDocument document;
@@ -79,6 +80,10 @@ class ReaderViewer extends ConsumerWidget {
   /// A tap on a page (not on a link or a note). Returns true when the screen
   /// used it, for example to place a note; otherwise the bars toggle.
   final PageTapCallback onPageTap;
+
+  /// Whether something is being placed on the pages to sign them: a tap on
+  /// a link then counts as a tap on the page, and selected text has no menu.
+  final bool Function() isSigning;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,6 +113,7 @@ class ReaderViewer extends ConsumerWidget {
       onMarkText: onMarkText,
       buildPageOverlays: buildPageOverlays,
       onPageTap: onPageTap,
+      isSigning: isSigning,
       mode: mode,
       fit: fit,
       twoPages: twoPages,
@@ -131,6 +137,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.onMarkText,
     required this.buildPageOverlays,
     required this.onPageTap,
+    required this.isSigning,
     required this.mode,
     required this.fit,
     required this.twoPages,
@@ -159,6 +166,10 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   /// A tap on a page (not on a link or a note). Returns true when the screen
   /// used it, for example to place a note; otherwise the bars toggle.
   final PageTapCallback onPageTap;
+
+  /// Whether something is being placed on the pages to sign them: a tap on
+  /// a link then counts as a tap on the page, and selected text has no menu.
+  final bool Function() isSigning;
   final ScrollMode mode;
   final ReaderFit fit;
   final bool twoPages;
@@ -246,6 +257,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     BuildContext context,
     PdfViewerContextMenuBuilderParams params,
   ) {
+    if (widget.isSigning()) return null;
     final selection = params.textSelectionDelegate;
     final items = selectionMenuItems(
       AppLocalizations.of(context),
@@ -318,7 +330,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   /// nowhere is passed on as a tap on the page.
   void _onLinkTap(PdfLink link) {
     if (_touchStoppedMotion) return;
-    if (_goesSomewhere(link)) return widget.onLinkTap(link);
+    if (_goesSomewhere(link) && !widget.isSigning()) {
+      return widget.onLinkTap(link);
+    }
     final down = _lastDown;
     final position = down == null ? null : _controller.globalToDocument(down);
     if (position != null) _onPageTap(context, _controller, position);

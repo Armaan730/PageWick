@@ -27,6 +27,8 @@ import 'package:pagewick/features/library/recent_list.dart';
 import 'package:pagewick/features/new_pdf/photo_pdf_maker.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/organise/organise_pages_screen.dart';
+import 'package:pagewick/features/sign/signature.dart';
+import 'package:pagewick/features/sign/signature_store.dart';
 import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_controller.dart';
 import 'package:pagewick/features/updates/update_source.dart';
@@ -542,6 +544,32 @@ class FakePdfService implements PdfService {
     _written[path] = _written[sourcePath] ?? pageCount;
     await File(path).writeAsString('%PDF-1.7 searchable ${pages.length}');
   }
+
+  /// Every [writeStamped] call: the stamps and the password it was given.
+  final stamped = <(List<PdfStamp>, String?)>[];
+
+  /// Set to make [writeStamped] throw.
+  Object? stampError;
+
+  @override
+  Future<void> writeStamped(
+    String sourcePath,
+    String path,
+    List<PdfStamp> stamps, {
+    String? password,
+  }) async {
+    if (stampError case final error?) throw error;
+    stamped.add((stamps, password));
+    _written[path] = _written[sourcePath] ?? pageCount;
+    await File(path).writeAsString('%PDF-1.7 signed ${stamps.length}');
+  }
+
+  /// What [hasDigitalSignature] says.
+  bool digitallySigned = false;
+
+  @override
+  Future<bool> hasDigitalSignature(String path, {String? password}) async =>
+      digitallySigned;
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {
@@ -575,6 +603,26 @@ class FakePdfPage extends Fake implements PdfPage {
   final double height;
   @override
   PdfPageRotation get rotation => PdfPageRotation.none;
+}
+
+/// Saved signatures in memory: the real file never finishes on the test
+/// clock.
+class FakeSignatureStore implements SignatureStore {
+  FakeSignatureStore([this.saved = const []]);
+
+  List<Signature> saved;
+
+  /// Set to make [save] throw.
+  Object? error;
+
+  @override
+  Future<List<Signature>> load() async => saved;
+
+  @override
+  Future<void> save(List<Signature> signatures) async {
+    if (error case final error?) throw error;
+    saved = signatures;
+  }
 }
 
 /// A small file that passes the %PDF- check, in a fresh temp folder.
@@ -669,6 +717,8 @@ Future<SharedPreferences> pumpApp(
   ScannerService? scanner,
   // Text recognition; none unless a test passes one.
   OcrService? ocr,
+  // Saved signatures; none unless a test passes some.
+  SignatureStore? signatures,
   // What each folder holds, by path; [sampleEntries] for every folder if
   // null.
   Map<String, List<FolderEntry>>? folders,
@@ -726,6 +776,9 @@ Future<SharedPreferences> pumpApp(
           photoPdfMakerProvider.overrideWithValue(photoPdfMaker),
         scannerServiceProvider.overrideWithValue(scanner ?? FakeScanner()),
         ocrServiceProvider.overrideWithValue(ocr ?? FakeOcr(available: false)),
+        signatureStoreProvider.overrideWithValue(
+          signatures ?? FakeSignatureStore(),
+        ),
         // No PDFium in tests: PDFs and their pages are fakes.
         pdfServiceProvider.overrideWithValue(pdfService),
         pageThumbnailProvider.overrideWithValue(

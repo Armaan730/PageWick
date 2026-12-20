@@ -162,9 +162,20 @@ bool strokeTouches(InkStroke stroke, PdfPoint point, double radius) {
   return false;
 }
 
+/// A smooth line through [points] (two or more): a curve from the middle of
+/// each segment to the next, bending at each point. `stamp_writer.dart`
+/// writes the same curve into a PDF.
+Path smoothPath(List<Offset> points) {
+  final path = Path()..moveTo(points[0].dx, points[0].dy);
+  for (var i = 1; i < points.length - 1; i++) {
+    final mid = (points[i] + points[i + 1]) / 2;
+    path.quadraticBezierTo(points[i].dx, points[i].dy, mid.dx, mid.dy);
+  }
+  return path..lineTo(points.last.dx, points.last.dy);
+}
+
 /// Draws [strokes] on a page shown at [pageRect] (the viewer's page paint
-/// callback). The line runs smoothly through the points: a curve from the
-/// middle of each segment to the next, bending at each point.
+/// callback), as smooth lines ([smoothPath]).
 ///
 /// The ink goes through the page's colour ([pageColour]) as if it were
 /// printed on the page: black ink turns light on a Night page, and a red
@@ -196,12 +207,6 @@ void paintInk(
       );
       continue;
     }
-    final path = Path()..moveTo(points[0].dx, points[0].dy);
-    for (var i = 1; i < points.length - 1; i++) {
-      final mid = (points[i] + points[i + 1]) / 2;
-      path.quadraticBezierTo(points[i].dx, points[i].dy, mid.dx, mid.dy);
-    }
-    path.lineTo(points.last.dx, points.last.dy);
-    canvas.drawPath(path, paint);
+    canvas.drawPath(smoothPath(points), paint);
   }
 }

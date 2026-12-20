@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — Sign a PDF
+
+Not in PLAN.md; the user chose it after v1.6.1 and approved the drawn screens first.
+
+- **A picture of handwriting, not a certificate.** It does what signing a printed form does. A certificate signature needs keys, trust lists and a signing library, and few forms people get on a phone ask for one. The README and the changelog say which kind it is.
+- **Part of the page, not an annotation** (`writeStampedPdf` in `lib/core/pdf/stamp_writer.dart`: PDFium page objects, on pdfrx's worker). Every app and printer shows it, and none offers to drag it off. The strokes stay lines, so they're sharp at any size.
+- **Always a copy:** "Form (signed).pdf" in Documents/PageWick, through `DocumentSaver.saveCopy`, with the bookmarks, annotations and recognised text. There's no *Save* over the original: an unsigned form is worth keeping, and a signature can't be taken off again.
+- **Placed with a tap, then moved.** The tapped spot is the line, and the signature sits on it the way it sat on the pad's line. Placed stamps are painted with the page; only the selected one has a frame (`SigningLayer`), so scrolling and zooming stay the viewer's. With TalkBack the signature goes in the middle of the page and is moved with actions, since tapping an exact spot isn't possible.
+- **Saved signatures are one file** in the app's own storage (`signatures/signatures.json`), not in the database, so library backups can't contain them. Android's own backup is on by default for every app and would have copied the file to the user's Google account, so `data_extraction_rules.xml` and `backup_rules.xml` leave that folder out. Moving to a new phone means drawing it again.
+- **A PDF already signed with a certificate** gets a warning: the changed copy breaks that signature. An empty signature field doesn't count.
+- **PDFs that forbid changes are refused,** as for searchable copies. A PDF that allows filling forms but not changes is refused too, since this writes on the page.
+- **The date** is text in Helvetica with the month in words ("20 December 2026"), so day and month can't be mixed up.
+- Samples: `test_assets/form.pdf` and `test_assets/signed-digitally.pdf`. Copies signed on the emulator were drawn with pdf.js too: everything is in the same place on the upright, sideways and cropped pages.
+
 ## 2026-12-20 — Recognise text in PDFs that are part typed, part scanned
 
 - **Offered on a page that has no text** (`pageNeedsReadingProvider` in `ocr_job.dart`). Opening a PDF only checks a few of its pages for text, and checking all of them would slow down every long book, so the ⋮ menu looks at the page in view. The job itself already skipped typed pages.

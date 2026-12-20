@@ -4,6 +4,12 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
+### Sign a PDF
+- *Sign* in the reader's ⋮ menu: draw your signature or initials with a finger, tap where they go, then move or resize them. Today's date can go on the page too.
+- *Save* makes a signed copy in Documents/PageWick, ready to share. The original isn't changed.
+- A signature can be kept for next time. It stays on your phone, and out of library backups and Android's own backup.
+- This is a picture of your handwriting, as on paper, not a digital signature with a certificate. If a PDF already has one of those, PageWick tells you before you add yours.
+
 ### Text recognition
 - *Recognise text* now works in PDFs that mix typed and scanned pages. Open a page without text and it's in the ⋮ menu; it reads only the pages that need it. Then you can search, select and copy their text, and *Save a searchable copy* for other apps.
 

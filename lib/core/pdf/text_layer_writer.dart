@@ -264,7 +264,6 @@ wordPlacement(PdfRect box, int turns) {
 
 /// [text] with only the characters Helvetica can write in a PDF
 /// (Windows-1252).
-@visibleForTesting
 String latinText(String text) =>
     String.fromCharCodes(text.runes.where(_isLatin));
 

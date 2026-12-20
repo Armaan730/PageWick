@@ -143,6 +143,16 @@ class ReaderController extends Notifier<ReaderState> {
 
   void toggleBars() => state = state.copyWith(barsVisible: !state.barsVisible);
 
+  /// Puts the other tools away and shows the bars, for signing (which has
+  /// bars of its own in their place).
+  void clearForSigning() => state = state.copyWith(
+    barsVisible: true,
+    searchOpen: false,
+    placingNote: false,
+    drawing: false,
+    selected: null,
+  );
+
   void setSearchOpen(bool open) =>
       state = state.copyWith(searchOpen: open, barsVisible: true);
 

@@ -276,6 +276,86 @@ for index, angle in [(0, 90), (1, 180), (2, 270), (4, 90)]:
     writer.pages[index].rotate(angle)
 writer.write(str(turned_pdf))
 
+# Two PDFs for Sign. "form.pdf" is a form to sign: page 1 has signature and
+# date lines, page 2 the same but stored sideways with the /Rotate that shows
+# it upright, and page 3 a CropBox that hides a margin, so its corner isn't at
+# 0, 0. "signed-digitally.pdf" has one field with a (made-up) certificate
+# signature and one still empty.
+from pypdf.generic import (
+    ArrayObject,
+    ByteStringObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+    TextStringObject,
+)
+
+form_pdf = out / "form.pdf"
+
+
+def form_page(c, title):
+    c.setFont("Helvetica-Bold", 20)
+    c.drawString(72, H - 100, title)
+    c.setFont("Helvetica", 12)
+    c.drawString(72, H - 140, "By signing below, both sides agree to the clauses above.")
+    for y, who in [(300, "Tenant"), (180, "Landlord")]:
+        c.line(72, y, 300, y)
+        c.line(360, y, 520, y)
+        c.setFont("Helvetica", 10)
+        c.drawString(72, y - 14, who)
+        c.drawString(360, y - 14, "Date")
+
+
+c = canvas.Canvas(str(form_pdf), pagesize=A4)
+form_page(c, "Rental agreement")
+c.showPage()
+c.setPageSize((H, W))
+c.translate(H, 0)
+c.rotate(90)
+form_page(c, "Stored sideways")
+c.showPage()
+c.setPageSize(A4)
+form_page(c, "Cropped margins")
+c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(form_pdf))
+writer.pages[1].rotate(90)
+writer.pages[2].cropbox.lower_left = (40, 60)
+writer.pages[2].cropbox.upper_right = (W - 40, H - 60)
+writer.write(str(form_pdf))
+
+signed_pdf = out / "signed-digitally.pdf"
+c = canvas.Canvas(str(signed_pdf), pagesize=A4)
+form_page(c, "Signed with a certificate")
+c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(signed_pdf))
+fields = ArrayObject()
+for name, signed in [("Tenant", True), ("Landlord", False)]:
+    field = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Widget"),
+        NameObject("/FT"): NameObject("/Sig"),
+        NameObject("/T"): TextStringObject(name),
+        NameObject("/Rect"): ArrayObject([NumberObject(0)] * 4),
+        NameObject("/F"): NumberObject(132),
+    })
+    if signed:
+        field[NameObject("/V")] = writer._add_object(DictionaryObject({
+            NameObject("/Type"): NameObject("/Sig"),
+            NameObject("/Filter"): NameObject("/Adobe.PPKLite"),
+            NameObject("/SubFilter"): NameObject("/adbe.pkcs7.detached"),
+            NameObject("/ByteRange"): ArrayObject([NumberObject(0)] * 4),
+            NameObject("/Contents"): ByteStringObject(bytes(range(32))),
+        }))
+    fields.append(writer._add_object(field))
+writer.pages[0][NameObject("/Annots")] = fields
+writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
+    NameObject("/Fields"): fields,
+    NameObject("/SigFlags"): NumberObject(3),
+})
+writer.write(str(signed_pdf))
+
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
 if "--large" in sys.argv:

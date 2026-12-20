@@ -23,6 +23,7 @@ class ReaderMenuActions {
     required this.onRedo,
     required this.onShowInfo,
     required this.onRecogniseText,
+    required this.onSign,
     required this.onOrganise,
     required this.onExtract,
     required this.onCombine,
@@ -40,6 +41,7 @@ class ReaderMenuActions {
 
   /// Shown only for a scanned document with pages left to read.
   final VoidCallback onRecogniseText;
+  final VoidCallback onSign;
   final VoidCallback onOrganise;
   final VoidCallback onExtract;
   final VoidCallback onCombine;
@@ -126,6 +128,11 @@ class ReaderMenuSheet extends ConsumerWidget {
                       label: l10n.ocrMenu,
                       action: actions.onRecogniseText,
                     ),
+                  _MenuRow(
+                    icon: Icons.gesture,
+                    label: l10n.signMenu,
+                    action: actions.onSign,
+                  ),
                   _MenuRow(
                     icon: Icons.dashboard_customize_outlined,
                     label: l10n.organiseMenu,

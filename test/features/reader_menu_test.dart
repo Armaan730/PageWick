@@ -90,6 +90,7 @@ Future<List<String>> _open(
       onRedo: log('redo'),
       onShowInfo: log('info'),
       onRecogniseText: log('recognise'),
+      onSign: log('sign'),
       onOrganise: log('organise'),
       onExtract: log('extract'),
       onCombine: log('combine'),
@@ -134,6 +135,7 @@ void main() {
       'Page 1 of 12',
       'View',
       'Pages',
+      'Sign',
       'Organise pages',
       'Extract or split pages',
       'Combine with other PDFs',
@@ -195,6 +197,7 @@ void main() {
 
   testWidgets('a command closes the sheet and runs once', (tester) async {
     for (final (label, name) in [
+      ('Sign', 'sign'),
       ('Organise pages', 'organise'),
       ('Extract or split pages', 'extract'),
       ('Combine with other PDFs', 'combine'),

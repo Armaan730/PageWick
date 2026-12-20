@@ -2270,4 +2270,206 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newPdfScanMoreShort => 'Scan more';
+
+  @override
+  String get signMenu => 'Sign';
+
+  @override
+  String get signStop => 'Stop signing';
+
+  @override
+  String get signPickTitle => 'What do you want to add?';
+
+  @override
+  String get signSignature => 'Signature';
+
+  @override
+  String get signInitials => 'Initials';
+
+  @override
+  String get signDate => 'Date';
+
+  @override
+  String get signToday => 'Today\'s date';
+
+  @override
+  String get signDrawAnother => 'Draw another';
+
+  @override
+  String get signDrawNew => 'Draw a signature';
+
+  @override
+  String get signPickNote =>
+      'Hold a signature to delete it. They stay in PageWick on this phone, and aren\'t in library backups.';
+
+  @override
+  String get signDrawSignature => 'Draw your signature';
+
+  @override
+  String get signDrawInitials => 'Draw your initials';
+
+  @override
+  String get signPad => 'Drawing area';
+
+  @override
+  String get signPadSignature => 'Sign here with your finger';
+
+  @override
+  String get signPadInitials => 'Write your initials here';
+
+  @override
+  String get signInkBlack => 'Black ink';
+
+  @override
+  String get signInkBlue => 'Blue ink';
+
+  @override
+  String get signPenFine => 'Fine pen';
+
+  @override
+  String get signPenMedium => 'Medium pen';
+
+  @override
+  String get signPenBold => 'Bold pen';
+
+  @override
+  String get signClear => 'Clear';
+
+  @override
+  String get signTurnPhone => 'Turn the phone sideways for more room.';
+
+  @override
+  String get signKeep => 'Keep it for next time';
+
+  @override
+  String get signKeepDetail => 'In PageWick, on this phone only.';
+
+  @override
+  String get signKept => 'Kept for next time';
+
+  @override
+  String get signNothingDrawn => 'Nothing drawn yet';
+
+  @override
+  String get signSignatureReady => 'Signature ready';
+
+  @override
+  String get signInitialsReady => 'Initials ready';
+
+  @override
+  String get signNext => 'Next, tap where it goes';
+
+  @override
+  String get signUse => 'Use it';
+
+  @override
+  String get signDiscardDrawing => 'Discard this drawing?';
+
+  @override
+  String get signTapTitle => 'Tap where it goes';
+
+  @override
+  String get signTapDetail => 'You can move it after';
+
+  @override
+  String get signBack => 'Back';
+
+  @override
+  String get signMoveHint => 'Drag to move it';
+
+  @override
+  String get signResizeHint => 'Pull the corner to resize';
+
+  @override
+  String signAdded(int count) {
+    return '$count added';
+  }
+
+  @override
+  String get signTapOneHint => 'Tap one to change it';
+
+  @override
+  String get signAddMore => 'Add more';
+
+  @override
+  String get signSave => 'Save';
+
+  @override
+  String get signSaving => 'Saving the signed copy…';
+
+  @override
+  String get signSavedTitle => 'Signed copy saved';
+
+  @override
+  String get signSavedWhere =>
+      'In Documents/PageWick. The original is unchanged.';
+
+  @override
+  String get signFailed => 'Couldn\'t save the signed copy.';
+
+  @override
+  String get signKeepFailed =>
+      'Couldn\'t keep this signature for next time. You can still use it now.';
+
+  @override
+  String get signRemove => 'Remove';
+
+  @override
+  String signItemLabel(String what, int page) {
+    return '$what on page $page';
+  }
+
+  @override
+  String get signMoveUp => 'Move up';
+
+  @override
+  String get signMoveDown => 'Move down';
+
+  @override
+  String get signMoveLeft => 'Move left';
+
+  @override
+  String get signMoveRight => 'Move right';
+
+  @override
+  String get signLarger => 'Larger';
+
+  @override
+  String get signSmaller => 'Smaller';
+
+  @override
+  String get signForbiddenTitle => 'This PDF can\'t be signed';
+
+  @override
+  String get signForbiddenBody =>
+      'Its author has turned off changes, so PageWick can\'t add a signature to it.';
+
+  @override
+  String get signCertificateTitle => 'Already signed digitally';
+
+  @override
+  String get signCertificateBody =>
+      'This PDF has a certificate signature. Adding yours makes a copy where that one no longer counts. The original keeps it.';
+
+  @override
+  String get signCertificateGo => 'Sign a copy';
+
+  @override
+  String get signLeaveTitle => 'Stop without saving?';
+
+  @override
+  String get signLeaveBody =>
+      'What you added to the pages isn\'t in a PDF yet.';
+
+  @override
+  String get signLeaveStop => 'Stop';
+
+  @override
+  String get signDeleteTitle => 'Delete this signature?';
+
+  @override
+  String get signDeleteBody => 'PDFs you\'ve already signed with it keep it.';
+
+  @override
+  String get dialogOk => 'OK';
 }

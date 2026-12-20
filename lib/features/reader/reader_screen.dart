@@ -50,6 +50,15 @@ import '../search/reader_search_bar.dart';
 import '../search/search_status.dart';
 import '../settings/keep_screen_on_provider.dart';
 import '../settings/reading_defaults_provider.dart';
+import '../sign/draw_signature_screen.dart';
+import '../sign/pick_stamp_sheet.dart';
+import '../sign/signature_store.dart';
+import '../sign/signed_copy.dart';
+import '../sign/signed_sheet.dart';
+import '../sign/signing.dart';
+import '../sign/signing_bars.dart';
+import '../sign/signing_layer.dart';
+import '../sign/stamps.dart';
 import '../split/extract_pages_screen.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
@@ -240,6 +249,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Recognises the text of scanned pages (`ocr_job.dart`).
   late final OcrJob _ocrJob;
 
+  /// Told when the pages move on screen, for the frame round a signature.
+  final _view = _ViewMoves();
+
   @override
   void initState() {
     super.initState();
@@ -293,6 +305,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _ocrJob.acknowledge();
     });
     _ocrJob = ref.read(ocrJobProvider(widget.document).notifier);
+    // Signatures being placed: kept while the reader is open, and painted on
+    // the pages whenever one is added, moved or removed.
+    ref.listenManual(signingProvider(widget.document), (_, _) => _repaint());
     // Recognised text: scanned pages are given it as soon as they're read,
     // now or by the job, so text can be selected, copied and searched there.
     ref.listenManual(
@@ -362,6 +377,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _searcher.value?.dispose();
     _searcher.dispose();
     _drawHint.dispose();
+    _view.dispose();
     _history.dispose();
     // Before the document goes: the page being read is dropped.
     _ocrJob.cancel();
@@ -455,6 +471,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// of a build, when the search bar can't be told; so the searcher is
   /// swapped once that frame is done.
   void _onViewerChanged() {
+    _view.moved();
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -576,6 +593,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (strokes.isNotEmpty) {
       paintInk(canvas, pageRect, page, strokes, pageColour: pageColour);
     }
+    paintStamps(
+      canvas,
+      pageRect,
+      Size(page.width, page.height),
+      ref
+          .read(signingProvider(widget.document))
+          .placed
+          .where((placed) => placed.page == number),
+      pageColour: pageColour,
+    );
     final selected = ref.read(readerProvider(widget.document)).selected;
     if (selected == null) return;
     final bounds = selectionBounds(
@@ -772,6 +799,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       documentPosition,
       useDocumentLayoutCoordinates: true,
     );
+    if (ref.read(signingProvider(widget.document)).active) {
+      _onSigningTap(hit);
+      return true;
+    }
     if (state.placingNote) {
       // Between pages: keep waiting for a tap on one.
       if (hit == null) return true;
@@ -789,6 +820,254 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       return true;
     }
     return false;
+  }
+
+  SigningController get _signing =>
+      ref.read(signingProvider(widget.document).notifier);
+
+  /// Sign (⋮ menu): a signature already saved or today's date from a list,
+  /// or a new one drawn when there's none, then a tap puts it on the page.
+  Future<void> _sign() async {
+    final l10n = AppLocalizations.of(context);
+    final document = widget.document;
+    if (!document.pdf.allowsChanging) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.signForbiddenTitle),
+          content: Text(l10n.signForbiddenBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.dialogOk),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    final saved = ref.read(savedSignaturesProvider.future);
+    var certified = false;
+    try {
+      certified = await ref
+          .read(pdfServiceProvider)
+          .hasDigitalSignature(document.path, password: document.password);
+    } on Object catch (e, stack) {
+      // Only the warning is lost; saving says if the file can't be read.
+      _logger.error(e, stack, context: 'look for a digital signature');
+    }
+    if (!mounted) return;
+    if (certified) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.signCertificateTitle),
+          content: Text(l10n.signCertificateBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.signCertificateGo),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    final none = (await saved).isEmpty;
+    if (!mounted) return;
+    final drawn = ref.read(signingProvider(document)).unsaved;
+    await (none && drawn.isEmpty ? _drawSignature() : _pickStamp());
+  }
+
+  /// The list of signatures. Closing it without choosing changes nothing.
+  Future<void> _pickStamp() async {
+    final choice = await showPickStampSheet(context, document: widget.document);
+    if (choice == null || !mounted) return;
+    final stamp = choice.stamp;
+    stamp == null ? await _drawSignature() : _hold(stamp);
+  }
+
+  Future<void> _drawSignature() async {
+    final l10n = AppLocalizations.of(context);
+    final drawn = await Navigator.of(context).push<DrawnSignature>(
+      MaterialPageRoute(builder: (_) => const DrawSignatureScreen()),
+    );
+    if (drawn == null || !mounted) return;
+    final signature = drawn.signature;
+    var kept = false;
+    if (drawn.keep) {
+      try {
+        await ref.read(savedSignaturesProvider.notifier).add(signature);
+        kept = true;
+      } on Object catch (e, stack) {
+        _logger.error(e, stack, context: 'keep signature');
+        _messenger.showSnackBar(SnackBar(content: Text(l10n.signKeepFailed)));
+      }
+      if (!mounted) return;
+    }
+    if (!kept) _signing.remember(signature);
+    _hold(SignatureStamp(signature));
+  }
+
+  /// Waits for the tap that places [stamp]. With TalkBack, tapping a spot on
+  /// the page is hard, so it goes in the middle of the page being read and
+  /// is moved from there with TalkBack's actions.
+  void _hold(Stamp stamp) {
+    _reader.clearForSigning();
+    _signing.hold(stamp);
+    if (!MediaQuery.accessibleNavigationOf(context)) return;
+    final number = ref.read(readerProvider(widget.document)).pageNumber;
+    final size = _shownSize(number);
+    _signing.place(number, size, size.center(Offset.zero));
+  }
+
+  /// Page [number]'s size in points, turned as it's shown.
+  Size _shownSize(int number) {
+    final page = widget.document.pdf.document.pages[number - 1];
+    return Size(page.width, page.height);
+  }
+
+  /// A tap while signing: places what's held, or selects the signature
+  /// there. [hit] is null between pages.
+  void _onSigningTap(PdfPageHitTestResult? hit) {
+    final state = ref.read(signingProvider(widget.document));
+    if (state.saving) return;
+    if (hit == null) {
+      if (state.holding == null) _signing.select(null);
+      return;
+    }
+    final number = hit.page.pageNumber;
+    final at = hit.offset.toOffset(page: hit.page);
+    if (state.holding != null) {
+      _signing.place(number, _shownSize(number), at);
+      return;
+    }
+    // The last one put there lies on top. A little slack: a date is low.
+    final slack = _shownSize(number).shortestSide * 0.02;
+    final index = state.placed.lastIndexWhere(
+      (one) => one.page == number && one.rect.inflate(slack).contains(at),
+    );
+    _signing.select(index < 0 ? null : index);
+  }
+
+  /// Where a placed signature is on screen, in the signing layer.
+  Rect? _stampOnScreen(PlacedStamp placed) {
+    final controller = _viewerController.value;
+    if (controller == null || !controller.isReady) return null;
+    final layouts = controller.layout.pageLayouts;
+    if (placed.page > layouts.length) return null;
+    final page = layouts[placed.page - 1];
+    final scale = page.width / _shownSize(placed.page).width;
+    return Rect.fromPoints(
+      controller.documentToLocal(page.topLeft + placed.rect.topLeft * scale),
+      controller.documentToLocal(
+        page.topLeft + placed.rect.bottomRight * scale,
+      ),
+    );
+  }
+
+  /// Takes one off. After the last one, the list is offered again.
+  void _removeStamp(int index) {
+    _signing.remove(index);
+    if (ref.read(signingProvider(widget.document)).active) return;
+    _pickStamp();
+  }
+
+  /// Back while signing: first lets go of what's held, then leaves.
+  void _backFromSigning() {
+    final state = ref.read(signingProvider(widget.document));
+    if (state.saving) return;
+    if (state.holding != null) return _signing.letGo();
+    _leaveSigning();
+  }
+
+  /// Back to reading, asking first if something placed would be lost.
+  Future<void> _leaveSigning() async {
+    final state = ref.read(signingProvider(widget.document));
+    if (state.saving) return;
+    if (state.placed.isEmpty) return _signing.stop();
+    final l10n = AppLocalizations.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.signLeaveTitle),
+        content: Text(l10n.signLeaveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.signLeaveStop),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) _signing.stop();
+  }
+
+  /// Saves the signed copy and says where it is. If that fails, what was
+  /// placed stays, so it can be tried again.
+  Future<void> _saveSigned() async {
+    final document = widget.document;
+    final placed = ref.read(signingProvider(document)).placed;
+    if (placed.isEmpty || ref.read(signingProvider(document)).saving) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = _messenger;
+    final saver = ref.read(documentSaverProvider);
+    final pdf = ref.read(pdfServiceProvider);
+    _signing.setSaving(true);
+    String? path;
+    String? failed;
+    try {
+      // The copy takes the reading position along.
+      await _flushPosition();
+      path = await saveSignedCopy(
+        saver: saver,
+        pdf: pdf,
+        document: document,
+        stamps: pdfStampsOf(
+          placed,
+          (page) => document.pdf.document.pages[page - 1],
+        ),
+      );
+    } on ChangingNotAllowed {
+      failed = l10n.signForbiddenBody;
+    } catch (e, stack) {
+      _logger.error(e, stack, context: 'signed copy');
+      failed = e is SaveFailed && e.failure == SaveFailure.noSpace
+          ? l10n.saveFailedNoSpace
+          : l10n.signFailed;
+    }
+    if (!mounted) return;
+    final saved = path;
+    if (saved == null) {
+      _signing.setSaving(false);
+      messenger.showSnackBar(SnackBar(content: Text(failed!)));
+      return;
+    }
+    _signing.stop();
+    final name = p.basename(saved);
+    final open = await showSignedSheet(
+      context,
+      document: document,
+      name: name,
+      placed: placed,
+      onShare: () async {
+        try {
+          await sharePdf(path: saved, displayName: name);
+        } on Object catch (e, stack) {
+          _logger.error(e, stack, context: 'share signed copy');
+          messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed)));
+        }
+      },
+    );
+    if (open && mounted) await _openSaved(OpenPath(saved));
   }
 
   /// The mark or stroke at [point] on [page], if any.
@@ -929,6 +1208,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _openNote(NoteMark note) async {
+    if (ref.read(signingProvider(widget.document)).active) return;
     final edit = await showNoteEditor(context, text: note.text);
     if (!mounted) return;
     switch (edit) {
@@ -1515,6 +1795,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       onCancelNote: () => _reader.setPlacingNote(false),
       onStopDrawing: () => _reader.setDrawing(false),
       onDeselect: () => _select(null),
+      onLeaveSigning: _backFromSigning,
       child: Scaffold(
         body: Stack(
           children: [
@@ -1524,13 +1805,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 documentRef: _documentRef,
                 controllerSlot: _viewerController,
                 onLinkTap: _onLinkTap,
-                onViewChanged: _scheduleSave,
+                onViewChanged: () {
+                  _scheduleSave();
+                  _view.moved();
+                },
                 takeZoomToRestore: _takeZoomToRestore,
                 paintSearchMatches: _paintSearchMatches,
                 paintAnnotations: _paintAnnotations,
                 onMarkText: _markText,
                 buildPageOverlays: _buildPageOverlays,
                 onPageTap: _onPageTap,
+                isSigning: () =>
+                    ref.read(signingProvider(widget.document)).active,
               ),
             ),
             // While drawing, every touch on the pages comes here. Positioned
@@ -1566,6 +1852,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onScrub: _onScrub,
               ),
             ),
+            Positioned.fill(
+              child: SigningLayer(
+                document: widget.document,
+                view: _view,
+                onScreen: _stampOnScreen,
+                pageSize: _shownSize,
+                insets: EdgeInsets.only(
+                  top: ReaderInsets.of(context).top,
+                  bottom: ReaderInsets.of(context).bottom,
+                ),
+                onRemove: _removeStamp,
+              ),
+            ),
             Positioned(
               left: Tokens.space4,
               right: Tokens.space4,
@@ -1591,23 +1890,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: ReaderBottomBar(
+              child: _UnlessSigning(
                 document: widget.document,
-                onGoToPage: _goToPage,
-                onShowContents: _showContents,
-                onShowThumbnails: _showThumbnails,
-                onAddNote: _addNote,
-                onDraw: _draw,
-                history: _history,
-                onUndo: _undo,
-                onRedo: _redo,
-                selectionTools: (id) => SelectionTools(
-                  documentHash: widget.document.hash,
-                  id: id,
-                  onColour: _recolour,
-                  onComment: _comment,
-                  onDelete: _deleteSelected,
-                  onDone: () => _select(null),
+                signing: SigningBottomBar(
+                  document: widget.document,
+                  onPick: _pickStamp,
+                  onSave: _saveSigned,
+                ),
+                child: ReaderBottomBar(
+                  document: widget.document,
+                  onGoToPage: _goToPage,
+                  onShowContents: _showContents,
+                  onShowThumbnails: _showThumbnails,
+                  onAddNote: _addNote,
+                  onDraw: _draw,
+                  history: _history,
+                  onUndo: _undo,
+                  onRedo: _redo,
+                  selectionTools: (id) => SelectionTools(
+                    documentHash: widget.document.hash,
+                    id: id,
+                    onColour: _recolour,
+                    onComment: _comment,
+                    onDelete: _deleteSelected,
+                    onDone: () => _select(null),
+                  ),
                 ),
               ),
             ),
@@ -1615,33 +1922,41 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               top: 0,
               left: 0,
               right: 0,
-              child: ReaderTopBar(
+              child: _UnlessSigning(
                 document: widget.document,
-                onOpenSearch: _openSearch,
-                history: _history,
-                menuActions: ReaderMenuActions(
-                  onUndo: _undo,
-                  onRedo: _redo,
-                  onShowInfo: _showInfo,
-                  onRecogniseText: _recogniseText,
-                  onOrganise: _organise,
-                  onExtract: _extract,
-                  onCombine: _combine,
-                  onEarlierVersions: _earlierVersions,
-                  onShare: _share,
-                  onPrint: _print,
-                  onSavePageImage: _savePageImage,
-                  onSaveAnnotated: _saveAnnotatedCopy,
-                  onSaveSearchable: _saveSearchableCopy,
+                signing: SigningTopBar(
+                  displayName: widget.document.displayName,
+                  onClose: _leaveSigning,
                 ),
-                searchBar: ReaderSearchBar(
-                  searcher: _searcher,
+                child: ReaderTopBar(
                   document: widget.document,
-                  onRecogniseText: _recogniseText,
-                  onQuery: _onSearchQuery,
-                  onPrevious: () => _stepMatch(forward: false),
-                  onNext: () => _stepMatch(forward: true),
-                  onClose: _closeSearch,
+                  onOpenSearch: _openSearch,
+                  history: _history,
+                  menuActions: ReaderMenuActions(
+                    onUndo: _undo,
+                    onRedo: _redo,
+                    onShowInfo: _showInfo,
+                    onRecogniseText: _recogniseText,
+                    onSign: _sign,
+                    onOrganise: _organise,
+                    onExtract: _extract,
+                    onCombine: _combine,
+                    onEarlierVersions: _earlierVersions,
+                    onShare: _share,
+                    onPrint: _print,
+                    onSavePageImage: _savePageImage,
+                    onSaveAnnotated: _saveAnnotatedCopy,
+                    onSaveSearchable: _saveSearchableCopy,
+                  ),
+                  searchBar: ReaderSearchBar(
+                    searcher: _searcher,
+                    document: widget.document,
+                    onRecogniseText: _recogniseText,
+                    onQuery: _onSearchQuery,
+                    onPrevious: () => _stepMatch(forward: false),
+                    onNext: () => _stepMatch(forward: true),
+                    onClose: _closeSearch,
+                  ),
                 ),
               ),
             ),
@@ -1652,7 +1967,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 }
 
-/// Back first puts the pen away, cancels placing a note, lets go of the
+/// Back first steps back from signing, puts the pen away, cancels placing a note, lets go of the
 /// selection or closes search, then returns through jumps (to where the
 /// reader was before each one), and only then leaves the reader.
 class _BackStepsThroughJumps extends ConsumerWidget {
@@ -1663,6 +1978,7 @@ class _BackStepsThroughJumps extends ConsumerWidget {
     required this.onCancelNote,
     required this.onStopDrawing,
     required this.onDeselect,
+    required this.onLeaveSigning,
     required this.child,
   });
 
@@ -1672,6 +1988,7 @@ class _BackStepsThroughJumps extends ConsumerWidget {
   final VoidCallback onCancelNote;
   final VoidCallback onStopDrawing;
   final VoidCallback onDeselect;
+  final VoidCallback onLeaveSigning;
   final Widget child;
 
   @override
@@ -1682,13 +1999,24 @@ class _BackStepsThroughJumps extends ConsumerWidget {
     final placing = ref.watch(provider.select((s) => s.placingNote));
     final drawing = ref.watch(provider.select((s) => s.drawing));
     final selecting = ref.watch(provider.select((s) => s.selected != null));
+    final signing = ref.watch(
+      signingProvider(document).select((s) => s.active),
+    );
     // [child] is the same widget each time, so this rebuild doesn't reach
     // the PdfViewer inside it.
     return PopScope(
-      canPop: depth == 0 && !searching && !placing && !drawing && !selecting,
+      canPop:
+          depth == 0 &&
+          !searching &&
+          !placing &&
+          !drawing &&
+          !selecting &&
+          !signing,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (drawing) {
+        if (signing) {
+          onLeaveSigning();
+        } else if (drawing) {
           onStopDrawing();
         } else if (placing) {
           onCancelNote();
@@ -1703,6 +2031,30 @@ class _BackStepsThroughJumps extends ConsumerWidget {
       child: child,
     );
   }
+}
+
+/// Tells the signing layer that the pages moved.
+class _ViewMoves extends ChangeNotifier {
+  void moved() => notifyListeners();
+}
+
+/// One of the reader's bars, or [signing] in its place while signing.
+class _UnlessSigning extends ConsumerWidget {
+  const _UnlessSigning({
+    required this.document,
+    required this.signing,
+    required this.child,
+  });
+
+  final OpenedDocument document;
+  final Widget signing;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(signingProvider(document).select((s) => s.active))
+      ? signing
+      : child;
 }
 
 /// A stroke drawn but not yet back from the database.

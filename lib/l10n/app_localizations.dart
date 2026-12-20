@@ -3657,6 +3657,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan more'**
   String get newPdfScanMoreShort;
+
+  /// Reader ⋮ menu: draw a signature with a finger and place it on a page, then save a signed copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign'**
+  String get signMenu;
+
+  /// No description provided for @signStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop signing'**
+  String get signStop;
+
+  /// No description provided for @signPickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to add?'**
+  String get signPickTitle;
+
+  /// No description provided for @signSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature'**
+  String get signSignature;
+
+  /// No description provided for @signInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Initials'**
+  String get signInitials;
+
+  /// No description provided for @signDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get signDate;
+
+  /// No description provided for @signToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s date'**
+  String get signToday;
+
+  /// No description provided for @signDrawAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw another'**
+  String get signDrawAnother;
+
+  /// No description provided for @signDrawNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a signature'**
+  String get signDrawNew;
+
+  /// No description provided for @signPickNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a signature to delete it. They stay in PageWick on this phone, and aren\'t in library backups.'**
+  String get signPickNote;
+
+  /// No description provided for @signDrawSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw your signature'**
+  String get signDrawSignature;
+
+  /// No description provided for @signDrawInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw your initials'**
+  String get signDrawInitials;
+
+  /// No description provided for @signPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing area'**
+  String get signPad;
+
+  /// No description provided for @signPadSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign here with your finger'**
+  String get signPadSignature;
+
+  /// No description provided for @signPadInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your initials here'**
+  String get signPadInitials;
+
+  /// No description provided for @signInkBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black ink'**
+  String get signInkBlack;
+
+  /// No description provided for @signInkBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue ink'**
+  String get signInkBlue;
+
+  /// No description provided for @signPenFine.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine pen'**
+  String get signPenFine;
+
+  /// No description provided for @signPenMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium pen'**
+  String get signPenMedium;
+
+  /// No description provided for @signPenBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold pen'**
+  String get signPenBold;
+
+  /// No description provided for @signClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get signClear;
+
+  /// No description provided for @signTurnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the phone sideways for more room.'**
+  String get signTurnPhone;
+
+  /// No description provided for @signKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it for next time'**
+  String get signKeep;
+
+  /// No description provided for @signKeepDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'In PageWick, on this phone only.'**
+  String get signKeepDetail;
+
+  /// No description provided for @signKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept for next time'**
+  String get signKept;
+
+  /// No description provided for @signNothingDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing drawn yet'**
+  String get signNothingDrawn;
+
+  /// No description provided for @signSignatureReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature ready'**
+  String get signSignatureReady;
+
+  /// No description provided for @signInitialsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Initials ready'**
+  String get signInitialsReady;
+
+  /// No description provided for @signNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next, tap where it goes'**
+  String get signNext;
+
+  /// No description provided for @signUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get signUse;
+
+  /// No description provided for @signDiscardDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this drawing?'**
+  String get signDiscardDrawing;
+
+  /// No description provided for @signTapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap where it goes'**
+  String get signTapTitle;
+
+  /// No description provided for @signTapDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'You can move it after'**
+  String get signTapDetail;
+
+  /// No description provided for @signBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get signBack;
+
+  /// No description provided for @signMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move it'**
+  String get signMoveHint;
+
+  /// No description provided for @signResizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull the corner to resize'**
+  String get signResizeHint;
+
+  /// No description provided for @signAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added'**
+  String signAdded(int count);
+
+  /// No description provided for @signTapOneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one to change it'**
+  String get signTapOneHint;
+
+  /// No description provided for @signAddMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Add more'**
+  String get signAddMore;
+
+  /// No description provided for @signSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get signSave;
+
+  /// No description provided for @signSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the signed copy…'**
+  String get signSaving;
+
+  /// No description provided for @signSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed copy saved'**
+  String get signSavedTitle;
+
+  /// No description provided for @signSavedWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'In Documents/PageWick. The original is unchanged.'**
+  String get signSavedWhere;
+
+  /// No description provided for @signFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the signed copy.'**
+  String get signFailed;
+
+  /// No description provided for @signKeepFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t keep this signature for next time. You can still use it now.'**
+  String get signKeepFailed;
+
+  /// No description provided for @signRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get signRemove;
+
+  /// For TalkBack. what: Signature, Initials or Date.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} on page {page}'**
+  String signItemLabel(String what, int page);
+
+  /// No description provided for @signMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get signMoveUp;
+
+  /// No description provided for @signMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get signMoveDown;
+
+  /// No description provided for @signMoveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get signMoveLeft;
+
+  /// No description provided for @signMoveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get signMoveRight;
+
+  /// No description provided for @signLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger'**
+  String get signLarger;
+
+  /// No description provided for @signSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller'**
+  String get signSmaller;
+
+  /// No description provided for @signForbiddenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF can\'t be signed'**
+  String get signForbiddenTitle;
+
+  /// No description provided for @signForbiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its author has turned off changes, so PageWick can\'t add a signature to it.'**
+  String get signForbiddenBody;
+
+  /// No description provided for @signCertificateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Already signed digitally'**
+  String get signCertificateTitle;
+
+  /// No description provided for @signCertificateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has a certificate signature. Adding yours makes a copy where that one no longer counts. The original keeps it.'**
+  String get signCertificateBody;
+
+  /// No description provided for @signCertificateGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign a copy'**
+  String get signCertificateGo;
+
+  /// No description provided for @signLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop without saving?'**
+  String get signLeaveTitle;
+
+  /// No description provided for @signLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you added to the pages isn\'t in a PDF yet.'**
+  String get signLeaveBody;
+
+  /// No description provided for @signLeaveStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get signLeaveStop;
+
+  /// No description provided for @signDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this signature?'**
+  String get signDeleteTitle;
+
+  /// No description provided for @signDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PDFs you\'ve already signed with it keep it.'**
+  String get signDeleteBody;
+
+  /// No description provided for @dialogOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
 }
 
 class _AppLocalizationsDelegate

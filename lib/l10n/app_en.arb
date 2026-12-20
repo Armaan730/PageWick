@@ -1509,5 +1509,90 @@
       }
     }
   },
-  "newPdfScanMoreShort": "Scan more"
+  "newPdfScanMoreShort": "Scan more",
+  "signMenu": "Sign",
+  "@signMenu": {
+    "description": "Reader ⋮ menu: draw a signature with a finger and place it on a page, then save a signed copy."
+  },
+  "signStop": "Stop signing",
+  "signPickTitle": "What do you want to add?",
+  "signSignature": "Signature",
+  "signInitials": "Initials",
+  "signDate": "Date",
+  "signToday": "Today's date",
+  "signDrawAnother": "Draw another",
+  "signDrawNew": "Draw a signature",
+  "signPickNote": "Hold a signature to delete it. They stay in PageWick on this phone, and aren't in library backups.",
+  "signDrawSignature": "Draw your signature",
+  "signDrawInitials": "Draw your initials",
+  "signPad": "Drawing area",
+  "signPadSignature": "Sign here with your finger",
+  "signPadInitials": "Write your initials here",
+  "signInkBlack": "Black ink",
+  "signInkBlue": "Blue ink",
+  "signPenFine": "Fine pen",
+  "signPenMedium": "Medium pen",
+  "signPenBold": "Bold pen",
+  "signClear": "Clear",
+  "signTurnPhone": "Turn the phone sideways for more room.",
+  "signKeep": "Keep it for next time",
+  "signKeepDetail": "In PageWick, on this phone only.",
+  "signKept": "Kept for next time",
+  "signNothingDrawn": "Nothing drawn yet",
+  "signSignatureReady": "Signature ready",
+  "signInitialsReady": "Initials ready",
+  "signNext": "Next, tap where it goes",
+  "signUse": "Use it",
+  "signDiscardDrawing": "Discard this drawing?",
+  "signTapTitle": "Tap where it goes",
+  "signTapDetail": "You can move it after",
+  "signBack": "Back",
+  "signMoveHint": "Drag to move it",
+  "signResizeHint": "Pull the corner to resize",
+  "signAdded": "{count} added",
+  "@signAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "signTapOneHint": "Tap one to change it",
+  "signAddMore": "Add more",
+  "signSave": "Save",
+  "signSaving": "Saving the signed copy…",
+  "signSavedTitle": "Signed copy saved",
+  "signSavedWhere": "In Documents/PageWick. The original is unchanged.",
+  "signFailed": "Couldn't save the signed copy.",
+  "signKeepFailed": "Couldn't keep this signature for next time. You can still use it now.",
+  "signRemove": "Remove",
+  "signItemLabel": "{what} on page {page}",
+  "@signItemLabel": {
+    "description": "For TalkBack. what: Signature, Initials or Date.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "signMoveUp": "Move up",
+  "signMoveDown": "Move down",
+  "signMoveLeft": "Move left",
+  "signMoveRight": "Move right",
+  "signLarger": "Larger",
+  "signSmaller": "Smaller",
+  "signForbiddenTitle": "This PDF can't be signed",
+  "signForbiddenBody": "Its author has turned off changes, so PageWick can't add a signature to it.",
+  "signCertificateTitle": "Already signed digitally",
+  "signCertificateBody": "This PDF has a certificate signature. Adding yours makes a copy where that one no longer counts. The original keeps it.",
+  "signCertificateGo": "Sign a copy",
+  "signLeaveTitle": "Stop without saving?",
+  "signLeaveBody": "What you added to the pages isn't in a PDF yet.",
+  "signLeaveStop": "Stop",
+  "signDeleteTitle": "Delete this signature?",
+  "signDeleteBody": "PDFs you've already signed with it keep it.",
+  "dialogOk": "OK"
 }

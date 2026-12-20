@@ -49,6 +49,7 @@ Open source, private by design, built with Flutter and PDFium.
 ### 🔍 Scanning, OCR & Page Tools
 - **Scanned PDFs too** — Recognise the text of scanned pages on your phone, offline, then search, select, and copy it, or save a searchable copy for other apps.
 - **Make a PDF** — Scan pages with the camera (on phones with Google Play services) or pick photos, then crop, turn, and order the pages before saving.
+- **Sign a PDF** — Draw your signature or initials with a finger, place them and the date on the page, and save a signed copy. It's a picture of your handwriting, not a certificate-based digital signature.
 - **Page tools** — Reorder, turn, duplicate, and delete pages; extract pages, split a PDF, or combine several. Work on many pages at once, and see what you'll get before you save. Bookmarks and annotations move with their pages.
 - **Earlier versions** — Saving over a PDF keeps the version it replaced, so you can restore it.
 

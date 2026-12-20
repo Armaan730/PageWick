@@ -29,6 +29,7 @@ PageWick keeps the following in its private app storage. Other apps can't read i
 - **Your library:** which PDFs you opened and when, and the page and zoom you left them at. Each PDF is identified by a fingerprint (SHA-256) of its contents.
 - **Bookmarks and annotations:** the pages you bookmarked, and your highlights, underlines, strikethroughs, notes, comments and drawings. A mark keeps the words it covers (only when the PDF allows copying), so they can be listed and exported. None of this is written into your PDFs unless you save a copy with annotations (see below).
 - **Recognised text:** when you use *Recognise text* on scanned pages, the words found on each page and where they are. The pages are read on your phone by Google's ML Kit, which is built into PageWick: nothing is sent anywhere, and the pictures of the pages it reads are deleted straight away. The text is not written into your PDF; *Save a searchable copy* writes it into a new copy in Documents/PageWick, where anyone you give the file to, and any app that opens it, can read it.
+- **Signatures:** the signatures and initials you draw under *Sign*, when you choose to keep them for next time. They are left out of library backups and of Android's own backup. Hold one in the list to delete it. The signed copy you save in Documents/PageWick contains your signature, so anyone you give that file to can see it and copy it.
 - **Thumbnails:** small pictures of the first page, used in the Recent list.
 - **Photos and scans for a new PDF:** while you arrange them on the New PDF screen, PageWick works on copies, which it deletes when you leave that screen. The PDF you create is saved in Documents/PageWick, where other apps with access to your files can read it.
 - **PDFs being combined:** *Combine PDFs* copies each PDF you pick while you put them in order, and deletes the copies when you leave that screen.
@@ -42,7 +43,7 @@ Uninstalling PageWick deletes all of this.
 
 ## Library backups
 
-Settings → Back up library saves your library, bookmarks, annotations, recognised text and thumbnails as a .zip file (not your settings, logs, imported copies or the PDFs themselves) in your Downloads folder. It's an ordinary file: other apps with access to Downloads can read it, it stays when PageWick is uninstalled, and you decide where it goes from there.
+Settings → Back up library saves your library, bookmarks, annotations, recognised text and thumbnails as a .zip file (not your signatures, settings, logs, imported copies or the PDFs themselves) in your Downloads folder. It's an ordinary file: other apps with access to Downloads can read it, it stays when PageWick is uninstalled, and you decide where it goes from there.
 
 ## Exported annotations
 

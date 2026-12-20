@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
@@ -28,10 +29,19 @@ import 'package:pagewick/features/reader/go_to_page_dialog.dart';
 import 'package:pagewick/features/reader/page_colour_sheet.dart';
 import 'package:pagewick/features/reader/reader_menu.dart';
 import 'package:pagewick/features/split/extract_pages_screen.dart';
+import 'package:pagewick/features/sign/draw_signature_screen.dart';
+import 'package:pagewick/features/sign/pick_stamp_sheet.dart';
+import 'package:pagewick/features/sign/signature.dart';
+import 'package:pagewick/features/sign/signature_pad.dart';
+import 'package:pagewick/features/sign/signed_sheet.dart';
+import 'package:pagewick/features/sign/signing.dart';
+import 'package:pagewick/features/sign/signing_bars.dart';
+import 'package:pagewick/features/sign/stamps.dart';
 import 'package:pagewick/features/updates/update_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
+import 'sign_test.dart' show testSignature;
 
 /// A screen size, as Android reports it (logical pixels).
 class Screen {
@@ -415,7 +425,68 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'Earlier versions': _openEarlierVersions,
+  'Draw your signature': (tester) async {
+    _push(tester, const DrawSignatureScreen());
+    await tester.pumpAndSettle();
+  },
+  'Draw your signature, drawn': (tester) async {
+    await screens['Draw your signature']!(tester);
+    final pad = find.byType(SignaturePad);
+    await tester.ensureVisible(pad);
+    await tester.pumpAndSettle();
+    // Near its top: at 200% text in landscape the rest is below the fold.
+    await tester.dragFrom(
+      tester.getTopLeft(pad) + const Offset(60, 30),
+      const Offset(80, 20),
+    );
+    await tester.pumpAndSettle();
+  },
+  // The reader's bars while signing (the reader itself needs PDFium).
+  'signing, one to place': (tester) async {
+    _pushSigning(tester).hold(SignatureStamp(testSignature()));
+    await tester.pumpAndSettle();
+  },
+  'signing, one selected': (tester) async {
+    _pushSigning(tester)
+      ..hold(SignatureStamp(testSignature()))
+      ..place(1, const Size(612, 792), const Offset(300, 400));
+    await tester.pumpAndSettle();
+  },
+  'signing, two placed': (tester) async {
+    _pushSigning(tester)
+      ..hold(SignatureStamp(testSignature()))
+      ..place(1, const Size(612, 792), const Offset(300, 400))
+      ..hold(DateStamp('20 December 2026'))
+      ..place(1, const Size(612, 792), const Offset(300, 600))
+      ..select(null);
+    await tester.pumpAndSettle();
+  },
 };
+
+/// A screen with signing's bars, and what they follow.
+SigningController _pushSigning(WidgetTester tester) {
+  _push(
+    tester,
+    Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: SigningTopBar(
+          displayName: 'A field guide to the birds of the seaboard.pdf',
+          onClose: () {},
+        ),
+      ),
+      bottomNavigationBar: SigningBottomBar(
+        document: _opened,
+        onPick: () {},
+        onSave: () {},
+      ),
+    ),
+  );
+  final container = ProviderScope.containerOf(_context(tester));
+  final kept = container.listen(signingProvider(_opened), (_, _) {});
+  addTearDown(kept.close);
+  return container.read(signingProvider(_opened).notifier);
+}
 
 /// Dialogs and sheets, opened over the home screen. The reader's own ones
 /// are opened directly (the reader needs PDFium).
@@ -520,6 +591,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onRedo: () {},
         onShowInfo: () {},
         onRecogniseText: () {},
+        onSign: () {},
         onOrganise: () {},
         onExtract: () {},
         onCombine: () {},
@@ -530,6 +602,26 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onSaveAnnotated: () {},
         onSaveSearchable: () {},
       ),
+    );
+    await tester.pumpAndSettle();
+  },
+  'what to sign with': (tester) async {
+    showPickStampSheet(_context(tester), document: _opened);
+    await tester.pumpAndSettle();
+  },
+  'the signed copy, saved': (tester) async {
+    showSignedSheet(
+      _context(tester),
+      document: _opened,
+      name: 'A field guide to the birds of the seaboard (signed).pdf',
+      placed: [
+        PlacedStamp(
+          page: 1,
+          stamp: SignatureStamp(testSignature()),
+          rect: const Rect.fromLTWH(100, 100, 200, 60),
+        ),
+      ],
+      onShare: () {},
     );
     await tester.pumpAndSettle();
   },
@@ -696,6 +788,10 @@ Future<void> _start(
       recognisedTextCountProvider.overrideWith((ref, hash) => Stream.value(1)),
     ],
     storage: _storageWithAVersion(),
+    signatures: FakeSignatureStore([
+      testSignature(),
+      testSignature('b', SignatureKind.initials),
+    ]),
     // As many pages as the document the reader's tools are given.
     pdf: FakePdfService(pageCount: 12),
     prefsValues: {

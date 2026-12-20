@@ -8,10 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'annotation_writer.dart';
-import 'text_layer_writer.dart';
 import 'page_arranger.dart';
+import 'stamp_writer.dart';
+import 'text_layer_writer.dart';
 
 export 'annotation_writer.dart' show AnnotatingNotAllowed, PdfMark, PdfMarkKind;
+export 'stamp_writer.dart' show PdfInkStamp, PdfStamp, PdfTextStamp;
 export 'text_layer_writer.dart'
     show ChangingNotAllowed, TextLayerPage, TextLayerWord;
 
@@ -24,6 +26,7 @@ class OpenedPdf {
     required this.hasTextLayer,
     this.allowsPrinting = true,
     this.allowsCopying = true,
+    this.allowsChanging = true,
   });
 
   /// The one shared document for this file (PLAN.md, design rule 3).
@@ -41,6 +44,10 @@ class OpenedPdf {
   /// False when the PDF's author turned copying text off. Copy, Share text
   /// and the text kept with a highlight all follow it.
   final bool allowsCopying;
+
+  /// The PDF's author lets its pages be changed (always, without a
+  /// password).
+  final bool allowsChanging;
 }
 
 /// The user closed the password dialog without opening the file.
@@ -179,6 +186,21 @@ abstract interface class PdfService {
     List<TextLayerPage> pages, {
     String? password,
   });
+
+  /// Writes the PDF at [sourcePath] to [path] with [stamps] (signatures,
+  /// dates) drawn on its pages, as part of them. A password-protected file
+  /// stays protected. Throws [ChangingNotAllowed] when the PDF's author
+  /// turned changes off, and otherwise as [writeArranged] does.
+  Future<void> writeStamped(
+    String sourcePath,
+    String path,
+    List<PdfStamp> stamps, {
+    String? password,
+  });
+
+  /// Whether the PDF at [path] has been signed with a certificate: a changed
+  /// copy loses that. Throws as [writeArranged] does.
+  Future<bool> hasDigitalSignature(String path, {String? password});
 }
 
 /// A PDF to read pages from, with its password when it has one.
@@ -232,6 +254,7 @@ class PdfrxPdfService implements PdfService {
       hasTextLayer: await _hasTextLayer(document),
       allowsPrinting: allowsPrinting(document.permissions),
       allowsCopying: allowsCopying(document.permissions),
+      allowsChanging: allowsChanging(document.permissions),
     );
   }
 
@@ -247,6 +270,11 @@ class PdfrxPdfService implements PdfService {
   /// (docs/gotchas.md), and its text selection uses it.
   static bool allowsCopying(PdfPermissions? permissions) =>
       permissions == null || permissions.permissions & 16 != 0;
+
+  /// Bit 4 of the permission flags (PDF 32000-1, table 22): changing the
+  /// pages themselves.
+  static bool allowsChanging(PdfPermissions? permissions) =>
+      permissions == null || permissions.permissions & 8 != 0;
 
   @override
   Future<void> writeUnlockedCopy(
@@ -356,6 +384,23 @@ class PdfrxPdfService implements PdfService {
     pages: pages,
     password: password,
   );
+
+  @override
+  Future<void> writeStamped(
+    String sourcePath,
+    String path,
+    List<PdfStamp> stamps, {
+    String? password,
+  }) => writeStampedPdf(
+    sourcePath: sourcePath,
+    outPath: path,
+    stamps: stamps,
+    password: password,
+  );
+
+  @override
+  Future<bool> hasDigitalSignature(String path, {String? password}) =>
+      pdfHasDigitalSignature(path, password: password);
 
   @override
   Future<void> writeCombined(String path, List<PdfSource> sources) =>

@@ -21,6 +21,8 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `not-really-a.pdf` | A plain text file with a `.pdf` name. |
 | `scanned-2.pdf` | Two pages that are only pictures of text, with no text layer (like a scan): search shows the "scanned PDF" message. |
 | `scanned-text.pdf` | Three scanned pages with readable text, for text recognition: page 1 upright, page 2 stored sideways with a /Rotate of 90 (shown upright), page 3 blank. |
+| `form.pdf` | A form to sign. Page 1 is upright, page 2 stored sideways (shown upright), and page 3 has a CropBox that hides a margin, so its corner isn't at 0, 0. |
+| `signed-digitally.pdf` | One signature field already signed (with made-up contents, not a real certificate) and one still empty. For the warning before adding a drawn signature. |
 | `part-scanned.pdf` | Typed and scanned pages together: pages 1 and 3 have text, page 2 is a scan and page 4 a scan stored sideways (shown upright). Recognise text is offered on pages 2 and 4, and reads only those. |
 | `turned-text.pdf` | Text stored turned, for underlines: pages 1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter turn clockwise, each with the /Rotate that shows it upright. Page 4 has a label up its margin; page 5 is ordinary text shown on its side. |
 

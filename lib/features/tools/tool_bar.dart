@@ -165,12 +165,19 @@ class ToolBar extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.actions,
+    this.leading,
+    this.leadingWidth = 0,
     this.onEditTitle,
     this.aboveKeyboard = false,
   });
 
   final String title;
   final String detail;
+
+  /// Before the words: a small picture, or a few buttons of the tool's own.
+  /// It's [leadingWidth] wide.
+  final Widget? leading;
+  final double leadingWidth;
   final List<ToolBarButton> actions;
   final VoidCallback? onEditTitle;
 
@@ -240,6 +247,17 @@ class ToolBar extends StatelessWidget {
       // TalkBack says what changed: "5 pages, in Documents/PageWick".
       words = MergeSemantics(child: Semantics(liveRegion: true, child: words));
     }
+    var lead = 0.0;
+    if (leading case final first?) {
+      lead = leadingWidth + Tokens.space3;
+      words = Row(
+        children: [
+          SizedBox(width: leadingWidth, child: first),
+          const SizedBox(width: Tokens.space3),
+          Expanded(child: words),
+        ],
+      );
+    }
     return _BarFrame(
       aboveKeyboard: aboveKeyboard,
       child: LayoutBuilder(
@@ -250,7 +268,7 @@ class ToolBar extends StatelessWidget {
           );
           // By how much this text grows: Android enlarges big sizes less.
           final growth = MediaQuery.textScalerOf(context).scale(14) / 14;
-          if (box.maxWidth - buttons >= _wordsWidth * growth) {
+          if (box.maxWidth - buttons - lead >= _wordsWidth * growth) {
             return Row(
               children: [
                 Expanded(child: words),
