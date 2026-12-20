@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.6.1 (2026-12-20)
 
 ### Fixes
 - On some phones with a custom Android build, PageWick could stay black after unlocking the phone, reopening the app or leaving the scanner, and *Scan with camera* could be missing from Home.
