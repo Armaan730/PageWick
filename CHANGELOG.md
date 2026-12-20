@@ -7,6 +7,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ### Fixes
 - The Annotations list no longer offers "Other colour" because of a sticky note. Notes are always the same colour, so use the *Notes* filter to find them.
 - Underline and Strikethrough follow the text on pages a PDF stores sideways or upside down. They used to be drawn at its end, or above it. Remove and redo any you already have on such pages.
+- The menu for selected text (Highlight, Copy and so on) no longer hides behind the reader's bars, and stays in reach after *Select all*.
 - Restoring an earlier version works when the PDF's folder has been deleted: the folder is made again.
 - When an earlier version can't be deleted, PageWick says so instead of "Version deleted", and *Delete all* still deletes the rest.
 - The letters down the side of *All PDFs* always fit the screen.

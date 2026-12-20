@@ -2,6 +2,12 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — The text selection menu keeps clear of the reader's bars
+
+- **PageWick builds the menu itself** (`buildContextMenu`, `lib/features/reader/selection_menu.dart`) instead of adding to pdfrx's. pdfrx only knows about the status bar, so for text near the top the menu was half under the reader's top bar, and after *Select all* further into a PDF it was off the screen.
+- **Where it goes:** above the selection, or below it, or just under the top bar when neither has room. It follows the bars when they hide. With the selection scrolled out of sight there's no menu.
+- **What it offers is unchanged** (`selectionMenuItems`), and Copy still follows the PDF's real permission; `fixCopyItem`, which swapped pdfrx's Copy, is gone.
+
 ## 2026-12-20 — Lines follow text that's stored turned, and four small fixes
 
 - **A marked line knows which way its text reads** (`TextLine` in `annotation_geometry.dart`). A PDF can store a page's text sideways or upside down and add a `/Rotate` that shows it upright. Positions are kept on the unturned page, so an underline at the bottom of the box came out as a short stroke at the start of the words, or above them. The direction is worked out when text is marked, from its first letter to its last (`textLinesOf`), not from the page's rotation: a page turned in Organise has ordinary text and a rotation too. Words are also joined into lines in that direction. Recognised text goes the same way.

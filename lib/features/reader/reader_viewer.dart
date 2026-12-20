@@ -13,6 +13,7 @@ import '../settings/reading_defaults_provider.dart';
 import 'page_layouts.dart';
 import 'reader_bars.dart';
 import 'reader_controller.dart';
+import 'selection_menu.dart';
 
 /// Marks the text selected in [selection] as [kind]; with [comment], asks
 /// for a comment first and saves it on the mark.
@@ -240,36 +241,19 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     });
   }
 
-  /// Long-press selects text (pdfrx). Its menu already has Copy (replaced
-  /// here, see [fixCopyItem]) and Select all. This adds Highlight first, as
-  /// the most used, then Comment
-  /// (highlight and write a comment in one go), Share (when the PDF allows
-  /// copying its text), Underline and Strikethrough; Android moves what
-  /// doesn't fit into the menu's overflow.
-  void _customizeMenu(
+  /// Long-press selects text (pdfrx), and this is the menu it shows.
+  Widget? _buildSelectionMenu(
+    BuildContext context,
     PdfViewerContextMenuBuilderParams params,
-    List<ContextMenuButtonItem> items,
   ) {
     final selection = params.textSelectionDelegate;
-    if (!selection.hasSelectedText) return;
-    final l10n = AppLocalizations.of(context);
-    ContextMenuButtonItem mark(
-      String label,
-      AnnotationKind kind, {
-      bool comment = false,
-    }) => ContextMenuButtonItem(
-      label: label,
-      onPressed: () {
-        params.dismissContextMenu();
-        widget.onMarkText(selection, kind, comment: comment);
-      },
-    );
-    final allowsCopying = widget.document.pdf.allowsCopying;
-    // pdfrx decides Copy from the wrong permission bit (docs/gotchas.md), so
-    // its item is replaced by one that follows the PDF's real permission.
-    fixCopyItem(
-      items,
-      allowed: allowsCopying,
+    final items = selectionMenuItems(
+      AppLocalizations.of(context),
+      hasSelection: selection.hasSelectedText,
+      allowsCopying: widget.document.pdf.allowsCopying,
+      onSelectAll: selection.isSelectingAllText
+          ? null
+          : selection.selectAllText,
       onCopy: () async {
         final text = await selection.getSelectedText();
         params.dismissContextMenu();
@@ -277,26 +261,29 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         await Clipboard.setData(ClipboardData(text: text));
         await selection.clearTextSelection();
       },
+      onShare: () async {
+        final text = await selection.getSelectedText();
+        params.dismissContextMenu();
+        if (text.trim().isEmpty) return;
+        await SharePlus.instance.share(ShareParams(text: text));
+      },
+      onMark: (kind, {comment = false}) {
+        params.dismissContextMenu();
+        widget.onMarkText(selection, kind, comment: comment);
+      },
     );
-    items
-      ..insert(0, mark(l10n.markHighlight, AnnotationKind.highlight))
-      ..add(mark(l10n.commentTitle, AnnotationKind.highlight, comment: true));
-    if (allowsCopying) {
-      items.add(
-        ContextMenuButtonItem(
-          label: l10n.shareText,
-          onPressed: () async {
-            final text = await selection.getSelectedText();
-            params.dismissContextMenu();
-            if (text.trim().isEmpty) return;
-            await SharePlus.instance.share(ShareParams(text: text));
-          },
-        ),
-      );
-    }
-    items
-      ..add(mark(l10n.markUnderline, AnnotationKind.underline))
-      ..add(mark(l10n.markStrikeout, AnnotationKind.strikeout));
+    if (items.isEmpty) return null;
+    // pdfrx takes the menu as it is, and adds no placing of its own, only
+    // when it's an Align or a Positioned.
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ReaderSelectionMenu(
+        document: widget.document,
+        start: params.anchorA,
+        end: params.anchorB ?? params.anchorA,
+        items: items,
+      ),
+    );
   }
 
   /// Where the last finger came down on the viewer (global coordinates).
@@ -435,7 +422,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
             widget.paintAnnotations,
             widget.paintSearchMatches,
           ],
-          customizeContextMenuItems: _customizeMenu,
+          buildContextMenu: _buildSelectionMenu,
           pageOverlaysBuilder: widget.buildPageOverlays,
           linkHandlerParams: PdfLinkHandlerParams(
             onLinkTap: _onLinkTap,
@@ -445,20 +432,4 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       ),
     );
   }
-}
-
-/// Leaves exactly one Copy item in a text selection menu when [allowed],
-/// placed where pdfrx puts its own (first), and none otherwise.
-@visibleForTesting
-void fixCopyItem(
-  List<ContextMenuButtonItem> items, {
-  required bool allowed,
-  required VoidCallback onCopy,
-}) {
-  items.removeWhere((item) => item.type == ContextMenuButtonType.copy);
-  if (!allowed) return;
-  items.insert(
-    0,
-    ContextMenuButtonItem(onPressed: onCopy, type: ContextMenuButtonType.copy),
-  );
 }

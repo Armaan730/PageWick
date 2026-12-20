@@ -35,7 +35,6 @@ import '../test/features/bookmarks_test.dart' as bookmarks;
 import '../test/features/combine_test.dart' as combine;
 import '../test/features/document_info_test.dart' as document_info;
 import '../test/features/document_printer_test.dart' as document_printer;
-import '../test/features/copy_menu_test.dart' as copy_menu;
 import '../test/features/reader_menu_test.dart' as reader_menu;
 import '../test/features/earlier_versions_test.dart' as earlier_versions;
 import '../test/features/extract_pages_test.dart' as extract_pages;
@@ -65,6 +64,7 @@ import '../test/features/reading_progress_line_test.dart'
 import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
 import '../test/features/searchable_copy_test.dart' as searchable_copy;
+import '../test/features/selection_menu_test.dart' as selection_menu;
 import '../test/features/settings_test.dart' as settings;
 import '../test/features/thumbnails_test.dart' as thumbnails;
 import '../test/features/tool_bar_test.dart' as tool_bar;
@@ -104,7 +104,7 @@ void main() {
   group('combine', combine.main);
   group('document_info', document_info.main);
   group('document_printer', document_printer.main);
-  group('copy_menu', copy_menu.main);
+  group('selection_menu', selection_menu.main);
   group('reader_menu', reader_menu.main);
   group('earlier_versions', earlier_versions.main);
   group('extract_pages', extract_pages.main);
