@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — Extra frames when the screen settles
+
+- **The problem, on the user's phone only** (Redmi K20 Pro, a custom Android 17 build that draws with Mesa): PageWick was black after leaving the scanner and reopening it, and after unlocking, and *Scan with camera* was missing from Home. Nothing had crashed, and Home was complete underneath: the screen measured 100% black until something made PageWick draw again, then it was right. The phone holds back the last frames until others are drawn, and Flutter draws only when something changes.
+- **The fix:** `SettledFrame` (`lib/app/settled_frame.dart`, started in `main.dart` on Android) draws the same frame three more times, 50 ms apart, once the screen comes to rest. Scrolling and animations get none.
+- **Why three:** measured on that phone. One extra frame cured the black screen, but after a fresh start *Scan with camera* stayed hidden with none or one, and showed with two or three. Three leaves one to spare.
+- **None in the background,** where no frame would come; the first frame after coming back gets all three.
+- **On every Android phone, not only with Mesa:** the cost is tiny, and finding out the driver would be more code than the fix.
+- **Not reproduced on the emulator,** so only that phone can show whether it works.
+
 ## 2026-12-20 — The text selection menu keeps clear of the reader's bars
 
 - **PageWick builds the menu itself** (`buildContextMenu`, `lib/features/reader/selection_menu.dart`) instead of adding to pdfrx's. pdfrx only knows about the status bar, so for text near the top the menu was half under the reader's top bar, and after *Select all* further into a PDF it was off the screen.

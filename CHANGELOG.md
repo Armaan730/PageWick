@@ -5,6 +5,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ## Not released yet
 
 ### Fixes
+- On some phones with a custom Android build, PageWick could stay black after unlocking the phone, reopening the app or leaving the scanner, and *Scan with camera* could be missing from Home.
 - The Annotations list no longer offers "Other colour" because of a sticky note. Notes are always the same colour, so use the *Notes* filter to find them.
 - Underline and Strikethrough follow the text on pages a PDF stores sideways or upside down. They used to be drawn at its end, or above it. Remove and redo any you already have on such pages.
 - The menu for selected text (Highlight, Copy and so on) no longer hides behind the reader's bars, and stays in reach after *Select all*.

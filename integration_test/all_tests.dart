@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 
 import '../test/app/action_message_test.dart' as action_message;
 import '../test/app/page_colour_test.dart' as page_colour;
+import '../test/app/settled_frame_test.dart' as settled_frame;
 import '../test/app/theme_test.dart' as theme;
 import '../test/core/annotation_writer_test.dart' as annotation_writer;
 import '../test/core/app_installer_test.dart' as app_installer;
@@ -78,6 +79,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   group('action_message', action_message.main);
   group('page_colour', page_colour.main);
+  group('settled_frame', settled_frame.main);
   group('theme', theme.main);
   group('annotation_writer', annotation_writer.main);
   group('app_installer', app_installer.main);

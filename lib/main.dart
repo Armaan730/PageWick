@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/licenses.dart';
 import 'app/error_view.dart';
+import 'app/settled_frame.dart';
 import 'core/storage/app_storage.dart';
 import 'core/storage/leftovers.dart';
 import 'core/storage/settings_store.dart';
@@ -20,7 +21,8 @@ import 'core/util/logger.dart';
 import 'features/updates/update_controller.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) SettledFrame.install(binding);
 
   final supportDir = await getApplicationSupportDirectory();
   final logger = AppLogger(Directory(p.join(supportDir.path, 'logs')));
