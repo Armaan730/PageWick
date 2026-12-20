@@ -24,7 +24,8 @@ enum AnnotationExportFormat {
 /// The Annotations tab of the contents sheet: every highlight, underline,
 /// strikethrough and note, page by page. Tapping one goes to it. Chips show
 /// one kind at a time (when there's more than one kind), a second row one
-/// colour (when there's more than one), and Export hands out what's shown.
+/// colour (when there's more than one, notes aside), and Export hands out
+/// what's shown.
 class AnnotationsList extends ConsumerStatefulWidget {
   const AnnotationsList({
     super.key,
@@ -81,14 +82,17 @@ class _AnnotationsListState extends ConsumerState<AnnotationsList> {
             for (final e in all)
               if (e.kind == only) e,
           ];
-    String nameOf(AnnotationEntry e) => colourName(l10n, Color(e.color));
+    // Null for notes: they all have the same colour, which can't be changed,
+    // so filtering by it would only repeat the Notes chip.
+    String? nameOf(AnnotationEntry e) =>
+        e.kind == AnnotationKind.note ? null : colourName(l10n, Color(e.color));
     // The colours among them, in the order the colour menus list them, each
     // with the first of its shades to show on the chip.
     final order = [
       for (final c in [...highlightColours, ...lineColours]) c.name(l10n),
     ];
     final colours = <String, Color>{
-      for (final e in ofKind) nameOf(e): Color(e.color),
+      for (final e in ofKind) ?nameOf(e): Color(e.color),
     };
     final names = colours.keys.toList()
       ..sort((a, b) {

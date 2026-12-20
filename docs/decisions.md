@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-19 — Notes have no colour chip
+
+- **The colour filter in the Annotations list leaves notes out.** Every note has the same yellow (`defaultNoteColor`), which isn't one of the named colours, so any PDF with a note had an "Other colour" chip that only repeated *Notes*. Choosing a colour now shows marks and drawings only.
+
 ## 2026-12-17 — Messages with a button close by themselves
 
 "Underline deleted / Undo" used to stay until swiped away (Flutter's new default) and covered the reader's whole bottom bar. `showActionMessage` (`lib/app/action_message.dart`) now shows every message with a button for 6 seconds: longer than a plain message's 4, so there's time to reach Undo. With TalkBack on it stays, as Android's guidelines ask. After it closes, the reader's ⋮ menu still has Undo; a move, a removal from Recent and photos removed from a new PDF don't, which matches other apps.

@@ -14,6 +14,7 @@ import 'package:pagewick/features/annotations/annotations_panel.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/annotations/ink.dart';
 import 'package:pagewick/features/annotations/mark_colours.dart';
+import 'package:pagewick/features/annotations/notes.dart';
 import 'package:pagewick/features/annotations/pen.dart';
 import 'package:pagewick/features/annotations/selection.dart';
 import 'package:pagewick/features/annotations/text_marks.dart';
@@ -490,6 +491,42 @@ void main() {
       ]);
       await pumpUntilFound(tester, find.text('Page 2'));
       expect(find.widgetWithText(ChoiceChip, 'Yellow'), findsNothing);
+    });
+
+    testWidgets('leaves out notes, whose colour is always the same', (
+      tester,
+    ) async {
+      final note = defaultNoteColor.toARGB32();
+      final rows = [
+        _row(1, AnnotationKind.highlight),
+        _row(
+          2,
+          AnnotationKind.note,
+          color: note,
+          geometry: encodePoint(const PdfPoint(10, 10)),
+          note: 'A thought',
+        ),
+      ];
+      // A note isn't a second colour.
+      await pump(tester, rows);
+      await pumpUntilFound(tester, find.text('A thought'));
+      expect(find.widgetWithText(ChoiceChip, 'Yellow'), findsNothing);
+      expect(find.widgetWithText(ChoiceChip, 'Other colour'), findsNothing);
+
+      // With two colours there are chips, for those two only.
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, [
+        ...rows,
+        _row(3, AnnotationKind.highlight, color: _lightGreen),
+      ]);
+      await pumpUntilFound(tester, find.widgetWithText(ChoiceChip, 'Green'));
+      expect(find.widgetWithText(ChoiceChip, 'Yellow'), findsOneWidget);
+      expect(find.widgetWithText(ChoiceChip, 'Other colour'), findsNothing);
+      expect(find.text('A thought'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Green'));
+      await tester.pump();
+      expect(find.text('A thought'), findsNothing);
     });
 
     test('drawings of different colours are listed apart', () {

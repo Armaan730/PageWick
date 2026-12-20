@@ -2,6 +2,11 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Fixes
+- The Annotations list no longer offers "Other colour" because of a sticky note. Notes are always the same colour, so use the *Notes* filter to find them.
+
 ## 1.6.0 (2026-12-17)
 
 ### Home
