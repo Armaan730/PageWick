@@ -8,6 +8,7 @@ import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/opening/open_document_screen.dart';
 
 import 'helpers.dart';
 
@@ -484,6 +485,37 @@ void recentTests() {
     // ... and cleared the flag, so the next start won't try again.
     expect((await library.appState()).wasReading, isFalse);
   });
+
+  testWidgets('a PDF opened from another app after a kill comes alone', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final library = LibraryRepository(db);
+    final reading = doc(name: 'Novel.pdf');
+    await db.into(db.documents).insert(reading);
+    await library.setReading(reading.hash);
+
+    await pumpApp(tester, db: db, source: _FileWaiting(), settle: false);
+    await pumpUntilFound(tester, find.text("Can't open this file"));
+    await pumpUntil(tester, () => false, attempts: 5);
+
+    // The fake file can't be opened, but it's the one on screen.
+    expect(find.text('Invoice.pdf'), findsOneWidget);
+    expect(
+      find.byType(OpenDocumentScreen, skipOffstage: false),
+      findsOneWidget,
+    );
+    expect((await library.appState()).wasReading, isFalse);
+  });
+}
+
+/// Android starts PageWick without a start-up file, and sends the PDF as soon
+/// as PageWick listens for files.
+class _FileWaiting extends FakeDocumentSource {
+  @override
+  Stream<IncomingFile> get incomingFiles => Stream.value(
+    const IncomingFile(uri: 'content://mail/1', displayName: 'Invoice.pdf'),
+  );
 }
 
 void allPdfsTests() {

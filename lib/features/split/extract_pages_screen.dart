@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -149,7 +150,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final screen = ModalRoute.of(context)!;
     final saver = ref.read(documentSaverProvider);
     final pdf = ref.read(pdfServiceProvider);
     final document = widget.document;
@@ -192,7 +193,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
       if (mounted) setState(() => _progress = null);
       return;
     }
-    navigator.pop(saved);
+    screen.close(saved);
   }
 
   /// What's typed has changed.

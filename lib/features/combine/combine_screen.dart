@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -292,7 +293,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   Future<void> _combine() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final screen = ModalRoute.of(context)!;
     final saver = ref.read(documentSaverProvider);
     final pdf = ref.read(pdfServiceProvider);
     final items = List.of(_items);
@@ -307,7 +308,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         ]),
       );
       // The new PDF takes this screen's place.
-      await navigator.pushReplacement(
+      screen.replaceWith(
         MaterialPageRoute<void>(
           builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
         ),

@@ -13,6 +13,12 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ### Text recognition
 - *Recognise text* now works in PDFs that mix typed and scanned pages. Open a page without text and it's in the ⋮ menu; it reads only the pages that need it. Then you can search, select and copy their text, and *Save a searchable copy* for other apps.
 
+### Fixes
+- Opening a PDF from another app no longer ends on the last PDF you were reading, when Android had closed PageWick in the background.
+- Pressing Back just as a PDF finishes opening takes you back to your library, not to a PDF with nothing behind it.
+- A PDF that arrives from another app while PageWick is saving or opening another stays on screen, and the other is there when you go back.
+- Android's own backup, if it's on, no longer takes the copies PageWick keeps of your PDFs, the pictures of their pages or its logs to your Google account. Your library and notes can still be in it, and `PRIVACY.md` now says so.
+
 ## 1.6.1 (2026-12-20)
 
 ### Fixes

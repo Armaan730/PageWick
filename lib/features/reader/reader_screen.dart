@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/action_message.dart';
+import '../../app/own_screen.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -1067,7 +1068,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         }
       },
     );
-    if (open && mounted) await _openSaved(OpenPath(saved));
+    if (open && mounted) _openSaved(OpenPath(saved));
   }
 
   /// The mark or stroke at [point] on [page], if any.
@@ -1352,7 +1353,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         // As a Recent document, so an imported copy stays one.
         final row = hash == null ? null : await _library.findByHash(hash);
         if (!mounted) return;
-        await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
+        _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
       case OrganiseCopied(:final path):
         _offerToOpen([path]);
     }
@@ -1399,7 +1400,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // As a Recent document, so an imported copy stays one.
     final row = await _library.findByPath(path);
     if (!mounted) return;
-    await _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
+    _openSaved(row == null ? OpenPath(path) : OpenRecent(row));
   }
 
   /// Saves the reading position now: copies and saved files take it along,
@@ -1420,15 +1421,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Replaces the reader with a file it saved, opened afresh. The file has
   /// this document's password, if it has one.
-  Future<void> _openSaved(OpenRequest request) =>
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(
-            request: request,
-            password: widget.document.password,
-          ),
-        ),
-      );
+  void _openSaved(OpenRequest request) => ModalRoute.of(context)!.replaceWith(
+    MaterialPageRoute<void>(
+      builder: (_) => OpenDocumentScreen(
+        request: request,
+        password: widget.document.password,
+      ),
+    ),
+  );
 
   /// Says where new PDFs went; one of them can be opened from the message.
   void _offerToOpen(List<String> paths) {

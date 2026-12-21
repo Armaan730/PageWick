@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import '../test/app/action_message_test.dart' as action_message;
+import '../test/app/own_screen_test.dart' as own_screen;
 import '../test/app/page_colour_test.dart' as page_colour;
 import '../test/app/settled_frame_test.dart' as settled_frame;
 import '../test/app/theme_test.dart' as theme;
@@ -81,6 +82,7 @@ import '../test/widget_test.dart' as widgets;
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   group('action_message', action_message.main);
+  group('own_screen', own_screen.main);
   group('page_colour', page_colour.main);
   group('settled_frame', settled_frame.main);
   group('theme', theme.main);

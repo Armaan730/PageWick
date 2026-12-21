@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/own_screen.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
@@ -161,8 +162,7 @@ class BackupSettings extends ConsumerWidget {
     String label,
     Future<T> Function() work,
   ) async {
-    final navigator = Navigator.of(context);
-    showDialog<void>(
+    final dialog = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => PopScope(
@@ -181,10 +181,11 @@ class BackupSettings extends ConsumerWidget {
         ),
       ),
     );
+    Navigator.of(context).push(dialog);
     try {
       return await work();
     } finally {
-      navigator.pop();
+      dialog.close();
     }
   }
 }

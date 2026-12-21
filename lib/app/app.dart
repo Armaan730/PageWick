@@ -30,6 +30,9 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<IncomingFile>? _incomingSub;
 
+  /// Whether another app has handed PageWick a file since it started.
+  bool _gotFile = false;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +69,10 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   /// If Android killed the app while a document was open, open it again
   /// (PLAN.md, Phase 3). Leaving the reader normally clears the flag, so a
   /// plain launch after closing a book still starts at home.
+  ///
+  /// Not when a file has arrived: the one just chosen wins. Opening a PDF
+  /// from another app after a kill starts PageWick without a start-up file,
+  /// and sends that PDF to [DocumentSource.incomingFiles] instead.
   Future<void> _reopenAfterKill() async {
     final library = ref.read(libraryRepositoryProvider);
     final state = await library.appState();
@@ -75,7 +82,7 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
     // every start. Opening the reader sets it again.
     await library.clearReading();
     final document = await library.findByHash(hash);
-    if (document == null) return;
+    if (document == null || _gotFile) return;
     _navigatorKey.currentState?.push(
       MaterialPageRoute<void>(
         builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
@@ -84,6 +91,7 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   }
 
   void _showIncoming(IncomingFile file) {
+    _gotFile = true;
     // Pushed on top of whatever is showing, including the onboarding screen:
     // shared files work without All files access (PLAN.md, rule 1).
     _navigatorKey.currentState?.push(

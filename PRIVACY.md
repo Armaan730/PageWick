@@ -1,6 +1,6 @@
 # Privacy
 
-PageWick is a PDF reader that works entirely on your phone. It collects nothing. The only time it goes online is to check for updates, and only if you agree.
+PageWick is a PDF reader that works entirely on your phone. It collects nothing. The only time it goes online is to check for updates, and only if you agree. Android itself may keep a copy of your library in your Google account, if its backup is on: see *Android's own backup* below.
 
 ## Update checks
 
@@ -39,7 +39,18 @@ PageWick keeps the following in its private app storage. Other apps can't read i
 - **Downloaded updates:** an update's APK, kept until it's installed, then deleted.
 - **Logs:** a small log of errors, used to find bugs. File locations in the log are shortened to the file name. The log never contains the text of your documents or any passwords.
 
-Uninstalling PageWick deletes all of this.
+Uninstalling PageWick deletes all of this from your phone.
+
+## Android's own backup
+
+Android can back up apps' data to your Google account. That's a setting of your phone, not of PageWick (usually Settings → Google → Backup), and PageWick isn't told when it happens. If it's on, the copy includes:
+
+- your library, bookmarks and annotations (with the words they cover and your notes), and recognised text
+- your settings
+
+It leaves out your signatures, your PDFs, the copies and earlier versions PageWick keeps of them, the pictures of their pages, and the logs. Google's privacy policy covers the copy in your account: <https://policies.google.com/privacy>. To keep your library out of it too, turn backup off in Android's settings.
+
+When you set up a new phone directly from the old one, Android can move PageWick's data across. Signatures aren't moved.
 
 ## Library backups
 

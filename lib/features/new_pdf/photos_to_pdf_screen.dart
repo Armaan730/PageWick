@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
+import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
@@ -519,7 +520,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final screen = ModalRoute.of(context)!;
     final pages = List.of(_pages);
     setState(() => _done = 0);
     String? path;
@@ -551,7 +552,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     }
     if (path != null) {
       // The new PDF takes this screen's place, so Back goes home.
-      await navigator.pushReplacement(
+      screen.replaceWith(
         MaterialPageRoute<void>(
           builder: (_) => OpenDocumentScreen(request: OpenPath(path!)),
         ),

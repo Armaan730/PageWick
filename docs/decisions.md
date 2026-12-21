@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-20 — Opening a PDF always ends on that PDF, and what Android may back up
+
+- **After a kill, the PDF just chosen wins.** When Android has closed PageWick and another app opens a PDF, Android starts PageWick again without a start-up file and sends the PDF afterwards, as if PageWick were running. `_reopenAfterKill` then opened the last PDF over it. It now leaves it alone once any file has arrived.
+- **A screen replaces or closes itself, never whatever is on top** (`lib/app/own_screen.dart`). `pushReplacement` and `pop` act on the top screen, which after a wait may be another one: Back had closed this one (it's still `mounted` while it slides away), so the reader replaced Home; or a PDF from another app had opened over it. Opening, Combine, New PDF, Organise, Extract, Earlier versions, the reader's own reopening and the backup's "working" message all use it.
+- **Android's own backup keeps the library, and nothing made from the PDFs.** It's on by default for every app, and would have sent imported copies, earlier versions, page pictures and logs to the user's Google account, though the first screen says "Your files stay on your phone". Those folders are now left out. The database and settings stay in, so a lost phone doesn't mean a lost library, and PRIVACY.md says so. Turning it off altogether was the other choice.
+- **Moving straight to a new phone** still takes everything except signatures on Android 12 and later. Android 11 has one list for both, so it leaves the same folders out.
+
 ## 2026-12-20 — Sign a PDF
 
 Not in PLAN.md; the user chose it after v1.6.1 and approved the drawn screens first.

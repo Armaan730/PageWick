@@ -1,9 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and later. `signatures` is SignatureStore's folder. -->
+<!-- Android 12 and later. Keep the folders in step with backup_rules.xml.
+
+     Android's own backup, if it's on, sends an app's storage to the user's
+     Google account. PageWick lets it take the library (the database) and the
+     settings, but nothing made from the PDFs themselves: copies, pictures of
+     their pages, files being worked on and logs. "Your files stay on your
+     phone" is what the first screen says. A new folder that holds any of
+     these goes here too.
+
+     `signatures` (SignatureStore) doesn't go to a new phone either. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="signatures/" />
+        <exclude domain="file" path="imported/" />
+        <exclude domain="file" path="backups/" />
+        <exclude domain="file" path="thumbs/" />
+        <exclude domain="file" path="pdf-thumbs/" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="combine/" />
+        <exclude domain="file" path="export/" />
+        <exclude domain="file" path="ocr/" />
+        <exclude domain="file" path="print/" />
+        <exclude domain="file" path="save-work/" />
+        <exclude domain="file" path="backup-work/" />
     </cloud-backup>
+    <!-- Straight from one phone to another, not through an account. -->
     <device-transfer>
         <exclude domain="file" path="signatures/" />
     </device-transfer>

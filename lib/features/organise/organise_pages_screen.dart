@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
@@ -316,7 +317,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   /// Saves over the file, or with [copy] as a new PDF in Documents/PageWick.
   Future<void> _save({required bool copy}) async {
     final l10n = AppLocalizations.of(context);
-    final navigator = Navigator.of(context);
+    final screen = ModalRoute.of(context)!;
     final saver = ref.read(documentSaverProvider);
     final pdf = ref.read(pdfServiceProvider);
     final document = widget.document;
@@ -357,7 +358,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
           password: document.password,
         );
       }
-      navigator.pop(
+      screen.close(
         copy
             ? OrganiseCopied(saved.path)
             : OrganiseSaved(saved.path, saved.hash),

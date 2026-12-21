@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/action_message.dart';
+import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/saving/document_saver.dart';
@@ -207,7 +208,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
   Future<void> _restore(DocumentBackup backup) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final screen = ModalRoute.of(context)!;
     final saver = ref.read(documentSaverProvider);
     final confirmed = await _confirm(
       title: l10n.earlierVersionRestoreTitle,
@@ -223,7 +224,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
         final path = await saver.restore(backup);
         if (widget.path != null) {
           // The reader opens the file again and says so.
-          navigator.pop(path);
+          screen.close(path);
           return;
         }
         _offerToOpen(

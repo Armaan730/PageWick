@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/error_view.dart';
+import '../../app/own_screen.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/document_source.dart';
@@ -45,6 +46,10 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   int _passwordAttempts = 0;
   late String? _knownPassword = widget.password;
 
+  /// This screen's place among the others, which may change while it opens
+  /// the file.
+  late ModalRoute<Object?> _route;
+
   String get _fileName => switch (widget.request) {
     OpenPath(:final path) => p.basename(path),
     OpenIncoming(:final file) => file.displayName ?? '',
@@ -65,6 +70,12 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context)!;
+  }
+
+  @override
   void dispose() {
     _progressSub?.cancel();
     super.dispose();
@@ -77,18 +88,18 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
         widget.request,
         askPassword: _askPassword,
       );
-      if (!mounted) {
+      if (!mounted || !_route.isActive) {
         await opened.pdf.document.dispose(); // nobody will show it
         return;
       }
-      await Navigator.of(context).pushReplacement(
+      _route.replaceWith(
         MaterialPageRoute<void>(
           builder: (_) =>
               ReaderScreen(document: opened, startWith: widget.startWith),
         ),
       );
     } on PasswordCancelled {
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) _route.close();
     } on OpenDocumentException catch (e, stack) {
       logger.error(e, stack, context: 'open');
       if (mounted) setState(() => _failure = e.failure);

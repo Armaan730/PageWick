@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11. `signatures` is SignatureStore's folder. -->
+<!-- Android 11, where one list covers both the backup to the user's Google
+     account and moving to a new phone. The reasons, and a list to keep in
+     step with this one, are in data_extraction_rules.xml. -->
 <full-backup-content>
     <exclude domain="file" path="signatures/" />
+    <exclude domain="file" path="imported/" />
+    <exclude domain="file" path="backups/" />
+    <exclude domain="file" path="thumbs/" />
+    <exclude domain="file" path="pdf-thumbs/" />
+    <exclude domain="file" path="logs/" />
+    <exclude domain="file" path="combine/" />
+    <exclude domain="file" path="export/" />
+    <exclude domain="file" path="ocr/" />
+    <exclude domain="file" path="print/" />
+    <exclude domain="file" path="save-work/" />
+    <exclude domain="file" path="backup-work/" />
 </full-backup-content>
