@@ -50,7 +50,7 @@ Rect fitInside(Size size, Rect box) {
 }
 
 /// Saves a copy of [document] in Documents/PageWick with [entries] filled
-/// into its form and [stamps] drawn on its pages. The copy takes the
+/// into its form ([looks] for the boxes PDFium can't draw) and [stamps] drawn on its pages. The copy takes the
 /// document's bookmarks, annotations, recognised text and reading position
 /// along. Returns the copy's path.
 ///
@@ -61,6 +61,7 @@ Future<String> saveFilledCopy({
   required PdfService pdf,
   required OpenedDocument document,
   required List<PdfFieldEntry> entries,
+  List<PdfFieldLook> looks = const [],
   List<PdfStamp> stamps = const [],
 }) async {
   try {
@@ -72,6 +73,7 @@ Future<String> saveFilledCopy({
         document.path,
         path,
         entries,
+        looks: looks,
         stamps: stamps,
         password: document.password,
       ),

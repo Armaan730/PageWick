@@ -21,13 +21,15 @@ export 'form_filler.dart'
         PdfChoiceEntry,
         PdfFieldEntry,
         PdfFieldKind,
+        PdfFieldLook,
         PdfForm,
         PdfFormKind,
         PdfFormWidget,
         PdfTextEntry;
-export 'stamp_writer.dart' show PdfInkStamp, PdfStamp, PdfTextStamp;
+export 'stamp_writer.dart'
+    show PdfInkStamp, PdfPictureStamp, PdfStamp, PdfTextStamp;
 export 'text_layer_writer.dart'
-    show ChangingNotAllowed, TextLayerPage, TextLayerWord;
+    show ChangingNotAllowed, TextLayerPage, TextLayerWord, latinText;
 
 /// A PDF opened by [PdfService], plus what was learned while opening it.
 class OpenedPdf {
@@ -225,7 +227,7 @@ abstract interface class PdfService {
   });
 
   /// Writes the PDF at [sourcePath] to [path] with [entries] filled into its
-  /// form and [stamps] drawn on its pages. The fields stay fields. A
+  /// form, [looks] given to its boxes and [stamps] drawn on its pages. The fields stay fields. A
   /// password-protected file stays protected. Throws [FillingNotAllowed]
   /// when the PDF's author turned filling in off, and otherwise as
   /// [writeArranged] does.
@@ -233,6 +235,7 @@ abstract interface class PdfService {
     String sourcePath,
     String path,
     List<PdfFieldEntry> entries, {
+    List<PdfFieldLook> looks = const [],
     List<PdfStamp> stamps = const [],
     String? password,
   });
@@ -450,12 +453,14 @@ class PdfrxPdfService implements PdfService {
     String sourcePath,
     String path,
     List<PdfFieldEntry> entries, {
+    List<PdfFieldLook> looks = const [],
     List<PdfStamp> stamps = const [],
     String? password,
   }) => writeFilledPdf(
     sourcePath: sourcePath,
     outPath: path,
     entries: entries,
+    looks: looks,
     stamps: stamps,
     password: password,
   );

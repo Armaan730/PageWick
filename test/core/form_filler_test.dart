@@ -1,8 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/painting.dart' show Alignment;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/core/pdf/form_filler.dart';
 import 'package:pagewick/core/pdf/stamp_writer.dart';
+import 'package:pagewick/features/forms/field_looks.dart';
+import 'package:pagewick/features/forms/form_filling.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
@@ -22,12 +26,16 @@ Future<int> _inkIn(PdfPage page, PdfRect rect) async {
   ))!;
   var dark = 0;
   // Inside the frame, so a field's border doesn't count.
-  for (var y = ((page.height - rect.top) * 2 + 3).round();
-      y < ((page.height - rect.bottom) * 2 - 3).round();
-      y++) {
-    for (var x = (rect.left * 2 + 3).round();
-        x < (rect.right * 2 - 3).round();
-        x++) {
+  for (
+    var y = ((page.height - rect.top) * 2 + 3).round();
+    y < ((page.height - rect.bottom) * 2 - 3).round();
+    y++
+  ) {
+    for (
+      var x = (rect.left * 2 + 3).round();
+      x < (rect.right * 2 - 3).round();
+      x++
+    ) {
       final i = (y * image.width + x) * 4;
       final px = image.pixels;
       if (px[i] + px[i + 1] + px[i + 2] < 300) dark++;
@@ -203,7 +211,12 @@ void main() {
             name: 'employment',
             checked: true,
           ),
-          PdfCheckEntry(page: 1, index: pets.index, name: 'pets', checked: true),
+          PdfCheckEntry(
+            page: 1,
+            index: pets.index,
+            name: 'pets',
+            checked: true,
+          ),
           PdfChoiceEntry(
             page: 1,
             index: moving.index,
@@ -261,7 +274,12 @@ void main() {
         sourcePath: fillable.path,
         outPath: on,
         entries: [
-          PdfCheckEntry(page: 1, index: pets.index, name: 'pets', checked: true),
+          PdfCheckEntry(
+            page: 1,
+            index: pets.index,
+            name: 'pets',
+            checked: true,
+          ),
         ],
       );
       await writeFilledPdf(
@@ -327,6 +345,206 @@ void main() {
         throwsA(isA<PdfException>()),
       );
       expect(File(out).existsSync(), isFalse);
+    });
+  });
+
+  group('a tricky form', () {
+    final tricky = File('test_assets/tricky-form.pdf');
+    late PdfForm form;
+    setUp(() async => form = await readPdfForm(tricky.path));
+
+    PdfFormWidget at(String name, {int page = 1, int nth = 0}) => form.widgets
+        .where((widget) => widget.name == name && widget.page == page)
+        .elementAt(nth);
+
+    Future<PdfForm> filled(List<PdfFieldEntry> entries) async {
+      final out = p.join(dir.path, 'tricky.pdf');
+      await writeFilledPdf(
+        sourcePath: tricky.path,
+        outPath: out,
+        entries: entries,
+      );
+      return readPdfForm(out);
+    }
+
+    test('knows how much a text field takes, wherever the limit is', () {
+      expect(at('short').maxLength, 5);
+      expect(at('code').maxLength, 4);
+      expect(at('code', page: 2).maxLength, 4);
+      expect(at('person.city').maxLength, 0);
+      expect(at('name').maxLength, 0);
+      expect(at('fits').maxLength, 0);
+      // Finding out leaves no trace.
+      expect(at('name').value, 'Old');
+      expect(at('code').value, '');
+    });
+
+    test('a signature box that is signed already is not one to fill in', () {
+      expect(at('landlord').kind, PdfFieldKind.signature);
+      expect(at('landlord').fillable, isFalse);
+    });
+
+    test('of two tick boxes sharing a name, one is on', () async {
+      final yes = at('answer'), no = at('answer', nth: 1);
+      final after = await filled([
+        PdfCheckEntry(page: 1, index: no.index, name: 'answer', checked: true),
+      ]);
+      bool on(PdfFormWidget box) => after.widgets
+          .singleWhere((w) => w.page == 1 && w.index == box.index)
+          .checked;
+      expect(on(no), isTrue);
+      expect(on(yes), isFalse);
+    });
+
+    test('a field on two pages is drawn on both', () async {
+      final box = at('name');
+      final out = p.join(dir.path, 'both.pdf');
+      final document = await PdfDocument.openFile(tricky.path);
+      addTearDown(document.dispose);
+      final before = await _inkIn(document.pages[1], at('name', page: 2).rect);
+      await writeFilledPdf(
+        sourcePath: tricky.path,
+        outPath: out,
+        entries: [
+          PdfTextEntry(
+            page: 1,
+            index: box.index,
+            name: 'name',
+            text: 'WWWWWWWW',
+            alsoOn: const [1, 2],
+          ),
+        ],
+      );
+      final copy = await PdfDocument.openFile(out);
+      addTearDown(copy.dispose);
+      final first = await _inkIn(copy.pages[0], box.rect);
+      final second = await _inkIn(copy.pages[1], at('name', page: 2).rect);
+      expect(first, greaterThan(before * 1.5));
+      expect(second, first);
+    });
+
+    test('choosing in a list that takes several replaces the choice', () async {
+      final list = at('many');
+      expect(list.selected, [0]);
+      final after = await filled([
+        PdfChoiceEntry(page: 1, index: list.index, name: 'many', option: 2),
+      ]);
+      expect(after.widgets.singleWhere((w) => w.name == 'many').selected, [2]);
+    });
+
+    test('text longer than its box shows is kept whole', () async {
+      final box = at('fits');
+      const text = 'Longer than the box is wide';
+      final after = await filled([
+        PdfTextEntry(page: 1, index: box.index, name: 'fits', text: text),
+      ]);
+      expect(after.widgets.singleWhere((w) => w.name == 'fits').value, text);
+    });
+
+    test('text PDFium has no font for is drawn all the same', () async {
+      final fields = fillableFields(form);
+      final city = at('person.city');
+      final entries = [
+        PdfTextEntry(
+          page: 1,
+          index: city.index,
+          name: 'person.city',
+          text: 'मुंबई ₹',
+        ),
+        PdfTextEntry(
+          page: 1,
+          index: at('name').index,
+          name: 'name',
+          text: 'Zoë',
+          alsoOn: const [1, 2],
+        ),
+      ];
+      final source = await PdfDocument.openFile(tricky.path);
+      addTearDown(source.dispose);
+      final looks = await fieldLooks(
+        entries,
+        fields,
+        (page) => source.pages[page - 1],
+      );
+      // Helvetica can write the name.
+      expect(looks.map((look) => look.index), [city.index]);
+      final out = p.join(dir.path, 'hindi.pdf');
+      await writeFilledPdf(
+        sourcePath: tricky.path,
+        outPath: out,
+        entries: entries,
+        looks: looks,
+      );
+      final copy = await PdfDocument.openFile(out);
+      addTearDown(copy.dispose);
+      expect(await _inkIn(copy.pages[0], city.rect), greaterThan(400));
+      final after = await readPdfForm(out);
+      expect(
+        after.widgets.singleWhere((w) => w.name == 'person.city').value,
+        'मुंबई ₹',
+      );
+    });
+
+    // Ink in the top left quarter of the box, as the page is shown.
+    for (final (page, turn) in [(1, 0), (3, 90), (4, 180), (5, 270)]) {
+      test('a drawn value is upright on a page turned by $turn', () async {
+        final box = page == 1
+            ? at('person.city')
+            : at('turned$turn', page: page);
+        final out = p.join(dir.path, 'turned.pdf');
+        await writeFilledPdf(
+          sourcePath: tricky.path,
+          outPath: out,
+          entries: const [],
+          looks: [
+            PdfFieldLook(
+              page: page,
+              index: box.index,
+              width: 16,
+              height: 4,
+              bits: Uint8List.fromList([0xFF, 0, 0xFF, 0, 0, 0, 0, 0]),
+            ),
+          ],
+        );
+        final copy = await PdfDocument.openFile(out);
+        addTearDown(copy.dispose);
+        final shown = copy.pages[page - 1];
+        final rect = box.rect.toRect(page: shown);
+        Future<int> ink(Alignment quarter) {
+          final part = quarter.inscribe(rect.size / 2, rect);
+          return _inkIn(
+            shown,
+            PdfRect(
+              part.left,
+              shown.height - part.top,
+              part.right,
+              shown.height - part.bottom,
+            ),
+          );
+        }
+
+        expect(await ink(Alignment.topLeft), greaterThan(300));
+        expect(await ink(Alignment.topRight), 0);
+        expect(await ink(Alignment.bottomLeft), 0);
+        expect(await ink(Alignment.bottomRight), 0);
+      });
+    }
+
+    test('text in other scripts is kept', () async {
+      final box = at('person.city');
+      const text = 'मुंबई ₹ 日本';
+      final after = await filled([
+        PdfTextEntry(
+          page: 1,
+          index: box.index,
+          name: 'person.city',
+          text: text,
+        ),
+      ]);
+      expect(
+        after.widgets.singleWhere((w) => w.name == 'person.city').value,
+        text,
+      );
     });
   });
 }

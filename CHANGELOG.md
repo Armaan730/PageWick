@@ -8,6 +8,8 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - *Fill in form* in the reader's ⋮ menu, and a card when a PDF with fields opens: tap a field to type in it, tick a box, choose from a list, or sign a signature field. Undo takes back the last change.
 - *Save* makes "Form (filled).pdf" in Documents/PageWick. The original isn't changed, and the values can still be edited in other apps.
 - A form without fields, like a scan, can be filled by typing on the page: tap to put text or a tick where it goes.
+- Hindi, ₹ and other scripts can be typed in both.
+- If a PDF has a certificate signature, PageWick tells you before you fill it in.
 
 ### Sign a PDF
 - *Sign* in the reader's ⋮ menu: draw your signature or initials with a finger, tap where they go, then move or resize them. Today's date can go on the page too.

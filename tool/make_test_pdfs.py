@@ -358,7 +358,7 @@ writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
 })
 writer.write(str(signed_pdf))
 
-# Three PDFs for Fill in a form. "fillable-form.pdf" has every kind of field:
+# Four PDFs for Fill in a form. "fillable-form.pdf" has every kind of field:
 # text (one with several lines, one read-only and already filled), a group
 # of round buttons, tick boxes, a list to choose from, a box to choose from
 # that stays open, and an empty signature field; page 2 has one more text
@@ -452,6 +452,139 @@ writer.encrypt(
 )
 with open(out / "form-no-filling.pdf", "wb") as f:
     writer.write(f)
+
+# "tricky-form.pdf": what trips a form filler up. Two tick boxes sharing a
+# name (Yes and No), one text field shown on both pages, text fields that
+# take only so many characters (the limit on the box, on the field above it,
+# or by what fits), a list that takes several choices, a box to type or
+# choose in, small tick boxes side by side, a signature box that's signed
+# already, and a field on each of three pages stored turned.
+writer = PdfWriter()
+for turn in (0, 0, 90, 180, 270):
+    writer.add_blank_page(612, 792)
+    writer.pages[-1][NameObject("/Rotate")] = NumberObject(turn)
+helvetica = writer._add_object(DictionaryObject({
+    NameObject("/Type"): NameObject("/Font"),
+    NameObject("/Subtype"): NameObject("/Type1"),
+    NameObject("/BaseFont"): NameObject("/Helvetica"),
+}))
+fonts = DictionaryObject({NameObject("/Helv"): helvetica})
+text_style = {NameObject("/DA"): TextStringObject("/Helv 12 Tf 0 g")}
+tricky_fields = ArrayObject()
+tricky_annots = [ArrayObject() for _ in writer.pages]
+
+
+def look(data):
+    stream = DecodedStreamObject()
+    stream.set_data(data)
+    stream.update({
+        NameObject("/Type"): NameObject("/XObject"),
+        NameObject("/Subtype"): NameObject("/Form"),
+        NameObject("/BBox"): ArrayObject([NumberObject(n) for n in (0, 0, 100, 20)]),
+        NameObject("/Resources"): DictionaryObject({NameObject("/Font"): fonts}),
+    })
+    return writer._add_object(stream)
+
+
+def box(page, x, y, extra, w=100, h=20, parent=None):
+    entry = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"),
+        NameObject("/Subtype"): NameObject("/Widget"),
+        NameObject("/Rect"): ArrayObject(
+            [NumberObject(n) for n in (x, y, x + w, y + h)]),
+        NameObject("/F"): NumberObject(4),
+        NameObject("/P"): writer.pages[page].indirect_reference,
+    })
+    if parent is not None:
+        entry[NameObject("/Parent")] = parent
+    entry.update({NameObject(key): value for key, value in extra.items()})
+    ref = writer._add_object(entry)
+    tricky_annots[page].append(ref)
+    if parent is None:
+        tricky_fields.append(ref)
+    else:
+        parent.get_object()[NameObject("/Kids")].append(ref)
+    return ref
+
+
+def field(name, extra):
+    entry = DictionaryObject({
+        NameObject("/T"): TextStringObject(name),
+        NameObject("/Kids"): ArrayObject(),
+    })
+    entry.update({NameObject(key): value for key, value in extra.items()})
+    ref = writer._add_object(entry)
+    tricky_fields.append(ref)
+    return ref
+
+
+def ticks(on):
+    return {
+        "/AS": NameObject("/Off"),
+        "/AP": DictionaryObject({NameObject("/N"): DictionaryObject({
+            NameObject("/" + on): look(b"0 0 10 10 re f"),
+            NameObject("/Off"): look(b""),
+        })}),
+    }
+
+
+def text(name, **extra):
+    return {"/T": TextStringObject(name), "/FT": NameObject("/Tx"),
+            **text_style, **{"/" + key: value for key, value in extra.items()}}
+
+
+answer = field("answer", {"/FT": NameObject("/Btn"), "/V": NameObject("/Off")})
+for i, value in enumerate(["Yes", "No"]):
+    box(0, 72 + i * 100, 700, ticks(value), w=12, h=12, parent=answer)
+name = field("name", {"/FT": NameObject("/Tx"), "/V": TextStringObject("Old"),
+                      **text_style})
+for page in (0, 1):
+    box(page, 72, 650, {"/AP": DictionaryObject({NameObject("/N"): look(
+        b"/Tx BMC BT /Helv 12 Tf 2 5 Td (Old) Tj ET EMC")})}, parent=name)
+box(0, 72, 600, text("short", MaxLen=NumberObject(5)))
+code = field("code", {"/FT": NameObject("/Tx"), "/MaxLen": NumberObject(4),
+                      **text_style})
+for page in (0, 1):
+    box(page, 72, 560, {}, parent=code)
+person = field("person", {})
+box(0, 72, 530, text("city"), parent=person)
+box(0, 222, 530, text("fits", Ff=NumberObject(1 << 23)), w=40)
+box(0, 72, 480, {
+    "/T": TextStringObject("many"), "/FT": NameObject("/Ch"),
+    "/Ff": NumberObject(1 << 21), "/V": TextStringObject("One"),
+    "/I": ArrayObject([NumberObject(0)]),
+    "/Opt": ArrayObject([TextStringObject(n) for n in ("One", "Two", "Three")]),
+    **text_style}, h=44)
+box(0, 72, 430, {
+    "/T": TextStringObject("other"), "/FT": NameObject("/Ch"),
+    "/Ff": NumberObject((1 << 17) | (1 << 18)),
+    "/V": TextStringObject("My own"),
+    "/Opt": ArrayObject([TextStringObject(n) for n in ("One", "Two")]),
+    **text_style})
+for i in range(3):
+    box(0, 72 + i * 14, 400, {"/T": TextStringObject(f"day{i + 1}"),
+                              "/FT": NameObject("/Btn"),
+                              "/V": NameObject("/Off"), **ticks("On")},
+        w=10, h=10)
+box(0, 72, 340, {
+    "/T": TextStringObject("landlord"), "/FT": NameObject("/Sig"),
+    "/V": writer._add_object(DictionaryObject({
+        NameObject("/Type"): NameObject("/Sig"),
+        NameObject("/Filter"): NameObject("/Adobe.PPKLite"),
+        NameObject("/Contents"): TextStringObject("not a real signature"),
+    }))}, h=40)
+# Pages stored turned: the boxes are tall where the page is on its side.
+for page in (2, 3, 4):
+    w, h = (100, 40) if page == 3 else (40, 100)
+    box(page, 200, 400, text(f"turned{page * 90 - 90}"), w=w, h=h)
+for page in range(5):
+    writer.pages[page][NameObject("/Annots")] = tricky_annots[page]
+writer._root_object[NameObject("/AcroForm")] = writer._add_object(DictionaryObject({
+    NameObject("/Fields"): tricky_fields,
+    NameObject("/DR"): DictionaryObject({NameObject("/Font"): fonts}),
+    **text_style,
+}))
+writer.write(str(out / "tricky-form.pdf"))
 
 xfa_pdf = out / "xfa-form.pdf"
 c = canvas.Canvas(str(xfa_pdf), pagesize=A4)

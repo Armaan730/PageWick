@@ -607,6 +607,7 @@ class FakePdfService implements PdfService {
     String sourcePath,
     String path,
     List<PdfFieldEntry> entries, {
+    List<PdfFieldLook> looks = const [],
     List<PdfStamp> stamps = const [],
     String? password,
   }) async {

@@ -100,7 +100,7 @@ void main() {
       source.path,
       passwordProvider: password == null ? null : () => password,
     );
-    final written = pdfStampsOf(stamps, (page) => before.pages[page - 1]);
+    final written = await pdfStampsOf(stamps, (page) => before.pages[page - 1]);
     await before.dispose();
     final out = p.join(dir.path, 'out.pdf');
     await writeStampedPdf(
@@ -115,6 +115,25 @@ void main() {
     );
     addTearDown(copy.dispose);
     return copy;
+  }
+
+  // Letters Helvetica doesn't have go in as a picture. The test font draws
+  // every letter as a filled box, so the ink's edges are the text's.
+  for (final page in [1, 2, 3]) {
+    test('typed Hindi and rupees are kept, in place, on page $page', () async {
+      final stamp = TextStamp('नमस्ते ₹500');
+      final rect = const Offset(200, 420) & stamp.size;
+      final copy = await stamped(form, [
+        PlacedStamp(page: page, stamp: stamp, rect: rect),
+      ]);
+      final shown = await _Shown.of(copy.pages[page - 1]);
+      final ink = shown.covering(TextStamp.color, within: rect.inflate(12));
+      expect(ink, isNotNull);
+      expect(ink!.left, closeTo(rect.left, 4));
+      expect(ink.width, greaterThan(rect.width * 0.8));
+      expect(rect.inflate(2).contains(ink.topLeft), isTrue);
+      expect(rect.inflate(2).contains(ink.bottomRight), isTrue);
+    });
   }
 
   // Page 1 is upright, page 2 stored sideways, page 3 cropped.

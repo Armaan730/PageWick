@@ -2500,6 +2500,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String formTickedCount(int count) {
+    return '$count ticked';
+  }
+
+  @override
+  String formFieldLength(int length, int most) {
+    return '$length of $most characters';
+  }
+
+  @override
+  String get formCertificateBody =>
+      'This PDF has a certificate signature. Filling it in makes a copy where that one no longer counts. The original keeps it.';
+
+  @override
+  String get formCertificateGo => 'Fill in a copy';
+
+  @override
   String get formTapField => 'Tap a field to fill it in';
 
   @override

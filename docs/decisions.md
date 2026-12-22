@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-22 — Filling in forms, after trying it on real taps
+
+A review and a run on the emulator found 14 bugs in *Fill in form*, and checking the fixes found two more (a low field stayed behind the keyboard; Hindi in a field was saved but drawn blank). What was decided while fixing them:
+
+- **The reader finds the tapped field itself** (`fieldAt` in `form_overlays.dart`), from its own page tap: the box under the finger, else the nearest within 44 dp. The boxes over the fields take no taps, because pdfrx's link area takes them first (docs/gotchas.md). Small boxes side by side no longer steal each other's taps.
+- **Letters Helvetica doesn't have are saved as a picture** when typing on the page (Hindi, ₹, emoji; `PdfPictureStamp`), drawn as the phone shows them, at 300 dpi. Before, they were left out without a word. Everything else stays text. Fonts aren't embedded: that means shaping text for every script ourselves. Such text can't be searched or copied in the saved PDF.
+- **A field's value in such letters is drawn by PageWick too** (`fieldLooks` in `field_looks.dart`, `PdfFieldLook`). PDFium saves the value but leaves out letters its fonts lack, so other apps showed an empty field. The box's appearance becomes the text drawn with the phone's fonts, as a one-bit inline image at 400 dpi, inside the frame PDFium drew; the value is still text and can be changed. Checked with PDFium and Windows' own PDF engine. Not done for a list that stays open, whose choices in other scripts PDFium still draws blank after a choice.
+- **Tick boxes sharing a name are one answer**, as PDFium saves them: ticking *No* unticks *Yes*.
+- **Typing stops at the field's own limit**, with a count under the box, instead of PDFium cutting the text off when it's saved.
+- **Choosing in a list that takes several replaces the choice.** Choosing several at once isn't offered.
+- **A certificate signature is warned about** before filling in or typing on the page too, as Sign does. A signature box that's signed already isn't offered to sign.
+- Sample: `test_assets/tricky-form.pdf`.
+
 ## 2026-12-21 — Fill in a form
 
 Not in PLAN.md; the user chose it after Sign and approved the drawn screens first.

@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -244,10 +246,61 @@ void paintStamps(
 
 /// [stamps] for `PdfService.writeStamped`. [pageOf] gives each page as it
 /// was shown when they were placed.
-List<PdfStamp> pdfStampsOf(
+Future<List<PdfStamp>> pdfStampsOf(
   Iterable<PlacedStamp> stamps,
   PdfPage Function(int page) pageOf,
-) => [for (final placed in stamps) _pdfStamp(placed, pageOf(placed.page))];
+) async => [
+  for (final placed in stamps)
+    switch (placed.stamp) {
+      // Helvetica has no such letters, so they'd be left out.
+      TextStamp(:final text) when latinText(text) != text => await _picture(
+        placed,
+        pageOf(placed.page),
+      ),
+      _ => _pdfStamp(placed, pageOf(placed.page)),
+    },
+];
+
+/// [placed], drawn as a picture sharp enough to print.
+Future<PdfStamp> _picture(PlacedStamp placed, PdfPage page) async {
+  const pixelsPerPoint = 300 / 72;
+  // Marks above and below some scripts' letters reach outside the line.
+  final rect = placed.rect.inflate(placed.rect.height * 0.3);
+  final width = (rect.width * pixelsPerPoint).ceil();
+  final height = (rect.height * pixelsPerPoint).ceil();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..scale(width / rect.width, height / rect.height)
+    ..translate(
+      placed.rect.left - rect.left,
+      placed.rect.top - rect.top,
+    )
+    ..scale(placed.rect.width / placed.stamp.size.width);
+  placed.stamp.paint(canvas, PageColour.normal);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  picture.dispose();
+  final data = await image.toByteData(
+    format: ui.ImageByteFormat.rawStraightRgba,
+  );
+  image.dispose();
+  final pixels = Uint8List.fromList(data!.buffer.asUint8List());
+  // PDFium wants blue first.
+  for (var i = 0; i < pixels.length; i += 4) {
+    final red = pixels[i];
+    pixels[i] = pixels[i + 2];
+    pixels[i + 2] = red;
+  }
+  return PdfPictureStamp(
+    page: placed.page,
+    pixels: pixels,
+    width: width,
+    height: height,
+    corner: rect.bottomLeft.toPdfPoint(page: page),
+    right: rect.bottomRight.toPdfPoint(page: page),
+    top: rect.topLeft.toPdfPoint(page: page),
+  );
+}
 
 PdfStamp _pdfStamp(PlacedStamp placed, PdfPage page) {
   final rect = placed.rect;

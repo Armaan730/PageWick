@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../sign/signing.dart';
 import '../tools/tool_bar.dart';
+import 'panel_size.dart';
 
 /// The reader's bottom bar while typing on a form without fields: what a
 /// tap adds (text or a tick) and Save, or, while text is typed, the typing
@@ -166,22 +167,24 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
   late final TextEditingController _text = TextEditingController(
     text: ref.read(signingProvider(widget.document)).editing?.text ?? '',
   );
-  Size? _reported;
+
+  /// The viewer has the focus after a tap on the page, so the box asks for
+  /// it: `autofocus` only takes it when nothing else has it.
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     _text.dispose();
     super.dispose();
-  }
-
-  void _report() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final size = context.size;
-      if (size == null || size == _reported) return;
-      _reported = size;
-      widget.onSize(size);
-    });
   }
 
   @override
@@ -195,69 +198,70 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
             : textPoints(s.placed[s.selected!]).round(),
       ),
     );
-    MediaQuery.viewInsetsOf(context);
-    _report();
-    return Material(
-      color: scheme.surfaceContainerLow,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: readableInsets(
-            context,
-            const EdgeInsets.fromLTRB(
-              Tokens.space4,
-              Tokens.space3,
-              Tokens.space4,
-              Tokens.space1,
+    return PanelSize(
+      onSize: widget.onSize,
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space3,
+                Tokens.space4,
+                Tokens.space1,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _text,
-                autofocus: true,
-                onChanged: _signing.setText,
-                textCapitalization: TextCapitalization.sentences,
-                onSubmitted: (_) => _signing.select(null),
-                decoration: InputDecoration(
-                  labelText: l10n.formTextOnPage,
-                  hintText: l10n.formTypeHere,
-                  border: const OutlineInputBorder(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _text,
+                  focusNode: _focus,
+                  onChanged: _signing.setText,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: (_) => _signing.select(null),
+                  decoration: InputDecoration(
+                    labelText: l10n.formTextOnPage,
+                    hintText: l10n.formTypeHere,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.text_decrease),
-                    tooltip: l10n.formSmaller,
-                    onPressed: () => _signing.resizeText(-1),
-                  ),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 44),
-                    child: Text(
-                      points == null ? '' : l10n.formTextSize(points),
-                      textAlign: TextAlign.center,
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.text_decrease),
+                      tooltip: l10n.formSmaller,
+                      onPressed: () => _signing.resizeText(-1),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.text_increase),
-                    tooltip: l10n.formLarger,
-                    onPressed: () => _signing.resizeText(1),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(64, 44),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 44),
+                      child: Text(
+                        points == null ? '' : l10n.formTextSize(points),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                    onPressed: () => _signing.select(null),
-                    child: Text(l10n.formDone),
-                  ),
-                ],
-              ),
-            ],
+                    IconButton(
+                      icon: const Icon(Icons.text_increase),
+                      tooltip: l10n.formLarger,
+                      onPressed: () => _signing.resizeText(1),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 44),
+                      ),
+                      onPressed: () => _signing.select(null),
+                      child: Text(l10n.formDone),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

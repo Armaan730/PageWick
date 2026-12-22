@@ -6,6 +6,46 @@ extension _Signing on _ReaderScreenState {
   SigningController get _signing =>
       ref.read(signingProvider(widget.document).notifier);
 
+  /// Whether to go on although the PDF has a certificate signature, which a
+  /// changed copy breaks: asks with [body], and [go] to go on. True straight
+  /// away when it has none.
+  Future<bool> _despiteCertificate({
+    required String body,
+    required String go,
+  }) async {
+    final document = widget.document;
+    var certified = false;
+    try {
+      certified = await ref
+          .read(pdfServiceProvider)
+          .hasDigitalSignature(document.path, password: document.password);
+    } on Object catch (e, stack) {
+      // Only the warning is lost; saving says if the file can't be read.
+      _logger.error(e, stack, context: 'look for a digital signature');
+    }
+    if (!mounted) return false;
+    if (!certified) return true;
+    final l10n = AppLocalizations.of(context);
+    final goOn = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.signCertificateTitle),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(go),
+          ),
+        ],
+      ),
+    );
+    return goOn == true && mounted;
+  }
+
   /// Sign (⋮ menu): a signature already saved or today's date from a list,
   /// or a new one drawn when there's none, then a tap puts it on the page.
   Future<void> _sign() async {
@@ -28,36 +68,11 @@ extension _Signing on _ReaderScreenState {
       return;
     }
     final saved = ref.read(savedSignaturesProvider.future);
-    var certified = false;
-    try {
-      certified = await ref
-          .read(pdfServiceProvider)
-          .hasDigitalSignature(document.path, password: document.password);
-    } on Object catch (e, stack) {
-      // Only the warning is lost; saving says if the file can't be read.
-      _logger.error(e, stack, context: 'look for a digital signature');
-    }
-    if (!mounted) return;
-    if (certified) {
-      final go = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.signCertificateTitle),
-          content: Text(l10n.signCertificateBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.signCertificateGo),
-            ),
-          ],
-        ),
-      );
-      if (go != true || !mounted) return;
-    }
+    final go = await _despiteCertificate(
+      body: l10n.signCertificateBody,
+      go: l10n.signCertificateGo,
+    );
+    if (!go || !mounted) return;
     final none = (await saved).isEmpty;
     if (!mounted) return;
     final drawn = ref.read(signingProvider(document)).unsaved;
@@ -237,7 +252,7 @@ extension _Signing on _ReaderScreenState {
     try {
       // The copy takes the reading position along.
       await _flushPosition();
-      final stamps = pdfStampsOf(
+      final stamps = await pdfStampsOf(
         placed,
         (page) => document.pdf.document.pages[page - 1],
       );

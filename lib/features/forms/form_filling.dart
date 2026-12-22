@@ -27,6 +27,14 @@ class FillableField {
   bool get isChoice =>
       kind == PdfFieldKind.comboBox || kind == PdfFieldKind.listBox;
 
+  /// The most characters it takes; 0 when there's no limit.
+  int get maxLength => widgets
+      .map((widget) => widget.maxLength)
+      .firstWhere((limit) => limit > 0, orElse: () => 0);
+
+  /// The pages it has a place on.
+  List<int> get pages => {for (final widget in widgets) widget.page}.toList();
+
   /// The choices to offer: a blank one stands for nothing chosen yet.
   List<(int, String)> get choices => [
     for (final (index, option) in first.options.indexed)
@@ -89,7 +97,8 @@ typedef WidgetKey = (int page, int index);
 WidgetKey keyOf(PdfFormWidget widget) => (widget.page, widget.index);
 
 /// What has been filled in. Text, choices and round buttons by field name;
-/// tick boxes by widget (each box of a field can be on or off).
+/// tick boxes by widget: of a field's boxes, only those standing for the
+/// same answer can be on together.
 @immutable
 class FormValues {
   const FormValues({
@@ -200,6 +209,7 @@ List<PdfFieldEntry> changedEntries(
   final entries = <PdfFieldEntry>[];
   for (final field in fields) {
     final first = field.first;
+    final pages = field.pages;
     switch (field.kind) {
       case PdfFieldKind.text:
         final text = now.texts[field.name] ?? '';
@@ -210,6 +220,7 @@ List<PdfFieldEntry> changedEntries(
               index: first.index,
               name: field.name,
               text: text,
+              alsoOn: pages,
             ),
           );
         }
@@ -222,6 +233,7 @@ List<PdfFieldEntry> changedEntries(
               index: first.index,
               name: field.name,
               option: option,
+              alsoOn: pages,
             ),
           );
         }
@@ -235,22 +247,28 @@ List<PdfFieldEntry> changedEntries(
             index: widget.index,
             name: field.name,
             checked: true,
+            alsoOn: pages,
           ),
         );
       case PdfFieldKind.checkBox:
-        for (final widget in field.widgets) {
-          final key = keyOf(widget);
-          final checked = now.checks[key] ?? false;
-          if (checked == (original.checks[key] ?? false)) continue;
-          entries.add(
-            PdfCheckEntry(
-              page: widget.page,
-              index: widget.index,
-              name: field.name,
-              checked: checked,
-            ),
-          );
-        }
+        bool changed(PdfFormWidget widget) =>
+            now.checked(widget) != original.checked(widget);
+        if (!field.widgets.any(changed)) continue;
+        // One box is enough, as the field has one answer: the box ticked,
+        // or, when none is any more, the one that was.
+        final widget = field.widgets.firstWhere(
+          now.checked,
+          orElse: () => field.widgets.firstWhere(changed),
+        );
+        entries.add(
+          PdfCheckEntry(
+            page: widget.page,
+            index: widget.index,
+            name: field.name,
+            checked: now.checked(widget),
+            alsoOn: pages,
+          ),
+        );
       case PdfFieldKind.signature || PdfFieldKind.other:
         break;
     }
@@ -270,6 +288,7 @@ class FormFillingState {
     this.values = const FormValues(),
     this.active = false,
     this.typing,
+    this.typingAt,
     this.saving = false,
     this.cardDismissed = false,
     this.history = const [],
@@ -286,6 +305,9 @@ class FormFillingState {
 
   /// The text field being typed in, by name.
   final String? typing;
+
+  /// The box tapped to type in it, when the field has several.
+  final PdfFormWidget? typingAt;
   final bool saving;
 
   /// The "This PDF is a form" card was closed: not offered again while the
@@ -306,6 +328,12 @@ class FormFillingState {
   /// The fields a value can be given (tick boxes aside).
   int get answerable =>
       fields.where((field) => field.kind != PdfFieldKind.checkBox).length;
+
+  /// The tick boxes that are on.
+  int get tickedCount => fields
+      .expand((field) => field.widgets)
+      .where((w) => w.kind == PdfFieldKind.checkBox && values.checked(w))
+      .length;
 
   int get filledCount => fields
       .where((f) => f.kind != PdfFieldKind.checkBox && values.filled(f))
@@ -332,6 +360,7 @@ class FormFillingState {
     FormValues? values,
     bool? active,
     Object? typing = _keep,
+    PdfFormWidget? typingAt,
     bool? saving,
     bool? cardDismissed,
     List<FormValues>? history,
@@ -342,6 +371,7 @@ class FormFillingState {
     values: values ?? this.values,
     active: active ?? this.active,
     typing: identical(typing, _keep) ? this.typing : typing as String?,
+    typingAt: identical(typing, _keep) ? this.typingAt : typingAt,
     saving: saving ?? this.saving,
     cardDismissed: cardDismissed ?? this.cardDismissed,
     history: history ?? this.history,
@@ -395,8 +425,9 @@ class FormFillingController extends Notifier<FormFillingState> {
   }
 
   /// Starts typing in [name], keeping what's typed in the field being left
-  /// as one change.
-  void type(String? name) => state = state._with(typing: name);
+  /// as one change. [at] is the box tapped, if one was.
+  void type(String? name, {PdfFormWidget? at}) =>
+      state = state._with(typing: name, typingAt: at);
 
   /// The text of [name] while it's typed in: one change for Undo however
   /// many letters, made when the first letter is.
@@ -428,10 +459,18 @@ class FormFillingController extends Notifier<FormFillingState> {
       );
       return;
     }
-    final key = keyOf(widget);
-    _change(
-      values.copyWith(checks: {...values.checks, key: !values.checked(widget)}),
-    );
+    final on = !values.checked(widget);
+    final checks = {...values.checks};
+    final boxes = state.field(widget.name)?.widgets ?? [widget];
+    for (final box in boxes) {
+      if (box.exportValue == widget.exportValue) {
+        checks[keyOf(box)] = on;
+      } else if (on) {
+        // Yes and No as two boxes of one field: the PDF keeps one answer.
+        checks[keyOf(box)] = false;
+      }
+    }
+    _change(values.copyWith(checks: checks));
   }
 
   void sign(String name, Signature? signature) {

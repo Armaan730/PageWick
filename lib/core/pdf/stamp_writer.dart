@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show immutable;
@@ -35,6 +36,31 @@ class PdfInkStamp extends PdfStamp {
   /// The pen's width in points.
   final double width;
   final List<List<PdfPoint>> strokes;
+}
+
+/// A picture, see-through where it's empty: text in letters Helvetica
+/// doesn't have (Hindi, the rupee sign, emoji), drawn as the phone shows it.
+class PdfPictureStamp extends PdfStamp {
+  const PdfPictureStamp({
+    required super.page,
+    required this.pixels,
+    required this.width,
+    required this.height,
+    required this.corner,
+    required this.right,
+    required this.top,
+  }) : super(color: 0xFF000000);
+
+  /// Four bytes a pixel, blue first, not multiplied by their opacity; the
+  /// top row first.
+  final Uint8List pixels;
+  final int width;
+  final int height;
+
+  /// The picture's bottom left, bottom right and top left corners.
+  final PdfPoint corner;
+  final PdfPoint right;
+  final PdfPoint top;
 }
 
 /// A line of text in Helvetica, its baseline running from [start] to [end].
@@ -193,6 +219,13 @@ pdfium_bindings.FPDF_DOCUMENT _load(
         final added = switch (stamp) {
           PdfInkStamp() => _addInk(pdfium, page, stamp, shift),
           PdfTextStamp() => _addText(pdfium, document, page, stamp, shift),
+          PdfPictureStamp() => _addPicture(
+            pdfium,
+            document,
+            page,
+            stamp,
+            shift,
+          ),
         };
         if (!added) return ('stamp', number);
       }
@@ -288,6 +321,49 @@ bool _addInk(
     if (!owned) pdfium.FPDFPageObj_Destroy(path);
   }
 }
+
+bool _addPicture(
+  pdfium_bindings.PDFium pdfium,
+  pdfium_bindings.FPDF_DOCUMENT document,
+  pdfium_bindings.FPDF_PAGE page,
+  PdfPictureStamp stamp,
+  _Shift shift,
+) => using((arena) {
+  final bytes = arena<Uint8>(stamp.pixels.length);
+  bytes.asTypedList(stamp.pixels.length).setAll(0, stamp.pixels);
+  final bitmap = pdfium.FPDFBitmap_CreateEx(
+    stamp.width,
+    stamp.height,
+    pdfium_bindings.FPDFBitmap_BGRA,
+    bytes.cast(),
+    stamp.width * 4,
+  );
+  if (bitmap == nullptr) return false;
+  final object = pdfium.FPDFPageObj_NewImageObj(document);
+  var owned = false;
+  try {
+    if (object == nullptr ||
+        pdfium.FPDFImageObj_SetBitmap(nullptr, 0, object, bitmap) == 0 ||
+        pdfium.FPDFImageObj_SetMatrix(
+              object,
+              stamp.right.x - stamp.corner.x,
+              stamp.right.y - stamp.corner.y,
+              stamp.top.x - stamp.corner.x,
+              stamp.top.y - stamp.corner.y,
+              stamp.corner.x + shift.x,
+              stamp.corner.y + shift.y,
+            ) ==
+            0) {
+      return false;
+    }
+    pdfium.FPDFPage_InsertObject(page, object);
+    owned = true;
+    return true;
+  } finally {
+    if (!owned && object != nullptr) pdfium.FPDFPageObj_Destroy(object);
+    pdfium.FPDFBitmap_Destroy(bitmap);
+  }
+});
 
 bool _addText(
   pdfium_bindings.PDFium pdfium,

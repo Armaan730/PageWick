@@ -1,5 +1,7 @@
 import 'dart:ffi';
+import 'dart:io' show zlib;
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart' show immutable, listEquals;
@@ -54,6 +56,7 @@ class PdfFormWidget {
     this.required = false,
     this.multiline = false,
     this.secret = false,
+    this.maxLength = 0,
     this.value = '',
     this.checked = false,
     this.exportValue = '',
@@ -90,6 +93,10 @@ class PdfFormWidget {
   /// A password field: its text is never shown.
   final bool secret;
 
+  /// The most characters a text field takes, spaces included; 0 when there's
+  /// no limit.
+  final int maxLength;
+
   /// The text, or the chosen option, as the PDF has it now.
   final String value;
 
@@ -109,6 +116,26 @@ class PdfFormWidget {
   /// The text's size in points; 0 when it fits itself to the field.
   final double fontSize;
 
+  PdfFormWidget _withMaxLength(int maxLength) => PdfFormWidget(
+    page: page,
+    index: index,
+    name: name,
+    label: label,
+    kind: kind,
+    rect: rect,
+    readOnly: readOnly,
+    required: required,
+    multiline: multiline,
+    secret: secret,
+    maxLength: maxLength,
+    value: value,
+    checked: checked,
+    exportValue: exportValue,
+    options: options,
+    selected: selected,
+    fontSize: fontSize,
+  );
+
   /// Whether PageWick can fill it in.
   bool get fillable => !readOnly && kind != PdfFieldKind.other;
 
@@ -125,6 +152,7 @@ class PdfFormWidget {
       other.required == required &&
       other.multiline == multiline &&
       other.secret == secret &&
+      other.maxLength == maxLength &&
       other.value == value &&
       other.checked == checked &&
       other.exportValue == exportValue &&
@@ -169,11 +197,16 @@ sealed class PdfFieldEntry {
     required this.page,
     required this.index,
     required this.name,
+    this.alsoOn = const [],
   });
 
   final int page;
   final int index;
   final String name;
+
+  /// Every page the field has a box on, when it's repeated: PDFium only
+  /// redraws the boxes on pages that are open.
+  final List<int> alsoOn;
 }
 
 /// Text for a text field. A new line is `\n`.
@@ -183,6 +216,7 @@ class PdfTextEntry extends PdfFieldEntry {
     required super.index,
     required super.name,
     required this.text,
+    super.alsoOn,
   });
 
   final String text;
@@ -195,21 +229,47 @@ class PdfCheckEntry extends PdfFieldEntry {
     required super.index,
     required super.name,
     required this.checked,
+    super.alsoOn,
   });
 
   final bool checked;
 }
 
-/// One of a list's options chosen, by its index.
+/// One of a list's options chosen, by its index, in place of any others.
 class PdfChoiceEntry extends PdfFieldEntry {
   const PdfChoiceEntry({
     required super.page,
     required super.index,
     required super.name,
     required this.option,
+    super.alsoOn,
   });
 
   final int option;
+}
+
+/// How one box of a field looks, when PDFium has no font for its value: the
+/// value drawn as black dots, the box from edge to edge.
+@immutable
+class PdfFieldLook {
+  const PdfFieldLook({
+    required this.page,
+    required this.index,
+    required this.width,
+    required this.height,
+    required this.bits,
+  });
+
+  final int page;
+  final int index;
+
+  /// In pixels, upright as the page is shown.
+  final int width;
+  final int height;
+
+  /// One bit a pixel, on for ink: the top row first, each row starting a
+  /// new byte.
+  final Uint8List bits;
 }
 
 /// The PDF's author doesn't let its form be filled in.
@@ -247,7 +307,7 @@ Future<PdfForm> readPdfForm(
 }
 
 /// Writes the PDF at [sourcePath] to [outPath] with [entries] filled into
-/// its form, then [stamps] drawn on its pages (a signature in a signature
+/// its form, [looks] given to the boxes PDFium can't draw, then [stamps] drawn on its pages (a signature in a signature
 /// field, text typed on a form without fields). The fields stay fields, so
 /// they can still be changed, here or in other apps. A protected PDF keeps
 /// its password.
@@ -259,6 +319,7 @@ Future<void> writeFilledPdf({
   required String sourcePath,
   required String outPath,
   required List<PdfFieldEntry> entries,
+  List<PdfFieldLook> looks = const [],
   List<PdfStamp> stamps = const [],
   String? password,
 }) async {
@@ -267,6 +328,7 @@ Future<void> writeFilledPdf({
     source: sourcePath,
     out: outPath,
     entries: entries,
+    looks: looks,
     stamps: stamps,
     password: password,
   ));
@@ -297,6 +359,7 @@ typedef _WriteJob = ({
   String source,
   String out,
   List<PdfFieldEntry> entries,
+  List<PdfFieldLook> looks,
   List<PdfStamp> stamps,
   String? password,
 });
@@ -394,7 +457,8 @@ Pointer<pdfium_bindings.FPDF_WCHAR> _toWide(String text, Arena arena) {
             pdfium.FPDF_ClosePage(page);
           }
         }
-        return found;
+        // Last: it types into the document, which is then closed unsaved.
+        return _withInheritedLimits(pdfium, document, form, found, arena);
       });
       return (
         null,
@@ -405,6 +469,64 @@ Pointer<pdfium_bindings.FPDF_WCHAR> _toWide(String text, Arena arena) {
     }
   });
 }
+
+/// [widgets] with the length limits PDFium doesn't tell. A field with
+/// several boxes keeps its limit on the field itself, where PDFium's calls
+/// can't read it, so more is typed than such a limit would be and what's
+/// left is counted.
+List<PdfFormWidget> _withInheritedLimits(
+  pdfium_bindings.PDFium pdfium,
+  pdfium_bindings.FPDF_DOCUMENT document,
+  pdfium_bindings.FPDF_FORMHANDLE form,
+  List<PdfFormWidget> widgets,
+  Arena arena,
+) {
+  const tried = 256;
+  final limits = <String, int>{};
+  for (final widget in widgets) {
+    if (widget.kind != PdfFieldKind.text ||
+        widget.readOnly ||
+        widget.maxLength > 0 ||
+        limits.containsKey(widget.name)) {
+      continue;
+    }
+    final page = pdfium.FPDF_LoadPage(document, widget.page - 1);
+    if (page == nullptr) continue;
+    pdfium.FORM_OnAfterLoadPage(page, form);
+    final annot = pdfium.FPDFPage_GetAnnot(page, widget.index);
+    try {
+      if (annot == nullptr ||
+          // A box with a name is the whole field: PDFium told its limit.
+          // (Trying takes about a millisecond, and forms have hundreds.)
+          pdfium.FPDFAnnot_HasKey(annot, _key('T', arena)) != 0 ||
+          pdfium.FORM_SetFocusedAnnot(form, annot) == 0) {
+        continue;
+      }
+      pdfium.FORM_SelectAllText(form, page);
+      pdfium.FORM_ReplaceSelection(form, page, _toWide('i' * tried, arena));
+      final kept = _wide(
+        arena,
+        (b, n) => pdfium.FORM_GetFocusedText(form, page, b.cast(), n),
+      ).length;
+      limits[widget.name] = kept < tried ? kept : 0;
+      pdfium.FORM_ForceToKillFocus(form);
+    } finally {
+      if (annot != nullptr) pdfium.FPDFPage_CloseAnnot(annot);
+      pdfium.FORM_OnBeforeClosePage(page, form);
+      pdfium.FPDF_ClosePage(page);
+    }
+  }
+  return [
+    for (final widget in widgets)
+      switch (limits[widget.name]) {
+        final limit? when limit > 0 => widget._withMaxLength(limit),
+        _ => widget,
+      },
+  ];
+}
+
+Pointer<Char> _key(String name, Arena arena) =>
+    name.toNativeUtf8(allocator: arena).cast();
 
 const _hidden =
     pdfium_bindings.FPDF_ANNOT_FLAG_HIDDEN |
@@ -483,6 +605,19 @@ List<PdfFormWidget> _widgetsOf(
           kind == PdfFieldKind.checkBox || kind == PdfFieldKind.radio;
       final size = arena<Float>();
       final hasSize = pdfium.FPDFAnnot_GetFontSize(form, annot, size) != 0;
+      final limit = arena<Float>();
+      final hasLimit =
+          kind == PdfFieldKind.text &&
+          pdfium.FPDFAnnot_GetNumberValue(
+                annot,
+                _key('MaxLen', arena),
+                limit,
+              ) !=
+              0;
+      // Signed with a certificate already: not a box to sign in.
+      final signed =
+          kind == PdfFieldKind.signature &&
+          pdfium.FPDFAnnot_HasKey(annot, _key('V', arena)) != 0;
       widgets.add(
         PdfFormWidget(
           page: number,
@@ -491,7 +626,8 @@ List<PdfFormWidget> _widgetsOf(
           label: label.isEmpty ? null : label,
           kind: kind,
           rect: PdfRect(left, top, right, bottom),
-          readOnly: flags & pdfium_bindings.FPDF_FORMFLAG_READONLY != 0,
+          readOnly:
+              signed || flags & pdfium_bindings.FPDF_FORMFLAG_READONLY != 0,
           required: flags & pdfium_bindings.FPDF_FORMFLAG_REQUIRED != 0,
           multiline:
               kind == PdfFieldKind.text &&
@@ -499,6 +635,7 @@ List<PdfFormWidget> _widgetsOf(
           secret:
               kind == PdfFieldKind.text &&
               flags & pdfium_bindings.FPDF_FORMFLAG_TEXT_PASSWORD != 0,
+          maxLength: hasLimit ? math.max(0, limit.value.round()) : 0,
           // PDFium breaks lines with "\r\n" or "\r".
           value: _wide(
             arena,
@@ -544,28 +681,47 @@ List<PdfFormWidget> _widgetsOf(
         return ('permission', permissions);
       }
       final count = pdfium.FPDF_GetPageCount(document);
-      final byPage = <int, List<PdfFieldEntry>>{};
-      for (final entry in job.entries) {
-        if (entry.page < 1 || entry.page > count) return ('pages', count);
-        (byPage[entry.page] ??= []).add(entry);
+      final numbers = {
+        for (final entry in job.entries) ...[entry.page, ...entry.alsoOn],
+        for (final look in job.looks) look.page,
+      };
+      if (numbers.any((number) => number < 1 || number > count)) {
+        return ('pages', count);
       }
-      final filled = _withForm(pdfium, document, (form) {
+      final filled = _withForm<(String, int)?>(pdfium, document, (form) {
         if (form == nullptr) return ('form', 0);
-        for (final MapEntry(key: number, value: entries) in byPage.entries) {
-          final page = pdfium.FPDF_LoadPage(document, number - 1);
-          if (page == nullptr) return ('page', number);
-          pdfium.FORM_OnAfterLoadPage(page, form);
-          try {
-            for (final entry in entries) {
-              final failed = _fill(pdfium, form, page, entry, arena);
-              if (failed != null) return failed;
+        // All open at once: a field repeated on several pages is redrawn
+        // only where its page is open.
+        final pages = <int, pdfium_bindings.FPDF_PAGE>{};
+        try {
+          for (final number in numbers) {
+            final page = pdfium.FPDF_LoadPage(document, number - 1);
+            if (page == nullptr) return ('page', number);
+            pages[number] = page;
+            pdfium.FORM_OnAfterLoadPage(page, form);
+          }
+          for (final entry in job.entries) {
+            final failed = _fill(
+              pdfium,
+              form,
+              pages[entry.page]!,
+              entry,
+              arena,
+            );
+            if (failed != null) return failed;
+          }
+          for (final look in job.looks) {
+            if (!_setLook(pdfium, pages[look.page]!, look, arena)) {
+              return ('look', look.index);
             }
-          } finally {
+          }
+          return null;
+        } finally {
+          for (final page in pages.values) {
             pdfium.FORM_OnBeforeClosePage(page, form);
             pdfium.FPDF_ClosePage(page);
           }
         }
-        return null;
       });
       if (filled != null) return filled;
       return drawStampsPdfium(pdfium, document, job.stamps, arena) ??
@@ -575,6 +731,78 @@ List<PdfFormWidget> _widgetsOf(
     }
   });
 }
+
+/// Gives a box [look] in place of the look PDFium gave it, whose frame and
+/// background (and a drop-down's arrow) stay.
+bool _setLook(
+  pdfium_bindings.PDFium pdfium,
+  pdfium_bindings.FPDF_PAGE page,
+  PdfFieldLook look,
+  Arena arena,
+) {
+  final annot = pdfium.FPDFPage_GetAnnot(page, look.index);
+  if (annot == nullptr) return false;
+  try {
+    final rect = arena<pdfium_bindings.FS_RECTF>();
+    if (pdfium.FPDFAnnot_GetRect(annot, rect) == 0) return false;
+    final l = math.min(rect.ref.left, rect.ref.right);
+    final r = math.max(rect.ref.left, rect.ref.right);
+    final b = math.min(rect.ref.bottom, rect.ref.top);
+    final t = math.max(rect.ref.bottom, rect.ref.top);
+    final turns = pdfium.FPDFPage_GetRotation(page);
+
+    // PDFium's own: the box, "/Tx BMC", the text, "EMC", then the arrow. It
+    // measures from the box's corner, and is turned on a turned page.
+    var before = '', after = '';
+    if (turns == 0) {
+      final own = _wide(
+        arena,
+        (buffer, size) => pdfium.FPDFAnnot_GetAP(
+          annot,
+          pdfium_bindings.FPDF_ANNOT_APPEARANCEMODE_NORMAL,
+          buffer,
+          size,
+        ),
+      );
+      final start = own.indexOf('/Tx BMC'), end = own.lastIndexOf('EMC');
+      if (start >= 0 && end > start + 7) {
+        String placed(String part) => part.trim().isEmpty
+            ? ''
+            : 'q 1 0 0 1 ${_n(l)} ${_n(b)} cm\n$part\nQ\n';
+        before = placed(own.substring(0, start));
+        after = placed(own.substring(end + 3));
+      }
+    }
+
+    // Where the picture's right and up go on the stored page, and its
+    // bottom left corner.
+    final w = r - l, h = t - b;
+    final matrix = switch (turns) {
+      1 => [0.0, h, -w, 0.0, r, b],
+      2 => [-w, 0.0, 0.0, -h, r, t],
+      3 => [0.0, -h, w, 0.0, l, t],
+      _ => [w, 0.0, 0.0, h, l, b],
+    };
+    final packed = zlib.encode(look.bits);
+    final hex = [
+      for (final byte in packed) byte.toRadixString(16).padLeft(2, '0'),
+    ].join();
+    final appearance =
+        '$before/Tx BMC\nq\n0 g\n${matrix.map(_n).join(' ')} cm\n'
+        'BI /IM true /W ${look.width} /H ${look.height} /BPC 1 /D [1 0] '
+        '/F [/AHx /Fl] ID\n$hex>\nEI\nQ\nEMC\n$after';
+    return pdfium.FPDFAnnot_SetAP(
+          annot,
+          pdfium_bindings.FPDF_ANNOT_APPEARANCEMODE_NORMAL,
+          _toWide(appearance, arena),
+        ) !=
+        0;
+  } finally {
+    pdfium.FPDFPage_CloseAnnot(annot);
+  }
+}
+
+String _n(double value) => value.toStringAsFixed(3);
 
 /// Fills one field as someone would: focus it, then type, tick or choose.
 /// PDFium then draws the field's new look into the PDF itself, so every app
@@ -613,6 +841,18 @@ List<PdfFormWidget> _widgetsOf(
           pdfium.FORM_OnChar(form, page, 0x20, 0);
         }
       case PdfChoiceEntry(:final option):
+        // A list that takes several keeps the others otherwise.
+        if (pdfium.FPDFAnnot_GetFormFieldFlags(form, annot) &
+                pdfium_bindings.FPDF_FORMFLAG_CHOICE_MULTI_SELECT !=
+            0) {
+          final count = pdfium.FPDFAnnot_GetOptionCount(form, annot);
+          for (var i = 0; i < count; i++) {
+            if (i != option &&
+                pdfium.FPDFAnnot_IsOptionSelected(form, annot, i) != 0) {
+              pdfium.FORM_SetIndexSelected(form, page, i, 0);
+            }
+          }
+        }
         if (pdfium.FORM_SetIndexSelected(form, page, option, 1) == 0) {
           return ('choose', entry.index);
         }

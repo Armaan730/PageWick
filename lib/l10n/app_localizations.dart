@@ -4090,6 +4090,30 @@ abstract class AppLocalizations {
   /// **'{filled} of {total} filled'**
   String formFilledCount(int filled, int total);
 
+  /// Instead of 'n of m filled' in a form with only tick boxes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ticked'**
+  String formTickedCount(int count);
+
+  /// Under a text field that takes only so many.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} of {most} characters'**
+  String formFieldLength(int length, int most);
+
+  /// No description provided for @formCertificateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has a certificate signature. Filling it in makes a copy where that one no longer counts. The original keeps it.'**
+  String get formCertificateBody;
+
+  /// No description provided for @formCertificateGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in a copy'**
+  String get formCertificateGo;
+
   /// No description provided for @formTapField.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
 import '../sign/stamps.dart';
+import 'field_looks.dart';
 import 'form_filling.dart';
 
 /// The blue that marks a field to fill in, the colour forms use in most
@@ -20,10 +21,54 @@ const fieldBlue = Color(0xFF1B5FB8);
 const fieldInk = Color(0xFF202124);
 
 /// Fields smaller than this on screen are still this easy to tap.
-const _touch = 44.0;
+const fieldTouch = 44.0;
+
+/// The field a tap at [at] on [page] is for, with the box tapped: the one
+/// under the finger, else the nearest within a fingertip ([fieldTouch]).
+/// [at] is in points from the top left of the page as shown, and
+/// [pixelsPerPoint] is how large a point is on screen.
+///
+/// The reader asks this for every tap while filling in. The boxes don't take
+/// taps themselves: pdfrx has a tap area of its own over the whole page for
+/// links, counts most form fields as links, and which area gets a tap
+/// changes as the pages are drawn (docs/gotchas.md).
+(FillableField, PdfFormWidget)? fieldAt(
+  Offset at, {
+  required PdfPage page,
+  required List<FillableField> fields,
+  required double pixelsPerPoint,
+}) {
+  final least = fieldTouch / pixelsPerPoint;
+  (FillableField, PdfFormWidget)? best;
+  var bestAway = double.infinity, bestArea = double.infinity;
+  for (final field in fields) {
+    for (final widget in field.widgets) {
+      if (widget.page != page.pageNumber) continue;
+      final rect = widget.rect.toRect(page: page);
+      final reach = Rect.fromCenter(
+        center: rect.center,
+        width: math.max(rect.width, least),
+        height: math.max(rect.height, least),
+      );
+      if (!reach.contains(at)) continue;
+      final dx = math.max(0.0, math.max(rect.left - at.dx, at.dx - rect.right));
+      final dy = math.max(0.0, math.max(rect.top - at.dy, at.dy - rect.bottom));
+      final away = dx * dx + dy * dy;
+      // One field inside another: the smaller.
+      final area = rect.width * rect.height;
+      if (away < bestAway || (away == bestAway && area < bestArea)) {
+        best = (field, widget);
+        bestAway = away;
+        bestArea = area;
+      }
+    }
+  }
+  return best;
+}
 
 /// Boxes over the fields of [page] to fill in, shown at [pageRect], while a
-/// form is being filled in. A tap on one calls [onTap] with its field.
+/// form is being filled in. [onTap] is TalkBack's; other taps go through to
+/// the page ([fieldAt]).
 List<Widget> formFieldOverlays(
   PdfPage page,
   Rect pageRect, {
@@ -38,12 +83,7 @@ List<Widget> formFieldOverlays(
             case final rect)
           Positioned.fromRect(
             key: ValueKey(('field', widget.page, widget.index)),
-            // At least a fingertip's size, centred on the field.
-            rect: Rect.fromCenter(
-              center: rect.center,
-              width: math.max(rect.width, _touch),
-              height: math.max(rect.height, _touch),
-            ),
+            rect: rect,
             child: _FieldBox(
               document: document,
               field: field,
@@ -69,7 +109,7 @@ class _FieldBox extends ConsumerWidget {
   final FillableField field;
   final PdfFormWidget widget;
 
-  /// The field's own size on screen, inside the larger touch area.
+  /// The field's size on screen.
   final Size size;
 
   /// Screen pixels per point.
@@ -109,10 +149,13 @@ class _FieldBox extends ConsumerWidget {
             : null;
       case PdfFieldKind.checkBox || PdfFieldKind.radio:
         cover = checked != original.checked(widget);
-        shown = cover && checked
+        // The PDF's own box is covered too, so it's drawn again.
+        shown = cover
             ? CustomPaint(
+                size: size,
                 painter: _MarkPainter(
                   round: widget.kind == PdfFieldKind.radio,
+                  on: checked,
                   colour: ink,
                 ),
               )
@@ -161,38 +204,23 @@ class _FieldBox extends ConsumerWidget {
       value: _spokenValue(l10n, values),
       onTap: onTap,
       excludeSemantics: true,
-      child: PdfOverlayInteractionRegion(
-        onTap: (_) {
-          onTap();
-          return true;
-        },
-        child: Center(child: box),
-      ),
+      child: IgnorePointer(child: box),
     );
   }
 
   /// The value as text, at the size the field asks for (or, when it fits
   /// itself, one that fits its height).
   Widget _value(String text, Color ink) {
-    final points = widget.fontSize > 0
-        ? widget.fontSize
-        : field.first.multiline
-        ? 10.0
-        : math.min(12.0, widget.rect.height * 0.7);
+    final points = valuePoints(widget, multiline: field.first.multiline);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2 * scale, vertical: scale),
+      padding: valuePadding * scale,
       child: Text(
         text,
         maxLines: field.first.multiline ? null : 1,
         softWrap: field.first.multiline,
         overflow: TextOverflow.clip,
         textScaler: TextScaler.noScaling,
-        style: TextStyle(
-          fontFamily: 'Roboto',
-          fontSize: points * scale,
-          height: 1.15,
-          color: ink,
-        ),
+        style: valueStyle(points * scale, ink),
       ),
     );
   }
@@ -208,7 +236,10 @@ class _FieldBox extends ConsumerWidget {
       PdfFieldKind.signature => l10n.formFieldSignature(label),
       PdfFieldKind.other => label,
     };
-    return widget.required && !values.filled(field)
+    final answered = widget.kind == PdfFieldKind.checkBox
+        ? field.widgets.any(values.checked)
+        : values.filled(field);
+    return widget.required && !answered
         ? '$what, ${l10n.formFieldRequired}'
         : what;
   }
@@ -267,17 +298,29 @@ class _TapToSign extends StatelessWidget {
   }
 }
 
-/// A tick, or a round button's dot, filling the box.
+/// A tick box or round button, with its tick or dot when it's [on].
 class _MarkPainter extends CustomPainter {
-  const _MarkPainter({required this.round, required this.colour});
+  const _MarkPainter({
+    required this.round,
+    required this.on,
+    required this.colour,
+  });
 
   final bool round;
+  final bool on;
   final Color colour;
 
   @override
   void paint(Canvas canvas, Size size) {
     final side = size.shortestSide;
     final centre = size.center(Offset.zero);
+    final frame = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke;
+    round
+        ? canvas.drawCircle(centre, side / 2 - 0.5, frame)
+        : canvas.drawRect((Offset.zero & size).deflate(0.5), frame);
+    if (!on) return;
     if (round) {
       canvas.drawCircle(centre, side * 0.25, Paint()..color = colour);
       return;
@@ -300,5 +343,5 @@ class _MarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MarkPainter old) =>
-      old.round != round || old.colour != colour;
+      old.round != round || old.on != on || old.colour != colour;
 }

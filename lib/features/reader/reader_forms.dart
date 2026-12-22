@@ -89,6 +89,11 @@ extension _Forms on _ReaderScreenState {
       await _tell(l10n.formLockedTitle, l10n.formLockedBody);
       return;
     }
+    final go = await _despiteCertificate(
+      body: l10n.formCertificateBody,
+      go: l10n.formCertificateGo,
+    );
+    if (!go || !mounted) return;
     _reader.clearForSigning();
     _forms.start();
     _repaint();
@@ -111,13 +116,43 @@ extension _Forms on _ReaderScreenState {
 
   /// A form without fields: text and ticks typed onto the page.
   Future<void> _typeOnPage() async {
+    final l10n = AppLocalizations.of(context);
     if (!widget.document.pdf.allowsChanging) {
-      final l10n = AppLocalizations.of(context);
       await _tell(l10n.formChangesOffTitle, l10n.formChangesOffBody);
       return;
     }
+    final go = await _despiteCertificate(
+      body: l10n.formCertificateBody,
+      go: l10n.formCertificateGo,
+    );
+    if (!go || !mounted) return;
     _reader.clearForSigning();
     _signing.startTyping();
+  }
+
+  /// A tap while filling in: on a field, or away from them all, which stops
+  /// typing. [hit] is null between pages.
+  void _onFormTap(PdfPageHitTestResult? hit, PdfViewerController controller) {
+    final state = _formState;
+    if (state.saving) return;
+    final layouts = controller.layout.pageLayouts;
+    if (hit != null && hit.page.pageNumber <= layouts.length) {
+      final page = hit.page;
+      final tapped = fieldAt(
+        hit.offset.toOffset(page: page),
+        page: page,
+        fields: state.fields,
+        pixelsPerPoint:
+            layouts[page.pageNumber - 1].width /
+            page.width *
+            controller.currentZoom,
+      );
+      if (tapped case (final field, final box)) {
+        _onFormFieldTap(field, box);
+        return;
+      }
+    }
+    _forms.type(null);
   }
 
   /// A tap on a field while filling in.
@@ -129,7 +164,7 @@ extension _Forms on _ReaderScreenState {
     if (!state.active || state.saving) return;
     switch (field.kind) {
       case PdfFieldKind.text:
-        _forms.type(field.name);
+        _forms.type(field.name, at: box);
       case PdfFieldKind.checkBox || PdfFieldKind.radio:
         _forms
           ..type(null)
@@ -220,6 +255,12 @@ extension _Forms on _ReaderScreenState {
     final pdf = ref.read(pdfServiceProvider);
     PdfPage pageOf(int page) => _originalPages[page - 1];
     final placed = placedSignatures(state.fields, state.values, pageOf);
+    final entries = changedEntries(state.fields, state.original, state.values);
+    // The first page something was filled in on.
+    final shownPage = [
+      for (final entry in entries) entry.page,
+      for (final one in placed) one.page,
+    ].fold(document.pdf.pageCount, math.min);
     _forms.setSaving(true);
     String? path;
     String? failed;
@@ -230,8 +271,9 @@ extension _Forms on _ReaderScreenState {
         saver: saver,
         pdf: pdf,
         document: document,
-        entries: changedEntries(state.fields, state.original, state.values),
-        stamps: pdfStampsOf(placed, pageOf),
+        entries: entries,
+        looks: await fieldLooks(entries, state.fields, pageOf),
+        stamps: await pdfStampsOf(placed, pageOf),
       );
     } on FillingNotAllowed {
       failed = placed.isEmpty ? l10n.formLockedBody : l10n.formChangesOffBody;
@@ -257,6 +299,7 @@ extension _Forms on _ReaderScreenState {
       placed: const [],
       title: l10n.formSavedTitle,
       note: l10n.formSavedEditable,
+      picture: _pictureOf(saved, page: shownPage),
       onShare: () async {
         try {
           await sharePdf(path: saved, displayName: name);
@@ -267,6 +310,26 @@ extension _Forms on _ReaderScreenState {
       },
     );
     if (open && mounted) _openSaved(OpenPath(saved));
+  }
+
+  /// Page [page] of the copy just saved at [path], small, to show it's
+  /// filled in. Null when it can't be drawn: only the picture is missing.
+  Future<Uint8List?> _pictureOf(String path, {required int page}) async {
+    final pdf = ref.read(pdfServiceProvider);
+    try {
+      final copy = await pdf.open(
+        path,
+        createSimplePasswordProvider(widget.document.password),
+      );
+      try {
+        return await pdf.renderPagePng(copy.document, page, dpi: 36);
+      } finally {
+        await copy.document.dispose();
+      }
+    } on Object catch (e, stack) {
+      _logger.error(e, stack, context: 'picture of the filled copy');
+      return null;
+    }
   }
 
   /// The typing panel changed size (the keyboard came up, or another field
@@ -313,9 +376,10 @@ extension _Forms on _ReaderScreenState {
   Rect? _typedInDocument(PdfViewerController controller) {
     final field = _formState.field(_formState.typing);
     if (field != null) {
+      final box = _formState.typingAt ?? field.first;
       return controller.calcRectForRectInsidePage(
-        pageNumber: field.first.page,
-        rect: field.first.rect,
+        pageNumber: box.page,
+        rect: box.rect,
       );
     }
     final signing = ref.read(signingProvider(widget.document));

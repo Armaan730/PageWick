@@ -1613,6 +1613,29 @@
       }
     }
   },
+  "formTickedCount": "{count} ticked",
+  "@formTickedCount": {
+    "description": "Instead of 'n of m filled' in a form with only tick boxes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "formFieldLength": "{length} of {most} characters",
+  "@formFieldLength": {
+    "description": "Under a text field that takes only so many.",
+    "placeholders": {
+      "length": {
+        "type": "int"
+      },
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "formCertificateBody": "This PDF has a certificate signature. Filling it in makes a copy where that one no longer counts. The original keeps it.",
+  "formCertificateGo": "Fill in a copy",
   "formTapField": "Tap a field to fill it in",
   "formSave": "Save",
   "formSaving": "Saving the filled-in copy…",

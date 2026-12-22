@@ -185,8 +185,8 @@ void main() {
       expect(least.topLeft, rect.topLeft);
     });
 
-    test('goes to the writer in the page\'s own coordinates', () {
-      final stamps = pdfStampsOf([
+    test('goes to the writer in the page\'s own coordinates', () async {
+      final stamps = await pdfStampsOf([
         PlacedStamp(
           page: 1,
           stamp: SignatureStamp(testSignature()),
@@ -212,13 +212,13 @@ void main() {
       expect(date.start.y, inInclusiveRange(792 - 214, 792 - 200));
     });
 
-    test('the ink follows the page colour on screen only', () {
+    test('the ink follows the page colour on screen only', () async {
       final stamp = SignatureStamp(testSignature());
       expect(
         PageColour.night.apply(stamp.signature.color),
         isNot(stamp.signature.color),
       );
-      final written = pdfStampsOf([
+      final written = await pdfStampsOf([
         PlacedStamp(
           page: 1,
           stamp: stamp,

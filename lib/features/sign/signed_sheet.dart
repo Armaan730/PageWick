@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +14,8 @@ import 'stamps.dart';
 
 /// Says the signed copy [name] is saved, with the first signed page, and
 /// offers to share or open it. True when Open was tapped. A filled-in form
-/// says so with its own [title] and [note], and shows its first page.
+/// says so with its own [title] and [note], and shows [picture], a page of
+/// the copy itself (a PNG).
 Future<bool> showSignedSheet(
   BuildContext context, {
   required OpenedDocument document,
@@ -21,6 +24,7 @@ Future<bool> showSignedSheet(
   required VoidCallback onShare,
   String? title,
   String? note,
+  Future<Uint8List?>? picture,
 }) async {
   final l10n = AppLocalizations.of(context);
   final open = await showToolSheet<bool>(
@@ -32,7 +36,7 @@ Future<bool> showSignedSheet(
         const SizedBox(height: Tokens.space2),
         Row(
           children: [
-            _SignedPage(document: document, placed: placed),
+            _SignedPage(document: document, placed: placed, picture: picture),
             const SizedBox(width: Tokens.space4),
             Expanded(
               child: Column(
@@ -96,14 +100,47 @@ Future<bool> showSignedSheet(
 
 /// The first page that was signed, small, with what was put on it.
 class _SignedPage extends ConsumerWidget {
-  const _SignedPage({required this.document, required this.placed});
+  const _SignedPage({
+    required this.document,
+    required this.placed,
+    this.picture,
+  });
 
   final OpenedDocument document;
   final List<PlacedStamp> placed;
+  final Future<Uint8List?>? picture;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final decor = PageWickDecor.of(context);
+    if (picture != null) {
+      return ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(
+            minWidth: 66,
+            minHeight: 66,
+            maxWidth: 93,
+            maxHeight: 93,
+          ),
+          color: Colors.white,
+          foregroundDecoration: BoxDecoration(
+            border: Border.all(color: decor.thumbnailBorder),
+            borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+          ),
+          child: FutureBuilder(
+            future: picture,
+            builder: (context, shown) => switch (shown.data) {
+              final png? => Image.memory(
+                png,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              null => const SizedBox.shrink(),
+            },
+          ),
+        ),
+      );
+    }
     final first = placed.isEmpty
         ? 1
         : placed.map((p) => p.page).reduce((a, b) => a < b ? a : b);

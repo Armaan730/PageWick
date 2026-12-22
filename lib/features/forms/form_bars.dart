@@ -6,9 +6,13 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../ocr/ocr_job.dart';
 import '../opening/open_document.dart';
+import '../reader/reader_controller.dart';
+import '../sign/signing.dart';
 import '../tools/tool_bar.dart';
 import 'form_filling.dart';
+import 'panel_size.dart';
 
 /// The reader's top bar while filling in a form: a way out, what's going
 /// on, and Undo.
@@ -101,17 +105,21 @@ class FormBottomBar extends ConsumerWidget {
     final typing = ref.watch(provider.select((s) => s.typing));
     if (typing != null) {
       return FormTypingPanel(
-        key: ValueKey(typing),
         document: document,
         name: typing,
         onSize: onPanelSize,
       );
     }
-    final (filled, total, changed) = ref.watch(
-      provider.select((s) => (s.filledCount, s.answerable, s.changed)),
+    final (filled, total, ticked, changed) = ref.watch(
+      provider.select(
+        (s) => (s.filledCount, s.answerable, s.tickedCount, s.changed),
+      ),
     );
     return ToolBar(
-      title: l10n.formFilledCount(filled, total),
+      // Only tick boxes: there's nothing to be "0 of 0" of.
+      title: total == 0
+          ? l10n.formTickedCount(ticked)
+          : l10n.formFilledCount(filled, total),
       detail: l10n.formTapField,
       actions: [
         ToolBarButton(label: l10n.formSave, onPressed: changed ? onSave : null),
@@ -151,12 +159,45 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
         '',
   );
 
+  /// The viewer has the focus after a tap on the page, so the box asks for
+  /// it: `autofocus` only takes it when nothing else has it.
+  final _focus = FocusNode();
+
   /// The first letter typed is a change for Undo; the rest join it.
   bool _changed = false;
-  Size? _reported;
+
+  @override
+  void initState() {
+    super.initState();
+    _askForFocus();
+  }
+
+  void _askForFocus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _focus.requestFocus();
+  });
+
+  /// Another field: the same box, so the keyboard stays up.
+  @override
+  void didUpdateWidget(FormTypingPanel old) {
+    super.didUpdateWidget(old);
+    if (old.name == widget.name) return;
+    final text =
+        ref
+            .read(formFillingProvider(widget.document))
+            .values
+            .texts[widget.name] ??
+        '';
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _changed = false;
+    _askForFocus();
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -164,16 +205,6 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
   void _onChanged(String text) {
     _form.setText(widget.name, text, sameChange: _changed);
     _changed = true;
-  }
-
-  void _report() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final size = context.size;
-      if (size == null || size == _reported) return;
-      _reported = size;
-      widget.onSize(size);
-    });
   }
 
   @override
@@ -188,87 +219,130 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
     final at = fields.indexWhere((f) => f.name == widget.name);
     final last = at == fields.length - 1;
     void go(int by) => _form.type(fields[at + by].name);
-    // Again whenever the keyboard comes or goes.
-    MediaQuery.viewInsetsOf(context);
-    _report();
+    final most = field.maxLength;
+    final length = (state.values.texts[field.name] ?? '').length;
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    return Material(
-      color: scheme.surfaceContainerLow,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: readableInsets(
-            context,
-            const EdgeInsets.fromLTRB(
-              Tokens.space4,
-              Tokens.space3,
-              Tokens.space4,
-              Tokens.space1,
+    return PanelSize(
+      onSize: widget.onSize,
+      // Another field may be out of sight, whatever the panel's size.
+      subject: (widget.name, state.typingAt),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space3,
+                Tokens.space4,
+                Tokens.space1,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _text,
-                autofocus: true,
-                onChanged: _onChanged,
-                obscureText: field.first.secret,
-                maxLines: field.first.multiline ? 4 : 1,
-                minLines: 1,
-                keyboardType: field.first.multiline
-                    ? TextInputType.multiline
-                    : TextInputType.text,
-                textInputAction: field.first.multiline
-                    ? TextInputAction.newline
-                    : last
-                    ? TextInputAction.done
-                    : TextInputAction.next,
-                textCapitalization: TextCapitalization.sentences,
-                onSubmitted: field.first.multiline
-                    ? null
-                    : (_) => last ? _form.type(null) : go(1),
-                inputFormatters: [
-                  if (!field.first.multiline)
-                    FilteringTextInputFormatter.deny('\n'),
-                ],
-                decoration: InputDecoration(
-                  labelText: field.label,
-                  suffixText: l10n.formFieldPlace(at + 1, fields.length),
-                  suffixStyle: muted,
-                  border: const OutlineInputBorder(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _text,
+                  focusNode: _focus,
+                  onChanged: _onChanged,
+                  // Or Flutter moves the focus elsewhere at "next".
+                  onEditingComplete: () {},
+                  obscureText: field.first.secret,
+                  maxLines: field.first.multiline ? 4 : 1,
+                  minLines: 1,
+                  keyboardType: field.first.multiline
+                      ? TextInputType.multiline
+                      : TextInputType.text,
+                  textInputAction: field.first.multiline
+                      ? TextInputAction.newline
+                      : last
+                      ? TextInputAction.done
+                      : TextInputAction.next,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: field.first.multiline
+                      ? null
+                      : (_) => last ? _form.type(null) : go(1),
+                  inputFormatters: [
+                    if (!field.first.multiline)
+                      FilteringTextInputFormatter.deny('\n'),
+                    if (most > 0) _FieldLimit(most),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: field.label,
+                    // Only once it matters: many forms set a limit of 100
+                    // or more on every field.
+                    counterText: most > 0 && most - length <= 20
+                        ? l10n.formFieldLength(length, most)
+                        : null,
+                    suffixText: l10n.formFieldPlace(at + 1, fields.length),
+                    suffixStyle: muted,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_up),
-                    tooltip: l10n.formPreviousField,
-                    onPressed: at > 0 ? () => go(-1) : null,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down),
-                    tooltip: l10n.formNextField,
-                    onPressed: !last ? () => go(1) : null,
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(64, 44),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_up),
+                      tooltip: l10n.formPreviousField,
+                      onPressed: at > 0 ? () => go(-1) : null,
                     ),
-                    onPressed: () => _form.type(null),
-                    child: Text(l10n.formDone),
-                  ),
-                ],
-              ),
-            ],
+                    IconButton(
+                      icon: const Icon(Icons.keyboard_arrow_down),
+                      tooltip: l10n.formNextField,
+                      onPressed: !last ? () => go(1) : null,
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 44),
+                      ),
+                      onPressed: () => _form.type(null),
+                      child: Text(l10n.formDone),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Stops at a field's most characters, counted the way PDFs do: an emoji is
+/// two. A letter is never cut in half.
+class _FieldLimit extends TextInputFormatter {
+  const _FieldLimit(this.most);
+
+  final int most;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.length <= most ||
+        newValue.text.length <= oldValue.text.length) {
+      return newValue;
+    }
+    // A full field takes nothing more, wherever the cursor is.
+    if (oldValue.text.length >= most) return oldValue;
+    final kept = StringBuffer();
+    for (final letter in newValue.text.characters) {
+      if (kept.length + letter.length > most) break;
+      kept.write(letter);
+    }
+    final text = kept.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }
@@ -283,7 +357,19 @@ class FormCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = formFillingProvider(document);
-    if (!ref.watch(provider.select((s) => s.offerCard))) {
+    // Not over another tool's bars and hints: it comes back afterwards.
+    final reading = ref.watch(
+      readerProvider(document).select(
+        (s) =>
+            !s.searchOpen && !s.placingNote && !s.drawing && s.selected == null,
+      ),
+    );
+    final signing = ref.watch(
+      signingProvider(document).select((s) => s.active),
+    );
+    final recognising = ref.watch(ocrJobProvider(document)) is OcrRunning;
+    final offer = ref.watch(provider.select((s) => s.offerCard));
+    if (!offer || !reading || signing || recognising) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);

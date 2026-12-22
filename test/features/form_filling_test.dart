@@ -10,6 +10,7 @@ import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/forms/filled_copy.dart';
 import 'package:pagewick/features/forms/form_filling.dart';
+import 'package:pagewick/features/forms/form_overlays.dart';
 import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:path/path.dart' as p;
@@ -32,12 +33,16 @@ PdfFormWidget widget(
   List<String> options = const [],
   List<int> selected = const [],
   bool readOnly = false,
+  bool required = false,
+  int maxLength = 0,
+  double width = 100,
+  double height = 20,
 }) => PdfFormWidget(
   page: page,
   index: index,
   name: name,
   kind: kind,
-  rect: PdfRect(left, top, left + 100, top - 20),
+  rect: PdfRect(left, top, left + width, top - height),
   label: label,
   value: value,
   checked: checked,
@@ -45,6 +50,8 @@ PdfFormWidget widget(
   options: options,
   selected: selected,
   readOnly: readOnly,
+  required: required,
+  maxLength: maxLength,
 );
 
 PdfForm formOf(List<PdfFormWidget> widgets) =>
@@ -244,6 +251,82 @@ void main() {
       expect(state().values.checked(a), isFalse);
     });
 
+    test('Yes and No as two tick boxes of one field: one answer', () {
+      final forms = controller();
+      forms.setForm(
+        formOf([
+          widget('ok', PdfFieldKind.checkBox, index: 1, exportValue: 'Yes'),
+          widget('ok', PdfFieldKind.checkBox, index: 2, exportValue: 'No'),
+          // The first again, on another page.
+          widget('ok', PdfFieldKind.checkBox, page: 2, exportValue: 'Yes'),
+        ]),
+      );
+      final [yes, no, again] = state().fields.single.widgets;
+      List<PdfFieldEntry> entries() =>
+          changedEntries(state().fields, state().original, state().values);
+      List<bool> on() => [
+        for (final box in [yes, no, again]) state().values.checked(box),
+      ];
+
+      forms.toggle(yes);
+      expect(on(), [true, false, true]);
+      forms.toggle(no);
+      expect(on(), [false, true, false]);
+      final entry = entries().single as PdfCheckEntry;
+      expect((entry.index, entry.checked), (2, true));
+      expect(entry.alsoOn, [1, 2]);
+      forms.toggle(no);
+      expect(on(), [false, false, false]);
+      expect(state().changed, isFalse);
+      expect(entries(), isEmpty);
+    });
+
+    test('unticking what the PDF has ticked is written once', () {
+      final forms = controller();
+      forms.setForm(
+        formOf([
+          widget('ok', PdfFieldKind.checkBox, index: 1, exportValue: 'Yes'),
+          widget(
+            'ok',
+            PdfFieldKind.checkBox,
+            index: 2,
+            exportValue: 'No',
+            checked: true,
+          ),
+        ]),
+      );
+      forms.toggle(state().fields.single.widgets.last);
+      final entry =
+          changedEntries(state().fields, state().original, state().values)
+                  .single
+              as PdfCheckEntry;
+      expect((entry.index, entry.checked), (2, false));
+    });
+
+    test('a field in several places: typed in where it was tapped', () {
+      final forms = controller();
+      forms.setForm(
+        formOf([
+          widget('name', PdfFieldKind.text, maxLength: 8),
+          widget('name', PdfFieldKind.text, page: 2),
+        ]),
+      );
+      final field = state().fields.single;
+      expect(field.maxLength, 8);
+      forms.type('name', at: field.widgets.last);
+      expect(state().typingAt, field.widgets.last);
+      forms.setText('name', 'Ada', sameChange: false);
+      expect(state().typingAt, field.widgets.last);
+      final entry = changedEntries(
+        state().fields,
+        state().original,
+        state().values,
+      ).single;
+      expect(entry.alsoOn, [1, 2]);
+      forms.type('name');
+      expect(state().typingAt, isNull);
+    });
+
     test('no card for a form that can\'t be filled in', () {
       final forms = controller();
       forms.setForm(
@@ -254,6 +337,71 @@ void main() {
         ),
       );
       expect(state().offerCard, isFalse);
+    });
+  });
+
+  group('fieldAt', () {
+    // Three small tick boxes in a row, and a wide text field under them.
+    final fields = fillableFields(
+      formOf([
+        for (var i = 0; i < 3; i++)
+          widget(
+            'day$i',
+            PdfFieldKind.checkBox,
+            index: i,
+            left: 100 + i * 14,
+            width: 10,
+            height: 10,
+          ),
+        widget('name', PdfFieldKind.text, index: 3, top: 600, width: 300),
+        widget(
+          'inside',
+          PdfFieldKind.checkBox,
+          index: 4,
+          top: 595,
+          left: 200,
+          width: 10,
+          height: 10,
+        ),
+      ]),
+    );
+    // The page is 792 high; fields are measured from its bottom.
+    String? name(double x, double y, {double pixelsPerPoint = 1}) => fieldAt(
+      Offset(x, y),
+      page: FakePdfPage(1),
+      fields: fields,
+      pixelsPerPoint: pixelsPerPoint,
+    )?.$1.name;
+
+    test('takes the box under the finger, not a neighbour', () {
+      for (var i = 0; i < 3; i++) {
+        expect(name(105 + i * 14, 97), 'day$i');
+      }
+      // Between two: the nearer.
+      expect(name(111, 97), 'day0');
+      expect(name(113, 97), 'day1');
+    });
+
+    test('a small box has a fingertip of room round it, and no more', () {
+      expect(name(90, 97), 'day0');
+      expect(name(80, 97), isNull);
+      // Zoomed in, that is less of the page.
+      expect(name(90, 97, pixelsPerPoint: 3), isNull);
+    });
+
+    test('of a field inside another, the smaller', () {
+      expect(name(205, 202), 'inside');
+      expect(name(150, 202), 'name');
+    });
+
+    test('only on the page tapped', () {
+      final hit = fieldAt(
+        const Offset(105, 97),
+        page: FakePdfPage(2),
+        fields: fields,
+        pixelsPerPoint: 1,
+      );
+      expect(hit, isNull);
     });
   });
 

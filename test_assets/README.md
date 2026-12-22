@@ -23,6 +23,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `scanned-text.pdf` | Three scanned pages with readable text, for text recognition: page 1 upright, page 2 stored sideways with a /Rotate of 90 (shown upright), page 3 blank. |
 | `form.pdf` | A form to sign. Page 1 is upright, page 2 stored sideways (shown upright), and page 3 has a CropBox that hides a margin, so its corner isn't at 0, 0. |
 | `signed-digitally.pdf` | One signature field already signed (with made-up contents, not a real certificate) and one still empty. For the warning before adding a drawn signature. |
+| `tricky-form.pdf` | A form with what trips form fillers up: Yes and No tick boxes sharing one name, a text field shown on both pages, text fields with a character limit (on the box, or on the field above it), one that doesn't scroll, a list that takes several choices, a drop-down with a typed-in value, small tick boxes side by side, a signature box that's signed already, and a field on each of pages 3 to 5, stored turned by 90, 180 and 270 degrees. |
 | `fillable-form.pdf` | A form with every kind of field: text (one with a tooltip label, one multiline), round buttons, tick boxes, a drop-down with a blank first choice, a list, a read-only field, an empty signature field and a date; page 2 has one more text field. |
 | `form-no-filling.pdf` | A short form whose permissions forbid filling in and changes (owner password `owner456`, none to open). |
 | `xfa-form.pdf` | An XFA-only form: no ordinary fields, so PageWick offers *Type on the page*. |

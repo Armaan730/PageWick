@@ -236,15 +236,14 @@ extension _Annotating on _ReaderScreenState {
   bool _onPageTap(Offset documentPosition, PdfViewerController controller) {
     final state = ref.read(readerProvider(widget.document));
     if (state.drawing) return false;
-    // Filling in a form: a tap away from the fields stops typing.
-    if (_formState.active) {
-      _forms.type(null);
-      return true;
-    }
     final hit = controller.getPdfPageHitTestResult(
       documentPosition,
       useDocumentLayoutCoordinates: true,
     );
+    if (_formState.active) {
+      _onFormTap(hit, controller);
+      return true;
+    }
     if (ref.read(signingProvider(widget.document)).active) {
       _onSigningTap(hit);
       return true;
