@@ -11,18 +11,21 @@ import '../tools/tool_sheets.dart';
 import 'stamps.dart';
 
 /// Says the signed copy [name] is saved, with the first signed page, and
-/// offers to share or open it. True when Open was tapped.
+/// offers to share or open it. True when Open was tapped. A filled-in form
+/// says so with its own [title] and [note], and shows its first page.
 Future<bool> showSignedSheet(
   BuildContext context, {
   required OpenedDocument document,
   required String name,
   required List<PlacedStamp> placed,
   required VoidCallback onShare,
+  String? title,
+  String? note,
 }) async {
   final l10n = AppLocalizations.of(context);
   final open = await showToolSheet<bool>(
     context,
-    title: l10n.signSavedTitle,
+    title: title ?? l10n.signSavedTitle,
     children: (context) {
       final theme = Theme.of(context);
       return [
@@ -52,6 +55,15 @@ Future<bool> showSignedSheet(
             ),
           ],
         ),
+        if (note != null) ...[
+          const SizedBox(height: Tokens.space3),
+          Text(
+            note,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: Tokens.space6),
         Row(
           children: [
@@ -92,7 +104,9 @@ class _SignedPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final decor = PageWickDecor.of(context);
-    final first = placed.map((p) => p.page).reduce((a, b) => a < b ? a : b);
+    final first = placed.isEmpty
+        ? 1
+        : placed.map((p) => p.page).reduce((a, b) => a < b ? a : b);
     final page = document.pdf.document.pages[first - 1];
     final size = Size(page.width, page.height);
     return ExcludeSemantics(

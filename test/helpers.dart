@@ -570,6 +570,51 @@ class FakePdfService implements PdfService {
   @override
   Future<bool> hasDigitalSignature(String path, {String? password}) async =>
       digitallySigned;
+
+  /// What [readForm] gives (for every file).
+  PdfForm form = PdfForm.none;
+
+  /// Every [readForm] call's pages.
+  final formReads = <(int, int?)>[];
+
+  @override
+  Future<PdfForm> readForm(
+    String path, {
+    String? password,
+    int first = 1,
+    int? last,
+  }) async {
+    formReads.add((first, last));
+    return PdfForm(
+      kind: form.kind,
+      fillingAllowed: form.fillingAllowed,
+      widgets: [
+        for (final widget in form.widgets)
+          if (widget.page >= first && (last == null || widget.page <= last))
+            widget,
+      ],
+    );
+  }
+
+  /// Every [writeFilled] call: the values, stamps and password.
+  final filled = <(List<PdfFieldEntry>, List<PdfStamp>, String?)>[];
+
+  /// Set to make [writeFilled] throw.
+  Object? fillError;
+
+  @override
+  Future<void> writeFilled(
+    String sourcePath,
+    String path,
+    List<PdfFieldEntry> entries, {
+    List<PdfStamp> stamps = const [],
+    String? password,
+  }) async {
+    if (fillError case final error?) throw error;
+    filled.add((entries, stamps, password));
+    _written[path] = _written[sourcePath] ?? pageCount;
+    await File(path).writeAsString('%PDF-1.7 filled ${entries.length}');
+  }
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {

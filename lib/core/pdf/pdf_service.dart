@@ -8,11 +8,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'annotation_writer.dart';
+import 'form_filler.dart';
 import 'page_arranger.dart';
 import 'stamp_writer.dart';
 import 'text_layer_writer.dart';
 
 export 'annotation_writer.dart' show AnnotatingNotAllowed, PdfMark, PdfMarkKind;
+export 'form_filler.dart'
+    show
+        FillingNotAllowed,
+        PdfCheckEntry,
+        PdfChoiceEntry,
+        PdfFieldEntry,
+        PdfFieldKind,
+        PdfForm,
+        PdfFormKind,
+        PdfFormWidget,
+        PdfTextEntry;
 export 'stamp_writer.dart' show PdfInkStamp, PdfStamp, PdfTextStamp;
 export 'text_layer_writer.dart'
     show ChangingNotAllowed, TextLayerPage, TextLayerWord;
@@ -201,6 +213,29 @@ abstract interface class PdfService {
   /// Whether the PDF at [path] has been signed with a certificate: a changed
   /// copy loses that. Throws as [writeArranged] does.
   Future<bool> hasDigitalSignature(String path, {String? password});
+
+  /// The form of the PDF at [path], looking only at pages [first] to [last]
+  /// (all by default), so a long document can be read a few pages at a
+  /// time. Throws as [writeArranged] does.
+  Future<PdfForm> readForm(
+    String path, {
+    String? password,
+    int first = 1,
+    int? last,
+  });
+
+  /// Writes the PDF at [sourcePath] to [path] with [entries] filled into its
+  /// form and [stamps] drawn on its pages. The fields stay fields. A
+  /// password-protected file stays protected. Throws [FillingNotAllowed]
+  /// when the PDF's author turned filling in off, and otherwise as
+  /// [writeArranged] does.
+  Future<void> writeFilled(
+    String sourcePath,
+    String path,
+    List<PdfFieldEntry> entries, {
+    List<PdfStamp> stamps = const [],
+    String? password,
+  });
 }
 
 /// A PDF to read pages from, with its password when it has one.
@@ -401,6 +436,29 @@ class PdfrxPdfService implements PdfService {
   @override
   Future<bool> hasDigitalSignature(String path, {String? password}) =>
       pdfHasDigitalSignature(path, password: password);
+
+  @override
+  Future<PdfForm> readForm(
+    String path, {
+    String? password,
+    int first = 1,
+    int? last,
+  }) => readPdfForm(path, password: password, first: first, last: last);
+
+  @override
+  Future<void> writeFilled(
+    String sourcePath,
+    String path,
+    List<PdfFieldEntry> entries, {
+    List<PdfStamp> stamps = const [],
+    String? password,
+  }) => writeFilledPdf(
+    sourcePath: sourcePath,
+    outPath: path,
+    entries: entries,
+    stamps: stamps,
+    password: password,
+  );
 
   @override
   Future<void> writeCombined(String path, List<PdfSource> sources) =>

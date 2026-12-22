@@ -51,20 +51,24 @@ class SignatureStamp extends Stamp {
   }
 }
 
-/// Today's date, as text.
-class DateStamp extends Stamp {
-  DateStamp(this.text);
+/// A line of text: typed onto a form that has no fields to fill in
+/// ([fontSize] in points, as it's placed), or today's date ([DateStamp]).
+class TextStamp extends Stamp {
+  TextStamp(this.text, {this.fontSize = 11});
 
   final String text;
 
+  /// Its own size, before it's scaled to the page.
+  final double fontSize;
+
   static const color = Color(0xFF202124);
-  static const _fontSize = 14.0;
 
   TextPainter _layout(Color colour) => TextPainter(
-    // The phone's own font, close to the Helvetica it's saved in.
+    // The phone's own font, close to the Helvetica it's saved in. Nothing
+    // typed yet still takes a little room, so it can be seen and tapped.
     text: TextSpan(
-      text: text,
-      style: TextStyle(fontSize: _fontSize, color: colour, height: 1.2),
+      text: text.isEmpty ? '\u2007\u2007' : text,
+      style: TextStyle(fontSize: fontSize, color: colour, height: 1.2),
     ),
     textDirection: TextDirection.ltr,
     maxLines: 1,
@@ -91,14 +95,52 @@ class DateStamp extends Stamp {
   double get baseline => _measured.$2 / size.height;
 
   /// The font's size, as a share of the height.
-  double get fontSize => _fontSize / size.height;
+  double get fontShare => fontSize / size.height;
+
+  /// The same text, changed to [text].
+  TextStamp withText(String text) => TextStamp(text, fontSize: fontSize);
 
   @override
   void paint(Canvas canvas, PageColour pageColour) {
+    if (text.isEmpty) return;
     final painter = _layout(pageColour.apply(color))
       ..paint(canvas, Offset.zero);
     painter.dispose();
   }
+}
+
+/// Today's date, as text.
+class DateStamp extends TextStamp {
+  DateStamp(super.text) : super(fontSize: 14);
+}
+
+/// A tick, for a box on a form that has no fields to fill in. Its own size
+/// is a box of [side] points.
+class TickStamp extends Stamp {
+  const TickStamp();
+
+  static const side = 12.0;
+
+  @override
+  Size get size => const Size.square(side);
+
+  @override
+  double get line => 0.5;
+
+  /// The tick's three points in its box, and its pen's width.
+  static const points = [Offset(2.2, 6.4), Offset(4.6, 8.8), Offset(9.6, 3.2)];
+  static const width = 1.6;
+
+  @override
+  void paint(Canvas canvas, PageColour pageColour) => canvas.drawPath(
+    Path()..addPolygon(points, false),
+    Paint()
+      ..color = pageColour.apply(TextStamp.color)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
 }
 
 /// A [stamp] on page [page]. [rect] is in points from the top left of the
@@ -133,8 +175,12 @@ Rect stampRect(Stamp stamp, Size page, Offset tap) {
     SignatureStamp(:final signature) =>
       signature.kind == SignatureKind.signature ? (0.36, 0.2) : (0.15, 0.12),
     DateStamp() => (0.4, 0.028),
+    // Typed text and ticks are placed at their own size.
+    TextStamp() || TickStamp() => (double.infinity, double.infinity),
   };
-  final scale = math.min(side * wide / size.width, side * high / size.height);
+  final scale = wide.isInfinite
+      ? 1.0
+      : math.min(side * wide / size.width, side * high / size.height);
   final placed = size * scale;
   return insidePage(
     Offset(tap.dx - placed.width / 2, tap.dy - placed.height * stamp.line) &
@@ -219,36 +265,54 @@ PdfStamp _pdfStamp(PlacedStamp placed, PdfPage page) {
             [for (final point in stroke) at(origin + point * scale)],
         ],
       );
-    case final DateStamp date:
-      final line = rect.top + rect.height * date.baseline;
+    case final TextStamp text:
+      final line = rect.top + rect.height * text.baseline;
       return PdfTextStamp(
         page: placed.page,
-        color: DateStamp.color.toARGB32(),
-        text: date.text,
+        color: TextStamp.color.toARGB32(),
+        text: text.text,
         start: at(Offset(rect.left, line)),
         end: at(Offset(rect.right, line)),
-        size: rect.height * date.fontSize,
+        size: rect.height * text.fontShare,
+      );
+    case TickStamp():
+      return PdfInkStamp(
+        page: placed.page,
+        color: TextStamp.color.toARGB32(),
+        width: TickStamp.width * scale,
+        strokes: [
+          [for (final point in TickStamp.points) at(rect.topLeft + point * scale)],
+        ],
       );
   }
 }
 
 /// A stamp drawn as large as fits, in the middle: in the list of saved
-/// signatures, and in the bar while it's waiting to be placed. Always on
-/// white paper, as on the page.
+/// signatures, and in the bar while it's waiting to be placed (always on
+/// white paper, as on the page), or in a form's signature box, in the
+/// page's colours ([pageColour]).
 class StampPicture extends StatelessWidget {
-  const StampPicture(this.stamp, {super.key});
+  const StampPicture(
+    this.stamp, {
+    super.key,
+    this.pageColour = PageColour.normal,
+  });
 
   final Stamp stamp;
+  final PageColour pageColour;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _StampPainter(stamp), size: Size.infinite);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _StampPainter(stamp, pageColour),
+    size: Size.infinite,
+  );
 }
 
 class _StampPainter extends CustomPainter {
-  const _StampPainter(this.stamp);
+  const _StampPainter(this.stamp, this.pageColour);
 
   final Stamp stamp;
+  final PageColour pageColour;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -260,10 +324,11 @@ class _StampPainter extends CustomPainter {
       ..save()
       ..translate(left, top)
       ..scale(scale);
-    stamp.paint(canvas, PageColour.normal);
+    stamp.paint(canvas, pageColour);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_StampPainter old) => old.stamp != stamp;
+  bool shouldRepaint(_StampPainter old) =>
+      old.stamp != stamp || old.pageColour != pageColour;
 }

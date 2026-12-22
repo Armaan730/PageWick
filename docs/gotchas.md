@@ -16,6 +16,9 @@ Pitfalls hit so far, so they only cost time once.
 - **`flutter doctor --android-licenses` doesn't work.** Install Android Studio → SDK Manager → SDK Tools → "Android SDK Command-line Tools (latest)".
 - **The first debug launch on the emulator shows the Flutter logo for a while.** That's normal for debug (JIT) builds; profile and release builds start much faster.
 
+- **PDFium's form calls need `FORM_OnAfterLoadPage`** after loading each page (and `FORM_OnBeforeClosePage` before closing it). Without it a round button's export value and a field's font size come back empty.
+- **PDFium gives a field's line breaks as `\r\n`** (and wants `\r` when typing). `form_filler.dart` turns them into `\n` and back.
+
 ## Flutter 3.50
 
 - **A SnackBar with an action never closes by itself.** material_ui's `SnackBar.persist` defaults to true when there's an action (it replaced the old rule that kept them only for TalkBack users), so "Moved 2 PDFs / Undo" stays, over the bottom bar, until it's swiped away or replaced. Show every message with a button through `showActionMessage` (`lib/app/action_message.dart`): it closes after 6 seconds, unless TalkBack is on.

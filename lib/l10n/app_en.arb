@@ -1594,5 +1594,152 @@
   "signLeaveStop": "Stop",
   "signDeleteTitle": "Delete this signature?",
   "signDeleteBody": "PDFs you've already signed with it keep it.",
-  "dialogOk": "OK"
+  "dialogOk": "OK",
+  "formMenu": "Fill in form",
+  "formCardTitle": "This PDF is a form",
+  "formCardBody": "Fill it in here, then save a copy.",
+  "formCardFillIn": "Fill in",
+  "formCardNotNow": "Not now",
+  "formTitle": "Fill in",
+  "formStop": "Stop filling in",
+  "formFilledCount": "{filled} of {total} filled",
+  "@formFilledCount": {
+    "placeholders": {
+      "filled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "formTapField": "Tap a field to fill it in",
+  "formSave": "Save",
+  "formSaving": "Saving the filled-in copy…",
+  "formFieldPlace": "{number} of {total}",
+  "@formFieldPlace": {
+    "description": "Which text field is being typed in, of how many.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "formPreviousField": "Previous field",
+  "formNextField": "Next field",
+  "formDone": "Done",
+  "formChoicesNote": "The choices come from the form.",
+  "formSignTitle": "Sign here",
+  "formSignNote": "Your saved signatures from Sign. It goes into the signature box, sized to fit.",
+  "formSignRemove": "Take the signature out",
+  "formTapToSign": "Tap to sign",
+  "formSavedTitle": "Filled-in copy saved",
+  "formSavedEditable": "Its fields can still be changed, here or in other apps.",
+  "formFailed": "Couldn't save the filled-in copy.",
+  "formReading": "Reading the form…",
+  "formXfaTitle": "This form can't be filled in here",
+  "formXfaBody": "It was made for Adobe's own form engine, which only Adobe's apps run. You can still type onto the page, as on paper.",
+  "formTypeOnPage": "Type on the page",
+  "formLockedTitle": "This form can't be filled in",
+  "formLockedBody": "Its author has turned off filling in, so PageWick can't change it.",
+  "formChangesOffTitle": "This PDF can't be filled in",
+  "formChangesOffBody": "Its author has turned off changes, so PageWick can't add anything to it.",
+  "formDiscardTitle": "Discard what you filled in?",
+  "formDiscardBody": "Nothing has been saved yet.",
+  "formKeepFilling": "Keep filling in",
+  "formDiscard": "Discard",
+  "formFieldText": "{label}, text field",
+  "@formFieldText": {
+    "description": "For TalkBack: a field to type in.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "formFieldList": "{label}, list",
+  "@formFieldList": {
+    "description": "For TalkBack: a field to choose from.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "formFieldTick": "{label}, tick box",
+  "@formFieldTick": {
+    "description": "For TalkBack.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "formFieldRound": "{label}: {choice}",
+  "@formFieldRound": {
+    "description": "For TalkBack: one round button of a group, such as 'Employment: Student'.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "formFieldSignature": "{label}, signature box",
+  "@formFieldSignature": {
+    "description": "For TalkBack.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "formFieldRequired": "required",
+  "formFieldEmpty": "empty",
+  "formFieldSigned": "signed",
+  "formFlatTools": "What a tap adds",
+  "formFlatText": "Text",
+  "formFlatTick": "Tick",
+  "formFlatTapText": "Tap where the text goes",
+  "formFlatTapTick": "Tap a box to tick it",
+  "formTextOnPage": "Text on the page",
+  "formTypeHere": "Type here",
+  "formSmaller": "Smaller text",
+  "formLarger": "Larger text",
+  "formTextSize": "{size} pt",
+  "@formTextSize": {
+    "description": "A text size in points.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "formRemove": "Remove",
+  "formTickLabel": "Tick on page {page}",
+  "@formTickLabel": {
+    "description": "For TalkBack.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "formTextLabel": "{text}, on page {page}",
+  "@formTextLabel": {
+    "description": "For TalkBack: text typed onto a page.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -155,42 +155,55 @@ pdfium_bindings.FPDF_DOCUMENT _load(
     try {
       final permissions = pdfium.FPDF_GetDocPermissions(document);
       if (permissions & _permModify == 0) return ('permission', permissions);
-      final count = pdfium.FPDF_GetPageCount(document);
-      final byPage = <int, List<PdfStamp>>{};
-      for (final stamp in job.stamps) {
-        if (stamp.page < 1 || stamp.page > count) return ('pages', count);
-        (byPage[stamp.page] ??= []).add(stamp);
-      }
-      for (final MapEntry(key: number, value: stamps) in byPage.entries) {
-        final page = pdfium.FPDF_LoadPage(document, number - 1);
-        if (page == nullptr) return ('page', number);
-        try {
-          // pdfrx measures from the visible box's corner; page objects are
-          // in the page's own coordinates.
-          final box = arena<pdfium_bindings.FS_RECTF>();
-          if (pdfium.FPDF_GetPageBoundingBox(page, box) == 0) {
-            return ('box', number);
-          }
-          final shift = (x: box.ref.left, y: box.ref.bottom);
-          for (final stamp in stamps) {
-            final added = switch (stamp) {
-              PdfInkStamp() => _addInk(pdfium, page, stamp, shift),
-              PdfTextStamp() => _addText(pdfium, document, page, stamp, shift),
-            };
-            if (!added) return ('stamp', number);
-          }
-          if (pdfium.FPDFPage_GenerateContent(page) == 0) {
-            return ('content', number);
-          }
-        } finally {
-          pdfium.FPDF_ClosePage(page);
-        }
-      }
-      return savePdfium(pdfium, document, job.out, arena);
+      return drawStampsPdfium(pdfium, document, job.stamps, arena) ??
+          savePdfium(pdfium, document, job.out, arena);
     } finally {
       pdfium.FPDF_CloseDocument(document);
     }
   });
+}
+
+/// Draws [stamps] into the pages of [document], open in PDFium. On pdfrx's
+/// PDFium worker only. Returns null when done, else the step that failed
+/// and an error code. Used by [writeStampedPdf] and by the form filler.
+(String, int)? drawStampsPdfium(
+  pdfium_bindings.PDFium pdfium,
+  pdfium_bindings.FPDF_DOCUMENT document,
+  List<PdfStamp> stamps,
+  Arena arena,
+) {
+  final count = pdfium.FPDF_GetPageCount(document);
+  final byPage = <int, List<PdfStamp>>{};
+  for (final stamp in stamps) {
+    if (stamp.page < 1 || stamp.page > count) return ('pages', count);
+    (byPage[stamp.page] ??= []).add(stamp);
+  }
+  for (final MapEntry(key: number, value: stamps) in byPage.entries) {
+    final page = pdfium.FPDF_LoadPage(document, number - 1);
+    if (page == nullptr) return ('page', number);
+    try {
+      // pdfrx measures from the visible box's corner; page objects are in
+      // the page's own coordinates.
+      final box = arena<pdfium_bindings.FS_RECTF>();
+      if (pdfium.FPDF_GetPageBoundingBox(page, box) == 0) {
+        return ('box', number);
+      }
+      final shift = (x: box.ref.left, y: box.ref.bottom);
+      for (final stamp in stamps) {
+        final added = switch (stamp) {
+          PdfInkStamp() => _addInk(pdfium, page, stamp, shift),
+          PdfTextStamp() => _addText(pdfium, document, page, stamp, shift),
+        };
+        if (!added) return ('stamp', number);
+      }
+      if (pdfium.FPDFPage_GenerateContent(page) == 0) {
+        return ('content', number);
+      }
+    } finally {
+      pdfium.FPDF_ClosePage(page);
+    }
+  }
+  return null;
 }
 
 typedef _Shift = ({double x, double y});

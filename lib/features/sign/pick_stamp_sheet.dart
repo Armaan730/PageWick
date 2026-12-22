@@ -15,8 +15,9 @@ import 'signing.dart';
 import 'stamps.dart';
 
 /// What was chosen in the sheet: a stamp to place, or null to draw a new
-/// signature.
-typedef StampChoice = ({Stamp? stamp});
+/// signature; or, for a form's signature box, [remove] to take its
+/// signature out.
+typedef StampChoice = ({Stamp? stamp, bool remove});
 
 /// "20 December 2026": the month in words, so it's read the same everywhere.
 String signingDate(DateTime day, String locale) =>
@@ -26,6 +27,8 @@ String signingDate(DateTime day, String locale) =>
 String stampName(AppLocalizations l10n, Stamp stamp) => switch (stamp) {
   SignatureStamp(:final signature) => signatureName(l10n, signature),
   DateStamp() => l10n.signDate,
+  TextStamp(:final text) => text,
+  TickStamp() => l10n.formFlatTick,
 };
 
 String signatureName(AppLocalizations l10n, Signature signature) =>
@@ -36,19 +39,36 @@ String signatureName(AppLocalizations l10n, Signature signature) =>
 
 /// Asks what to put on the page: a saved signature, today's date, or a new
 /// drawing. Null when the sheet is closed without choosing.
+///
+/// For a form's signature box ([forField]) it offers signatures only, under
+/// its own title, and [removable] adds a way to take the box's signature
+/// out.
 Future<StampChoice?> showPickStampSheet(
   BuildContext context, {
   required OpenedDocument document,
-}) => showToolSheet<StampChoice>(
-  context,
-  title: AppLocalizations.of(context).signPickTitle,
-  children: (_) => [_Choices(document: document)],
-);
+  bool forField = false,
+  bool removable = false,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return showToolSheet<StampChoice>(
+    context,
+    title: forField ? l10n.formSignTitle : l10n.signPickTitle,
+    children: (_) => [
+      _Choices(document: document, forField: forField, removable: removable),
+    ],
+  );
+}
 
 class _Choices extends ConsumerWidget {
-  const _Choices({required this.document});
+  const _Choices({
+    required this.document,
+    this.forField = false,
+    this.removable = false,
+  });
 
   final OpenedDocument document;
+  final bool forField;
+  final bool removable;
 
   Future<void> _delete(
     BuildContext context,
@@ -97,7 +117,7 @@ class _Choices extends ConsumerWidget {
       signingProvider(document).select((s) => s.unsaved),
     );
     void choose(Stamp? stamp) =>
-        Navigator.of(context).pop<StampChoice>((stamp: stamp));
+        Navigator.of(context).pop<StampChoice>((stamp: stamp, remove: false));
     final date = DateStamp(signingDate(DateTime.now(), l10n.localeName));
     final none = saved.isEmpty && unsaved.isEmpty;
     final cells = [
@@ -112,11 +132,12 @@ class _Choices extends ConsumerWidget {
                 onHold: () => _delete(context, ref, signature, saved: kept),
                 child: _Paper(stamp: SignatureStamp(signature)),
               ),
-      _Cell(
-        label: l10n.signToday,
-        onTap: () => choose(date),
-        child: _Paper(stamp: date),
-      ),
+      if (!forField)
+        _Cell(
+          label: l10n.signToday,
+          onTap: () => choose(date),
+          child: _Paper(stamp: date),
+        ),
       _Cell(
         label: none ? l10n.signDrawNew : l10n.signDrawAnother,
         onTap: () => choose(null),
@@ -145,11 +166,25 @@ class _Choices extends ConsumerWidget {
         ),
         const SizedBox(height: Tokens.space4),
         Text(
-          l10n.signPickNote,
+          forField ? l10n.formSignNote : l10n.signPickNote,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (removable) ...[
+          const SizedBox(height: Tokens.space3),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => Navigator.of(
+                context,
+              ).pop<StampChoice>((stamp: null, remove: true)),
+              icon: const Icon(Icons.backspace_outlined),
+              label: Text(l10n.formSignRemove),
+            ),
+          ),
+        ],
       ],
     );
   }

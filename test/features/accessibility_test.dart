@@ -11,6 +11,10 @@ import 'package:pagewick/features/annotations/annotation_history.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/all_pdfs.dart';
+import 'package:pagewick/features/forms/form_bars.dart';
+import 'package:pagewick/features/forms/form_filling.dart';
+import 'package:pagewick/features/forms/form_sheets.dart';
+import 'package:pagewick/features/forms/type_on_page_bar.dart';
 import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
@@ -41,6 +45,7 @@ import 'package:pagewick/features/updates/update_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
+import 'form_filling_test.dart' show formOf, widget;
 import 'sign_test.dart' show testSignature;
 
 /// A screen size, as Android reports it (logical pixels).
@@ -461,7 +466,103 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       ..select(null);
     await tester.pumpAndSettle();
   },
+  'typing on the page, text selected': (tester) async {
+    _pushTyping(tester)
+      ..startTyping()
+      ..put(1, const Size(612, 792), const Offset(300, 400), TextStamp('Ada'));
+    await tester.pumpAndSettle();
+  },
+  'typing on the page, ticks': (tester) async {
+    _pushTyping(tester)
+      ..startTyping()
+      ..setTool(TypeTool.tick);
+    await tester.pumpAndSettle();
+  },
+  // The reader's bars while filling in a form.
+  'filling in, the card': (tester) async {
+    _pushForm(tester);
+    await tester.pumpAndSettle();
+  },
+  'filling in, the bar': (tester) async {
+    _pushForm(tester)
+      ..start()
+      ..choose('moving', 1);
+    await tester.pumpAndSettle();
+  },
+  'filling in, typing': (tester) async {
+    _pushForm(tester)
+      ..start()
+      ..type('applicant.name');
+    await tester.pumpAndSettle();
+  },
 };
+
+/// The form the form-filling screens show.
+final _form = formOf([
+  widget('applicant.name', PdfFieldKind.text, label: 'Full name'),
+  widget('applicant.phone', PdfFieldKind.text, index: 1, top: 650),
+  widget(
+    'moving',
+    PdfFieldKind.comboBox,
+    index: 2,
+    top: 600,
+    options: [' ', 'January 2027', 'February 2027'],
+  ),
+]);
+
+/// A screen with filling in's bars and card.
+FormFillingController _pushForm(WidgetTester tester) {
+  _push(
+    tester,
+    Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: FormTopBar(document: _opened, onClose: () {}),
+      ),
+      body: Align(
+        alignment: Alignment.bottomCenter,
+        child: FormCard(document: _opened, onFill: () {}),
+      ),
+      bottomNavigationBar: FormBottomBar(
+        document: _opened,
+        onSave: () {},
+        onPanelSize: (_) {},
+      ),
+    ),
+  );
+  final container = ProviderScope.containerOf(_context(tester));
+  final kept = container.listen(formFillingProvider(_opened), (_, _) {});
+  addTearDown(kept.close);
+  return container.read(formFillingProvider(_opened).notifier)
+    ..setForm(_form);
+}
+
+/// A screen with the bars for typing on a form without fields.
+SigningController _pushTyping(WidgetTester tester) {
+  _push(
+    tester,
+    Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: SigningTopBar(
+          displayName: 'Cookbook.pdf',
+          title: 'Fill in',
+          closeTooltip: 'Stop filling in',
+          onClose: () {},
+        ),
+      ),
+      bottomNavigationBar: TypeOnPageBar(
+        document: _opened,
+        onSave: () {},
+        onPanelSize: (_) {},
+      ),
+    ),
+  );
+  final container = ProviderScope.containerOf(_context(tester));
+  final kept = container.listen(signingProvider(_opened), (_, _) {});
+  addTearDown(kept.close);
+  return container.read(signingProvider(_opened).notifier);
+}
 
 /// A screen with signing's bars, and what they follow.
 SigningController _pushSigning(WidgetTester tester) {
@@ -591,6 +692,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onRedo: () {},
         onShowInfo: () {},
         onRecogniseText: () {},
+        onFillIn: () {},
         onSign: () {},
         onOrganise: () {},
         onExtract: () {},
@@ -602,6 +704,14 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onSaveAnnotated: () {},
         onSaveSearchable: () {},
       ),
+    );
+    await tester.pumpAndSettle();
+  },
+  'a form field\'s choices': (tester) async {
+    showFieldChoices(
+      _context(tester),
+      field: fillableFields(_form).last,
+      chosen: 1,
     );
     await tester.pumpAndSettle();
   },

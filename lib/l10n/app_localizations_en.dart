@@ -2472,4 +2472,197 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dialogOk => 'OK';
+
+  @override
+  String get formMenu => 'Fill in form';
+
+  @override
+  String get formCardTitle => 'This PDF is a form';
+
+  @override
+  String get formCardBody => 'Fill it in here, then save a copy.';
+
+  @override
+  String get formCardFillIn => 'Fill in';
+
+  @override
+  String get formCardNotNow => 'Not now';
+
+  @override
+  String get formTitle => 'Fill in';
+
+  @override
+  String get formStop => 'Stop filling in';
+
+  @override
+  String formFilledCount(int filled, int total) {
+    return '$filled of $total filled';
+  }
+
+  @override
+  String get formTapField => 'Tap a field to fill it in';
+
+  @override
+  String get formSave => 'Save';
+
+  @override
+  String get formSaving => 'Saving the filled-in copy…';
+
+  @override
+  String formFieldPlace(int number, int total) {
+    return '$number of $total';
+  }
+
+  @override
+  String get formPreviousField => 'Previous field';
+
+  @override
+  String get formNextField => 'Next field';
+
+  @override
+  String get formDone => 'Done';
+
+  @override
+  String get formChoicesNote => 'The choices come from the form.';
+
+  @override
+  String get formSignTitle => 'Sign here';
+
+  @override
+  String get formSignNote =>
+      'Your saved signatures from Sign. It goes into the signature box, sized to fit.';
+
+  @override
+  String get formSignRemove => 'Take the signature out';
+
+  @override
+  String get formTapToSign => 'Tap to sign';
+
+  @override
+  String get formSavedTitle => 'Filled-in copy saved';
+
+  @override
+  String get formSavedEditable =>
+      'Its fields can still be changed, here or in other apps.';
+
+  @override
+  String get formFailed => 'Couldn\'t save the filled-in copy.';
+
+  @override
+  String get formReading => 'Reading the form…';
+
+  @override
+  String get formXfaTitle => 'This form can\'t be filled in here';
+
+  @override
+  String get formXfaBody =>
+      'It was made for Adobe\'s own form engine, which only Adobe\'s apps run. You can still type onto the page, as on paper.';
+
+  @override
+  String get formTypeOnPage => 'Type on the page';
+
+  @override
+  String get formLockedTitle => 'This form can\'t be filled in';
+
+  @override
+  String get formLockedBody =>
+      'Its author has turned off filling in, so PageWick can\'t change it.';
+
+  @override
+  String get formChangesOffTitle => 'This PDF can\'t be filled in';
+
+  @override
+  String get formChangesOffBody =>
+      'Its author has turned off changes, so PageWick can\'t add anything to it.';
+
+  @override
+  String get formDiscardTitle => 'Discard what you filled in?';
+
+  @override
+  String get formDiscardBody => 'Nothing has been saved yet.';
+
+  @override
+  String get formKeepFilling => 'Keep filling in';
+
+  @override
+  String get formDiscard => 'Discard';
+
+  @override
+  String formFieldText(String label) {
+    return '$label, text field';
+  }
+
+  @override
+  String formFieldList(String label) {
+    return '$label, list';
+  }
+
+  @override
+  String formFieldTick(String label) {
+    return '$label, tick box';
+  }
+
+  @override
+  String formFieldRound(String label, String choice) {
+    return '$label: $choice';
+  }
+
+  @override
+  String formFieldSignature(String label) {
+    return '$label, signature box';
+  }
+
+  @override
+  String get formFieldRequired => 'required';
+
+  @override
+  String get formFieldEmpty => 'empty';
+
+  @override
+  String get formFieldSigned => 'signed';
+
+  @override
+  String get formFlatTools => 'What a tap adds';
+
+  @override
+  String get formFlatText => 'Text';
+
+  @override
+  String get formFlatTick => 'Tick';
+
+  @override
+  String get formFlatTapText => 'Tap where the text goes';
+
+  @override
+  String get formFlatTapTick => 'Tap a box to tick it';
+
+  @override
+  String get formTextOnPage => 'Text on the page';
+
+  @override
+  String get formTypeHere => 'Type here';
+
+  @override
+  String get formSmaller => 'Smaller text';
+
+  @override
+  String get formLarger => 'Larger text';
+
+  @override
+  String formTextSize(int size) {
+    return '$size pt';
+  }
+
+  @override
+  String get formRemove => 'Remove';
+
+  @override
+  String formTickLabel(int page) {
+    return 'Tick on page $page';
+  }
+
+  @override
+  String formTextLabel(String text, int page) {
+    return '$text, on page $page';
+  }
 }

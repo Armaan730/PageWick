@@ -4041,6 +4041,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get dialogOk;
+
+  /// No description provided for @formMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in form'**
+  String get formMenu;
+
+  /// No description provided for @formCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is a form'**
+  String get formCardTitle;
+
+  /// No description provided for @formCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill it in here, then save a copy.'**
+  String get formCardBody;
+
+  /// No description provided for @formCardFillIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in'**
+  String get formCardFillIn;
+
+  /// No description provided for @formCardNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get formCardNotNow;
+
+  /// No description provided for @formTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in'**
+  String get formTitle;
+
+  /// No description provided for @formStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop filling in'**
+  String get formStop;
+
+  /// No description provided for @formFilledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {total} filled'**
+  String formFilledCount(int filled, int total);
+
+  /// No description provided for @formTapField.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a field to fill it in'**
+  String get formTapField;
+
+  /// No description provided for @formSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get formSave;
+
+  /// No description provided for @formSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the filled-in copy…'**
+  String get formSaving;
+
+  /// Which text field is being typed in, of how many.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} of {total}'**
+  String formFieldPlace(int number, int total);
+
+  /// No description provided for @formPreviousField.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous field'**
+  String get formPreviousField;
+
+  /// No description provided for @formNextField.
+  ///
+  /// In en, this message translates to:
+  /// **'Next field'**
+  String get formNextField;
+
+  /// No description provided for @formDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get formDone;
+
+  /// No description provided for @formChoicesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The choices come from the form.'**
+  String get formChoicesNote;
+
+  /// No description provided for @formSignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign here'**
+  String get formSignTitle;
+
+  /// No description provided for @formSignNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved signatures from Sign. It goes into the signature box, sized to fit.'**
+  String get formSignNote;
+
+  /// No description provided for @formSignRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the signature out'**
+  String get formSignRemove;
+
+  /// No description provided for @formTapToSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to sign'**
+  String get formTapToSign;
+
+  /// No description provided for @formSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled-in copy saved'**
+  String get formSavedTitle;
+
+  /// No description provided for @formSavedEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'Its fields can still be changed, here or in other apps.'**
+  String get formSavedEditable;
+
+  /// No description provided for @formFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the filled-in copy.'**
+  String get formFailed;
+
+  /// No description provided for @formReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the form…'**
+  String get formReading;
+
+  /// No description provided for @formXfaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This form can\'t be filled in here'**
+  String get formXfaTitle;
+
+  /// No description provided for @formXfaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It was made for Adobe\'s own form engine, which only Adobe\'s apps run. You can still type onto the page, as on paper.'**
+  String get formXfaBody;
+
+  /// No description provided for @formTypeOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type on the page'**
+  String get formTypeOnPage;
+
+  /// No description provided for @formLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This form can\'t be filled in'**
+  String get formLockedTitle;
+
+  /// No description provided for @formLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its author has turned off filling in, so PageWick can\'t change it.'**
+  String get formLockedBody;
+
+  /// No description provided for @formChangesOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF can\'t be filled in'**
+  String get formChangesOffTitle;
+
+  /// No description provided for @formChangesOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its author has turned off changes, so PageWick can\'t add anything to it.'**
+  String get formChangesOffBody;
+
+  /// No description provided for @formDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard what you filled in?'**
+  String get formDiscardTitle;
+
+  /// No description provided for @formDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has been saved yet.'**
+  String get formDiscardBody;
+
+  /// No description provided for @formKeepFilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep filling in'**
+  String get formKeepFilling;
+
+  /// No description provided for @formDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get formDiscard;
+
+  /// For TalkBack: a field to type in.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, text field'**
+  String formFieldText(String label);
+
+  /// For TalkBack: a field to choose from.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, list'**
+  String formFieldList(String label);
+
+  /// For TalkBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, tick box'**
+  String formFieldTick(String label);
+
+  /// For TalkBack: one round button of a group, such as 'Employment: Student'.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {choice}'**
+  String formFieldRound(String label, String choice);
+
+  /// For TalkBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, signature box'**
+  String formFieldSignature(String label);
+
+  /// No description provided for @formFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'required'**
+  String get formFieldRequired;
+
+  /// No description provided for @formFieldEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'empty'**
+  String get formFieldEmpty;
+
+  /// No description provided for @formFieldSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'signed'**
+  String get formFieldSigned;
+
+  /// No description provided for @formFlatTools.
+  ///
+  /// In en, this message translates to:
+  /// **'What a tap adds'**
+  String get formFlatTools;
+
+  /// No description provided for @formFlatText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get formFlatText;
+
+  /// No description provided for @formFlatTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick'**
+  String get formFlatTick;
+
+  /// No description provided for @formFlatTapText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap where the text goes'**
+  String get formFlatTapText;
+
+  /// No description provided for @formFlatTapTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a box to tick it'**
+  String get formFlatTapTick;
+
+  /// No description provided for @formTextOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on the page'**
+  String get formTextOnPage;
+
+  /// No description provided for @formTypeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Type here'**
+  String get formTypeHere;
+
+  /// No description provided for @formSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get formSmaller;
+
+  /// No description provided for @formLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get formLarger;
+
+  /// A text size in points.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} pt'**
+  String formTextSize(int size);
+
+  /// No description provided for @formRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get formRemove;
+
+  /// For TalkBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick on page {page}'**
+  String formTickLabel(int page);
+
+  /// For TalkBack: text typed onto a page.
+  ///
+  /// In en, this message translates to:
+  /// **'{text}, on page {page}'**
+  String formTextLabel(String text, int page);
 }
 
 class _AppLocalizationsDelegate

@@ -23,13 +23,16 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `scanned-text.pdf` | Three scanned pages with readable text, for text recognition: page 1 upright, page 2 stored sideways with a /Rotate of 90 (shown upright), page 3 blank. |
 | `form.pdf` | A form to sign. Page 1 is upright, page 2 stored sideways (shown upright), and page 3 has a CropBox that hides a margin, so its corner isn't at 0, 0. |
 | `signed-digitally.pdf` | One signature field already signed (with made-up contents, not a real certificate) and one still empty. For the warning before adding a drawn signature. |
+| `fillable-form.pdf` | A form with every kind of field: text (one with a tooltip label, one multiline), round buttons, tick boxes, a drop-down with a blank first choice, a list, a read-only field, an empty signature field and a date; page 2 has one more text field. |
+| `form-no-filling.pdf` | A short form whose permissions forbid filling in and changes (owner password `owner456`, none to open). |
+| `xfa-form.pdf` | An XFA-only form: no ordinary fields, so PageWick offers *Type on the page*. |
 | `part-scanned.pdf` | Typed and scanned pages together: pages 1 and 3 have text, page 2 is a scan and page 4 a scan stored sideways (shown upright). Recognise text is offered on pages 2 and 4, and reads only those. |
 | `turned-text.pdf` | Text stored turned, for underlines: pages 1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter turn clockwise, each with the /Rotate that shows it upright. Page 4 has a label up its margin; page 5 is ordinary text shown on its side. |
 
 ## Still missing (from PLAN.md Phase 0, step 8)
 
 - A small, ordinary text PDF from a real-world source
-- Mixed page sizes beyond the one landscape page, forms
+- Mixed page sizes beyond the one landscape page
 - Hindi and Arabic that may be committed (the current ones embed Windows fonts, so they live in `private/`; see `tool/script-samples/`)
 - A 200 MB+ file → `test_assets/large/` (gitignored)
 - Your own PDFs → `test_assets/private/` (gitignored)

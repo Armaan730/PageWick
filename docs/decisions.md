@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-21 — Fill in a form
+
+Not in PLAN.md; the user chose it after Sign and approved the drawn screens first.
+
+- **The reader is split into part files first** (`reader_navigation.dart`, `reader_annotating.dart`, `reader_signing.dart`, `reader_file_commands.dart`, `reader_forms.dart`), each an extension on the reader's state, so `reader_screen.dart` keeps only its fields, start-up and `build`. No behaviour changed. A new reader feature goes into a part of its own.
+- **PDFium fills the fields, on a fresh open of the file** (`lib/core/pdf/form_filler.dart`, on pdfrx's worker). pdfrx keeps its own form handle private and draws fields only as they are, so the reader reads the fields once (`readForm`, 20 pages at a time) and draws its own boxes over them while filling in; values live in memory (`formFillingProvider`) until the copy is saved. PDFium then types into each field and writes its appearance, so every viewer shows the values.
+- **Always a copy, "Form (filled).pdf"**, like signed copies, through `DocumentSaver.saveCopy`. The values stay editable in other apps; nothing is flattened.
+- **Signature fields take a drawn signature**, drawn into the page with Sign's stamps in the same save. A PDF that allows filling but not changes can be filled, but not signed that way.
+- **XFA:** a PDF with XFA and ordinary fields is filled through the fields, as Chrome does. One with only XFA (no fields) can't be filled; PageWick says so and offers *Type on the page*.
+- **Type on the page,** for a form with no fields (a scan or a printed form): text and ticks placed with a tap, built on Sign's stamps (`TextStamp`, `TickStamp`), saved as "(filled)" too.
+- **PDFs that forbid filling in are refused** before any field is touched (`FillingNotAllowed`).
+- Samples: `test_assets/fillable-form.pdf` (every kind of field), `xfa-form.pdf` and `form-no-filling.pdf`.
+
 ## 2026-12-20 — Opening a PDF always ends on that PDF, and what Android may back up
 
 - **After a kill, the PDF just chosen wins.** When Android has closed PageWick and another app opens a PDF, Android starts PageWick again without a start-up file and sends the PDF afterwards, as if PageWick were running. `_reopenAfterKill` then opened the last PDF over it. It now leaves it alone once any file has arrived.

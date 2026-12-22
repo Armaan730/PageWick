@@ -15,10 +15,16 @@ class SigningTopBar extends StatelessWidget {
     super.key,
     required this.displayName,
     required this.onClose,
+    this.title,
+    this.closeTooltip,
   });
 
   final String displayName;
   final VoidCallback onClose;
+
+  /// "Sign", unless said otherwise (typing on a form: "Fill in").
+  final String? title;
+  final String? closeTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +36,7 @@ class SigningTopBar extends StatelessWidget {
       shape: Border(bottom: decor.barEdge),
       leading: IconButton(
         icon: const Icon(Icons.close),
-        tooltip: l10n.signStop,
+        tooltip: closeTooltip ?? l10n.signStop,
         onPressed: onClose,
       ),
       // As high as the reader's own bar, so the pages don't move.
@@ -43,7 +49,7 @@ class SigningTopBar extends StatelessWidget {
           children: [
             // The theme's own title colour is for paper-coloured bars.
             Text(
-              l10n.signMenu,
+              title ?? l10n.signMenu,
               style: TextStyle(height: 1.2, color: decor.onBar),
             ),
             Text(

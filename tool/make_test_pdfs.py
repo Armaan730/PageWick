@@ -283,7 +283,9 @@ writer.write(str(turned_pdf))
 # signature and one still empty.
 from pypdf.generic import (
     ArrayObject,
+    BooleanObject,
     ByteStringObject,
+    DecodedStreamObject,
     DictionaryObject,
     NameObject,
     NumberObject,
@@ -355,6 +357,115 @@ writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
     NameObject("/SigFlags"): NumberObject(3),
 })
 writer.write(str(signed_pdf))
+
+# Three PDFs for Fill in a form. "fillable-form.pdf" has every kind of field:
+# text (one with several lines, one read-only and already filled), a group
+# of round buttons, tick boxes, a list to choose from, a box to choose from
+# that stays open, and an empty signature field; page 2 has one more text
+# field. "xfa-form.pdf" says it's an Adobe XFA form that needs Adobe to draw
+# it. "form-no-filling.pdf" is the first one with filling in turned off.
+fill_pdf = out / "fillable-form.pdf"
+c = canvas.Canvas(str(fill_pdf), pagesize=A4)
+c.setTitle("Rental application (test)")
+form = c.acroForm
+
+
+def label(x, y, text, size=10, bold=False):
+    c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+    c.drawString(x, y, text)
+
+
+label(72, H - 90, "Rental application", 20, bold=True)
+label(72, H - 112, "Fill in every part. We reply within five working days.")
+label(72, H - 150, "1. About you", 12, bold=True)
+label(72, H - 172, "Full name")
+form.textfield(name="applicant.name", tooltip="Full name", x=72, y=H - 200,
+               width=450, height=22, borderStyle="underlined", fontSize=11)
+label(72, H - 220, "Date of birth")
+form.textfield(name="applicant.dob", tooltip="Date of birth", x=72, y=H - 248,
+               width=200, height=22, borderStyle="underlined", fontSize=11)
+label(322, H - 220, "Phone")
+form.textfield(name="applicant.phone", x=322, y=H - 248, width=200, height=22,
+               borderStyle="underlined", fontSize=11, maxlen=15)
+label(72, H - 268, "Current address")
+form.textfield(name="applicant.address", tooltip="Current address", x=72,
+               y=H - 330, width=450, height=56, borderStyle="underlined",
+               fontSize=11, fieldFlags="multiline")
+label(72, H - 370, "2. Your situation", 12, bold=True)
+label(72, H - 392, "Employment")
+for i, job in enumerate(["Employed", "Self-employed", "Student"]):
+    form.radio(name="employment", tooltip="Employment", value=job,
+               selected=False, x=72 + i * 150, y=H - 420, size=14,
+               buttonStyle="circle", shape="circle")
+    label(92 + i * 150, H - 416, job)
+for i, (name, text) in enumerate([("pets", "I have pets"), ("smoke", "I smoke")]):
+    form.checkbox(name=name, tooltip=text, x=72 + i * 150, y=H - 448, size=14,
+                  buttonStyle="check", checked=False)
+    label(92 + i * 150, H - 444, text)
+label(72, H - 474, "Moving in")
+# A blank first choice, as many forms have, for nothing chosen yet.
+form.choice(name="moving", tooltip="Moving in", value=" ", x=72, y=H - 502,
+            width=200, height=22, fieldFlags="combo",
+            options=[" ", "January 2027", "February 2027", "March 2027",
+                     "Not sure yet"])
+label(322, H - 474, "Rooms")
+form.listbox(name="rooms", tooltip="Rooms", value="One", x=322, y=H - 540,
+             width=120, height=60, options=["One", "Two", "Three"])
+label(72, H - 520, "Reference")
+form.textfield(name="reference", tooltip="Reference", value="R-1042", x=72,
+               y=H - 548, width=150, height=22, borderStyle="underlined",
+               fontSize=11, fieldFlags="readOnly")
+label(72, H - 590, "3. Signature", 12, bold=True)
+label(72, H - 672, "Signature")
+label(352, H - 672, "Date")
+form.textfield(name="date", tooltip="Date", x=352, y=H - 660, width=170,
+               height=22, borderStyle="underlined", fontSize=11)
+c.showPage()
+label(72, H - 90, "Anything else", 16, bold=True)
+form.textfield(name="notes", tooltip="Anything else we should know",
+               x=72, y=H - 220, width=450, height=110, borderStyle="underlined",
+               fontSize=11, fieldFlags="multiline")
+c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(fill_pdf))
+signature = writer._add_object(DictionaryObject({
+    NameObject("/Type"): NameObject("/Annot"),
+    NameObject("/Subtype"): NameObject("/Widget"),
+    NameObject("/FT"): NameObject("/Sig"),
+    NameObject("/T"): TextStringObject("signature"),
+    NameObject("/TU"): TextStringObject("Signature"),
+    NameObject("/Rect"): ArrayObject(
+        [NumberObject(72), NumberObject(H - 660), NumberObject(300), NumberObject(H - 600)]),
+    NameObject("/F"): NumberObject(4),
+    NameObject("/P"): writer.pages[0].indirect_reference,
+}))
+writer.pages[0][NameObject("/Annots")].append(signature)
+writer._root_object["/AcroForm"][NameObject("/Fields")].append(signature)
+writer.write(str(fill_pdf))
+
+writer = PdfWriter(clone_from=str(fill_pdf))
+writer.encrypt(
+    user_password="",
+    owner_password="owner456",
+    algorithm="RC4-128",
+    permissions_flag=Perm.all() & ~Perm.ADD_OR_MODIFY & ~Perm.FILL_FORM_FIELDS,
+)
+with open(out / "form-no-filling.pdf", "wb") as f:
+    writer.write(f)
+
+xfa_pdf = out / "xfa-form.pdf"
+c = canvas.Canvas(str(xfa_pdf), pagesize=A4)
+label(72, H - 100, "Please wait...", 16, bold=True)
+label(72, H - 124, "If this message is not replaced, your PDF viewer can't show this form.")
+c.showPage()
+c.save()
+writer = PdfWriter(clone_from=str(xfa_pdf))
+writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
+    NameObject("/Fields"): ArrayObject(),
+    NameObject("/XFA"): writer._add_object(DecodedStreamObject()),
+})
+writer._root_object[NameObject("/NeedsRendering")] = BooleanObject(True)
+writer.write(str(xfa_pdf))
 
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
