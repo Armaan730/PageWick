@@ -43,11 +43,24 @@ class ReaderSearchBar extends ConsumerStatefulWidget {
 
 class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
   final _text = TextEditingController();
+
+  /// The viewer has the focus after a scroll or a tap on the page, so the box
+  /// asks for it: `autofocus` only takes it when nothing else has it.
+  final _focus = FocusNode();
   Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -98,7 +111,7 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
           Expanded(
             child: TextField(
               controller: _text,
-              autofocus: true,
+              focusNode: _focus,
               enabled: searchable,
               textInputAction: TextInputAction.search,
               style: text?.copyWith(color: decor.onBar),

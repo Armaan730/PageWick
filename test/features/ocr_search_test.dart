@@ -253,6 +253,67 @@ void main() {
       expect(find.text('Recognise text'), findsNothing);
     });
   });
+
+  testWidgets('the search box takes the focus from the page', (tester) async {
+    // The viewer has it after a scroll or a tap on the page.
+    final viewer = FocusNode();
+    addTearDown(viewer.dispose);
+    final searching = ValueNotifier(false);
+    addTearDown(searching.dispose);
+    final document = OpenedDocument(
+      hash: 'typed',
+      path: '/docs/typed.pdf',
+      displayName: 'typed.pdf',
+      pdf: OpenedPdf(
+        FakePdfDocument(),
+        pageCount: 3,
+        isEncrypted: false,
+        hasTextLayer: true,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ocrAvailableProvider.overrideWith((ref) async => true),
+          recognisedPageCountProvider('typed')
+              .overrideWith((ref) => Stream.value(0)),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Column(
+              children: [
+                ValueListenableBuilder(
+                  valueListenable: searching,
+                  builder: (context, on, _) => on
+                      ? ReaderSearchBar(
+                          searcher: ValueNotifier(null),
+                          document: document,
+                          onRecogniseText: () {},
+                          onQuery: (_) {},
+                          onPrevious: () {},
+                          onNext: () {},
+                          onClose: () {},
+                        )
+                      : const SizedBox(),
+                ),
+                Focus(focusNode: viewer, child: const SizedBox(height: 100)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    viewer.requestFocus();
+    await tester.pumpAndSettle();
+    expect(viewer.hasFocus, isTrue);
+
+    searching.value = true;
+    await tester.pumpAndSettle();
+    expect(viewer.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
 }
 
 /// Recognising, as far as the search bar can tell.
