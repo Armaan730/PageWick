@@ -2,7 +2,7 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.7.0 (2026-12-23)
 
 ### Fill in a form
 - *Fill in form* in the reader's ⋮ menu, and a card when a PDF with fields opens: tap a field to type in it, tick a box, choose from a list, or sign a signature field. Undo takes back the last change.
@@ -25,6 +25,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ### Fixes
 - Opening a PDF from another app no longer ends on the last PDF you were reading, when Android had closed PageWick in the background.
+- *Search* in the reader opens the keyboard straight away, also after you've scrolled. Before, you had to tap the search box first.
 - Pressing Back just as a PDF finishes opening takes you back to your library, not to a PDF with nothing behind it.
 - A PDF that arrives from another app while PageWick is saving or opening another stays on screen, and the other is there when you go back.
 - Android's own backup, if it's on, no longer takes the copies PageWick keeps of your PDFs, the pictures of their pages or its logs to your Google account. Your library and notes can still be in it, and `PRIVACY.md` now says so.

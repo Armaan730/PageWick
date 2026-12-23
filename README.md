@@ -41,7 +41,7 @@ Open source, private by design, built with Flutter and PDFium.
 <p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Desk blotter's five leathers; and the six page colours, from Normal to Black"></p>
 
 ### ✍️ Highlights, Notes & Drawing
-- **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change.
+- **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change, or cancel an edit with ✕.
 - **Draw on the page** — A pen in five colours and three widths, and an eraser. Two fingers still scroll and zoom.
 - **All your annotations in one list** — Page by page, filtered by kind or colour. Tap one to go to it, or export them as Markdown or text.
 - **Annotations other apps can see** — Save a copy of the PDF with your highlights, notes, and drawings written into it.
@@ -49,6 +49,7 @@ Open source, private by design, built with Flutter and PDFium.
 ### 🔍 Scanning, OCR & Page Tools
 - **Scanned PDFs too** — Recognise the text of scanned pages on your phone, offline, then search, select, and copy it, or save a searchable copy for other apps.
 - **Make a PDF** — Scan pages with the camera (on phones with Google Play services) or pick photos, then crop, turn, and order the pages before saving.
+- **Fill in a form** — Tap a field to type, tick a box or choose from a list, then save a filled-in copy. On a form without fields, such as a scan, type anywhere on the page.
 - **Sign a PDF** — Draw your signature or initials with a finger, place them and the date on the page, and save a signed copy. It's a picture of your handwriting, not a certificate-based digital signature.
 - **Page tools** — Reorder, turn, duplicate, and delete pages; extract pages, split a PDF, or combine several. Work on many pages at once, and see what you'll get before you save. Bookmarks and annotations move with their pages.
 - **Earlier versions** — Saving over a PDF keeps the version it replaced, so you can restore it.
@@ -119,6 +120,7 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 - **Text recognition reads Latin script only** (English, French, Spanish, German and similar languages). A scanned page that has a little text of its own, such as a stamp or page number added by software, counts as typed and isn't read.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
 - **No text menu on PDFs that forbid printing.** When a PDF's author turned printing off, holding a word selects it but shows no menu, so it can't be copied or highlighted. The PDF engine's text selection checks the printing setting where it should check the copying one; the rest of the PDF works normally.
+- **XFA-only forms can't be filled field by field.** A few forms, mostly from governments and banks, keep their fields in Adobe's XFA format alone. PageWick says so and lets you type on the page instead.
 - **Annotations made in other apps can't be edited in PageWick.** It shows them, but only its own highlights, notes and drawings can be changed. Likewise, once saved into a copy with *Save a copy with annotations*, PageWick's annotations are part of that copy and are edited in the original.
 - **64-bit phones only.** The release APK runs on 64-bit ARM, which covers every recent phone. Phones whose Android is 32-bit (some budget Android Go models) and devices with Intel or AMD processors (a few Chromebooks and tablets) can't install it; they can build it from source.
 
@@ -149,6 +151,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.4** | Text recognition (OCR): search, select and copy text in scanned PDFs, and save a searchable copy | ✅ Released |
 | **v1.5** | A new library: Home with Recent and Tools, All PDFs with first pages, filters and a grid, Folders with pins; select several PDFs to combine, share, move or delete | ✅ Released |
 | **v1.6** | New screens for the page tools; five leathers, six Material colours and black backgrounds; more page colours; a simpler Settings and reader menu | ✅ Released |
+| **v1.7** | Fill in forms, sign PDFs, and recognise text in PDFs that mix typed and scanned pages | ✅ Released |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).

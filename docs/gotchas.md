@@ -18,6 +18,7 @@ Pitfalls hit so far, so they only cost time once.
 
 - **PDFium's form calls need `FORM_OnAfterLoadPage`** after loading each page (and `FORM_OnBeforeClosePage` before closing it). Without it a round button's export value and a field's font size come back empty.
 - **PDFium gives a field's line breaks as `\r\n`** (and wants `\r` when typing). `form_filler.dart` turns them into `\n` and back.
+- **Never pass `--no-pub` to `flutter build apk --release`.** After a debug build or a test run, `GeneratedPluginRegistrant.java` still names `integration_test`, a debug-only plugin, and only the build's own `pub get` rewrites it: the release build fails with "package dev.flutter.plugins.integration_test does not exist". A failed build also leaves the previous `app-release.apk` in place, so check the version in the APK (`aapt2 dump badging`, docs/releasing.md) before publishing it.
 
 ## Flutter 3.50
 
