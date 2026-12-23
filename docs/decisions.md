@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-23 — A ✕ to cancel drawing and changing a mark
+
+The user missed a cancel button there: the pen's bar and the bar for a tapped mark had only a ✓.
+
+- **The ✕ is at the top left, as in Sign and Fill in form**, with the same bar (`SigningTopBar`) in place of the reader's. The reader's own bar is only hidden, so an open search is still there afterwards.
+- **It takes back everything since the pen came out or the mark was tapped** (`AnnotationHistory.startEdit` and `undoEdit`), after asking. With nothing changed it just closes. Redo in the ⋮ menu can still bring the changes back.
+- **✓ and Back keep the changes.** They're saved as they're made, so Back never loses any.
+
 ## 2026-12-22 — Filling in forms, after trying it on real taps
 
 A review and a run on the emulator found 14 bugs in *Fill in form*, and checking the fixes found two more (a low field stayed behind the keyboard; Hindi in a field was saved but drawn blank). What was decided while fixing them:

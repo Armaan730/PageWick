@@ -59,7 +59,46 @@ extension _Annotating on _ReaderScreenState {
   /// Takes out the pen.
   void _draw() {
     _drawHint.value = true;
+    _history.startEdit();
     _reader.setDrawing(true);
+  }
+
+  /// The ✕ while drawing or while a mark is selected: takes back what was
+  /// changed since, asking first, and goes back to reading. (Done and Back
+  /// keep it.)
+  Future<void> _cancelEdit() async {
+    final drawing = ref.read(readerProvider(widget.document)).drawing;
+    if (_history.edited) {
+      final l10n = AppLocalizations.of(context);
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            drawing ? l10n.signDiscardDrawing : l10n.organiseDiscardTitle,
+          ),
+          content: Text(
+            drawing ? l10n.drawDiscardBody : l10n.annotationDiscardBody,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                drawing ? l10n.drawKeepDrawing : l10n.annotationKeepEditing,
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.formDiscard),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+    drawing ? _reader.setDrawing(false) : _select(null);
+    await _saveAnnotation(
+      () => _history.undoEdit((change) => _settle(change, undone: true)),
+    );
   }
 
   void _onDrawing(int page, InkStroke? stroke) {
@@ -290,6 +329,8 @@ extension _Annotating on _ReaderScreenState {
   }
 
   void _select(int? id) {
+    final selected = ref.read(readerProvider(widget.document)).selected;
+    if (id != null && id != selected) _history.startEdit();
     _reader.select(id);
     _repaint();
   }
@@ -369,21 +410,27 @@ extension _Annotating on _ReaderScreenState {
     if (mounted) _step(_history.redo, undo: false);
   }
 
-  /// Undoes or redoes one change. Strokes put back may still be hidden as
-  /// being erased, and strokes taken out may still be waiting to be saved:
-  /// both are settled here, so the page shows what the database has.
+  /// Undoes or redoes one change.
   Future<void> _step(
     Future<AnnotationChange?> Function() step, {
     required bool undo,
   }) => _saveAnnotation(() async {
     final change = await step();
-    if (change == null) return;
-    final restored = undo ? change.before : change.after;
-    final removed = {for (final a in undo ? change.after : change.before) a.id};
+    if (change != null) _settle(change, undone: undo);
+  });
+
+  /// After an undo or redo: strokes put back may still be hidden as being
+  /// erased, and strokes taken out may still be waiting to be saved. Both
+  /// are settled here, so the page shows what the database has.
+  void _settle(AnnotationChange change, {required bool undone}) {
+    final restored = undone ? change.before : change.after;
+    final removed = {
+      for (final a in undone ? change.after : change.before) a.id,
+    };
     _erasing.removeAll(restored.map((a) => a.id));
     _unsavedStrokes.removeWhere((s) => removed.contains(s.id));
     _repaint();
-  });
+  }
 
   Future<void> _newNote(int page, PdfPoint point) async {
     final edit = await showNoteEditor(context);

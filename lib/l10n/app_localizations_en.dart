@@ -455,6 +455,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawDone => 'Done drawing';
 
   @override
+  String get drawCancel => 'Cancel drawing';
+
+  @override
+  String get drawKeepDrawing => 'Keep drawing';
+
+  @override
+  String get drawDiscardBody =>
+      'Everything you drew or erased since you picked up the pen will be undone.';
+
+  @override
   String get drawHint => 'Draw with one finger. Scroll and zoom with two.';
 
   @override
@@ -514,6 +524,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectionDone => 'Done';
+
+  @override
+  String get annotationEdit => 'Edit annotation';
+
+  @override
+  String get annotationCancelEdit => 'Cancel changes';
+
+  @override
+  String get annotationKeepEditing => 'Keep editing';
+
+  @override
+  String get annotationDiscardBody =>
+      'The colour and comment go back to how they were before you tapped it.';
 
   @override
   String annotationColour(String colour) {

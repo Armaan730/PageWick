@@ -248,6 +248,9 @@
   },
   "drawStart": "Draw",
   "drawDone": "Done drawing",
+  "drawCancel": "Cancel drawing",
+  "drawKeepDrawing": "Keep drawing",
+  "drawDiscardBody": "Everything you drew or erased since you picked up the pen will be undone.",
   "drawHint": "Draw with one finger. Scroll and zoom with two.",
   "penTool": "Pen",
   "eraserTool": "Eraser",
@@ -277,6 +280,10 @@
   "undo": "Undo",
   "redo": "Redo",
   "selectionDone": "Done",
+  "annotationEdit": "Edit annotation",
+  "annotationCancelEdit": "Cancel changes",
+  "annotationKeepEditing": "Keep editing",
+  "annotationDiscardBody": "The colour and comment go back to how they were before you tapped it.",
   "annotationColour": "Colour: {colour}",
   "@annotationColour": {
     "placeholders": {

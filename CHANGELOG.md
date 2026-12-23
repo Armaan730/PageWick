@@ -20,6 +20,9 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ### Text recognition
 - *Recognise text* now works in PDFs that mix typed and scanned pages. Open a page without text and it's in the ⋮ menu; it reads only the pages that need it. Then you can search, select and copy their text, and *Save a searchable copy* for other apps.
 
+### Annotations
+- Drawing, and changing a highlight, underline, strikethrough or stroke, now have a ✕ at the top left to cancel. It takes back what you drew or changed, and asks first. The ✓ keeps it, as before.
+
 ### Fixes
 - Opening a PDF from another app no longer ends on the last PDF you were reading, when Android had closed PageWick in the background.
 - Pressing Back just as a PDF finishes opening takes you back to your library, not to a PDF with nothing behind it.

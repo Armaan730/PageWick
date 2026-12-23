@@ -18,7 +18,12 @@ import 'package:pagewick/features/annotations/notes.dart';
 import 'package:pagewick/features/annotations/pen.dart';
 import 'package:pagewick/features/annotations/selection.dart';
 import 'package:pagewick/features/annotations/text_marks.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/reader/draw_tools.dart';
+import 'package:pagewick/features/reader/reader_bars.dart';
+import 'package:pagewick/features/reader/reader_controller.dart';
+import 'package:pagewick/features/reader/reader_menu.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
 
 import '../helpers.dart';
@@ -222,6 +227,205 @@ void main() {
       ];
       await Future.wait(changes);
       expect((await all()).single.note, 'First');
+    });
+
+    group('Cancel', () {
+      final undone = <AnnotationChange>[];
+      setUp(undone.clear);
+
+      test('takes back what the edit changed, and nothing older', () async {
+        final old = await addNote('Old');
+        history.startEdit();
+        expect(history.edited, isFalse);
+        await addNote('New');
+        await history.change([old], () => repository.delete(old));
+        expect(history.edited, isTrue);
+
+        await history.undoEdit(undone.add);
+        expect((await all()).single.note, 'Old');
+        expect(undone, hasLength(2));
+        expect(undone.first.before.single.id, old, reason: 'newest first');
+        expect(history.edited, isFalse);
+        expect(history.canUndo, isTrue, reason: 'the old one still can be');
+      });
+
+      test('has nothing to ask about once it was all undone', () async {
+        await addNote('Old');
+        history.startEdit();
+        await addNote('New');
+        await history.undo();
+        expect(history.edited, isFalse);
+        await history.undoEdit(undone.add);
+        expect(undone, isEmpty);
+        expect((await all()).single.note, 'Old');
+      });
+
+      test('leaves an older change that Undo and Redo went over', () async {
+        await addNote('Old');
+        history.startEdit();
+        await history.undo();
+        await history.redo();
+        expect(history.edited, isFalse);
+        await history.undoEdit(undone.add);
+        expect((await all()).single.note, 'Old');
+      });
+
+      test('waits for a stroke that is still being saved', () async {
+        history.startEdit();
+        final saving = addNote('New');
+        expect(history.edited, isTrue);
+        await history.undoEdit(undone.add);
+        await saving;
+        expect(await all(), isEmpty);
+      });
+
+      test(
+        'a change still saving belongs to the edit it was made in',
+        () async {
+          final saving = addNote('Before');
+          history.startEdit();
+          await saving;
+          expect(history.edited, isFalse);
+          await history.undoEdit(undone.add);
+          expect((await all()).single.note, 'Before');
+        },
+      );
+
+      test('can be made again with Redo', () async {
+        history.startEdit();
+        await addNote('a');
+        await addNote('b');
+        await history.undoEdit(undone.add);
+        await history.redo();
+        await history.redo();
+        expect((await all()).map((r) => r.note), unorderedEquals(['a', 'b']));
+      });
+    });
+  });
+
+  group('the top bar', () {
+    final document = OpenedDocument(
+      hash: _hash,
+      path: '/storage/emulated/0/Download/Book.pdf',
+      displayName: 'Book.pdf',
+      pdf: OpenedPdf(
+        FakePdfDocument(pageCount: 3),
+        pageCount: 3,
+        isEncrypted: false,
+        hasTextLayer: true,
+      ),
+    );
+
+    Future<({ReaderController reader, List<String> tapped})> pump(
+      WidgetTester tester,
+    ) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final history = AnnotationHistory(AnnotationsRepository(db));
+      addTearDown(() async {
+        history.dispose();
+        await db.close();
+      });
+      final tapped = <String>[];
+      void nothing() {}
+      await pumpApp(tester);
+      final context = tester.element(find.byType(Scaffold).first);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: Stack(
+              children: [
+                // As the reader places it: no height given.
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: ReaderTopBar(
+                    document: document,
+                    onOpenSearch: nothing,
+                    onCancelEdit: () => tapped.add('cancel'),
+                    history: history,
+                    menuActions: ReaderMenuActions(
+                      onUndo: nothing,
+                      onRedo: nothing,
+                      onShowInfo: nothing,
+                      onRecogniseText: nothing,
+                      onFillIn: nothing,
+                      onSign: nothing,
+                      onOrganise: nothing,
+                      onExtract: nothing,
+                      onCombine: nothing,
+                      onEarlierVersions: nothing,
+                      onShare: nothing,
+                      onPrint: nothing,
+                      onSavePageImage: nothing,
+                      onSaveAnnotated: nothing,
+                      onSaveSearchable: nothing,
+                    ),
+                    searchBar: const TextField(key: Key('search')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ReaderTopBar)),
+      );
+      return (
+        reader: container.read(readerProvider(document).notifier),
+        tapped: tapped,
+      );
+    }
+
+    testWidgets('has a ✕ to cancel while drawing', (tester) async {
+      final (:reader, :tapped) = await pump(tester);
+      final height = tester.getSize(find.byType(ReaderTopBar)).height;
+      expect(find.byTooltip('Search'), findsOneWidget);
+      expect(find.byTooltip('Cancel drawing'), findsNothing);
+
+      reader.setDrawing(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Draw'), findsOneWidget);
+      expect(find.byTooltip('Search'), findsNothing);
+      expect(
+        tester.getSize(find.byType(ReaderTopBar)).height,
+        height,
+        reason: 'the pages must not move',
+      );
+      await tester.tap(find.byTooltip('Cancel drawing'));
+      expect(tapped, ['cancel']);
+
+      reader.setDrawing(false);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Cancel drawing'), findsNothing);
+      expect(find.byTooltip('Search'), findsOneWidget);
+    });
+
+    testWidgets('has a ✕ to cancel while a mark is selected', (tester) async {
+      final (:reader, :tapped) = await pump(tester);
+      reader.select(7);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit annotation'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancel changes'));
+      expect(tapped, ['cancel']);
+    });
+
+    testWidgets('keeps a search that was open', (tester) async {
+      final (:reader, tapped: _) = await pump(tester);
+      reader.setSearchOpen(true);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('search')), 'heron');
+
+      reader.setDrawing(true);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('search')), findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse, reason: 'no keyboard');
+
+      reader.setDrawing(false);
+      await tester.pumpAndSettle();
+      expect(find.text('heron'), findsOneWidget);
     });
   });
 

@@ -663,6 +663,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 child: ReaderTopBar(
                   document: widget.document,
                   onOpenSearch: _openSearch,
+                  onCancelEdit: _cancelEdit,
                   history: _history,
                   menuActions: ReaderMenuActions(
                     onUndo: _undo,

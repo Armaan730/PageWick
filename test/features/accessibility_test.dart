@@ -478,6 +478,28 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       ..setTool(TypeTool.tick);
     await tester.pumpAndSettle();
   },
+  // The reader's top bar while drawing or changing a mark.
+  for (final (title, close) in [
+    ('Draw', 'Cancel drawing'),
+    ('Edit annotation', 'Cancel changes'),
+  ])
+    'the bar with "$close"': (tester) async {
+      _push(
+        tester,
+        Scaffold(
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(kToolbarHeight),
+            child: SigningTopBar(
+              displayName: 'A field guide to the birds of the seaboard.pdf',
+              title: title,
+              closeTooltip: close,
+              onClose: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    },
   // The reader's bars while filling in a form.
   'filling in, the card': (tester) async {
     _pushForm(tester);
@@ -533,8 +555,7 @@ FormFillingController _pushForm(WidgetTester tester) {
   final container = ProviderScope.containerOf(_context(tester));
   final kept = container.listen(formFillingProvider(_opened), (_, _) {});
   addTearDown(kept.close);
-  return container.read(formFillingProvider(_opened).notifier)
-    ..setForm(_form);
+  return container.read(formFillingProvider(_opened).notifier)..setForm(_form);
 }
 
 /// A screen with the bars for typing on a form without fields.

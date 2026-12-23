@@ -10,6 +10,7 @@ import '../annotations/annotation_history.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
+import '../sign/signing_bars.dart';
 import 'draw_tools.dart';
 import 'page_colour_sheet.dart';
 import 'page_rail.dart';
@@ -64,12 +65,14 @@ class _SlidingBar extends StatelessWidget {
   }
 }
 
-/// File name, search and the ⋮ menu. Slides up in full screen.
+/// File name, search and the ⋮ menu, or, while drawing or while a mark is
+/// selected, what's going on and a ✕ to cancel it. Slides up in full screen.
 class ReaderTopBar extends ConsumerWidget {
   const ReaderTopBar({
     super.key,
     required this.document,
     required this.onOpenSearch,
+    required this.onCancelEdit,
     required this.history,
     required this.menuActions,
     required this.searchBar,
@@ -77,6 +80,10 @@ class ReaderTopBar extends ConsumerWidget {
 
   final OpenedDocument document;
   final VoidCallback onOpenSearch;
+
+  /// Stops drawing, or lets go of the selected mark, without keeping what
+  /// was changed.
+  final VoidCallback onCancelEdit;
 
   /// Changes to the annotations, for Undo and Redo in the ⋮ menu.
   final AnnotationHistory history;
@@ -90,48 +97,75 @@ class ReaderTopBar extends ConsumerWidget {
     final provider = readerProvider(document);
     final visible = ref.watch(provider.select((s) => s.barsVisible));
     final searching = ref.watch(provider.select((s) => s.searchOpen));
-    final decor = PageWickDecor.of(context);
+    final drawing = ref.watch(provider.select((s) => s.drawing));
+    final editing =
+        drawing || ref.watch(provider.select((s) => s.selected != null));
+    final l10n = AppLocalizations.of(context);
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, -1),
-      child: AppBar(
-        backgroundColor: decor.barBackground,
-        foregroundColor: decor.onBar,
-        shape: Border(bottom: decor.barEdge),
-        automaticallyImplyLeading: !searching,
-        titleSpacing: searching ? 0 : null,
-        title: searching
-            ? searchBar
-            : Text(
-                document.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: decor.documentTitle.copyWith(
-                  fontSize: 18,
-                  color: decor.onBar,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          // Only hidden, so a search is still there afterwards.
+          Visibility(
+            visible: !editing,
+            maintainState: true,
+            child: _bar(context, searching: searching),
+          ),
+          if (editing)
+            SigningTopBar(
+              displayName: document.displayName,
+              title: drawing ? l10n.drawStart : l10n.annotationEdit,
+              closeTooltip: drawing
+                  ? l10n.drawCancel
+                  : l10n.annotationCancelEdit,
+              onClose: onCancelEdit,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context, {required bool searching}) {
+    final decor = PageWickDecor.of(context);
+    return AppBar(
+      backgroundColor: decor.barBackground,
+      foregroundColor: decor.onBar,
+      shape: Border(bottom: decor.barEdge),
+      automaticallyImplyLeading: !searching,
+      titleSpacing: searching ? 0 : null,
+      title: searching
+          ? searchBar
+          : Text(
+              document.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: decor.documentTitle.copyWith(
+                fontSize: 18,
+                color: decor.onBar,
+              ),
+            ),
+      actions: searching
+          ? null
+          : [
+              _BookmarkButton(document: document),
+              IconButton(
+                icon: const Icon(Icons.search),
+                tooltip: AppLocalizations.of(context).searchTooltip,
+                onPressed: onOpenSearch,
+              ),
+              IconButton(
+                icon: const Icon(Icons.more_vert),
+                tooltip: AppLocalizations.of(context).moreTooltip,
+                onPressed: () => showReaderMenu(
+                  context,
+                  document: document,
+                  history: history,
+                  actions: menuActions,
                 ),
               ),
-        actions: searching
-            ? null
-            : [
-                _BookmarkButton(document: document),
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: AppLocalizations.of(context).searchTooltip,
-                  onPressed: onOpenSearch,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.more_vert),
-                  tooltip: AppLocalizations.of(context).moreTooltip,
-                  onPressed: () => showReaderMenu(
-                    context,
-                    document: document,
-                    history: history,
-                    actions: menuActions,
-                  ),
-                ),
-              ],
-      ),
+            ],
     );
   }
 }

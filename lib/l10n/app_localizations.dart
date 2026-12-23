@@ -910,6 +910,24 @@ abstract class AppLocalizations {
   /// **'Done drawing'**
   String get drawDone;
 
+  /// No description provided for @drawCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel drawing'**
+  String get drawCancel;
+
+  /// No description provided for @drawKeepDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep drawing'**
+  String get drawKeepDrawing;
+
+  /// No description provided for @drawDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you drew or erased since you picked up the pen will be undone.'**
+  String get drawDiscardBody;
+
   /// No description provided for @drawHint.
   ///
   /// In en, this message translates to:
@@ -1023,6 +1041,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get selectionDone;
+
+  /// No description provided for @annotationEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit annotation'**
+  String get annotationEdit;
+
+  /// No description provided for @annotationCancelEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel changes'**
+  String get annotationCancelEdit;
+
+  /// No description provided for @annotationKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get annotationKeepEditing;
+
+  /// No description provided for @annotationDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The colour and comment go back to how they were before you tapped it.'**
+  String get annotationDiscardBody;
 
   /// No description provided for @annotationColour.
   ///
