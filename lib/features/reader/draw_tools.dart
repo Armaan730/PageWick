@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/floating_panel.dart';
+import '../../app/parts/large_app_bar.dart' show isShortScreen;
+import '../../app/parts/pressed_shape.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
@@ -18,15 +23,82 @@ class DrawTools extends ConsumerWidget {
   const DrawTools({
     super.key,
     required this.history,
+    required this.optionsOpen,
     required this.onUndo,
     required this.onRedo,
     required this.onDone,
   });
 
   final AnnotationHistory history;
+
+  /// Whether the colours and widths stand over the dock, where bars float.
+  /// The reader folds them away when the page is touched, and the pen
+  /// brings them back.
+  final ValueNotifier<bool> optionsOpen;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final VoidCallback onDone;
+
+  Widget _dock(
+    BuildContext context,
+    AppLocalizations l10n,
+    Pen pen,
+    PenController pens,
+  ) => ValueListenableBuilder(
+    valueListenable: optionsOpen,
+    builder: (context, open, _) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // The eraser has neither colour nor width.
+        AnimatedSwitcher(
+          duration: pressDuration(context),
+          child: open && pen.tool == PenTool.pen
+              ? _PenOptions(pen: pen, pens: pens)
+              : const SizedBox(width: double.infinity),
+        ),
+        ListenableBuilder(
+          listenable: history,
+          builder: (context, _) => FloatingDock(
+            label: l10n.drawToolsLabel,
+            tools: [
+              DockTool(
+                icon: const Icon(Icons.edit),
+                label: l10n.penTool,
+                chosen: pen.tool == PenTool.pen,
+                onPressed: () {
+                  optionsOpen.value = pen.tool != PenTool.pen || !open;
+                  pens.setTool(PenTool.pen);
+                },
+              ),
+              DockTool(
+                icon: const EraserIcon(),
+                label: l10n.eraserTool,
+                chosen: pen.tool == PenTool.eraser,
+                onPressed: () => pens.setTool(PenTool.eraser),
+              ),
+              DockTool(
+                icon: const Icon(Icons.undo),
+                label: l10n.undo,
+                onPressed: history.canUndo ? onUndo : null,
+              ),
+              DockTool(
+                icon: const Icon(Icons.redo),
+                label: l10n.redo,
+                onPressed: history.canRedo ? onRedo : null,
+              ),
+            ],
+            button: MainButton(
+              icon: Icons.check,
+              label: l10n.selectionDone,
+              name: MainButtonName.under,
+              round: true,
+              onPressed: onDone,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   /// Seven buttons and the bar's edges.
   static const _fullWidth = 7 * 48.0 + 2 * Tokens.space1;
@@ -37,6 +109,7 @@ class DrawTools extends ConsumerWidget {
     final decor = PageWickDecor.of(context);
     final pen = ref.watch(penProvider);
     final pens = ref.read(penProvider.notifier);
+    if (decor.floatingBars) return _dock(context, l10n, pen, pens);
     final mark = decor.barMark;
     final tools = [
       IconButton(
@@ -105,6 +178,162 @@ class DrawTools extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The pen's widths, standing over its colours at the end of the dock, or
+/// beside them on a phone on its side.
+class _PenOptions extends StatelessWidget {
+  const _PenOptions({required this.pen, required this.pens});
+
+  final Pen pen;
+  final PenController pens;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final beside = isShortScreen(context);
+    // The thickest at the top, like a pen lifted off the page.
+    final widths = [
+      for (final width in PenWidth.values.reversed)
+        IconButton(
+          isSelected: width == pen.width,
+          tooltip: l10n.penWidthLabel(width.label(l10n)),
+          style: IconButton.styleFrom(
+            backgroundColor: width == pen.width
+                ? scheme.primaryContainer
+                : null,
+          ),
+          icon: _Line(
+            width: width,
+            color: width == pen.width
+                ? scheme.onPrimaryContainer
+                : scheme.onSurface,
+          ),
+          onPressed: () => pens.setWidth(width),
+        ),
+    ];
+    final panels = [
+      FloatingPanel(
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Flex(
+            direction: beside ? Axis.horizontal : Axis.vertical,
+            mainAxisSize: MainAxisSize.min,
+            children: widths,
+          ),
+        ),
+      ),
+      FloatingPanel(
+        child: _ColourDots(
+          colours: lineColours,
+          selected: pen.colour.color,
+          label: l10n.penColourLabel,
+          onSelected: (colour) => pens.setColour(
+            PenColour.values.firstWhere((c) => c.color == colour),
+          ),
+        ),
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.space3),
+      child: Align(
+        alignment: AlignmentDirectional.bottomEnd,
+        heightFactor: 1,
+        child: beside
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Tokens.space2,
+                children: panels,
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: Tokens.space2,
+                children: panels,
+              ),
+      ),
+    );
+  }
+}
+
+/// Colours in a row, each a dot; the one in use is bigger, on a shape of
+/// its own, with a tick.
+class _ColourDots extends StatelessWidget {
+  const _ColourDots({
+    required this.colours,
+    required this.selected,
+    required this.label,
+    required this.onSelected,
+  });
+
+  final List<NamedColour> colours;
+  final Color selected;
+
+  /// What TalkBack says for a colour's name.
+  final String Function(String name) label;
+  final ValueChanged<Color> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final colour in colours)
+            Flexible(
+              child: IconButton(
+                isSelected: colour.color == selected,
+                tooltip: label(colour.name(l10n)),
+                padding: EdgeInsets.zero,
+                icon: colour.color == selected
+                    ? _ChosenDot(colour.color)
+                    : Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: colour.color,
+                          shape: BoxShape.circle,
+                          // Black ink on a dark panel, yellow on a pale one.
+                          border: Border.all(color: scheme.outline),
+                        ),
+                      ),
+                onPressed: () => onSelected(colour.color),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChosenDot extends StatelessWidget {
+  const _ChosenDot(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 42,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: color,
+        shape: cookieShape(
+          side: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
+      ),
+      child: Icon(
+        Icons.check,
+        size: 22,
+        color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Colors.white
+            : Colors.black87,
+      ),
+    ),
+  );
 }
 
 /// Undo and Redo, each greyed out while there's nothing to take back or
@@ -188,6 +417,57 @@ class SelectionTools extends ConsumerWidget {
       ...listed,
     ];
     final hasComment = row.note?.trim().isNotEmpty ?? false;
+    if (decor.floatingBars) {
+      return FloatingDock(
+        label: annotationKindName(l10n, row.kind),
+        tools: [
+          if (colours.length > 1)
+            DockTool(
+              icon: Builder(
+                builder: (context) => _Swatch(
+                  color: Color(row.color),
+                  outline: IconTheme.of(context).color ?? decor.onBar,
+                ),
+              ),
+              label: l10n.dockColour,
+              onPressed: () => showAboveDock<void>(
+                context,
+                builder: (panel) => _ColourDots(
+                  colours: colours,
+                  selected: Color(row.color),
+                  label: l10n.annotationColour,
+                  onSelected: (colour) {
+                    Navigator.of(panel).pop();
+                    onColour(row, colour);
+                  },
+                ),
+              ),
+            ),
+          if (textMarkKinds.contains(row.kind))
+            DockTool(
+              icon: Icon(
+                hasComment
+                    ? Icons.comment_outlined
+                    : Icons.add_comment_outlined,
+              ),
+              label: l10n.commentTitle,
+              onPressed: () => onComment(row),
+            ),
+          DockTool(
+            icon: const Icon(Icons.delete_outline),
+            label: l10n.noteDelete,
+            onPressed: () => onDelete(row),
+          ),
+        ],
+        button: MainButton(
+          icon: Icons.check,
+          label: l10n.selectionDone,
+          name: MainButtonName.under,
+          round: true,
+          onPressed: onDone,
+        ),
+      );
+    }
     return Row(
       children: [
         const SizedBox(width: Tokens.space4),
@@ -326,15 +606,19 @@ class _Line extends StatelessWidget {
 
 /// An eraser, tilted, with its band: Material's icons have none.
 class EraserIcon extends StatelessWidget {
-  const EraserIcon({super.key, required this.color, this.filled = false});
+  const EraserIcon({super.key, this.color, this.filled = false});
 
-  final Color color;
+  /// The [IconTheme]'s when null.
+  final Color? color;
   final bool filled;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: const Size.square(24),
-    painter: _EraserPainter(color, filled: filled),
+    painter: _EraserPainter(
+      color ?? IconTheme.of(context).color ?? const Color(0xFF000000),
+      filled: filled,
+    ),
   );
 }
 

@@ -19,6 +19,7 @@ ThemeData buildTheme(
   return switch (style) {
     AppStyle.blotter => _blotter(brightness, leather, black: onBlack),
     AppStyle.material => _material(brightness, colour, scheme, black: onBlack),
+    AppStyle.expressive => _expressive(brightness, black: onBlack),
   };
 }
 
@@ -89,6 +90,7 @@ ThemeData _material(
         progressFill: scheme.primary,
         progressTrack: scheme.surfaceContainerHighest,
         thumbnailRadius: 6,
+        cardRadius: Tokens.blotterRadius,
         thumbnailBorder: scheme.outlineVariant,
         readerBackdrop: black
             ? Blacks.paper
@@ -104,6 +106,10 @@ ThemeData _material(
         barMark: scheme.primary,
         onBarMark: scheme.onPrimary,
         tabPill: scheme.secondaryContainer,
+        barChosen: scheme.secondaryContainer,
+        onBarChosen: scheme.onSecondaryContainer,
+        badge: scheme.secondaryContainer,
+        onBadge: scheme.onSecondaryContainer,
         railTab: railTab,
         railGrip: railGrip,
       ),
@@ -272,6 +278,7 @@ ThemeData _blotter(
         progressFill: p.mark,
         progressTrack: p.outlineVariant,
         thumbnailRadius: Tokens.thumbnailRadius,
+        cardRadius: Tokens.blotterRadius,
         thumbnailBorder: p.outlineVariant,
         // The pages lie on the blotter, with the frame as the bars.
         readerBackdrop: p.desk,
@@ -286,6 +293,10 @@ ThemeData _blotter(
         barMark: p.metal,
         onBarMark: Tokens.onMetal,
         tabPill: black ? p.leather : p.onFrame.withValues(alpha: 0.16),
+        barChosen: p.metal,
+        onBarChosen: Tokens.onMetal,
+        badge: p.secondaryContainer,
+        onBadge: p.onSecondaryContainer,
         railTab: black ? p.leather : p.frame,
         railGrip: p.metal,
       ),
@@ -314,6 +325,148 @@ TextTheme _serifHeadings(TextTheme base, Color ink) {
   );
 }
 
+// ---- Expressive --------------------------------------------------------
+
+/// Green for now; its other colours come later. Buttons keep Material's own
+/// round ends.
+ThemeData _expressive(Brightness brightness, {required bool black}) {
+  final light = brightness == Brightness.light;
+  final p = light ? ExpressivePalette.greenLight : ExpressivePalette.greenDark;
+  final surface = black ? Blacks.paper : p.surface;
+  final panel = black ? Blacks.lowest : p.panel;
+  final sheet = black ? Blacks.low : p.sheet;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: ExpressivePalette.greenLight.primary,
+        brightness: brightness,
+      ).copyWith(
+        primary: p.primary,
+        onPrimary: p.onPrimary,
+        primaryContainer: p.selected,
+        onPrimaryContainer: p.onSelected,
+        secondaryContainer: p.selected,
+        onSecondaryContainer: p.onSelected,
+        tertiaryContainer: p.lilac,
+        onTertiaryContainer: p.onLilac,
+        surface: surface,
+        onSurface: p.ink,
+        onSurfaceVariant: p.inkSoft,
+        surfaceContainerLowest: panel,
+        surfaceContainerLow: sheet,
+        surfaceContainer: black ? Blacks.mid : p.card,
+        surfaceContainerHigh: black ? Blacks.high : p.cardHigh,
+        surfaceContainerHighest: black ? Blacks.highest : p.cardHighest,
+        outline: p.outline,
+        outlineVariant: p.outlineVariant,
+        error: p.error,
+        onError: p.onError,
+        inverseSurface: light ? p.bar : p.ink,
+        onInverseSurface: light ? p.onBar : ExpressivePalette.greenLight.ink,
+        inversePrimary: light ? p.honey : ExpressivePalette.greenLight.primary,
+        surfaceTint: Colors.transparent,
+      );
+  final base = ThemeData(colorScheme: scheme, fontFamily: Tokens.materialFont);
+  final text = _boldHeadings(_untracked(base.textTheme));
+  RoundedRectangleBorder round(double radius, {bool edge = false}) =>
+      RoundedRectangleBorder(
+        side: edge ? BorderSide(color: p.outlineVariant) : BorderSide.none,
+        borderRadius: BorderRadius.circular(radius),
+      );
+
+  return base.copyWith(
+    textTheme: text,
+    appBarTheme: AppBarTheme(
+      backgroundColor: surface,
+      foregroundColor: p.inkSoft,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: text.titleLarge!.copyWith(color: p.ink),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: panel,
+      shape: round(Tokens.expressiveRadiusLarge, edge: black),
+      titleTextStyle: text.headlineSmall!.copyWith(color: p.ink),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: sheet,
+      dragHandleColor: p.outline,
+      // Outlined, as Settings' sheets don't dim the screen behind them, which
+      // is the same colour.
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: p.outlineVariant),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Tokens.expressiveRadiusLarge),
+        ),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: round(Tokens.expressiveRadius),
+    ),
+    cardTheme: CardThemeData(
+      color: scheme.surfaceContainer,
+      elevation: 0,
+      shape: round(Tokens.expressiveRadius),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: panel,
+      shape: round(Tokens.expressiveRadius, edge: black),
+    ),
+    chipTheme: const ChipThemeData(shape: StadiumBorder()),
+    dividerTheme: DividerThemeData(color: p.outlineVariant, space: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      linearTrackColor: scheme.surfaceContainerHighest,
+    ),
+    listTileTheme: ListTileThemeData(iconColor: p.inkSoft),
+    extensions: [
+      PageWickDecor(
+        documentTitle: text.titleMedium!,
+        progressFill: p.primary,
+        progressTrack: scheme.surfaceContainerHighest,
+        thumbnailRadius: Tokens.expressiveRadiusSmall,
+        cardRadius: Tokens.expressiveRadius,
+        thumbnailBorder: p.outlineVariant,
+        readerBackdrop: black ? Blacks.paper : p.desk,
+        pageShadow: light
+            ? const BoxShadow(color: Color(0x29082619), blurRadius: 6)
+            : null,
+        barBackground: black ? Blacks.paper : p.bar,
+        barLine: black ? p.outlineVariant : null,
+        onBar: p.onBar,
+        barMark: p.honey,
+        onBarMark: p.onHoney,
+        tabPill: black ? p.selected : p.onBar.withValues(alpha: 0.16),
+        // The dark bar needs a brighter pill than [ExpressivePalette.selected].
+        barChosen: light ? p.selected : p.primary,
+        onBarChosen: light ? p.onSelected : p.onPrimary,
+        badge: p.honeyPale,
+        onBadge: p.onHoneyPale,
+        railTab: light ? p.bar : p.selected,
+        railGrip: p.honey,
+        floatingBars: true,
+      ),
+    ],
+  );
+}
+
+/// Bold for everything that names a screen, a group or a document.
+TextTheme _boldHeadings(TextTheme base) {
+  TextStyle bold(TextStyle? style) =>
+      style!.copyWith(fontWeight: FontWeight.w700);
+  return base.copyWith(
+    displayLarge: bold(base.displayLarge),
+    displayMedium: bold(base.displayMedium),
+    displaySmall: bold(base.displaySmall),
+    headlineLarge: bold(base.headlineLarge),
+    headlineMedium: bold(base.headlineMedium),
+    headlineSmall: bold(base.headlineSmall),
+    titleLarge: bold(base.titleLarge),
+    titleMedium: bold(base.titleMedium),
+    titleSmall: bold(base.titleSmall),
+  );
+}
+
 /// Style details Material's theme has no slot for.
 @immutable
 class PageWickDecor extends ThemeExtension<PageWickDecor> {
@@ -322,6 +475,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     required this.progressFill,
     required this.progressTrack,
     required this.thumbnailRadius,
+    required this.cardRadius,
     required this.thumbnailBorder,
     required this.readerBackdrop,
     required this.pageShadow,
@@ -331,8 +485,13 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     required this.barMark,
     required this.onBarMark,
     required this.tabPill,
+    required this.barChosen,
+    required this.onBarChosen,
+    required this.badge,
+    required this.onBadge,
     required this.railTab,
     required this.railGrip,
+    this.floatingBars = false,
   });
 
   /// A document's name in lists (serif in the blotter style).
@@ -345,6 +504,9 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   /// Page thumbnails.
   final double thumbnailRadius;
   final Color thumbnailBorder;
+
+  /// Cards, groups of rows, filter chips and the search field.
+  final double cardRadius;
 
   /// Behind the pages in the reader and the page grid.
   final Color readerBackdrop;
@@ -375,9 +537,22 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   /// [barBackground] and [onBar] too.
   final Color tabPill;
 
+  /// A chosen tool on a floating dock: the pill behind it, and the icon and
+  /// name on that.
+  final Color barChosen;
+  final Color onBarChosen;
+
+  /// The third kind of icon badge, beside the primary and tertiary ones.
+  final Color badge;
+  final Color onBadge;
+
   /// The page rail's tab at the right edge, and the grip line on it.
   final Color railTab;
   final Color railGrip;
+
+  /// The layout that goes with floating bars: a dock over the list instead
+  /// of a bar under it, large titles with round buttons, and grouped rows.
+  final bool floatingBars;
 
   static PageWickDecor of(BuildContext context) =>
       Theme.of(context).extension<PageWickDecor>()!;
@@ -388,6 +563,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? progressFill,
     Color? progressTrack,
     double? thumbnailRadius,
+    double? cardRadius,
     Color? thumbnailBorder,
     Color? readerBackdrop,
     BoxShadow? pageShadow,
@@ -397,13 +573,19 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? barMark,
     Color? onBarMark,
     Color? tabPill,
+    Color? barChosen,
+    Color? onBarChosen,
+    Color? badge,
+    Color? onBadge,
     Color? railTab,
     Color? railGrip,
+    bool? floatingBars,
   }) => PageWickDecor(
     documentTitle: documentTitle ?? this.documentTitle,
     progressFill: progressFill ?? this.progressFill,
     progressTrack: progressTrack ?? this.progressTrack,
     thumbnailRadius: thumbnailRadius ?? this.thumbnailRadius,
+    cardRadius: cardRadius ?? this.cardRadius,
     thumbnailBorder: thumbnailBorder ?? this.thumbnailBorder,
     readerBackdrop: readerBackdrop ?? this.readerBackdrop,
     pageShadow: pageShadow ?? this.pageShadow,
@@ -413,8 +595,13 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     barMark: barMark ?? this.barMark,
     onBarMark: onBarMark ?? this.onBarMark,
     tabPill: tabPill ?? this.tabPill,
+    barChosen: barChosen ?? this.barChosen,
+    onBarChosen: onBarChosen ?? this.onBarChosen,
+    badge: badge ?? this.badge,
+    onBadge: onBadge ?? this.onBadge,
     railTab: railTab ?? this.railTab,
     railGrip: railGrip ?? this.railGrip,
+    floatingBars: floatingBars ?? this.floatingBars,
   );
 
   /// Lets a style or light/dark change cross-fade instead of jumping.
@@ -428,6 +615,7 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       progressTrack: c(progressTrack, other.progressTrack),
       thumbnailRadius:
           thumbnailRadius + (other.thumbnailRadius - thumbnailRadius) * t,
+      cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
       thumbnailBorder: c(thumbnailBorder, other.thumbnailBorder),
       readerBackdrop: c(readerBackdrop, other.readerBackdrop),
       // A shadow can't fade to "none" smoothly; switch half way.
@@ -438,8 +626,13 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       barMark: c(barMark, other.barMark),
       onBarMark: c(onBarMark, other.onBarMark),
       tabPill: c(tabPill, other.tabPill),
+      barChosen: c(barChosen, other.barChosen),
+      onBarChosen: c(onBarChosen, other.onBarChosen),
+      badge: c(badge, other.badge),
+      onBadge: c(onBadge, other.onBadge),
       railTab: c(railTab, other.railTab),
       railGrip: c(railGrip, other.railGrip),
+      floatingBars: t < 0.5 ? floatingBars : other.floatingBars,
     );
   }
 }

@@ -25,7 +25,7 @@ class SettingsStore {
 
   static const _appStyleKey = 'appStyle';
 
-  /// Desk blotter (the default) or Material.
+  /// Desk blotter (the default), Material or Expressive.
   AppStyle get appStyle =>
       AppStyle.values.asNameMap()[_prefs.getString(_appStyleKey)] ??
       AppStyle.blotter;

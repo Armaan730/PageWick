@@ -15,9 +15,12 @@ import 'recent_list.dart';
 class CardMetrics {
   CardMetrics(BuildContext context)
     : scaler = MediaQuery.textScalerOf(context) {
-    final textScale = scaler.scale(100) / 100;
+    // At the names' size: Android enlarges big text less than small.
+    final textScale = scaler.scale(12) / 12;
     largeText = textScale >= 1.5;
-    width = baseWidth * textScale.clamp(1.0, 1.5);
+    // Where bars float, Recent and Favourites are covers and little else.
+    final base = PageWickDecor.of(context).floatingBars ? 100.0 : baseWidth;
+    width = base * textScale.clamp(1.0, 1.5);
   }
 
   static const baseWidth = 88.0;
@@ -157,6 +160,7 @@ class CardPage extends StatelessWidget {
     required this.width,
     this.faded = false,
     this.outlined = true,
+    this.radius,
   });
 
   final String? path;
@@ -166,11 +170,14 @@ class CardPage extends StatelessWidget {
   /// False inside Continue reading, whose own outline goes round the page.
   final bool outlined;
 
+  /// Its corners; null for the style's own.
+  final double? radius;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(Tokens.blotterRadius);
+    final radius = BorderRadius.circular(this.radius ?? decor.cardRadius);
     final placeholder = Center(
       child: Icon(Icons.picture_as_pdf_outlined, color: scheme.outline),
     );
@@ -209,6 +216,10 @@ class CardProgress extends StatelessWidget {
 
   final Document document;
 
+  /// How thick it is in this style.
+  static double heightIn(BuildContext context) =>
+      PageWickDecor.of(context).floatingBars ? 5 : 3;
+
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
@@ -217,10 +228,10 @@ class CardProgress extends StatelessWidget {
     // TalkBack stop reading "22".
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(3),
         child: LinearProgressIndicator(
           value: pages < 1 ? 0 : document.lastPage.clamp(1, pages) / pages,
-          minHeight: 3,
+          minHeight: heightIn(context),
           color: decor.progressFill,
           backgroundColor: decor.progressTrack,
         ),
@@ -512,7 +523,7 @@ class _ContinueCardState extends ConsumerState<ContinueCard>
 
     // One card: the page at its start, the words beside it, one outline
     // round both. Shrunk to the page's width, it's an ordinary card.
-    final radius = BorderRadius.circular(Tokens.blotterRadius);
+    final radius = BorderRadius.circular(PageWickDecor.of(context).cardRadius);
     return Semantics(
       button: true,
       excludeSemantics: true,

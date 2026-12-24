@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/parts/shape_badge.dart';
+import '../../app/parts/tool_tiles.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -17,13 +19,14 @@ import '../opening/open_document_screen.dart';
 import '../reader/page_export.dart' show sharePdf;
 import '../reader/reader_screen.dart' show ReaderStart;
 import 'folder_view.dart' show pickPdf;
-import 'home_cards.dart' show CardMetrics;
 import 'recent_list.dart';
 import 'storage_access.dart';
 
 /// Home's tools, each a rounded square with its name under it: making a new
 /// PDF on the first row, working on one on the second. Everything is shown;
-/// nothing slides.
+/// nothing slides. Where bars float, making a PDF is New PDF's menu instead,
+/// and the shapes tell apart writing on a PDF, changing its pages, and
+/// sending it on.
 class ToolsPanel extends ConsumerWidget {
   const ToolsPanel({super.key});
 
@@ -32,137 +35,106 @@ class ToolsPanel extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // Only with Google Play services (PLAN.md, rule 10); the others move up.
     final canScan = ref.watch(scannerAvailableProvider).value ?? false;
-    final tools = [
-      if (canScan)
-        _Tool(
-          Icons.document_scanner_outlined,
-          l10n.newPdfScan,
-          () => startPhotosToPdf(context, ref, scan: true),
-        ),
-      _Tool(
-        Icons.photo_library_outlined,
-        l10n.toolPhotosToPdf,
-        () => startPhotosToPdf(context, ref),
-      ),
-      _Tool(
-        Icons.library_add_outlined,
-        l10n.newPdfCombine,
-        () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const CombineScreen())),
-      ),
-      _Tool(
-        Icons.call_split,
-        l10n.toolExtract,
-        () => _onChosenPdf(context, ref, ReaderStart.extract),
-      ),
-      _Tool(
-        Icons.dashboard_customize_outlined,
-        l10n.organiseMenu,
-        () => _onChosenPdf(context, ref, ReaderStart.organise),
-      ),
-      _Tool(
-        Icons.text_snippet_outlined,
-        l10n.ocrMenu,
-        () => _onChosenPdf(context, ref, ReaderStart.recogniseText),
-      ),
-      _Tool(
-        Icons.print_outlined,
-        l10n.printDocument,
-        () => _onChosenPdf(context, ref, ReaderStart.print),
-      ),
-      _Tool(Icons.share_outlined, l10n.sharePdf, () => _share(context, ref)),
-    ];
-    final perRow = CardMetrics(context).largeText ? 2 : 4;
-    final rows = [
-      for (var i = 0; i < tools.length; i += perRow)
-        tools.sublist(i, (i + perRow).clamp(0, tools.length)),
-    ];
+    void open(ReaderStart start) => _onChosenPdf(context, ref, start);
+    void combine() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const CombineScreen()));
+    final floating = PageWickDecor.of(context).floatingBars;
+    final tools = floating
+        ? [
+            ToolTile(
+              Icons.gesture,
+              l10n.signMenu,
+              () => open(ReaderStart.sign),
+              BadgeShape.cookie,
+            ),
+            ToolTile(
+              Icons.edit_note,
+              l10n.formMenu,
+              () => open(ReaderStart.fillIn),
+              BadgeShape.cookie,
+            ),
+            ToolTile(
+              Icons.text_snippet_outlined,
+              l10n.ocrMenu,
+              () => open(ReaderStart.recogniseText),
+              BadgeShape.cookie,
+            ),
+            ToolTile(
+              Icons.dashboard_customize_outlined,
+              l10n.organiseMenu,
+              () => open(ReaderStart.organise),
+              BadgeShape.clover,
+            ),
+            ToolTile(
+              Icons.call_split,
+              l10n.toolExtract,
+              () => open(ReaderStart.extract),
+              BadgeShape.clover,
+            ),
+            ToolTile(
+              Icons.library_add_outlined,
+              l10n.newPdfCombine,
+              combine,
+              BadgeShape.clover,
+            ),
+            ToolTile(
+              Icons.print_outlined,
+              l10n.printDocument,
+              () => open(ReaderStart.print),
+              BadgeShape.circle,
+            ),
+            ToolTile(
+              Icons.share_outlined,
+              l10n.sharePdf,
+              () => _share(context, ref),
+              BadgeShape.circle,
+            ),
+          ]
+        : [
+            if (canScan)
+              ToolTile(
+                Icons.document_scanner_outlined,
+                l10n.newPdfScan,
+                () => startPhotosToPdf(context, ref, scan: true),
+              ),
+            ToolTile(
+              Icons.photo_library_outlined,
+              l10n.toolPhotosToPdf,
+              () => startPhotosToPdf(context, ref),
+            ),
+            ToolTile(Icons.library_add_outlined, l10n.newPdfCombine, combine),
+            ToolTile(
+              Icons.call_split,
+              l10n.toolExtract,
+              () => open(ReaderStart.extract),
+            ),
+            ToolTile(
+              Icons.dashboard_customize_outlined,
+              l10n.organiseMenu,
+              () => open(ReaderStart.organise),
+            ),
+            ToolTile(
+              Icons.text_snippet_outlined,
+              l10n.ocrMenu,
+              () => open(ReaderStart.recogniseText),
+            ),
+            ToolTile(
+              Icons.print_outlined,
+              l10n.printDocument,
+              () => open(ReaderStart.print),
+            ),
+            ToolTile(
+              Icons.share_outlined,
+              l10n.sharePdf,
+              () => _share(context, ref),
+            ),
+          ];
     return Padding(
       padding: readableInsets(
         context,
         const EdgeInsets.symmetric(horizontal: Tokens.space2),
       ),
-      // Its own Material, so the squares and the ripples on them scroll and
-      // clip with the list.
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            for (final row in rows)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < perRow; i++)
-                      Expanded(
-                        child: i < row.length
-                            ? _ToolButton(tool: row[i])
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Tool {
-  const _Tool(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-}
-
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({required this.tool});
-
-  final _Tool tool;
-
-  static const _square = 56.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return InkWell(
-      onTap: tool.onTap,
-      borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Tokens.space1,
-          vertical: Tokens.space2,
-        ),
-        child: Column(
-          children: [
-            Ink(
-              width: _square,
-              height: _square,
-              decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
-              ),
-              child: Icon(tool.icon, color: scheme.onSecondaryContainer),
-            ),
-            const SizedBox(height: Tokens.space2),
-            Text(
-              tool.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                height: 16 / 12,
-                color: scheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: ToolTiles(tools: tools),
     );
   }
 }

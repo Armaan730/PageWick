@@ -509,8 +509,10 @@ void main() {
                       style: IconButton.styleFrom(foregroundColor: decor.onBar),
                     ),
                     child: SizedBox(
-                      height: 56,
+                      // A dock is as tall as it needs.
+                      height: decor.floatingBars ? null : 56,
                       child: DrawTools(
+                        optionsOpen: ValueNotifier(false),
                         history: history,
                         onUndo: () {},
                         onRedo: () {},

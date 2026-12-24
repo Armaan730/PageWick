@@ -87,6 +87,26 @@ void main() {
     expect(rowValue('Style', 'Material'), findsOneWidget);
   });
 
+  testWidgets('Expressive can be chosen, and is kept', (tester) async {
+    usePhoneSize(tester);
+    final prefs = await pumpApp(tester);
+    await openSettings(tester);
+    await tester.tap(find.text('Style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Expressive'));
+    await tester.pumpAndSettle();
+
+    expect(prefs.getString('appStyle'), 'expressive');
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+      ExpressivePalette.greenLight.primary,
+    );
+    expect(rowValue('Style', 'Expressive'), findsOneWidget);
+    // Neither of the other styles' choices.
+    expect(find.text('Leather'), findsNothing);
+    expect(find.text('Scheme'), findsNothing);
+  });
+
   testWidgets('Desk blotter can be another leather', (tester) async {
     usePhoneSize(tester);
     final prefs = await pumpApp(tester);

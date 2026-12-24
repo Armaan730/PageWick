@@ -642,6 +642,7 @@
   "styleLabel": "Style",
   "styleBlotter": "Desk blotter",
   "styleMaterial": "Material",
+  "styleExpressive": "Expressive",
   "leatherLabel": "Leather",
   "leatherGreen": "Green and brass",
   "leatherOxblood": "Oxblood and brass",
@@ -1771,5 +1772,163 @@
         "type": "int"
       }
     }
+  },
+  "libraryTabsLabel": "Library",
+  "@libraryTabsLabel": {
+    "description": "What TalkBack calls the floating bar with Home, All PDFs and Folders."
+  },
+  "newPdfClose": "Close the New PDF menu",
+  "@newPdfClose": {
+    "description": "For TalkBack: the round button that closes the menu."
+  },
+  "newPdfScanDetail": "Finds the page edges for you",
+  "@newPdfScanDetail": {
+    "description": "Under Scan with camera in the New PDF menu."
+  },
+  "newPdfPhotosDetail": "Each photo becomes a page",
+  "@newPdfPhotosDetail": {
+    "description": "Under Choose photos in the New PDF menu."
+  },
+  "newPdfCombineDetail": "Several files into one",
+  "@newPdfCombineDetail": {
+    "description": "Under Combine PDFs in the New PDF menu."
+  },
+  "allPdfsSearchCount": "{count, plural, =1{Search 1 PDF by name} other{Search {count} PDFs by name}}",
+  "@allPdfsSearchCount": {
+    "description": "Inside the search field, once the PDFs are listed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeNoOtherRecent": "Other PDFs you open will appear here.",
+  "@homeNoOtherRecent": {
+    "description": "On Home under Recent, when the only PDF opened is already in Continue reading."
+  },
+  "selectionSize": "{size} in all",
+  "@selectionSize": {
+    "description": "Under \"3 selected\": how big the selected PDFs are together, like 120 KB.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionToolsLabel": "Selected PDFs",
+  "@selectionToolsLabel": {
+    "description": "What TalkBack calls the floating bar with Combine, Share, Move and Delete."
+  },
+  "pdfCount": "{count, plural, =1{1 PDF} other{{count} PDFs}}",
+  "@pdfCount": {
+    "description": "Heading over the PDFs inside a folder.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readerToolsLabel": "Reading",
+  "@readerToolsLabel": {
+    "description": "What TalkBack calls the reader's floating bar."
+  },
+  "drawToolsLabel": "Drawing tools",
+  "@drawToolsLabel": {
+    "description": "What TalkBack calls the floating bar while drawing."
+  },
+  "textToolsLabel": "Selected text",
+  "@textToolsLabel": {
+    "description": "What TalkBack calls the floating bar over selected text."
+  },
+  "matchesLabel": "Matches",
+  "@matchesLabel": {
+    "description": "What TalkBack calls the floating bar while searching."
+  },
+  "dockColour": "Colour",
+  "@dockColour": {
+    "description": "Short name on a floating bar: the pages' colour, or a highlight's."
+  },
+  "dockStrike": "Strike",
+  "@dockStrike": {
+    "description": "Short name for Strikethrough on the floating bar over selected text."
+  },
+  "dockMore": "More",
+  "@dockMore": {
+    "description": "On the floating bar over selected text: opens Share and Select all."
+  },
+  "dockPrevious": "Previous",
+  "@dockPrevious": {
+    "description": "On the search bar: goes to the match before."
+  },
+  "dockNext": "Next",
+  "@dockNext": {
+    "description": "On the search bar: goes to the match after."
+  },
+  "searchPosition": "{current} of {total}",
+  "@searchPosition": {
+    "description": "Which match is shown, on the floating bar.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchPositionMore": "{current} of {total}+",
+  "@searchPositionMore": {
+    "description": "Which match is shown, when there are more than were counted.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "searchOnPage": "on page {page}",
+  "@searchOnPage": {
+    "description": "Under \"9 of 31\": the page the match is on.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "drawOnPage": "Draw on page {page}",
+  "@drawOnPage": {
+    "description": "At the top while drawing.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "contentsHere": "You're on this page",
+  "@contentsHere": {
+    "description": "Under the section being read, in Contents, when its first page is on screen."
+  },
+  "contentsHereLater": "You're on page {page}",
+  "@contentsHereLater": {
+    "description": "Under the section being read, in Contents, when the page on screen is further into it.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "menuPageImage": "Page as image",
+  "@menuPageImage": {
+    "description": "Short name for Save page as image, under its picture."
+  },
+  "menuAnnotatedCopy": "Copy with annotations",
+  "@menuAnnotatedCopy": {
+    "description": "Short name for Save a copy with annotations, under its picture."
+  },
+  "menuSearchableCopy": "Searchable copy",
+  "@menuSearchableCopy": {
+    "description": "Short name for Save a searchable copy, under its picture."
   }
 }

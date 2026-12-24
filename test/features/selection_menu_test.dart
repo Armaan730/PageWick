@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -119,6 +121,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            theme: buildTheme(AppStyle.blotter, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Align(
               alignment: Alignment.topLeft,

@@ -259,30 +259,39 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   ) {
     if (widget.isSigning()) return null;
     final selection = params.textSelectionDelegate;
+    final hasSelection = selection.hasSelectedText;
+    final allowsCopying = widget.document.pdf.allowsCopying;
+    final onSelectAll = selection.isSelectingAllText
+        ? null
+        : selection.selectAllText;
+    Future<void> copy() async {
+      final text = await selection.getSelectedText();
+      params.dismissContextMenu();
+      if (text.isEmpty) return;
+      await Clipboard.setData(ClipboardData(text: text));
+      await selection.clearTextSelection();
+    }
+
+    Future<void> share() async {
+      final text = await selection.getSelectedText();
+      params.dismissContextMenu();
+      if (text.trim().isEmpty) return;
+      await SharePlus.instance.share(ShareParams(text: text));
+    }
+
+    void mark(AnnotationKind kind, {bool comment = false}) {
+      params.dismissContextMenu();
+      widget.onMarkText(selection, kind, comment: comment);
+    }
+
     final items = selectionMenuItems(
       AppLocalizations.of(context),
-      hasSelection: selection.hasSelectedText,
-      allowsCopying: widget.document.pdf.allowsCopying,
-      onSelectAll: selection.isSelectingAllText
-          ? null
-          : selection.selectAllText,
-      onCopy: () async {
-        final text = await selection.getSelectedText();
-        params.dismissContextMenu();
-        if (text.isEmpty) return;
-        await Clipboard.setData(ClipboardData(text: text));
-        await selection.clearTextSelection();
-      },
-      onShare: () async {
-        final text = await selection.getSelectedText();
-        params.dismissContextMenu();
-        if (text.trim().isEmpty) return;
-        await SharePlus.instance.share(ShareParams(text: text));
-      },
-      onMark: (kind, {comment = false}) {
-        params.dismissContextMenu();
-        widget.onMarkText(selection, kind, comment: comment);
-      },
+      hasSelection: hasSelection,
+      allowsCopying: allowsCopying,
+      onSelectAll: onSelectAll,
+      onCopy: copy,
+      onShare: share,
+      onMark: mark,
     );
     if (items.isEmpty) return null;
     // pdfrx takes the menu as it is, and adds no placing of its own, only
@@ -294,6 +303,14 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         start: params.anchorA,
         end: params.anchorB ?? params.anchorA,
         items: items,
+        dock: SelectionDock(
+          hasSelection: hasSelection,
+          allowsCopying: allowsCopying,
+          onSelectAll: onSelectAll,
+          onCopy: copy,
+          onShare: share,
+          onMark: mark,
+        ),
       ),
     );
   }

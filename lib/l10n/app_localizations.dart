@@ -1954,6 +1954,12 @@ abstract class AppLocalizations {
   /// **'Material'**
   String get styleMaterial;
 
+  /// No description provided for @styleExpressive.
+  ///
+  /// In en, this message translates to:
+  /// **'Expressive'**
+  String get styleExpressive;
+
   /// No description provided for @leatherLabel.
   ///
   /// In en, this message translates to:
@@ -4443,6 +4449,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{text}, on page {page}'**
   String formTextLabel(String text, int page);
+
+  /// What TalkBack calls the floating bar with Home, All PDFs and Folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTabsLabel;
+
+  /// For TalkBack: the round button that closes the menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the New PDF menu'**
+  String get newPdfClose;
+
+  /// Under Scan with camera in the New PDF menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds the page edges for you'**
+  String get newPdfScanDetail;
+
+  /// Under Choose photos in the New PDF menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Each photo becomes a page'**
+  String get newPdfPhotosDetail;
+
+  /// Under Combine PDFs in the New PDF menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Several files into one'**
+  String get newPdfCombineDetail;
+
+  /// Inside the search field, once the PDFs are listed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Search 1 PDF by name} other{Search {count} PDFs by name}}'**
+  String allPdfsSearchCount(int count);
+
+  /// On Home under Recent, when the only PDF opened is already in Continue reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Other PDFs you open will appear here.'**
+  String get homeNoOtherRecent;
+
+  /// Under "3 selected": how big the selected PDFs are together, like 120 KB.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in all'**
+  String selectionSize(String size);
+
+  /// What TalkBack calls the floating bar with Combine, Share, Move and Delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected PDFs'**
+  String get selectionToolsLabel;
+
+  /// Heading over the PDFs inside a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF} other{{count} PDFs}}'**
+  String pdfCount(int count);
+
+  /// What TalkBack calls the reader's floating bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get readerToolsLabel;
+
+  /// What TalkBack calls the floating bar while drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing tools'**
+  String get drawToolsLabel;
+
+  /// What TalkBack calls the floating bar over selected text.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected text'**
+  String get textToolsLabel;
+
+  /// What TalkBack calls the floating bar while searching.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches'**
+  String get matchesLabel;
+
+  /// Short name on a floating bar: the pages' colour, or a highlight's.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get dockColour;
+
+  /// Short name for Strikethrough on the floating bar over selected text.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike'**
+  String get dockStrike;
+
+  /// On the floating bar over selected text: opens Share and Select all.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get dockMore;
+
+  /// On the search bar: goes to the match before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get dockPrevious;
+
+  /// On the search bar: goes to the match after.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get dockNext;
+
+  /// Which match is shown, on the floating bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String searchPosition(int current, int total);
+
+  /// Which match is shown, when there are more than were counted.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}+'**
+  String searchPositionMore(int current, int total);
+
+  /// Under "9 of 31": the page the match is on.
+  ///
+  /// In en, this message translates to:
+  /// **'on page {page}'**
+  String searchOnPage(int page);
+
+  /// At the top while drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on page {page}'**
+  String drawOnPage(int page);
+
+  /// Under the section being read, in Contents, when its first page is on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on this page'**
+  String get contentsHere;
+
+  /// Under the section being read, in Contents, when the page on screen is further into it.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on page {page}'**
+  String contentsHereLater(int page);
+
+  /// Short name for Save page as image, under its picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Page as image'**
+  String get menuPageImage;
+
+  /// Short name for Save a copy with annotations, under its picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy with annotations'**
+  String get menuAnnotatedCopy;
+
+  /// Short name for Save a searchable copy, under its picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Searchable copy'**
+  String get menuSearchableCopy;
 }
 
 class _AppLocalizationsDelegate

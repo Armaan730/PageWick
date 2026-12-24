@@ -1,0 +1,367 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/tables.dart';
+import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/library/folder_cards.dart';
+import 'package:pagewick/features/library/home_cards.dart';
+import 'package:pagewick/features/library/home_feed.dart';
+import 'package:pagewick/features/library/letter_rail.dart';
+import 'package:pagewick/features/library/pdf_row.dart';
+
+import '../helpers.dart';
+
+/// The library where bars float: the Expressive style's layout.
+
+const _download = '/storage/emulated/0/Download';
+
+Document _doc(String name, {int day = 1, bool favourite = false}) => Document(
+  hash: name,
+  path: '$_download/$name',
+  sourceKind: SourceKind.path,
+  displayName: name,
+  sizeBytes: 2048,
+  mtime: DateTime(2026, 11, 20),
+  pageCount: 37,
+  isEncrypted: false,
+  lastOpenedAt: DateTime(2026, 12, day),
+  lastPage: 14,
+  isFavorite: favourite,
+);
+
+PdfFileInfo _file(String name) => PdfFileInfo(
+  path: '$_download/$name',
+  name: name,
+  sizeBytes: 2048,
+  modified: DateTime(2026, 11, 20),
+);
+
+Future<void> _start(
+  WidgetTester tester, {
+  List<Document> recent = const [],
+  List<PdfFileInfo>? files,
+  Map<String, Object> prefs = const {},
+  Size screen = const Size(411, 914),
+  FakeScanner? scanner,
+}) {
+  tester.view.devicePixelRatio = 2.625;
+  tester.view.physicalSize = screen * 2.625;
+  addTearDown(tester.view.reset);
+  return pumpApp(
+    tester,
+    startOnFolders: false,
+    source: FakeDocumentSource()
+      ..pdfsOnDevice = files ?? [_file('Atlas.pdf'), _file('Birds.pdf')],
+    recent: recent,
+    scanner: scanner,
+    prefsValues: {'onboardingDone': true, 'appStyle': 'expressive', ...prefs},
+  );
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Finder _title(String text) =>
+    find.descendant(of: find.byType(AppBar), matching: find.text(text));
+
+void main() {
+  testWidgets('the dock goes between the tabs, and says which is on', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _start(tester);
+    expect(_title('PageWick'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Home')),
+      isSemantics(label: 'Home', isSelected: true, isButton: true),
+    );
+    expect(
+      tester.getSemantics(find.byTooltip('Folders')),
+      isSemantics(tooltip: 'Folders', isSelected: false, isButton: true),
+    );
+
+    await _tap(tester, find.byTooltip('All PDFs'));
+    expect(_title('All PDFs'), findsOneWidget);
+    expect(find.text('Search 2 PDFs by name'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip('Folders'));
+    expect(_title('Folders'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a phone on its side has no title over the search field', (
+    tester,
+  ) async {
+    await _start(tester, screen: const Size(914, 411));
+    await _tap(tester, find.byTooltip('All PDFs'));
+    expect(_title('All PDFs'), findsNothing);
+    expect(find.byTooltip('Sort'), findsOneWidget);
+    expect(find.byTooltip('Show as grid'), findsOneWidget);
+  });
+
+  group('New PDF', () {
+    testWidgets('offers its ways from Home too, and opens the one chosen', (
+      tester,
+    ) async {
+      await _start(tester, scanner: FakeScanner(available: true));
+      await _tap(tester, find.byTooltip('New PDF'));
+      expect(find.text('Scan with camera'), findsOneWidget);
+      expect(find.text('Choose photos'), findsOneWidget);
+      await _tap(tester, find.text('Several files into one'));
+      expect(find.byType(CombineScreen), findsOneWidget);
+    });
+
+    testWidgets('no scanning without Google Play services', (tester) async {
+      await _start(tester);
+      await _tap(tester, find.byTooltip('New PDF'));
+      expect(find.text('Scan with camera'), findsNothing);
+      expect(find.text('Choose photos'), findsOneWidget);
+    });
+
+    testWidgets('closes with its button, a tap beside it, Back or a tab', (
+      tester,
+    ) async {
+      await _start(tester);
+      final menu = find.text('Choose photos');
+      for (final close in [
+        () => tester.tap(find.byTooltip('Close the New PDF menu')),
+        () => tester.tapAt(const Offset(20, 100)),
+        () => tester.binding.handlePopRoute(),
+      ]) {
+        await _tap(tester, find.byTooltip('New PDF'));
+        expect(menu, findsOneWidget);
+        await close();
+        await tester.pumpAndSettle();
+        expect(menu, findsNothing);
+        expect(_title('PageWick'), findsOneWidget);
+      }
+      await _tap(tester, find.byTooltip('New PDF'));
+      await _tap(tester, find.byTooltip('Folders').last);
+      expect(menu, findsNothing);
+      expect(_title('Folders'), findsOneWidget);
+    });
+
+    testWidgets('its Close is where New PDF was', (tester) async {
+      await _start(tester);
+      final at = tester.getCenter(find.byTooltip('New PDF'));
+      await _tap(tester, find.byTooltip('New PDF'));
+      expect(
+        tester.getCenter(find.byTooltip('Close the New PDF menu')),
+        offsetMoreOrLessEquals(at, epsilon: 0.5),
+      );
+    });
+  });
+
+  group('Home', () {
+    testWidgets('the newest PDF is the big card; the others follow', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        recent: [
+          _doc('Old notes.pdf', day: 1),
+          _doc('Novel.pdf', day: 5),
+          _doc('Recipes.pdf', day: 3, favourite: true),
+        ],
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ContinueHero),
+          matching: find.text('Novel'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Page 14 of 37'), findsOneWidget);
+      List<String> cards() => [
+        for (final card in tester.widgetList<DocumentCard>(
+          find.byType(DocumentCard),
+        ))
+          card.document.displayName,
+      ];
+      expect(cards(), ['Recipes.pdf', 'Old notes.pdf']);
+
+      await _tap(tester, find.text('Favourites'));
+      expect(cards(), ['Recipes.pdf']);
+      expect(find.bySemanticsLabel('See all favourites'), findsOneWidget);
+    });
+
+    testWidgets('says so when there is nothing to list', (tester) async {
+      await _start(tester, recent: [_doc('Novel.pdf')]);
+      expect(
+        find.text('Other PDFs you open will appear here.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Favourites'));
+      expect(find.textContaining('No favourites yet'), findsOneWidget);
+    });
+
+    testWidgets('before the first PDF, a way to the folders', (tester) async {
+      await _start(tester);
+      expect(find.byType(ContinueHero), findsNothing);
+      await _tap(tester, find.text('Browse folders'));
+      expect(_title('Folders'), findsOneWidget);
+    });
+
+    testWidgets('Tools has Sign and Fill in form, and asks for a PDF', (
+      tester,
+    ) async {
+      await _start(tester, recent: [_doc('Novel.pdf')]);
+      expect(find.text('Fill in form'), findsOneWidget);
+      // Making a PDF from photos is in New PDF's menu.
+      expect(find.text('Photos to PDF'), findsNothing);
+      await tester.ensureVisible(find.text('Sign'));
+      await _tap(tester, find.text('Sign'));
+      expect(find.text('Choose a PDF.'), findsOneWidget);
+    });
+  });
+
+  group('All PDFs', () {
+    // More than a screen, from A to T.
+    final many = [
+      for (var i = 0; i < 20; i++) ...[
+        _file('${String.fromCharCode(65 + i)} one.pdf'),
+        _file('${String.fromCharCode(65 + i)} two.pdf'),
+      ],
+    ];
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('the letters jump exactly, over grouped rows, at $scale', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _start(tester, files: many, prefs: {'allPdfsSort': 'name'});
+        await _tap(tester, find.byTooltip('All PDFs'));
+        final rail = find.byKey(const ValueKey('letterRail'));
+        final slots = find.descendant(of: rail, matching: find.text('I'));
+        await _tap(tester, slots);
+        final heading = find.descendant(
+          of: find.byType(PdfGroupHeading),
+          matching: find.text('I'),
+        );
+        final list = tester.getRect(find.byType(ListView).last);
+        expect(
+          tester
+              .getTopLeft(
+                find.ancestor(
+                  of: heading,
+                  matching: find.byType(PdfGroupHeading),
+                ),
+              )
+              .dy,
+          closeTo(list.top, 0.5),
+        );
+        // The letters end above the dock.
+        expect(
+          tester.getRect(find.byType(LetterRail)).bottom,
+          lessThan(tester.getRect(find.byType(FloatingDock)).top + 1),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the last row can be scrolled clear of the dock', (
+      tester,
+    ) async {
+      await _start(tester, files: many, prefs: {'allPdfsSort': 'name'});
+      await _tap(tester, find.byTooltip('All PDFs'));
+      // Twice: the list only knows its whole length near the end.
+      for (var i = 0; i < 2; i++) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -9000));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        tester.getRect(find.text('T two.pdf')).bottom,
+        lessThan(tester.getRect(find.byType(FloatingDock)).top),
+      );
+    });
+  });
+
+  group('selecting', () {
+    testWidgets('says how many and how big; Select all takes what is listed', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        files: [
+          _file('Atlas.pdf'),
+          _file('Birds.pdf'),
+          _file('Birds, volume 2.pdf'),
+        ],
+      );
+      await _tap(tester, find.byTooltip('All PDFs'));
+      await tester.enterText(find.byType(TextField), 'birds');
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Birds.pdf'));
+      await tester.pumpAndSettle();
+      expect(_title('1 selected'), findsOneWidget);
+      expect(_title('2.0 KB in all'), findsOneWidget);
+      // Combining takes two, and says so.
+      await tester.tap(find.text('Combine'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Select at least 2 PDFs to combine'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+
+      await _tap(tester, find.byTooltip('Select all'));
+      expect(_title('2 selected'), findsOneWidget);
+      expect(_title('4.0 KB in all'), findsOneWidget);
+
+      await _tap(tester, find.text('Combine'));
+      expect(find.byType(CombineScreen), findsOneWidget);
+    });
+
+    testWidgets('Stop selecting brings the tabs back', (tester) async {
+      await _start(tester);
+      await _tap(tester, find.byTooltip('All PDFs'));
+      await tester.longPress(find.text('Atlas.pdf'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('New PDF'), findsNothing);
+      await _tap(tester, find.byTooltip('Stop selecting'));
+      expect(_title('All PDFs'), findsOneWidget);
+      expect(find.byTooltip('New PDF'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a folder is pinned from inside, and unpinned from its card', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _tap(tester, find.byTooltip('Folders'));
+    expect(find.byType(PinnedFolderCard), findsNothing);
+    await _tap(tester, find.text('Download'));
+    await _tap(tester, find.byTooltip('Pin Download'));
+    expect(find.byTooltip('Unpin Download'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Back'));
+
+    expect(find.text('Pinned'), findsOneWidget);
+    expect(find.byType(PinnedFolderCard), findsOneWidget);
+    await _tap(tester, find.byTooltip('Unpin Download'));
+    expect(find.byType(PinnedFolderCard), findsNothing);
+    expect(find.text('Download'), findsOneWidget);
+  });
+
+  testWidgets('Select all inside a folder takes the PDFs in it', (
+    tester,
+  ) async {
+    await _start(tester);
+    await _tap(tester, find.byTooltip('Folders'));
+    await _tap(tester, find.text('Download'));
+    final pdfs = tester.widgetList<PdfRow>(find.byType(PdfRow)).length;
+    expect(pdfs, greaterThan(0));
+    await tester.longPress(find.byType(PdfRow).first);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip('Select all'));
+    expect(_title('$pdfs selected'), findsOneWidget);
+  });
+
+  for (final style in ['blotter', 'material']) {
+    testWidgets('$style keeps its bars', (tester) async {
+      await _start(tester, prefs: {'appStyle': style});
+      expect(find.byType(FloatingDock), findsNothing);
+    });
+  }
+}

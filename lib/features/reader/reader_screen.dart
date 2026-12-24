@@ -12,6 +12,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -73,6 +74,7 @@ import '../split/extract_pages_screen.dart';
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'document_printer.dart';
+import 'floating_bars.dart';
 import 'draw_tools.dart';
 import 'go_to_page_dialog.dart';
 import 'page_export.dart';
@@ -239,6 +241,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The drawing hint shows until the first touch.
   final _drawHint = ValueNotifier<bool>(false);
 
+  /// Whether the pen's colours and widths are open, where bars float.
+  final _penOptions = ValueNotifier<bool>(false);
+
   /// Read once, in initState: a change can finish after the reader has
   /// closed, when `ref` can no longer be used.
   late final AnnotationsRepository _annotations;
@@ -371,6 +376,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ReaderStart.extract => _extract(),
     ReaderStart.print => _print(),
     ReaderStart.recogniseText => _recogniseText(),
+    ReaderStart.sign => _sign(),
+    ReaderStart.fillIn => _fillIn(),
   };
 
   /// Saves a small picture of page 1 for the Recent list, once per document.
@@ -419,6 +426,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _searcher.value?.dispose();
     _searcher.dispose();
     _drawHint.dispose();
+    _penOptions.dispose();
     _view.dispose();
     _history.dispose();
     _showFieldTimer?.cancel();
@@ -460,6 +468,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     _selectionColour = Theme.of(context).colorScheme.primary;
+    final floating = PageWickDecor.of(context).floatingBars;
     ref.listen(
       readerProvider(widget.document).select((s) => s.selected),
       (_, _) => _repaint(),
@@ -542,7 +551,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onDrawn: _onDrawn,
                     onErase: _onErase,
                     onEraseEnd: _onEraseEnd,
-                    onTouch: () => _drawHint.value = false,
+                    onTouch: () {
+                      _drawHint.value = false;
+                      _penOptions.value = false;
+                    },
                   );
                 },
               ),
@@ -577,10 +589,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               bottom: ReaderInsets.of(context).bottom + Tokens.space4,
               child: ReaderNoteHint(document: widget.document),
             ),
+            // Where bars float, the pen's colours stand over the dock.
             Positioned(
               left: Tokens.space4,
               right: Tokens.space4,
-              bottom: ReaderInsets.of(context).bottom + Tokens.space4,
+              top: floating ? ReaderInsets.of(context).top : null,
+              bottom: floating
+                  ? null
+                  : ReaderInsets.of(context).bottom + Tokens.space4,
               child: ReaderDrawHint(
                 document: widget.document,
                 untouched: _drawHint,
@@ -637,6 +653,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onDelete: _deleteSelected,
                     onDone: () => _select(null),
                   ),
+                  penOptions: _penOptions,
+                  searchDock: SearchDock(
+                    searcher: _searcher,
+                    onPrevious: () => _stepMatch(forward: false),
+                    onNext: () => _stepMatch(forward: true),
+                  ),
                 ),
               ),
             ),
@@ -663,6 +685,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 child: ReaderTopBar(
                   document: widget.document,
                   onOpenSearch: _openSearch,
+                  onCloseSearch: _closeSearch,
                   onCancelEdit: _cancelEdit,
                   history: _history,
                   menuActions: ReaderMenuActions(
@@ -825,4 +848,4 @@ class _UnsavedStroke {
 
 /// What the reader does as soon as it opens: just show the document, or go
 /// straight to one of its tools (Tools on Home).
-enum ReaderStart { read, organise, extract, print, recogniseText }
+enum ReaderStart { read, organise, extract, print, recogniseText, sign, fillIn }

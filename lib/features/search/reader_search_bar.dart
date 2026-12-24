@@ -93,33 +93,41 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
     final canRecognise = !searchable && canRecogniseText(ref, document, 1);
     final text = Theme.of(context).textTheme.bodyLarge;
     // The bar may be dark (the blotter's frame): text, hint, cursor and
-    // buttons all take the bar's colours.
+    // buttons all take the bar's colours. Where bars float the box is a pale
+    // pill, with Close beside it and the matches on the dock.
+    final scheme = Theme.of(context).colorScheme;
+    final floating = decor.floatingBars;
+    final ink = floating ? scheme.onSurface : decor.onBar;
     return IconButtonTheme(
       data: IconButtonThemeData(
         style: IconButton.styleFrom(
-          foregroundColor: decor.onBar,
-          disabledForegroundColor: decor.onBar.withValues(alpha: 0.38),
+          foregroundColor: ink,
+          disabledForegroundColor: ink.withValues(alpha: 0.38),
         ),
       ),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: l10n.searchClose,
-            onPressed: widget.onClose,
-          ),
+          if (floating)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 18, end: 10),
+              child: Icon(Icons.search, color: ink),
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l10n.searchClose,
+              onPressed: widget.onClose,
+            ),
           Expanded(
             child: TextField(
               controller: _text,
               focusNode: _focus,
               enabled: searchable,
               textInputAction: TextInputAction.search,
-              style: text?.copyWith(color: decor.onBar),
-              cursorColor: decor.barMark,
+              style: text?.copyWith(color: ink),
+              cursorColor: floating ? scheme.primary : decor.barMark,
               decoration: InputDecoration(
-                hintStyle: text?.copyWith(
-                  color: decor.onBar.withValues(alpha: 0.72),
-                ),
+                hintStyle: text?.copyWith(color: ink.withValues(alpha: 0.72)),
                 // A scanned PDF has no text to search: say so where the user
                 // would type, and how to get some.
                 hintText: searchable
@@ -138,12 +146,12 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
           ),
           if (canRecognise)
             TextButton(
-              style: TextButton.styleFrom(foregroundColor: decor.onBar),
+              style: TextButton.styleFrom(foregroundColor: ink),
               onPressed: widget.onRecogniseText,
               child: Text(l10n.ocrMenu),
             ),
           // Nothing to step through until there's text to search.
-          if (searchable)
+          if (searchable && !floating)
             ValueListenableBuilder(
               valueListenable: widget.searcher,
               builder: (context, searcher, _) => searcher == null

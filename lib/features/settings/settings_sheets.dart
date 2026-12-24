@@ -69,6 +69,7 @@ String themeModeName(AppLocalizations l10n, ThemeMode mode) => switch (mode) {
 String appStyleName(AppLocalizations l10n, AppStyle style) => switch (style) {
   AppStyle.blotter => l10n.styleBlotter,
   AppStyle.material => l10n.styleMaterial,
+  AppStyle.expressive => l10n.styleExpressive,
 };
 
 /// "Dark, black". Black backgrounds go unsaid while the theme is Light,
@@ -195,8 +196,8 @@ class _OpenWithPicker extends ConsumerWidget {
   }
 }
 
-/// Desk blotter or Material, each shown as a small preview drawn with its
-/// real colours in the current light or dark mode.
+/// The styles, each shown as a small preview drawn with its real colours in
+/// the current light or dark mode.
 class _StylePicker extends ConsumerWidget {
   const _StylePicker();
 
@@ -214,6 +215,7 @@ class _StylePicker extends ConsumerWidget {
         for (final (style, label) in [
           (AppStyle.blotter, l10n.styleBlotter),
           (AppStyle.material, l10n.styleMaterial),
+          (AppStyle.expressive, l10n.styleExpressive),
         ]) ...[
           if (style != AppStyle.blotter) const SizedBox(width: Tokens.space3),
           Expanded(
@@ -246,9 +248,12 @@ class _StylePicker extends ConsumerWidget {
               : Tokens.barSlide,
           curve: Tokens.enterCurve,
           alignment: Alignment.topCenter,
-          child: selected == AppStyle.material
-              ? const _MaterialPicker()
-              : const _LeatherPicker(),
+          child: switch (selected) {
+            AppStyle.blotter => const _LeatherPicker(),
+            AppStyle.material => const _MaterialPicker(),
+            // Only green so far, so there's nothing to choose.
+            AppStyle.expressive => const SizedBox(width: double.infinity),
+          },
         ),
       ],
     );

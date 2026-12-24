@@ -492,7 +492,9 @@ class _PagesEach extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLowest,
         border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+        borderRadius: BorderRadius.circular(
+          PageWickDecor.of(context).cardRadius,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(

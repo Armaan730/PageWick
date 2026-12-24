@@ -36,7 +36,7 @@ final blackBackgroundsProvider =
       BlackBackgroundsNotifier.new,
     );
 
-/// The look: Desk blotter or Material (Settings → Appearance → Style).
+/// The look (Settings → Appearance → Style).
 class AppStyleNotifier extends Notifier<AppStyle> {
   @override
   AppStyle build() => ref.watch(settingsStoreProvider).appStyle;

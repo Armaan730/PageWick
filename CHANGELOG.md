@@ -2,6 +2,17 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Looks
+- A third style, *Expressive*, in Settings → Style: green with honey, bold headings and big round corners, in light, dark and black.
+- In *Expressive*, Home, All PDFs and Folders have a new layout: the tabs float over the list with a New PDF button beside them, titles are large, and rows and folders are cards.
+- Its reader has floating bars too: tools with their names at the bottom, the page showing between the buttons, and the page colours, pen colours and text tools right where you use them. Contents shows the section you're in, and search has *Previous* and *Next* at the bottom.
+- Its Home has *Sign* and *Fill in form* among the tools. While selecting, it says how big the PDFs are together, and *Select all* takes every PDF listed.
+
+### Fixes
+- With very large text, Home's cards and tools now get the room they need, instead of breaking names in the middle of a word.
+
 ## 1.7.0 (2026-12-23)
 
 ### Fill in a form

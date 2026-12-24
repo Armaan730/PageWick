@@ -59,6 +59,7 @@ extension _Annotating on _ReaderScreenState {
   /// Takes out the pen.
   void _draw() {
     _drawHint.value = true;
+    _penOptions.value = true;
     _history.startEdit();
     _reader.setDrawing(true);
   }

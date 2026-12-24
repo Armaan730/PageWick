@@ -196,6 +196,7 @@ extension _Navigation on _ReaderScreenState {
       context,
       outline: outline,
       documentHash: hash,
+      currentPage: ref.read(readerProvider(widget.document)).pageNumber,
       initialTab: hasOutline
           ? ContentsTab.contents
           : hasBookmarks

@@ -1,0 +1,113 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+import '../theme/tokens.dart';
+import 'floating_dock.dart';
+import 'pressed_shape.dart';
+
+/// Something small that floats over the page beside a dock: a title, a few
+/// buttons, a row of colours. Pale where the dock is dark, so the two read
+/// as different things.
+class FloatingPanel extends StatelessWidget {
+  const FloatingPanel({super.key, this.radius, required this.child});
+
+  /// Its corners; fully round when null.
+  final double? radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final decor = PageWickDecor.of(context);
+    return Material(
+      color: theme.brightness == Brightness.light
+          ? theme.colorScheme.surface
+          : decor.barBackground,
+      elevation: 4,
+      clipBehavior: Clip.antiAlias,
+      shape: switch (radius) {
+        final radius? => RoundedRectangleBorder(
+          side: decor.barEdge,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        null => StadiumBorder(side: decor.barEdge),
+      },
+      child: child,
+    );
+  }
+}
+
+/// Shows a [FloatingPanel] just above the dock, which stays in sight, as
+/// does the page. A tap beside it, or Back, closes it.
+Future<T?> showAboveDock<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+  barrierColor: Colors.transparent,
+  transitionDuration: pressDuration(context),
+  pageBuilder: (context, _, _) => SafeArea(
+    minimum: const EdgeInsets.all(Tokens.space3),
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: dockHeight + Tokens.space3),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: FloatingPanel(
+            radius: 32,
+            // With large text on a phone on its side it can be too tall.
+            child: SingleChildScrollView(child: builder(context)),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// A sheet from the bottom that keeps clear of the screen's edges, as tall
+/// as what's in it.
+Future<T?> showFloatingSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  elevation: 0,
+  backgroundColor: Colors.transparent,
+  // Without the theme's outline, which would go round the margins.
+  shape: const RoundedRectangleBorder(),
+  builder: (context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.all(Tokens.space3),
+      child: Material(
+        color:
+            theme.bottomSheetTheme.backgroundColor ??
+            theme.colorScheme.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: PageWickDecor.of(context).barEdge,
+          borderRadius: BorderRadius.circular(40),
+        ),
+        child: builder(context),
+      ),
+    );
+  },
+);
+
+/// Round buttons on a card's colour, as at the top of the large screens.
+IconButtonThemeData roundButtons(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return IconButtonThemeData(
+    style: IconButton.styleFrom(
+      backgroundColor: scheme.surfaceContainer,
+      foregroundColor: scheme.onSurface,
+      fixedSize: const Size.square(48),
+    ),
+  );
+}

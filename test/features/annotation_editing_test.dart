@@ -342,6 +342,7 @@ void main() {
                   child: ReaderTopBar(
                     document: document,
                     onOpenSearch: nothing,
+                    onCloseSearch: nothing,
                     onCancelEdit: () => tapped.add('cancel'),
                     history: history,
                     menuActions: ReaderMenuActions(

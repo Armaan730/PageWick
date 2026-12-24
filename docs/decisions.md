@@ -2,6 +2,38 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-24 — A third style, Expressive, built in steps
+
+The user liked the Material Expressive designs (floating bars, three colours) and chose the three-colour version. It's built in eight steps, each checked before the next: the style itself, shared parts, library, reader, Sign and Fill in form, page tools and Settings, its other colours, then the switch-over. No release until the last one.
+
+- **It should replace Desk blotter in the last step, not before.** Three styles would mean checking every screen three times for good. Until then Desk blotter stays the default and unchanged; Material stays for good. Each leather will move to its nearest colour.
+- **Step 1 is colours, lettering and corners only** (`ExpressivePalette` in `tokens.dart`, `_expressive` in `app_theme.dart`). The layout is the same as in the other styles, so the bars don't float yet.
+- **Three colours with one job each:** green for most things, honey for the main button and marks on the bars, lilac for a third group. Lilac has no place until the new layouts.
+- **Green only for now,** so the Style sheet shows no colour choice under it. Black backgrounds work, as the switch is shared by every style.
+- **Atkinson Hyperlegible Bold for headings,** which the app has already. The designs used the heavier Atkinson Hyperlegible Next; adding it can wait until the big titles are built.
+- **Step 2 is the shared parts** (`lib/app/parts/`): `FloatingDock` with `DockTool` and `MainButton`, `JoinedButtons`, `GroupedRow`, `ShapeBadge` and `Wick`. They take every colour from the theme, so Material can use the same ones. The new colours are in `PageWickDecor`: `barChosen` for a chosen tool, `badge` for the third kind of icon badge.
+- **Names on a dock grow with the text size up to 1.3 times,** and one that still doesn't fit is drawn smaller, never cut off. Holding a tool shows its name at full size. A bar that grew to 200% would cover the page.
+- **Pressing pulls a button's corners in,** through the button's own shape animation, so nothing is animated by hand; it's instant when the phone asks for less motion.
+- **The parts can be seen on one screen** outside the app: `flutter run -t test/app/parts_gallery.dart`. The tests use the same screen.
+- **Card corners are part of the theme** (`PageWickDecor.cardRadius`): 10 as before in the other two styles, 24 here. New cards use it, not `Tokens.blotterRadius`.
+- **Step 3 is the library's layout** (Home, All PDFs, Folders, inside a folder, selecting). One switch in the theme turns it on, `PageWickDecor.floatingBars`, not a check of the style, so Material can have the same layout in the last step by setting it. The old layouts are untouched beside it until then.
+- **The dock floats over the end of each list** (`extendBody`), so every list leaves room under itself with `dockInset`. On a phone on its side the large title goes smaller, and All PDFs drops it: the search field takes its place.
+- **New PDF is on every tab,** as a menu over the faded screen (`new_pdf_menu.dart`). So Home's Tools lose Scan with camera and Photos to PDF, and gain Sign and Fill in form (`ReaderStart.sign` and `fillIn`). Settings isn't on All PDFs, as drawn; Home and Folders have it.
+- **Pinning moved inside the folder.** Rows under All folders are too plain for a pin each; a pinned folder's card has the pin that lets it go.
+- **Select all is new,** and only in this layout: the chosen design had it. It takes what the list shows, so a search or a chip narrows it.
+- **Grouped rows count their gaps:** a row's height in All PDFs includes the 3 above it (`PdfListMetrics.row`), or the letters at the edge would jump to the wrong place.
+- *See all* (the full Recent and Favourites lists) and *Move to* keep the ordinary layout for now.
+- **Step 4 is the reader** (`floating_bars.dart`, and a floating version inside the existing bars, sheets and menu): pills at the top, a dock at the bottom with every tool's name, as the user asked. Contents, Pages, the page number over the wick, Note and Colour, with Draw as the main button. The page rail stays.
+- **One dock at a time:** reading, drawing, a tapped mark or the matches of a search. The matches moved down from the search box, so Previous and Next are by the thumb and stay above the keyboard.
+- **The pen's colours and widths fold away when the page is touched,** and tapping Pen brings them back. Left open, they'd cover the bottom corner of a last page, which then couldn't be drawn on.
+- **Selected text gets a dock too,** next to the text, with Highlight standing out. Share and Select all are behind More. When a PDF forbids copying, Copy and Share go, and Select all is on the dock.
+- **Page colours open over the dock without darkening the page,** so each colour is seen on the page itself.
+- **Contents marks the section being read,** or the closed one it's in, and doesn't open sections by itself.
+- **The menu's commands are tiles, in the same shapes as Home's tools,** with a star for Favourites at the top. Long names are shortened there ("Page as image").
+- **Matches keep pdfrx's own colours,** which have to work on every page colour.
+- **Large text was measured wrongly on Home** since its redesign: at 200% the cards and tools kept their normal layout and broke names inside words, because Android hardly enlarges big text and the check used size 100. Fixed for every style, as they share it.
+- The bars of Sign and Fill in form, the page grid, Go to page and Document info only have the new colours so far.
+
 ## 2026-12-23 — A ✕ to cancel drawing and changing a mark
 
 The user missed a cancel button there: the pen's bar and the bar for a tapped mark had only a ✓.

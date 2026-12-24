@@ -91,6 +91,7 @@ void main() {
             ),
             home: Scaffold(
               body: ContentsTabs(
+                currentPage: 1,
                 outline: Future.value(outline),
                 documentHash: hash,
                 initialTab: initialTab,
@@ -199,10 +200,14 @@ void main() {
           // colour each is drawn in against the sheet's paper.
           final context = tester.element(find.byType(ContentsTabs));
           final theme = Theme.of(context);
+          final floating = PageWickDecor.of(context).floatingBars;
           final paper =
               theme.bottomSheetTheme.backgroundColor ??
               theme.colorScheme.surfaceContainerLow;
-          for (final label in ['Contents', 'Bookmarks', 'Annotations']) {
+          // Joined buttons aren't tabs, so the guideline does check them.
+          for (final label in [
+            if (!floating) ...['Contents', 'Bookmarks', 'Annotations'],
+          ]) {
             final text = tester.widget<RichText>(
               find.descendant(
                 of: find.widgetWithText(Tab, label),

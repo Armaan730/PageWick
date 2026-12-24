@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The two looks the user can pick in Settings → Appearance.
+/// The looks the user can pick in Settings → Appearance.
 enum AppStyle {
   /// Green and brass on warm paper, serif headings (the default).
   blotter,
 
   /// Plain Material 3, built from one seed colour.
   material,
+
+  /// Three bold colours and big round corners. It will take Desk blotter's
+  /// place once every screen is redesigned (docs/decisions.md, 2026-12-24).
+  expressive,
 }
 
 /// The colours the Material style can be built from. Material 3 makes the
@@ -289,6 +293,15 @@ abstract final class Tokens {
   static const double blotterRadius = 10;
   static const double blotterRadiusLarge = 16;
 
+  /// Expressive corners: big and soft. Page pictures, cards, then dialogs
+  /// and sheets.
+  static const double expressiveRadiusSmall = 10;
+  static const double expressiveRadius = 24;
+  static const double expressiveRadiusLarge = 36;
+
+  /// The flame on the reading wick, the same in every style and theme.
+  static const flame = Color(0xFFFF9B4A);
+
   /// Recent thumbnails are pages, so their corners stay almost square.
   static const double thumbnailRadius = 2;
 
@@ -443,4 +456,135 @@ class BlotterPalette {
   final Color outline;
   final Color outlineVariant;
   final Color error;
+}
+
+/// One light or dark set of the Expressive style's colours. Green does most
+/// of the work, honey is for the main button, and lilac sets a third group
+/// apart.
+class ExpressivePalette {
+  const ExpressivePalette({
+    required this.surface,
+    required this.panel,
+    required this.sheet,
+    required this.card,
+    required this.cardHigh,
+    required this.cardHighest,
+    required this.ink,
+    required this.inkSoft,
+    required this.primary,
+    required this.onPrimary,
+    required this.selected,
+    required this.onSelected,
+    required this.honey,
+    required this.onHoney,
+    required this.honeyPale,
+    required this.onHoneyPale,
+    required this.lilac,
+    required this.onLilac,
+    required this.bar,
+    required this.onBar,
+    required this.desk,
+    required this.outline,
+    required this.outlineVariant,
+    required this.error,
+    required this.onError,
+  });
+
+  static const greenLight = ExpressivePalette(
+    surface: Color(0xFFF0F5EE),
+    panel: Color(0xFFFAFDF8),
+    sheet: Color(0xFFF0F5EE),
+    card: Color(0xFFE0EADF),
+    cardHigh: Color(0xFFDAE5DA),
+    cardHighest: Color(0xFFD3E0D4),
+    ink: Color(0xFF14201A),
+    inkSoft: Color(0xFF46544B),
+    primary: Color(0xFF1F5C45),
+    onPrimary: Color(0xFFFFFFFF),
+    selected: Color(0xFFB7EFD0),
+    onSelected: Color(0xFF06301F),
+    honey: Color(0xFFFFCF5C),
+    onHoney: Color(0xFF352600),
+    honeyPale: Color(0xFFFFE4A3),
+    onHoneyPale: Color(0xFF352600),
+    lilac: Color(0xFFE1DBFF),
+    onLilac: Color(0xFF2A2060),
+    bar: Color(0xFF17402F),
+    onBar: Color(0xFFD5EBDD),
+    desk: Color(0xFFCFDDD2),
+    outline: Color(0xFF6F7F75),
+    outlineVariant: Color(0xFFC3D1C5),
+    error: Color(0xFFB3261E),
+    onError: Color(0xFFFFFFFF),
+  );
+
+  /// The big areas are deeper than in [greenLight], so they don't glare.
+  static const greenDark = ExpressivePalette(
+    surface: Color(0xFF0D1411),
+    panel: Color(0xFF18231D),
+    sheet: Color(0xFF16201B),
+    card: Color(0xFF212E27),
+    cardHigh: Color(0xFF2B3A32),
+    cardHighest: Color(0xFF37473E),
+    ink: Color(0xFFE0EAE2),
+    inkSoft: Color(0xFFA9B7AE),
+    primary: Color(0xFF93D7B4),
+    onPrimary: Color(0xFF062A1B),
+    selected: Color(0xFF1F4F3B),
+    onSelected: Color(0xFFC6F2D9),
+    honey: Color(0xFFF3C24F),
+    onHoney: Color(0xFF2E2000),
+    honeyPale: Color(0xFF4A3C14),
+    onHoneyPale: Color(0xFFFFE3A0),
+    lilac: Color(0xFF3B3568),
+    onLilac: Color(0xFFE0DAFF),
+    bar: Color(0xFF2B3A32),
+    onBar: Color(0xFFD3E3D9),
+    desk: Color(0xFF0D1411),
+    outline: Color(0xFF82938A),
+    outlineVariant: Color(0xFF3B4A42),
+    error: Color(0xFFFFB4AB),
+    onError: Color(0xFF690005),
+  );
+
+  /// The screen, then what sits on it: [panel] (outlined groups and
+  /// dialogs), [sheet], and three steps of [card].
+  final Color surface;
+  final Color panel;
+  final Color sheet;
+  final Color card;
+  final Color cardHigh;
+  final Color cardHighest;
+
+  final Color ink;
+  final Color inkSoft;
+  final Color primary;
+  final Color onPrimary;
+
+  /// Behind whatever is chosen.
+  final Color selected;
+  final Color onSelected;
+
+  /// The main button.
+  final Color honey;
+  final Color onHoney;
+
+  /// Behind an icon, beside the green and lilac ones.
+  final Color honeyPale;
+  final Color onHoneyPale;
+
+  final Color lilac;
+  final Color onLilac;
+
+  /// Home's tab bar and the reader's bars.
+  final Color bar;
+  final Color onBar;
+
+  /// Behind the pages in the reader.
+  final Color desk;
+
+  final Color outline;
+  final Color outlineVariant;
+  final Color error;
+  final Color onError;
 }

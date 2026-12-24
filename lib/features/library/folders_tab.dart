@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/error_view.dart';
+import '../../app/parts/grouped_row.dart';
+import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -16,8 +19,10 @@ import '../../l10n/app_localizations.dart';
 import 'all_pdfs.dart';
 import 'folder_listing.dart';
 import 'folder_browser.dart';
+import 'folder_cards.dart';
 import 'folder_overview.dart';
 import 'folder_view.dart';
+import 'home_cards.dart' show CardMetrics;
 import 'pdf_grid.dart' show PdfFirstPage;
 import 'pdf_groups.dart' show compareNames;
 import 'pdf_row.dart';
@@ -94,77 +99,194 @@ class FoldersTab extends ConsumerWidget {
 
     void togglePin(String path) =>
         ref.read(pinnedFoldersProvider.notifier).toggle(path);
-    final loose = [...overview.loose];
-    if (sort == FolderSort.name) {
-      loose.sort((a, b) => compareNames(a.name, b.name));
-    }
+    final loose = _sortLoose(overview.loose, sort);
     final metrics = PdfListMetrics.of(context);
 
     void open(String path, String title) => Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => FolderBrowserScreen(path: path)),
     );
 
-    final rows = <Widget>[
-      if (pinned.isNotEmpty) ...[
-        PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
-        for (final folder in pinned)
-          FolderRow(
-            folder: folder,
-            title: folder.name,
-            parent: parentOf(folder.path),
-            library: library,
-            pinned: true,
-            onPin: () => togglePin(folder.path),
-            onTap: () => open(folder.path, folder.name),
-          ),
-        PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
-      ],
-      for (final folder in folders)
-        FolderRow(
-          folder: folder,
-          title: folder.name,
-          library: library,
-          pinned: false,
-          onPin: () => togglePin(folder.path),
-          onTap: () => open(folder.path, folder.name),
-        ),
-      // The phone's storage itself, last: every folder, with or without
-      // PDFs. Then each SD card. They open even without PDFs.
-      FolderRow(
+    // The phone's storage itself, last: every folder, with or without PDFs.
+    // Then each SD card. They open even without PDFs.
+    final storages = [
+      (
         folder: PdfFolder(path: root, pdfs: pdfsUnder(pdfs, root)),
         title: l10n.phoneStorage,
         icon: Icons.smartphone_outlined,
-        library: library,
-        onTap: () => open(root, l10n.phoneStorage),
       ),
       for (final card in sdCards)
-        FolderRow(
+        (
           folder: PdfFolder(path: card.path, pdfs: pdfsUnder(pdfs, card.path)),
           title: l10n.sdCard,
           icon: Icons.sd_card_outlined,
-          library: library,
-          onTap: () => open(card.path, l10n.sdCard),
         ),
-      if (loose.isNotEmpty) ...[
-        PdfGroupHeading(label: l10n.foldersLoosePdfs, metrics: metrics),
-        for (final pdf in loose)
+    ];
+
+    final floating = PageWickDecor.of(context).floatingBars;
+    final rows = floating
+        ? <Widget>[
+            if (pinned.isNotEmpty) ...[
+              PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
+              _PinnedCards(
+                cards: [
+                  for (final (i, folder) in pinned.indexed)
+                    PinnedFolderCard(
+                      folder: folder,
+                      parent: parentOf(folder.path),
+                      library: library,
+                      lilac: i.isOdd,
+                      onTap: () => open(folder.path, folder.name),
+                      onUnpin: () => togglePin(folder.path),
+                    ),
+                ],
+              ),
+              PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
+            ],
+            for (final (i, tile) in [
+              for (final (i, folder) in folders.indexed)
+                FolderTile(
+                  leading: FolderBadge(index: i),
+                  title: folder.name,
+                  details: folderDetails(context, folder),
+                  onTap: () => open(folder.path, folder.name),
+                ),
+              for (final storage in storages)
+                FolderTile(
+                  leading: ShapeBadge(
+                    icon: storage.icon,
+                    shape: BadgeShape.circle,
+                    size: 48,
+                  ),
+                  title: storage.title,
+                  details: folderDetails(context, storage.folder),
+                  onTap: () => open(storage.folder.path, storage.title),
+                ),
+            ].indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+                child: GroupedRow(
+                  index: i,
+                  count: folders.length + storages.length,
+                  child: tile,
+                ),
+              ),
+          ]
+        : <Widget>[
+            if (pinned.isNotEmpty) ...[
+              PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
+              for (final folder in pinned)
+                FolderRow(
+                  folder: folder,
+                  title: folder.name,
+                  parent: parentOf(folder.path),
+                  library: library,
+                  pinned: true,
+                  onPin: () => togglePin(folder.path),
+                  onTap: () => open(folder.path, folder.name),
+                ),
+              PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
+            ],
+            for (final folder in folders)
+              FolderRow(
+                folder: folder,
+                title: folder.name,
+                library: library,
+                pinned: false,
+                onPin: () => togglePin(folder.path),
+                onTap: () => open(folder.path, folder.name),
+              ),
+            for (final storage in storages)
+              FolderRow(
+                folder: storage.folder,
+                title: storage.title,
+                icon: storage.icon,
+                library: library,
+                onTap: () => open(storage.folder.path, storage.title),
+              ),
+          ];
+    if (loose.isNotEmpty) {
+      rows.add(PdfGroupHeading(label: l10n.foldersLoosePdfs, metrics: metrics));
+      for (final (i, pdf) in loose.indexed) {
+        rows.add(
           PdfRow(
             pdf: pdf,
             document: libraryRowFor(library, pdf),
             metrics: metrics,
             showFolder: false,
+            index: i,
+            count: loose.length,
           ),
-      ],
-    ];
+        );
+      }
+    }
 
     return RefreshIndicator(
       onRefresh: () => ref.refresh(allPdfsProvider.future),
       child: ListView(
         padding: readableInsets(
           context,
-          const EdgeInsets.only(top: Tokens.space2),
+          EdgeInsets.only(
+            top: floating ? 0 : Tokens.space2,
+            bottom: floating ? Tokens.space4 + dockInset(context) : 0,
+          ),
         ),
         children: rows,
+      ),
+    );
+  }
+}
+
+/// Folders' loose PDFs, in the tab's order.
+List<PdfFileInfo> _sortLoose(List<PdfFileInfo> loose, FolderSort sort) =>
+    sort == FolderSort.name
+    ? ([...loose]..sort((a, b) => compareNames(a.name, b.name)))
+    : loose;
+
+/// The PDFs Folders lists outside any folder, for Select all.
+List<PdfFileInfo> loosePdfs(WidgetRef ref) {
+  final root = [
+    for (final root in ref.read(storageRootsProvider).value ?? const [])
+      if (root.kind == StorageKind.internal) root.path,
+  ].firstOrNull;
+  if (root == null) return const [];
+  final pdfs = ref.read(allPdfsProvider).value ?? const [];
+  return _sortLoose(
+    FolderOverview.of(pdfs, root).loose,
+    ref.read(folderSortProvider),
+  );
+}
+
+/// Pinned folders two to a row, or one with large text; those side by side
+/// are as tall as each other.
+class _PinnedCards extends StatelessWidget {
+  const _PinnedCards({required this.cards});
+
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    final perRow = CardMetrics(context).largeText ? 1 : 2;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+      child: Column(
+        spacing: Tokens.space2,
+        children: [
+          for (var i = 0; i < cards.length; i += perRow)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Tokens.space2,
+                children: [
+                  for (var j = i; j < i + perRow; j++)
+                    Expanded(
+                      child: j < cards.length
+                          ? cards[j]
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -206,20 +328,7 @@ class FolderRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final soft = theme.colorScheme.onSurfaceVariant;
-    final newest = folder.newest;
-    final count = folder.pdfs.length;
-    final details = switch ((newest, parent)) {
-      (null, _) => l10n.foldersNoPdfs,
-      (final DateTime newest, null) => l10n.foldersPdfCount(
-        count,
-        _shortDate(context, newest),
-      ),
-      (final DateTime newest, final String parent) => l10n.foldersPdfCountIn(
-        count,
-        _shortDate(context, newest),
-        parent,
-      ),
-    };
+    final details = folderDetails(context, folder, parent: parent);
     final pinned = this.pinned;
     final row = MergeSemantics(
       child: Semantics(
@@ -236,11 +345,11 @@ class FolderRow extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: _Fan.width,
-                  height: _Fan.height,
+                  width: FolderFan.width,
+                  height: FolderFan.height,
                   child: folder.pdfs.isEmpty
                       ? Icon(icon, color: soft)
-                      : _Fan(
+                      : FolderFan(
                           pdfs: folder.pdfs.take(3).toList(),
                           library: library,
                         ),
@@ -295,6 +404,24 @@ class FolderRow extends StatelessWidget {
   }
 }
 
+/// "8 PDFs, newest Dec 11", with the folder it's in for a pinned subfolder.
+String folderDetails(BuildContext context, PdfFolder folder, {String? parent}) {
+  final l10n = AppLocalizations.of(context);
+  final count = folder.pdfs.length;
+  return switch ((folder.newest, parent)) {
+    (null, _) => l10n.foldersNoPdfs,
+    (final DateTime newest, null) => l10n.foldersPdfCount(
+      count,
+      _shortDate(context, newest),
+    ),
+    (final DateTime newest, final String parent) => l10n.foldersPdfCountIn(
+      count,
+      _shortDate(context, newest),
+      parent,
+    ),
+  };
+}
+
 /// "Dec 11" this year, "Dec 11, 2025" before.
 String _shortDate(BuildContext context, DateTime date) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -306,8 +433,8 @@ String _shortDate(BuildContext context, DateTime date) {
 /// Up to three first pages, 34 by 48, behind each other: the newest in
 /// front at the start, each older one a little further along, higher and
 /// turned. Pictures only; the row says what they are.
-class _Fan extends StatelessWidget {
-  const _Fan({required this.pdfs, required this.library});
+class FolderFan extends StatelessWidget {
+  const FolderFan({super.key, required this.pdfs, required this.library});
 
   static const _pageWidth = 34.0;
   static const _pageHeight = 48.0;
@@ -358,8 +485,8 @@ class _FanPage extends StatelessWidget {
     final radius = BorderRadius.circular(decor.thumbnailRadius);
     final path = this.path;
     return Container(
-      width: _Fan._pageWidth,
-      height: _Fan._pageHeight,
+      width: FolderFan._pageWidth,
+      height: FolderFan._pageHeight,
       decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
       foregroundDecoration: BoxDecoration(
         borderRadius: radius,

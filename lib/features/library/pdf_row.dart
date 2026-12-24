@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/parts/grouped_row.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
@@ -14,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import 'folder_view.dart' show formatBytes;
+import 'home_cards.dart' show CardProgress;
 import 'letter_rail.dart';
 import 'library_repository.dart';
 import 'pdf_grid.dart';
@@ -31,7 +34,9 @@ class PdfListMetrics {
     required this.details,
     required this.progress,
     required this.headingStyle,
+    required this.headingGap,
     required this.heading,
+    required this.page,
     required this.twoLines,
     required this.threeLines,
   });
@@ -42,22 +47,30 @@ class PdfListMetrics {
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
+    final floating = PageWickDecor.of(context).floatingBars;
+    final page = floating ? const Size(48, 66) : const Size(40, 56);
     final title = base.merge(PageWickDecor.of(context).documentTitle);
     final details = base.merge(
-      theme.textTheme.bodyMedium?.copyWith(color: soft),
+      theme.textTheme.bodyMedium?.copyWith(
+        fontSize: floating ? 13 : null,
+        color: soft,
+      ),
     );
     final progress = base.merge(
       theme.textTheme.bodySmall?.copyWith(color: soft),
     );
-    // 12/16 medium.
+    // 12/16 medium; 18/22 bold where bars float.
     final headingStyle = base.merge(
-      theme.textTheme.labelMedium?.copyWith(
-        fontSize: 12,
-        height: 16 / 12,
-        fontWeight: FontWeight.w500,
-        color: soft,
-      ),
+      floating
+          ? theme.textTheme.titleLarge?.copyWith(fontSize: 18, height: 22 / 18)
+          : theme.textTheme.labelMedium?.copyWith(
+              fontSize: 12,
+              height: 16 / 12,
+              fontWeight: FontWeight.w500,
+              color: soft,
+            ),
     );
+    final headingGap = floating ? Tokens.space2 : Tokens.space1;
     double line(TextStyle style) {
       final painter = TextPainter(
         text: TextSpan(text: 'Ag', style: style),
@@ -73,16 +86,19 @@ class PdfListMetrics {
 
     final words = line(title) + line(details);
     // The page (56) or the star (48) when the words are shorter, and 8
-    // above and below, as in a list tile. Rounded up, so nothing is cut.
+    // above and below, as in a list tile (11 on a grouped row). Rounded up,
+    // so nothing is cut.
     double row(double words) =>
-        math.max(_RowPage.height, words).ceilToDouble() + 2 * Tokens.space2;
+        math.max(page.height, words).ceilToDouble() +
+        2 * (floating ? 11 : Tokens.space2);
     return PdfListMetrics._(
       title: title,
       details: details,
       progress: progress,
       headingStyle: headingStyle,
-      heading: (Tokens.space4 + line(headingStyle) + Tokens.space1)
-          .ceilToDouble(),
+      headingGap: headingGap,
+      heading: (Tokens.space4 + line(headingStyle) + headingGap).ceilToDouble(),
+      page: page,
       twoLines: row(words),
       threeLines: row(words + Tokens.space1 + line(progress)),
     );
@@ -96,15 +112,31 @@ class PdfListMetrics {
   final TextStyle progress;
   final TextStyle headingStyle;
 
+  /// Under a heading's words.
+  final double headingGap;
+
   /// A heading's height.
   final double heading;
+
+  /// The size of a row's first page.
+  final Size page;
 
   /// A row's height for a PDF never opened, and for one that has been (its
   /// third line is the progress).
   final double twoLines;
   final double threeLines;
 
-  double row({required bool opened}) => opened ? threeLines : twoLines;
+  /// A row's height; [index] is its place in its group, as grouped rows
+  /// have a gap above every one but the first.
+  double row(
+    BuildContext context, {
+    required bool opened,
+    required int index,
+  }) =>
+      (opened ? threeLines : twoLines) +
+      (index > 0 && PageWickDecor.of(context).floatingBars
+          ? GroupedRow.gap
+          : 0);
 }
 
 /// A heading over a group of rows: a date, a letter or a size.
@@ -122,11 +154,11 @@ class PdfGroupHeading extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         Tokens.space4,
         Tokens.space4,
         Tokens.space4 + LetterRail.slotWidth,
-        Tokens.space1,
+        metrics.headingGap,
       ),
       child: Align(
         alignment: AlignmentDirectional.topStart,
@@ -151,6 +183,9 @@ class PdfRow extends ConsumerWidget {
     required this.document,
     required this.metrics,
     this.showFolder = true,
+    required this.index,
+    required this.count,
+    this.beside = Tokens.space4,
   });
 
   final PdfFileInfo pdf;
@@ -165,9 +200,25 @@ class PdfRow extends ConsumerWidget {
   /// Its styles and height, which the list was told in advance.
   final PdfListMetrics metrics;
 
+  /// Which row of its group this is, and how many it has, for a grouped row.
+  final int index;
+  final int count;
+
+  /// Room at the end of a grouped row: the screen's edge, or the letters.
+  final double beside;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!PageWickDecor.of(context).floatingBars) return _row(context, ref);
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: Tokens.space4, end: beside),
+      child: GroupedRow(index: index, count: count, child: _row(context, ref)),
+    );
+  }
+
+  Widget _row(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final folder = p.basename(p.dirname(pdf.path));
@@ -191,12 +242,14 @@ class PdfRow extends ConsumerWidget {
     );
     // Laid out like a list tile, but exactly as tall as the list expects.
     return SizedBox(
-      height: metrics.row(opened: pages > 0),
-      // A selected row turns paper-high.
+      height: metrics.row(context, opened: pages > 0, index: 0),
+      // A selected row turns paper-high, or green where bars float.
       child: Material(
-        color: selected
-            ? Theme.of(context).colorScheme.surfaceContainerHigh
-            : Colors.transparent,
+        color: !selected
+            ? Colors.transparent
+            : decor.floatingBars
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHigh,
         child: Semantics(
           button: true,
           selected: selecting ? selected : null,
@@ -218,15 +271,19 @@ class PdfRow extends ConsumerWidget {
             // Half a second, with Android's long-press buzz.
             onLongPress: () => holdPdf(ref, pdf),
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: Tokens.space4,
-                end: Tokens.space6,
+              padding: EdgeInsetsDirectional.only(
+                start: decor.floatingBars ? 12 : Tokens.space4,
+                end: decor.floatingBars ? Tokens.space2 : Tokens.space6,
               ),
               child: Row(
                 children: [
                   Stack(
                     children: [
-                      _RowPage(pdf: pdf, saved: document?.thumbPath),
+                      _RowPage(
+                        pdf: pdf,
+                        saved: document?.thumbPath,
+                        size: metrics.page,
+                      ),
                       if (selected)
                         Positioned.fill(
                           child: SelectedCover(radius: decor.thumbnailRadius),
@@ -261,10 +318,12 @@ class PdfRow extends ConsumerWidget {
                                   width: 56,
                                   child: ExcludeSemantics(
                                     child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(2),
+                                      borderRadius: BorderRadius.circular(3),
                                       child: LinearProgressIndicator(
                                         value: page / pages,
-                                        minHeight: 3,
+                                        minHeight: CardProgress.heightIn(
+                                          context,
+                                        ),
                                         color: decor.progressFill,
                                         backgroundColor: decor.progressTrack,
                                       ),
@@ -291,7 +350,13 @@ class PdfRow extends ConsumerWidget {
                     IconButton(
                       isSelected: favourite,
                       icon: const Icon(Icons.star_border),
-                      selectedIcon: Icon(Icons.star, color: decor.progressFill),
+                      selectedIcon: decor.floatingBars
+                          ? const ShapeBadge(
+                              icon: Icons.star,
+                              shape: BadgeShape.bright,
+                              size: 32,
+                            )
+                          : Icon(Icons.star, color: decor.progressFill),
                       tooltip: favourite
                           ? l10n.favouriteRemove
                           : l10n.favouriteAdd,
@@ -336,20 +401,18 @@ class PdfRow extends ConsumerWidget {
   }
 }
 
-/// A row's first page, 40 by 56.
+/// A row's first page.
 class _RowPage extends StatelessWidget {
-  const _RowPage({required this.pdf, required this.saved});
-
-  /// As tall as [ListThumbnail].
-  static const height = 56.0;
+  const _RowPage({required this.pdf, required this.saved, required this.size});
 
   final PdfFileInfo pdf;
   final String? saved;
+  final Size size;
 
   @override
   Widget build(BuildContext context) => PdfFirstPage(
     pdf: pdf,
     saved: saved,
-    builder: (path) => ListThumbnail(path: path),
+    builder: (path) => ListThumbnail(path: path, size: size),
   );
 }

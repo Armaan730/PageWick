@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 
 /// One group of Settings: a heading, then its rows on a bordered panel with
@@ -42,7 +43,9 @@ class SettingsGroup extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               side: BorderSide(color: scheme.outlineVariant),
-              borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+              borderRadius: BorderRadius.circular(
+                PageWickDecor.of(context).cardRadius,
+              ),
             ),
             child: Column(
               children: [

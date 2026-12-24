@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/parts/floating_dock.dart' show dockHeight;
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -12,6 +15,7 @@ import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
 import '../sign/signing_bars.dart';
 import 'draw_tools.dart';
+import 'floating_bars.dart';
 import 'page_colour_sheet.dart';
 import 'page_rail.dart';
 import 'reader_controller.dart';
@@ -31,10 +35,16 @@ class ReaderInsets {
   static ReaderInsets of(BuildContext context) {
     final view = View.of(context);
     final ratio = view.devicePixelRatio;
-    return ReaderInsets(
-      view.viewPadding.top / ratio + kToolbarHeight,
-      view.viewPadding.bottom / ratio + ReaderBottomBar.height,
-    );
+    final top = view.viewPadding.top / ratio;
+    final bottom = view.viewPadding.bottom / ratio;
+    // A FloatingDock keeps 12 clear on every side.
+    if (PageWickDecor.of(context).floatingBars) {
+      return ReaderInsets(
+        top + FloatingTopBar.height,
+        math.max(bottom, Tokens.space3) + dockHeight + Tokens.space3,
+      );
+    }
+    return ReaderInsets(top + kToolbarHeight, bottom + ReaderBottomBar.height);
   }
 }
 
@@ -72,6 +82,7 @@ class ReaderTopBar extends ConsumerWidget {
     super.key,
     required this.document,
     required this.onOpenSearch,
+    required this.onCloseSearch,
     required this.onCancelEdit,
     required this.history,
     required this.menuActions,
@@ -80,6 +91,7 @@ class ReaderTopBar extends ConsumerWidget {
 
   final OpenedDocument document;
   final VoidCallback onOpenSearch;
+  final VoidCallback onCloseSearch;
 
   /// Stops drawing, or lets go of the selected mark, without keeping what
   /// was changed.
@@ -101,6 +113,8 @@ class ReaderTopBar extends ConsumerWidget {
     final editing =
         drawing || ref.watch(provider.select((s) => s.selected != null));
     final l10n = AppLocalizations.of(context);
+    final closeTooltip = drawing ? l10n.drawCancel : l10n.annotationCancelEdit;
+    final floating = PageWickDecor.of(context).floatingBars;
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, -1),
@@ -111,15 +125,28 @@ class ReaderTopBar extends ConsumerWidget {
           Visibility(
             visible: !editing,
             maintainState: true,
-            child: _bar(context, searching: searching),
+            child: floating
+                ? _pills(context, searching: searching)
+                : _bar(context, searching: searching),
           ),
-          if (editing)
+          if (editing && floating)
+            FloatingTopBar(
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: closeTooltip,
+                onPressed: onCancelEdit,
+              ),
+              title: drawing
+                  ? l10n.drawOnPage(
+                      ref.watch(provider.select((s) => s.pageNumber)),
+                    )
+                  : l10n.annotationEdit,
+            )
+          else if (editing)
             SigningTopBar(
               displayName: document.displayName,
               title: drawing ? l10n.drawStart : l10n.annotationEdit,
-              closeTooltip: drawing
-                  ? l10n.drawCancel
-                  : l10n.annotationCancelEdit,
+              closeTooltip: closeTooltip,
               onClose: onCancelEdit,
             ),
         ],
@@ -146,28 +173,39 @@ class ReaderTopBar extends ConsumerWidget {
                 color: decor.onBar,
               ),
             ),
-      actions: searching
-          ? null
-          : [
-              _BookmarkButton(document: document),
-              IconButton(
-                icon: const Icon(Icons.search),
-                tooltip: AppLocalizations.of(context).searchTooltip,
-                onPressed: onOpenSearch,
-              ),
-              IconButton(
-                icon: const Icon(Icons.more_vert),
-                tooltip: AppLocalizations.of(context).moreTooltip,
-                onPressed: () => showReaderMenu(
-                  context,
-                  document: document,
-                  history: history,
-                  actions: menuActions,
-                ),
-              ),
-            ],
+      actions: searching ? null : _actions(context),
     );
   }
+
+  Widget _pills(BuildContext context, {required bool searching}) => searching
+      ? FloatingTopBar(
+          leading: IconButton(
+            icon: const BackButtonIcon(),
+            tooltip: AppLocalizations.of(context).searchClose,
+            onPressed: onCloseSearch,
+          ),
+          field: searchBar,
+        )
+      : FloatingTopBar(title: document.displayName, actions: _actions(context));
+
+  List<Widget> _actions(BuildContext context) => [
+    _BookmarkButton(document: document),
+    IconButton(
+      icon: const Icon(Icons.search),
+      tooltip: AppLocalizations.of(context).searchTooltip,
+      onPressed: onOpenSearch,
+    ),
+    IconButton(
+      icon: const Icon(Icons.more_vert),
+      tooltip: AppLocalizations.of(context).moreTooltip,
+      onPressed: () => showReaderMenu(
+        context,
+        document: document,
+        history: history,
+        actions: menuActions,
+      ),
+    ),
+  ];
 }
 
 /// Bookmarks the page being read, or removes its bookmark. Filled in brass
@@ -187,12 +225,16 @@ class _BookmarkButton extends ConsumerWidget {
     final marked = ref.watch(
       provider.select((pages) => pages.value?.contains(page) ?? false),
     );
+    final decor = PageWickDecor.of(context);
     return IconButton(
       isSelected: marked,
       icon: const Icon(Icons.bookmark_border),
       selectedIcon: Icon(
         Icons.bookmark,
-        color: PageWickDecor.of(context).barMark,
+        // Honey would hardly show on a pale pill.
+        color: decor.floatingBars
+            ? Theme.of(context).colorScheme.primary
+            : decor.barMark,
       ),
       tooltip: marked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
       onPressed: () => ref.read(provider.notifier).toggle(page),
@@ -215,6 +257,8 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.onUndo,
     required this.onRedo,
     required this.selectionTools,
+    required this.penOptions,
+    required this.searchDock,
   });
 
   /// The progress line plus the row of buttons (without the system's
@@ -240,6 +284,13 @@ class ReaderBottomBar extends ConsumerWidget {
   /// The row shown while the annotation [id] is selected.
   final Widget Function(int id) selectionTools;
 
+  /// Whether the pen's colours and widths are open, where bars float.
+  final ValueNotifier<bool> penOptions;
+
+  /// Where bars float, the matches are down here; elsewhere they're in the
+  /// search bar.
+  final Widget searchDock;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -255,6 +306,37 @@ class ReaderBottomBar extends ConsumerWidget {
     final selected = ref.watch(
       readerProvider(document).select((s) => s.selected),
     );
+    final drawTools = DrawTools(
+      history: history,
+      optionsOpen: penOptions,
+      onUndo: onUndo,
+      onRedo: onRedo,
+      onDone: () =>
+          ref.read(readerProvider(document).notifier).setDrawing(false),
+    );
+    if (decor.floatingBars) {
+      final searching = ref.watch(
+        readerProvider(document).select((s) => s.searchOpen),
+      );
+      return _SlidingBar(
+        visible: visible,
+        hiddenOffset: const Offset(0, 1),
+        child: drawing
+            ? drawTools
+            : selected != null
+            ? selectionTools(selected)
+            : searching
+            ? searchDock
+            : ReadingDock(
+                document: document,
+                onGoToPage: onGoToPage,
+                onShowContents: onShowContents,
+                onShowThumbnails: onShowThumbnails,
+                onAddNote: onAddNote,
+                onDraw: onDraw,
+              ),
+      );
+    }
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, 1),
@@ -276,14 +358,7 @@ class ReaderBottomBar extends ConsumerWidget {
                 SizedBox(
                   height: height - _ProgressLine.height,
                   child: drawing
-                      ? DrawTools(
-                          history: history,
-                          onUndo: onUndo,
-                          onRedo: onRedo,
-                          onDone: () => ref
-                              .read(readerProvider(document).notifier)
-                              .setDrawing(false),
-                        )
+                      ? drawTools
                       : selected != null
                       ? selectionTools(selected)
                       : Stack(

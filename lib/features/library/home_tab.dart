@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'home_cards.dart';
+import 'home_feed.dart';
 import 'home_tools.dart';
 import 'recent_list.dart';
 
@@ -92,6 +94,16 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 if (d.isFavorite) d,
             ]..sort(newestFirst);
             final now = DateTime.now();
+            if (PageWickDecor.of(context).floatingBars) {
+              return HomeFeed(
+                recent: recent,
+                favourites: favourites,
+                now: now,
+                onRemove: _remove,
+                onSeeAll: _seeAll,
+                onBrowseFolders: widget.onBrowseFolders,
+              );
+            }
             final folded = ref.watch(favouritesFoldedProvider);
             final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
             return ListView(
@@ -105,7 +117,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   seeAllLabel: l10n.homeSeeAllRecent,
                 ),
                 if (recent.isEmpty)
-                  _EmptyRecent(onBrowseFolders: widget.onBrowseFolders)
+                  EmptyRecent(onBrowseFolders: widget.onBrowseFolders)
                 else
                   _RecentRow(documents: recent, now: now, onRemove: _remove),
                 if (favourites.isNotEmpty) ...[
@@ -125,7 +137,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     alignment: Alignment.topCenter,
                     child: folded
                         ? const SizedBox(width: double.infinity)
-                        : _CardRow(documents: favourites, now: now),
+                        : CardRow(documents: favourites, now: now),
                   ),
                 ],
                 _BlockHeading(title: l10n.homeTools),
@@ -198,8 +210,8 @@ class _BlockHeading extends StatelessWidget {
 }
 
 /// Before the first PDF: a quiet box waiting to be filled.
-class _EmptyRecent extends StatelessWidget {
-  const _EmptyRecent({required this.onBrowseFolders});
+class EmptyRecent extends StatelessWidget {
+  const EmptyRecent({super.key, required this.onBrowseFolders});
 
   final VoidCallback onBrowseFolders;
 
@@ -210,7 +222,10 @@ class _EmptyRecent extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
       child: CustomPaint(
-        painter: _DashedBorder(color: scheme.outlineVariant),
+        painter: _DashedBorder(
+          color: scheme.outlineVariant,
+          radius: PageWickDecor.of(context).cardRadius,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(Tokens.space6),
           child: Column(
@@ -234,11 +249,12 @@ class _EmptyRecent extends StatelessWidget {
   }
 }
 
-/// A 1px dashed outline with firm corners.
+/// A 1px dashed outline.
 class _DashedBorder extends CustomPainter {
-  const _DashedBorder({required this.color});
+  const _DashedBorder({required this.color, required this.radius});
 
   final Color color;
+  final double radius;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -250,7 +266,7 @@ class _DashedBorder extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(0.5),
-          const Radius.circular(Tokens.blotterRadius),
+          Radius.circular(radius),
         ),
       );
     const dash = 5.0;
@@ -263,7 +279,19 @@ class _DashedBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
+  bool shouldRepaint(_DashedBorder old) =>
+      old.color != color || old.radius != radius;
+}
+
+/// Which of [documents] is Continue reading: the newest whose file is still
+/// there, or -1. A missing one before it keeps its place as an ordinary
+/// card, marked.
+int continueIndex(WidgetRef ref, List<Document> documents) {
+  for (var i = 0; i < documents.length; i++) {
+    final exists = ref.watch(recentFileExistsProvider(documents[i].path));
+    if (exists.value != false) return i;
+  }
+  return -1;
 }
 
 /// Recent: Continue reading first, then the other cards, newest first.
@@ -281,19 +309,10 @@ class _RecentRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metrics = CardMetrics(context);
-    // The newest PDF whose file is still there; a missing one before it
-    // keeps its place as an ordinary card, marked.
-    var continueAt = -1;
-    for (var i = 0; i < documents.length; i++) {
-      final exists = ref.watch(recentFileExistsProvider(documents[i].path));
-      if (exists.value != false) {
-        continueAt = i;
-        break;
-      }
-    }
+    final continueAt = continueIndex(ref, documents);
     // From 150% text it's an ordinary card that says which page.
     if (metrics.largeText || continueAt < 0) {
-      return _CardRow(
+      return CardRow(
         documents: documents,
         now: now,
         onRemove: onRemove,
@@ -391,19 +410,26 @@ class _ContinueHeader extends SliverPersistentHeaderDelegate {
 }
 
 /// Favourites (and Recent at large text sizes): ordinary cards.
-class _CardRow extends StatelessWidget {
-  const _CardRow({
+class CardRow extends StatelessWidget {
+  const CardRow({
+    super.key,
     required this.documents,
     required this.now,
     this.onRemove,
     this.pageLineFor,
-  });
+    this.start = CardMetrics.edge,
+    bool? showProgress,
+  }) : showProgress = showProgress ?? onRemove != null;
 
   final List<Document> documents;
   final DateTime now;
 
   /// Null for Favourites, which have no progress line or Remove from Recent.
   final void Function(Document)? onRemove;
+  final bool showProgress;
+
+  /// Where the first card starts.
+  final double start;
 
   /// The card that shows "Page 48 of 212" (Continue reading, large text).
   final String? pageLineFor;
@@ -412,18 +438,17 @@ class _CardRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final metrics = CardMetrics(context);
     return _Row(
-      height: metrics.rowHeight(context, documents, progress: onRemove != null),
+      height: metrics.rowHeight(context, documents, progress: showProgress),
       snap: (offset) => (offset / metrics.step).roundToDouble() * metrics.step,
       slivers: [
-        const SliverPadding(
-          padding: EdgeInsetsDirectional.only(start: CardMetrics.edge),
-        ),
+        SliverPadding(padding: EdgeInsetsDirectional.only(start: start)),
         _cards(
           documents,
           metrics,
           now,
           onRemove: onRemove,
           pageLineFor: pageLineFor,
+          showProgress: showProgress,
         ),
         const SliverPadding(
           padding: EdgeInsetsDirectional.only(
@@ -441,6 +466,7 @@ Widget _cards(
   DateTime now, {
   void Function(Document)? onRemove,
   String? pageLineFor,
+  bool showProgress = true,
 }) => SliverList.builder(
   itemCount: documents.length,
   itemBuilder: (context, i) => Padding(
@@ -452,7 +478,7 @@ Widget _cards(
         document: documents[i],
         metrics: metrics,
         now: now,
-        showProgress: onRemove != null,
+        showProgress: showProgress,
         pageLine: documents[i].hash == pageLineFor,
         onRemove: onRemove,
       ),

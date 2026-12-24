@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/action_message.dart';
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/shape_badge.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
@@ -11,6 +15,7 @@ import '../reader/page_export.dart' show sharePdfs;
 import '../tools/tool_bar.dart';
 import 'all_pdfs.dart' show allPdfsProvider;
 import 'folder_listing.dart' show folderContentsProvider;
+import 'folder_view.dart' show formatBytes;
 import 'library_repository.dart';
 import 'move_to_screen.dart';
 import 'pdf_mover.dart';
@@ -29,6 +34,10 @@ class PdfSelection extends Notifier<List<PdfFileInfo>> {
             if (picked != pdf) picked,
         ]
       : [...state, pdf];
+
+  /// Picks all of [pdfs] too, after those already picked.
+  void addAll(Iterable<PdfFileInfo> pdfs) =>
+      state = {...state, ...pdfs}.toList();
 
   void clear() => state = const [];
 }
@@ -55,7 +64,8 @@ void tapPdf(WidgetRef ref, PdfFileInfo pdf, {required VoidCallback open}) {
 void holdPdf(WidgetRef ref, PdfFileInfo pdf) =>
     ref.read(pdfSelectionProvider.notifier).toggle(pdf);
 
-/// Covers a selected PDF's first page: `primary`, with a check.
+/// Covers a selected PDF's first page: `primary`, with a check. Where bars
+/// float, only the check on its shape, as the row or card changes colour.
 class SelectedCover extends StatelessWidget {
   const SelectedCover({super.key, required this.radius});
 
@@ -63,6 +73,15 @@ class SelectedCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PageWickDecor.of(context).floatingBars) {
+      return const Center(
+        child: ShapeBadge(
+          icon: Icons.check,
+          shape: BadgeShape.bright,
+          size: 32,
+        ),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -72,6 +91,56 @@ class SelectedCover extends StatelessWidget {
       child: Center(child: Icon(Icons.check, color: scheme.onPrimary)),
     );
   }
+}
+
+/// The top of the screen while selecting, where bars float: Stop selecting,
+/// how many PDFs are selected and how big they are, and Select all, which
+/// picks what [all] gives.
+AppBar selectionAppBar(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<PdfFileInfo> Function() all,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final theme = Theme.of(context);
+  final selected = ref.watch(pdfSelectionProvider);
+  final selection = ref.read(pdfSelectionProvider.notifier);
+  final size = selected.fold(0, (sum, pdf) => sum + pdf.sizeBytes);
+  return largeAppBar(
+    context,
+    leading: IconButton(
+      icon: const Icon(Icons.close),
+      tooltip: l10n.allPdfsStopSelecting,
+      onPressed: selection.clear,
+    ),
+    title: Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.allPdfsSelectedCount(selected.length),
+            style: largeTitleStyle(context, small: true),
+          ),
+          Text(
+            l10n.selectionSize(formatBytes(size)),
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 13,
+              height: 16 / 13,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      IconButton(
+        icon: const Icon(Icons.select_all),
+        tooltip: l10n.toolsSelectAll,
+        onPressed: () => selection.addAll(all()),
+      ),
+    ],
+  );
 }
 
 /// Takes the tab bar's place while selecting (All PDFs, Folders, inside a
@@ -89,35 +158,50 @@ class SelectionBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(pdfSelectionProvider);
     final selection = ref.read(pdfSelectionProvider.notifier);
+    final actions = [
+      BarAction(
+        icon: Icons.library_add_outlined,
+        label: l10n.allPdfsCombine,
+        // Dimmed until there are two, and says why when tapped.
+        disabledReason: selected.length < 2
+            ? l10n.allPdfsCombineNeedsTwo
+            : null,
+        onTap: () => _combine(context, ref, selected),
+      ),
+      BarAction(
+        icon: Icons.share_outlined,
+        label: l10n.allPdfsShare,
+        onTap: () => _share(context, ref, selected),
+      ),
+      BarAction(
+        icon: Icons.drive_file_move_outline,
+        label: l10n.allPdfsMove,
+        onTap: () => _move(context, ref, selected),
+      ),
+      BarAction(
+        icon: Icons.delete_outline,
+        label: l10n.allPdfsDelete,
+        onTap: () => _delete(context, ref, selected),
+      ),
+    ];
+    if (PageWickDecor.of(context).floatingBars) {
+      return FloatingDock(
+        label: l10n.selectionToolsLabel,
+        tools: [
+          for (final action in actions)
+            DockTool(
+              icon: Icon(action.icon),
+              label: action.label,
+              offReason: action.disabledReason,
+              onPressed: action.onTap,
+            ),
+        ],
+      );
+    }
     return SelectionActionsBar(
       count: selected.length,
       onStop: selection.clear,
-      actions: [
-        BarAction(
-          icon: Icons.library_add_outlined,
-          label: l10n.allPdfsCombine,
-          // Dimmed until there are two, and says why when tapped.
-          disabledReason: selected.length < 2
-              ? l10n.allPdfsCombineNeedsTwo
-              : null,
-          onTap: () => _combine(context, ref, selected),
-        ),
-        BarAction(
-          icon: Icons.share_outlined,
-          label: l10n.allPdfsShare,
-          onTap: () => _share(context, ref, selected),
-        ),
-        BarAction(
-          icon: Icons.drive_file_move_outline,
-          label: l10n.allPdfsMove,
-          onTap: () => _move(context, ref, selected),
-        ),
-        BarAction(
-          icon: Icons.delete_outline,
-          label: l10n.allPdfsDelete,
-          onTap: () => _delete(context, ref, selected),
-        ),
-      ],
+      actions: actions,
     );
   }
 

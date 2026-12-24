@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/features/annotations/annotation_history.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
@@ -17,6 +19,7 @@ import 'package:pagewick/features/forms/form_sheets.dart';
 import 'package:pagewick/features/forms/type_on_page_bar.dart';
 import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
+import 'package:pagewick/features/library/folders_tab.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
 import 'package:pagewick/features/new_pdf/page_setup.dart';
 import 'package:pagewick/features/new_pdf/photos_to_pdf_screen.dart';
@@ -182,6 +185,12 @@ void _push(WidgetTester tester, Widget screen) =>
         .push(MaterialPageRoute<void>(builder: (_) => screen));
 
 /// Settings, then one of its rows.
+/// Taps a library tab. Where bars float, only the one that's on shows its
+/// name.
+Future<void> _tapTab(WidgetTester tester, String name) => tester.tap(
+  find.text(name).evaluate().isEmpty ? find.byTooltip(name) : find.text(name),
+);
+
 Future<void> _openSetting(WidgetTester tester, String name) async {
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
@@ -213,12 +222,12 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'All PDFs': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
   },
   // The selection bar in the tabs' place, a selected row.
   'All PDFs, selecting': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
     await _reveal(tester, first);
@@ -227,7 +236,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
   },
   // Move's folders: a tree with arrows, one greyed.
   'Move to': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
     await _reveal(tester, first);
@@ -237,14 +246,14 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'All PDFs, as a grid': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Show as grid'));
     await tester.pumpAndSettle();
   },
   // With a heading per letter and the letter rail.
   'All PDFs, by name': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Sort'));
     await tester.pumpAndSettle();
@@ -252,19 +261,30 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'Folders': (tester) async {
-    await tester.tap(find.text('Folders'));
+    await _tapTab(tester, 'Folders');
     await tester.pumpAndSettle();
   },
   // Pinned, then All folders.
   'Folders, one pinned': (tester) async {
-    await tester.tap(find.text('Folders'));
+    await _tapTab(tester, 'Folders');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Pin Download'));
+    final pin = find.byTooltip('Pin Download');
+    if (pin.evaluate().isNotEmpty) {
+      await tester.tap(pin);
+    } else {
+      // Where bars float, the pin is inside the folder.
+      await _reveal(tester, find.text('Download'));
+      await tester.tap(find.text('Download'));
+      await tester.pumpAndSettle();
+      await tester.tap(pin);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+    }
     await tester.pumpAndSettle();
   },
   // The phone's storage, with every folder.
   'Storage': (tester) async {
-    await tester.tap(find.text('Folders'));
+    await _tapTab(tester, 'Folders');
     await tester.pumpAndSettle();
     final storage = find.text('Storage');
     await tester.ensureVisible(storage);
@@ -273,7 +293,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'a folder': (tester) async {
-    await tester.tap(find.text('Folders'));
+    await _tapTab(tester, 'Folders');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Download'));
     await tester.pumpAndSettle();
@@ -323,7 +343,7 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     await tester.pumpAndSettle();
   },
   'All PDFs, no favourites': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Favourites'));
     await tester.pumpAndSettle();
@@ -651,7 +671,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
   'the New PDF menu': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('New PDF'));
     await tester.pumpAndSettle();
@@ -665,7 +685,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
   },
   "a card's menu": (tester) async {
     await tester.longPress(
-      find.bySemanticsLabel(RegExp('^Cookbook.pdf')).first,
+      find.bySemanticsLabel(RegExp('^(Continue reading )?Cookbook.pdf')).first,
     );
     await tester.pumpAndSettle();
   },
@@ -676,7 +696,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await _openTool(tester, 'Recognise text');
   },
   'the question before deleting PDFs': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     final first = find.textContaining('Quarterly report');
     await _reveal(tester, first);
@@ -686,7 +706,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
   'the sort menu': (tester) async {
-    await tester.tap(find.text('All PDFs'));
+    await _tapTab(tester, 'All PDFs');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Sort'));
     await tester.pumpAndSettle();
@@ -817,7 +837,7 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
   final list = find
       .descendant(
         of: find.byWidgetPredicate(
-          (w) => w is AllPdfsTab || w is FolderBrowserScreen,
+          (w) => w is AllPdfsTab || w is FoldersTab || w is FolderBrowserScreen,
         ),
         matching: find.byWidgetPredicate(
           (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
@@ -831,7 +851,7 @@ Future<void> _reveal(WidgetTester tester, Finder target) async {
 
 /// Folders → Download.
 Future<void> _openDownload(WidgetTester tester) async {
-  await tester.tap(find.text('Folders'));
+  await _tapTab(tester, 'Folders');
   await tester.pumpAndSettle();
   final download = find.text('Download');
   await tester.ensureVisible(download.first);
@@ -972,10 +992,20 @@ Future<void> _throughList(
 /// ignores the list's clipping, so a line half under the top bar is weighed
 /// against the bar's colour, and passes or fails by a pixel or two of
 /// scrolling (it failed only on the CI runner when the blotter bars turned
-/// paper). On a real screen the hidden half isn't there to read.
+/// paper). On a real screen the hidden half isn't there to read. A dock
+/// floating over the list ends it, in the same way.
 Future<void> _clearEdges(WidgetTester tester, Finder list) async {
   final position = tester.state<ScrollableState>(list).position;
-  final edges = tester.getRect(list);
+  final whole = tester.getRect(list);
+  final docks = find.byType(FloatingDock);
+  final edges = docks.evaluate().isEmpty
+      ? whole
+      : Rect.fromLTRB(
+          whole.left,
+          whole.top,
+          whole.right,
+          math.min(whole.bottom, tester.getRect(docks.last).top),
+        );
   // For each text, the scroll distances at which it would cross an edge.
   final top = <(double, double)>[];
   final bottom = <(double, double)>[];
@@ -1022,7 +1052,7 @@ void main() {
         scrolls ? _throughList(tester, body) : body();
 
     group(name, () {
-      for (final style in ['blotter', 'material']) {
+      for (final style in ['blotter', 'material', 'expressive']) {
         for (final theme in ['light', 'dark', 'black']) {
           testWidgets('$style $theme: labels, 48 dp targets, contrast', (
             tester,
@@ -1052,9 +1082,16 @@ void main() {
         }
       }
 
-      for (final screen in [phone, phoneLandscape, tablet, tabletLandscape]) {
-        testWidgets('fits at 200% text on a ${screen.name}', (tester) async {
-          await _start(tester, screen: screen, textScale: 2);
+      for (final (style, screen) in [
+        for (final screen in [phone, phoneLandscape, tablet, tabletLandscape])
+          ('blotter', screen),
+        // The layout with floating bars.
+        for (final screen in [phone, phoneLandscape]) ('expressive', screen),
+      ]) {
+        testWidgets('$style: fits at 200% text on a ${screen.name}', (
+          tester,
+        ) async {
+          await _start(tester, screen: screen, textScale: 2, style: style);
           await open(tester);
           await check(tester, () async {
             expect(tester.takeException(), isNull);

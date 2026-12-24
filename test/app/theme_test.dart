@@ -15,7 +15,8 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  // Desk blotter in every leather, then Material in every colour and scheme.
+  // Desk blotter in every leather, Material in every colour and scheme, then
+  // Expressive.
   final looks = {
     for (final leather in Leather.values)
       'blotter ${leather.name}': (Brightness b, bool black) =>
@@ -30,6 +31,8 @@ void main() {
               scheme: scheme,
               black: black,
             ),
+    'expressive': (Brightness b, bool black) =>
+        buildTheme(AppStyle.expressive, b, black: black),
   };
   for (final MapEntry(key: name, value: build) in looks.entries) {
     for (final (mode, brightness, black) in [
@@ -59,6 +62,10 @@ void main() {
           expect(contrast(scheme.onPrimary, scheme.primary), greaterThan(4.5));
           expect(
             contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
+            greaterThan(4.5),
+          );
+          expect(
+            contrast(scheme.onTertiaryContainer, scheme.tertiaryContainer),
             greaterThan(4.5),
           );
           expect(contrast(scheme.error, scheme.surface), greaterThan(4.5));
@@ -104,6 +111,14 @@ void main() {
           expect(contrast(decor.onBarMark, decor.barMark), greaterThan(4.5));
           expect(contrast(decor.railTab, Colors.white), greaterThan(3));
           expect(contrast(decor.railGrip, decor.railTab), greaterThan(3));
+        });
+
+        test('dock tools and icon badges meet the contrast targets', () {
+          expect(
+            contrast(decor.onBarChosen, decor.barChosen),
+            greaterThan(4.5),
+          );
+          expect(contrast(decor.onBadge, decor.badge), greaterThan(4.5));
         });
 
         // The outline round a selected mark, or the line either side of it.
@@ -171,12 +186,40 @@ void main() {
   // of them names would fade through see-through.
   test('a sheet stays solid while the style changes', () {
     for (final brightness in Brightness.values) {
-      final halfway = ThemeData.lerp(
-        buildTheme(AppStyle.blotter, brightness),
-        buildTheme(AppStyle.material, brightness),
-        0.5,
-      );
-      expect(halfway.bottomSheetTheme.backgroundColor!.a, 1);
+      for (final from in AppStyle.values) {
+        for (final to in AppStyle.values) {
+          final halfway = ThemeData.lerp(
+            buildTheme(from, brightness),
+            buildTheme(to, brightness),
+            0.5,
+          );
+          expect(halfway.bottomSheetTheme.backgroundColor!.a, 1);
+        }
+      }
+    }
+  });
+
+  test('Expressive: green, honey on the bars, bold names, big corners', () {
+    for (final (brightness, palette) in [
+      (Brightness.light, ExpressivePalette.greenLight),
+      (Brightness.dark, ExpressivePalette.greenDark),
+    ]) {
+      final theme = buildTheme(AppStyle.expressive, brightness);
+      final decor = theme.extension<PageWickDecor>()!;
+      expect(theme.colorScheme.primary, palette.primary);
+      expect(decor.barMark, palette.honey);
+      expect(decor.documentTitle.fontFamily, Tokens.materialFont);
+      expect(decor.documentTitle.fontWeight, FontWeight.w700);
+      expect(theme.textTheme.titleLarge!.fontWeight, FontWeight.w700);
+      expect(decor.cardRadius, Tokens.expressiveRadius);
+    }
+    // The other two styles keep the corners they had.
+    for (final style in [AppStyle.blotter, AppStyle.material]) {
+      final decor = buildTheme(
+        style,
+        Brightness.light,
+      ).extension<PageWickDecor>()!;
+      expect(decor.cardRadius, Tokens.blotterRadius);
     }
   });
 

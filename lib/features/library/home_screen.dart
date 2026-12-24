@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/large_app_bar.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
@@ -11,7 +14,9 @@ import 'all_pdfs.dart';
 import 'folder_view.dart';
 import 'folders_tab.dart';
 import 'home_tab.dart';
+import 'library_dock.dart';
 import 'library_tab_bar.dart';
+import 'new_pdf_menu.dart';
 import 'pdf_selection.dart';
 import 'recent_list.dart';
 import 'storage_access.dart';
@@ -71,10 +76,98 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return false;
   }
 
+  void _openSettings() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+
+  /// The top where bars float: the tab's name, or how many are selected.
+  PreferredSizeWidget _largeTop(AppLocalizations l10n, bool selecting) {
+    if (selecting) {
+      return selectionAppBar(
+        context,
+        ref,
+        all: () => _tab == _allPdfsTab ? shownPdfs(ref) : loosePdfs(ref),
+      );
+    }
+    // On a short screen the search field is the top of All PDFs.
+    if (_tab == _allPdfsTab && isShortScreen(context)) {
+      return AppBar(toolbarHeight: 0);
+    }
+    final settings = IconButton(
+      icon: const Icon(Icons.settings_outlined),
+      tooltip: l10n.settingsTooltip,
+      onPressed: _openSettings,
+    );
+    return largeAppBar(
+      context,
+      title: Text(switch (_tab) {
+        _homeTab => l10n.appTitle,
+        _allPdfsTab => l10n.tabAllPdfs,
+        _ => l10n.tabFolders,
+      }),
+      actions: switch (_tab) {
+        _homeTab => [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: l10n.searchTooltip,
+            onPressed: _search,
+          ),
+          settings,
+        ],
+        _allPdfsTab => const [AllPdfsSortButton(), PdfViewSwitch()],
+        _ => [const SortButton(), settings],
+      },
+    );
+  }
+
+  /// The New PDF menu where bars float, over the same dock.
+  Future<void> _newPdf(List<LibraryTab> tabs) async {
+    _searchFocus.unfocus();
+    final choice = await showNewPdfMenu(
+      context,
+      canScan: ref.read(scannerAvailableProvider).value ?? false,
+      dock: (context) => LibraryDock(
+        tabs: tabs,
+        selected: _tab,
+        onSelected: (tab) {
+          Navigator.of(context).pop();
+          _show(tab);
+        },
+        button: MainButton(
+          icon: Icons.close,
+          label: AppLocalizations.of(context).newPdfClose,
+          round: true,
+          quiet: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+    if (choice != null && mounted) _startNewPdf(context, ref, choice);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final floating = PageWickDecor.of(context).floatingBars;
+    // Known by the time the menu asks.
+    if (floating) ref.watch(scannerAvailableProvider);
+    final tabs = [
+      LibraryTab(
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home,
+        label: l10n.tabHome,
+      ),
+      LibraryTab(
+        icon: Icons.picture_as_pdf_outlined,
+        selectedIcon: Icons.picture_as_pdf,
+        label: l10n.tabAllPdfs,
+      ),
+      LibraryTab(
+        icon: Icons.folder_outlined,
+        selectedIcon: Icons.folder,
+        label: l10n.tabFolders,
+      ),
+    ];
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final fade = still ? Duration.zero : const Duration(milliseconds: 200);
     final onHome = _tab == _homeTab;
@@ -104,54 +197,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (!didPop) ref.read(pdfSelectionProvider.notifier).clear();
       },
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: toolbarHeight,
-          title: AnimatedSwitcher(
-            duration: fade,
-            child: onHome
-                ? const _HomeTitle(key: ValueKey('home'))
-                : Text(l10n.appTitle, key: const ValueKey('plain')),
-          ),
-          actions: [
-            AnimatedSwitcher(
-              duration: fade,
-              child: Row(
-                key: ValueKey(_tab),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (onHome)
-                    IconButton(
-                      icon: const Icon(Icons.search),
-                      tooltip: l10n.searchTooltip,
-                      onPressed: _search,
+        extendBody: floating,
+        appBar: floating
+            ? _largeTop(l10n, selecting)
+            : AppBar(
+                toolbarHeight: toolbarHeight,
+                title: AnimatedSwitcher(
+                  duration: fade,
+                  child: onHome
+                      ? const _HomeTitle(key: ValueKey('home'))
+                      : Text(l10n.appTitle, key: const ValueKey('plain')),
+                ),
+                actions: [
+                  AnimatedSwitcher(
+                    duration: fade,
+                    child: Row(
+                      key: ValueKey(_tab),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (onHome)
+                          IconButton(
+                            icon: const Icon(Icons.search),
+                            tooltip: l10n.searchTooltip,
+                            onPressed: _search,
+                          ),
+                        if (_tab == _foldersTab) const SortButton(),
+                        if (!onHome) const _NewPdfButton(),
+                      ],
                     ),
-                  if (_tab == _foldersTab) const SortButton(),
-                  if (!onHome) const _NewPdfButton(),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.settings_outlined),
+                    tooltip: l10n.settingsTooltip,
+                    onPressed: _openSettings,
+                  ),
                 ],
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
+                  child: ValueListenableBuilder(
+                    valueListenable: _scrolled[_tab],
+                    builder: (context, scrolled, _) => AnimatedContainer(
+                      duration: fade,
+                      height: 1,
+                      color: scrolled
+                          ? theme.colorScheme.outlineVariant
+                          : theme.colorScheme.outlineVariant.withValues(
+                              alpha: 0,
+                            ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: l10n.settingsTooltip,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              ),
-            ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: ValueListenableBuilder(
-              valueListenable: _scrolled[_tab],
-              builder: (context, scrolled, _) => AnimatedContainer(
-                duration: fade,
-                height: 1,
-                color: scrolled
-                    ? theme.colorScheme.outlineVariant
-                    : theme.colorScheme.outlineVariant.withValues(alpha: 0),
-              ),
-            ),
-          ),
-        ),
         body: Column(
           children: [
             const UpdateArea(),
@@ -174,27 +270,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           duration: fade,
           child: selecting
               ? const SelectionBar(key: ValueKey('selecting'))
+              : floating
+              ? LibraryDock(
+                  key: const ValueKey('tabs'),
+                  tabs: tabs,
+                  selected: _tab,
+                  onSelected: _show,
+                  button: MainButton(
+                    icon: Icons.add,
+                    label: l10n.newPdfTooltip,
+                    onPressed: () => _newPdf(tabs),
+                  ),
+                )
               : LibraryTabBar(
                   key: const ValueKey('tabs'),
                   selected: _tab,
                   onSelected: _show,
-                  tabs: [
-                    LibraryTab(
-                      icon: Icons.home_outlined,
-                      selectedIcon: Icons.home,
-                      label: l10n.tabHome,
-                    ),
-                    LibraryTab(
-                      icon: Icons.picture_as_pdf_outlined,
-                      selectedIcon: Icons.picture_as_pdf,
-                      label: l10n.tabAllPdfs,
-                    ),
-                    LibraryTab(
-                      icon: Icons.folder_outlined,
-                      selectedIcon: Icons.folder,
-                      label: l10n.tabFolders,
-                    ),
-                  ],
+                  tabs: tabs,
                 ),
         ),
       ),
@@ -253,21 +345,15 @@ class _NewPdfButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final canScan = ref.watch(scannerAvailableProvider).value ?? false;
-    return PopupMenuButton<_NewPdf>(
+    return PopupMenuButton<NewPdf>(
       icon: const Icon(Icons.note_add_outlined),
       tooltip: l10n.newPdfTooltip,
-      onSelected: (choice) => switch (choice) {
-        _NewPdf.scan => startPhotosToPdf(context, ref, scan: true),
-        _NewPdf.photos => startPhotosToPdf(context, ref),
-        _NewPdf.combine => Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const CombineScreen())),
-      },
+      onSelected: (choice) => _startNewPdf(context, ref, choice),
       itemBuilder: (_) => [
         // Only with Google Play services (PLAN.md, rule 10).
         if (canScan)
           PopupMenuItem(
-            value: _NewPdf.scan,
+            value: NewPdf.scan,
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.document_scanner_outlined),
@@ -275,7 +361,7 @@ class _NewPdfButton extends ConsumerWidget {
             ),
           ),
         PopupMenuItem(
-          value: _NewPdf.photos,
+          value: NewPdf.photos,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.photo_library_outlined),
@@ -283,7 +369,7 @@ class _NewPdfButton extends ConsumerWidget {
           ),
         ),
         PopupMenuItem(
-          value: _NewPdf.combine,
+          value: NewPdf.combine,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.library_add_outlined),
@@ -295,5 +381,11 @@ class _NewPdfButton extends ConsumerWidget {
   }
 }
 
-/// The ways to make a new PDF, in the New PDF menu.
-enum _NewPdf { scan, photos, combine }
+void _startNewPdf(BuildContext context, WidgetRef ref, NewPdf way) =>
+    switch (way) {
+      NewPdf.scan => startPhotosToPdf(context, ref, scan: true),
+      NewPdf.photos => startPhotosToPdf(context, ref),
+      NewPdf.combine => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const CombineScreen())),
+    };

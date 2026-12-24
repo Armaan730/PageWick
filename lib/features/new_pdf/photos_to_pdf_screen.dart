@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/scanner_service.dart';
@@ -599,7 +600,9 @@ class _OptionsRow extends StatelessWidget {
       color: colours.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         side: BorderSide(color: colours.outlineVariant),
-        borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+        borderRadius: BorderRadius.circular(
+          PageWickDecor.of(context).cardRadius,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: MergeSemantics(

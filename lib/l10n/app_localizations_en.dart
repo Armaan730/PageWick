@@ -1132,6 +1132,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get styleMaterial => 'Material';
 
   @override
+  String get styleExpressive => 'Expressive';
+
+  @override
   String get leatherLabel => 'Leather';
 
   @override
@@ -2705,4 +2708,116 @@ class AppLocalizationsEn extends AppLocalizations {
   String formTextLabel(String text, int page) {
     return '$text, on page $page';
   }
+
+  @override
+  String get libraryTabsLabel => 'Library';
+
+  @override
+  String get newPdfClose => 'Close the New PDF menu';
+
+  @override
+  String get newPdfScanDetail => 'Finds the page edges for you';
+
+  @override
+  String get newPdfPhotosDetail => 'Each photo becomes a page';
+
+  @override
+  String get newPdfCombineDetail => 'Several files into one';
+
+  @override
+  String allPdfsSearchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Search $count PDFs by name',
+      one: 'Search 1 PDF by name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeNoOtherRecent => 'Other PDFs you open will appear here.';
+
+  @override
+  String selectionSize(String size) {
+    return '$size in all';
+  }
+
+  @override
+  String get selectionToolsLabel => 'Selected PDFs';
+
+  @override
+  String pdfCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs',
+      one: '1 PDF',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readerToolsLabel => 'Reading';
+
+  @override
+  String get drawToolsLabel => 'Drawing tools';
+
+  @override
+  String get textToolsLabel => 'Selected text';
+
+  @override
+  String get matchesLabel => 'Matches';
+
+  @override
+  String get dockColour => 'Colour';
+
+  @override
+  String get dockStrike => 'Strike';
+
+  @override
+  String get dockMore => 'More';
+
+  @override
+  String get dockPrevious => 'Previous';
+
+  @override
+  String get dockNext => 'Next';
+
+  @override
+  String searchPosition(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String searchPositionMore(int current, int total) {
+    return '$current of $total+';
+  }
+
+  @override
+  String searchOnPage(int page) {
+    return 'on page $page';
+  }
+
+  @override
+  String drawOnPage(int page) {
+    return 'Draw on page $page';
+  }
+
+  @override
+  String get contentsHere => 'You\'re on this page';
+
+  @override
+  String contentsHereLater(int page) {
+    return 'You\'re on page $page';
+  }
+
+  @override
+  String get menuPageImage => 'Page as image';
+
+  @override
+  String get menuAnnotatedCopy => 'Copy with annotations';
+
+  @override
+  String get menuSearchableCopy => 'Searchable copy';
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
@@ -48,18 +49,26 @@ class PdfFirstPage extends ConsumerWidget {
 /// as tall as the tallest can be (a progress line and two lines of name),
 /// so the grid can say where any card is without building the ones above.
 class GridMetrics {
-  GridMetrics({required double width, required TextScaler scaler}) {
+  GridMetrics({
+    required double width,
+    required TextScaler scaler,
+    required this.progress,
+  }) {
     columns = math.max(3, ((width + gap) / (maxCard + gap)).floor());
     cardWidth = (width - gap * (columns - 1)) / columns;
     line = scaler.scale(12) * 16 / 12;
-    cardHeight = (cardWidth * 1.414 + _progressGap + 3 + _nameGap + 3 * line)
-        .ceilToDouble();
+    cardHeight =
+        (cardWidth * 1.414 + _progressGap + progress + _nameGap + 3 * line)
+            .ceilToDouble();
   }
 
   static const gap = Tokens.space2;
   static const maxCard = 160.0;
   static const _progressGap = Tokens.space2;
   static const _nameGap = 6.0;
+
+  /// How thick the progress line is ([CardProgress.heightIn]).
+  final double progress;
 
   late final int columns;
   late final double cardWidth;
@@ -156,7 +165,24 @@ class PdfGridCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Stack(
+              clipBehavior: Clip.none,
               children: [
+                // Selected, where bars float: the card's page lies on green.
+                if (selected && decor.floatingBars)
+                  Positioned.fill(
+                    left: -4,
+                    top: -4,
+                    right: -4,
+                    bottom: -4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(
+                          decor.cardRadius + 4,
+                        ),
+                      ),
+                    ),
+                  ),
                 PdfFirstPage(
                   pdf: pdf,
                   saved: document?.thumbPath,
@@ -165,32 +191,40 @@ class PdfGridCard extends ConsumerWidget {
                 ),
                 if (selected)
                   Positioned.fill(
-                    child: SelectedCover(radius: Tokens.blotterRadius),
+                    child: SelectedCover(
+                      radius: PageWickDecor.of(context).cardRadius,
+                    ),
                   ),
                 // Stars hide while selecting.
                 if (favourite && !selecting)
                   PositionedDirectional(
                     top: Tokens.space1,
                     end: Tokens.space1,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerLowest,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.star,
-                        size: 14,
-                        color: decor.progressFill,
-                      ),
-                    ),
+                    child: decor.floatingBars
+                        ? const ShapeBadge(
+                            icon: Icons.star,
+                            shape: BadgeShape.bright,
+                            size: 28,
+                          )
+                        : Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerLowest,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.star,
+                              size: 14,
+                              color: decor.progressFill,
+                            ),
+                          ),
                   ),
               ],
             ),
             const SizedBox(height: GridMetrics._progressGap),
             SizedBox(
-              height: 3,
+              height: metrics.progress,
               child: document != null && pages > 0
                   ? CardProgress(document: document)
                   : null,

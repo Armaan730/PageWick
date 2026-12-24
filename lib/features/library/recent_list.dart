@@ -477,20 +477,22 @@ enum _MissingChoice { remove, locate }
 /// A first-page picture in a list row (40 × 56), or a PDF icon until there
 /// is one.
 class ListThumbnail extends StatelessWidget {
-  const ListThumbnail({super.key, required this.path, this.faded = false});
+  const ListThumbnail({
+    super.key,
+    required this.path,
+    this.faded = false,
+    this.size = const Size(40, 56),
+  });
 
   final String? path;
   final bool faded;
-
-  static const _width = 40.0;
-  static const _height = 56.0;
+  final Size size;
 
   @override
   Widget build(BuildContext context) {
     final path = this.path;
-    final icon = SizedBox(
-      width: _width,
-      height: _height,
+    final icon = SizedBox.fromSize(
+      size: size,
       child: Icon(
         Icons.picture_as_pdf_outlined,
         color: Theme.of(context).colorScheme.outline,
@@ -502,8 +504,8 @@ class ListThumbnail extends StatelessWidget {
     return Opacity(
       opacity: faded ? 0.4 : 1,
       child: Container(
-        width: _width,
-        height: _height,
+        width: size.width,
+        height: size.height,
         foregroundDecoration: BoxDecoration(
           borderRadius: radius,
           border: Border.all(color: decor.thumbnailBorder),
