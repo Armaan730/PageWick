@@ -106,21 +106,19 @@ void main() {
       await _find(tester, find.widgetWithText(TextField, 'Search in document')),
       'Line 20 of sample text on page 99.',
     );
-    await _find(tester, find.text('99 / 120'));
+    await _find(tester, find.text('1 of 1'));
+    // The search bar covers the page counter until it closes.
     await tester.tap(find.byTooltip('Close search'));
+    await _find(tester, find.text('99 / 120'));
 
     // Back to page 42 from the Bookmarks tab.
-    await tester.tap(
-      await _find(tester, find.byTooltip('Contents and bookmarks')),
-    );
+    await tester.tap(await _find(tester, find.text('Contents')));
     await tester.tap(await _find(tester, find.text('Bookmarks')));
     await tester.tap(await _find(tester, find.text('Page 42')));
     await _find(tester, find.text('42 / 120'));
 
     // Jump to "Part 3: Reference" (page 77) from the contents.
-    await tester.tap(
-      await _find(tester, find.byTooltip('Contents and bookmarks')),
-    );
+    await tester.tap(await _find(tester, find.text('Contents')));
     await tester.tap(await _find(tester, find.text('Part 3: Reference')));
     await _find(tester, find.text('77 / 120'));
 

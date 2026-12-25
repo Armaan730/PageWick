@@ -152,6 +152,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.5** | A new library: Home with Recent and Tools, All PDFs with first pages, filters and a grid, Folders with pins; select several PDFs to combine, share, move or delete | ✅ Released |
 | **v1.6** | New screens for the page tools; five leathers, six Material colours and black backgrounds; more page colours; a simpler Settings and reader menu | ✅ Released |
 | **v1.7** | Fill in forms, sign PDFs, and recognise text in PDFs that mix typed and scanned pages | ✅ Released |
+| **v1.8** | A new look: the *Expressive* style in seven colours, floating bars in the library and the reader, and new layouts throughout | ✅ Released |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).

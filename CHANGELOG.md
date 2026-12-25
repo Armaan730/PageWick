@@ -2,13 +2,13 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.8.0 (2026-12-25)
 
 ### A new look
 - PageWick has a new style, *Expressive*: bold headings, big round corners and three colours that go together, in light, dark and black. Choose from Green, Oxblood, Navy, Walnut, Teal, Dusk and Black in Settings → Style.
 - It takes the place of *Desk blotter*. If you had a leather, you get the colour of the same name. *Material* stays, with its colours and schemes, and has the new layout too.
 - Home, All PDFs and Folders have a new layout: the tabs float over the list with a New PDF button beside them, titles are large, and rows and folders are cards.
-- The reader has floating bars too: tools with their names at the bottom, the page showing between the buttons, and the page colours, pen colours and text tools right where you use them. Contents shows the section you're in, and search has *Previous* and *Next* at the bottom.
+- The reader has floating bars too: tools with their names at the bottom, the page showing between the buttons, and the page colours, pen colours and text tools right where you use them. Contents opens at the section you're in, and search has *Previous* and *Next* at the bottom.
 - *Sign* and *Fill in form* have floating bars as well: *Signature*, *Initials* and *Date* are one tap away, and a form shows how much is filled in, with *Previous* and *Next* to go from field to field.
 - *Organise pages*, *Extract or split*, *Combine PDFs* and *New PDF* have large pages on cards and floating bars. *Extract or split* shows its three ways side by side, and its button says how many PDFs or pages you'll get.
 - Settings has larger rows with an icon each, and its sheets leave the screen bright, so you see a choice at once.
@@ -19,7 +19,6 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - With the phone on its side and the keyboard up, you can see what you type in *Go to page*, the password dialog and notes.
 - Pressing Back while PDFs are being deleted no longer leaves them in the list.
 - Moving PDFs to or from an SD card shows how far it is.
-- Contents opens at the section you're reading.
 - First pages on Home, All PDFs and Folders are sharper. All PDFs draws them again the first time, and a PDF you've opened before gets its sharper picture when you next open it.
 - In the Material style, the scheme *Expressive* is now called *Playful*, so it isn't mistaken for the style.
 - With very large text, Home's cards and tools now get the room they need, instead of breaking names in the middle of a word.
@@ -33,15 +32,11 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - When only some PDFs could be moved to the trash, PageWick says how many. A PDF that can't be taken off its SD card is no longer left in both places by *Move*.
 - Restoring an earlier version of a deleted PDF no longer lists it twice in Recent, and a PDF renamed since keeps its new name.
 - A PDF put back from the trash and starred again no longer shows as missing in Favourites.
-- In dark mode, Home's *Continue reading* card shows its button and progress in every Material scheme.
-- Selected text on a tablet has its tools next to it, not in the middle of the screen.
 - *Search* in a scanned PDF says there's no text yet without cutting the words off, also on small phones.
 - With the phone on its side, the field you're filling in stays clear of the buttons at the top, and lists keep clear of the camera and Android's buttons.
-- In a small split-screen window, the pen's colours and widths fit, and on small phones the names of the page colours aren't broken in two.
 - The card that shows how far text recognition has got no longer covers things while you sign, fill in a form or draw.
 - If Android closes PageWick in the middle of a long *Move*, the PDFs already moved keep their place in Recent, their star, bookmarks and notes.
 - *Organise pages* no longer saves over a PDF that was changed after you opened it. It says so, and leaves the file alone.
-- A PDF comes on screen a little sooner after you tap it.
 - A PDF without any pages is reported as damaged, and two PDFs being saved at the same time no longer get in each other's way.
 
 ## 1.7.0 (2026-12-23)
