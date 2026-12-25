@@ -9,6 +9,7 @@ import '../../features/library/recent_list.dart' show hashFileProvider;
 import '../pdf/pdf_service.dart';
 import '../platform/document_source.dart';
 import '../storage/app_storage.dart';
+import '../storage/leftovers.dart' show leftoverAge;
 import '../util/logger.dart';
 import 'page_map.dart';
 
@@ -22,6 +23,10 @@ enum SaveFailure {
 
   /// The new file was written but didn't open again as the right PDF.
   verifyFailed,
+
+  /// The PDF isn't the one that was opened any more: another app, or
+  /// another save, changed it in the meantime.
+  changed,
 
   /// Anything else that went wrong with the file.
   io,
@@ -126,13 +131,15 @@ class DocumentSaver {
   final int maxBackupBytes;
 
   /// The ending of the file written next to the original before it replaces
-  /// it. A leftover one (the app was killed mid-save) is never opened.
+  /// it. A leftover one (the app was killed mid-save) is never opened, and
+  /// goes with a later save in its folder ([_deleteOldTemps]).
   static const tempSuffix = '.pagewick-tmp';
 
   /// Replaces the PDF at [path] (fingerprint [oldHash]) with what [write]
   /// writes to the path it's given. [pages] says where each old page went;
   /// [password] opens the new file to check it when it's encrypted.
-  /// Throws [SaveFailed]; the original is then untouched.
+  /// Throws [SaveFailed]; the original is then untouched. That includes a
+  /// file that isn't [oldHash] any more: [pages] is about the one opened.
   Future<SavedFile> replace({
     required String path,
     required String oldHash,
@@ -140,12 +147,20 @@ class DocumentSaver {
     required Future<void> Function(String tempPath) write,
     String? password,
   }) async {
-    final temp = File('$path$tempSuffix');
+    final temp = _tempBeside(path);
     Directory? backup;
     try {
+      await _deleteOldTemps(temp.parent);
       await _writeAndVerify(temp, pages, write, password);
       backup = await _backUp(path, oldHash);
       try {
+        // Last, as writing and copying can take a while. Hashing can too,
+        // so the file mustn't have changed during it either.
+        final before = await File(path).stat();
+        if (await hashFile(path) != oldHash) {
+          throw const SaveFailed(SaveFailure.changed);
+        }
+        await _checkSame(path, before);
         await temp.rename(path);
       } on FileSystemException catch (e) {
         throw _failureOf(e);
@@ -254,12 +269,42 @@ class DocumentSaver {
   /// A name of its own for each save, as two can be running: a copy goes on
   /// being saved after its reader is closed. The clock tells apart those of
   /// a second PageWick (`leftoverAge`).
-  File _workFile() => File(
-    p.join(
-      workDir.path,
-      '${DateTime.now().microsecondsSinceEpoch}-${_workFiles++}.pdf',
-    ),
-  );
+  static String _ownName() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${_workFiles++}';
+
+  File _workFile() => File(p.join(workDir.path, '${_ownName()}.pdf'));
+
+  /// The file that will replace the one at [path]. It's in the same folder,
+  /// as a rename only works within a file system. The PDF's name isn't in
+  /// its name, which could get too long for Android.
+  static File _tempBeside(String path) =>
+      File(p.join(p.dirname(path), '${_ownName()}$tempSuffix'));
+
+  /// Deletes what interrupted saves left in [folder]. Newer ones may be of a
+  /// save that is still going, in a second PageWick.
+  static Future<void> _deleteOldTemps(Directory folder) async {
+    final before = DateTime.now().subtract(leftoverAge);
+    try {
+      await for (final entry in folder.list(followLinks: false)) {
+        if (entry is! File || !entry.path.endsWith(tempSuffix)) continue;
+        if ((await entry.stat()).modified.isBefore(before)) {
+          await _deleteQuietly(entry);
+        }
+      }
+    } on FileSystemException {
+      // Only tidying up: the save itself says what's wrong with the folder.
+    }
+  }
+
+  /// Throws [SaveFailed] unless the file at [path] is as it was at [before].
+  static Future<void> _checkSame(String path, FileStat before) async {
+    final now = await File(path).stat();
+    if (now.type != before.type ||
+        now.size != before.size ||
+        now.modified != before.modified) {
+      throw const SaveFailed(SaveFailure.changed);
+    }
+  }
 
   Future<String> _toDocuments(File temp, String name) async {
     try {
@@ -279,7 +324,6 @@ class DocumentSaver {
     Future<void> Function(String tempPath) write,
     String? password,
   ) async {
-    await _deleteQuietly(temp); // a leftover from an interrupted save
     try {
       await write(temp.path);
     } on FileSystemException catch (e) {
@@ -402,13 +446,13 @@ class DocumentSaver {
   /// Throws [SaveFailed]; the current file is then untouched.
   Future<String> restore(DocumentBackup backup) async {
     final path = backup.originalPath;
-    final temp = File('$path$tempSuffix');
+    final temp = _tempBeside(path);
     final current = File(path);
     Directory? kept;
     String? replacedHash;
     final String hash;
     try {
-      await _deleteQuietly(temp);
+      await _deleteOldTemps(temp.parent);
       try {
         // The folder may have been deleted or renamed since. On a card that
         // was taken out this fails, and the file isn't put back.
@@ -421,11 +465,14 @@ class DocumentSaver {
         throw const SaveFailed(SaveFailure.verifyFailed, 'copy incomplete');
       }
       hash = await hashFile(temp.path);
-      if (await current.exists()) {
+      final before = await current.stat();
+      if (before.type != FileSystemEntityType.notFound) {
         replacedHash = await hashFile(path);
         kept = await _backUp(path, replacedHash);
       }
       try {
+        // What it replaces must be what was just backed up.
+        await _checkSame(path, before);
         await temp.rename(path);
       } on FileSystemException catch (e) {
         throw _failureOf(e);

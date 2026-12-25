@@ -1525,6 +1525,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There isn\'t enough free space to save. Free up some space and try again.';
 
   @override
+  String get saveFailedChanged =>
+      'Not saved: this PDF was changed after you opened it. Close it and open it again.';
+
+  @override
   String get extractTitle => 'Extract or split';
 
   @override

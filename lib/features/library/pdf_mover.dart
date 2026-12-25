@@ -58,16 +58,11 @@ class PdfMover {
         final to = await _freePath(move.to);
         await _moveFile(move.from, to);
         done.add((from: move.from, to: to));
+        // At once, not after the last one: Android can close the app in the
+        // middle of a long move to an SD card.
+        await _follow(move.from, to);
       } catch (e, stack) {
         log?.error(e, stack, context: 'move a PDF');
-      }
-    }
-    for (final move in done) {
-      try {
-        await library.movePath(move.from, move.to);
-        await saver.followMove(move.from, move.to);
-      } catch (e, stack) {
-        log?.error(e, stack, context: 'library after a move');
       }
     }
     if (done.isNotEmpty) {
@@ -80,6 +75,29 @@ class PdfMover {
       }
     }
     return done;
+  }
+
+  /// The library and the earlier versions follow a PDF that was moved. The
+  /// file stays moved when they can't: moving it back could fail as well,
+  /// and the library finds it by its hash when it's opened.
+  Future<void> _follow(String from, String to) async {
+    try {
+      try {
+        await library.movePath(from, to);
+      } catch (e, stack) {
+        // Most likely a second PageWick was writing to the library.
+        log?.error(e, stack, context: 'library after a move, first try');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await library.movePath(from, to);
+      }
+    } catch (e, stack) {
+      log?.error(e, stack, context: 'library after a move');
+    }
+    try {
+      await saver.followMove(from, to);
+    } catch (e, stack) {
+      log?.error(e, stack, context: 'earlier versions after a move');
+    }
   }
 
   /// [path], or "name (1).pdf", "name (2).pdf" … beside it when it's taken.

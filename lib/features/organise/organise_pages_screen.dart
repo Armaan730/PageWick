@@ -376,6 +376,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
           content: Text(switch (e.failure) {
             SaveFailure.noAccess => l10n.saveFailedNoAccess,
             SaveFailure.noSpace => l10n.saveFailedNoSpace,
+            SaveFailure.changed => l10n.saveFailedChanged,
             SaveFailure.verifyFailed || SaveFailure.io => l10n.saveFailed,
           }),
         ),

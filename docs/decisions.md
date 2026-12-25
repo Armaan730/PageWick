@@ -2,6 +2,15 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — Moves and saves that are interrupted or overlap
+
+Two points from an outside audit, both checked against the code first.
+
+- **The library follows each PDF as soon as it's moved** (`PdfMover._follow`), not after the last one. Android closing the app in a long move to an SD card left every PDF already moved at its old path in the library. Opening one repaired that, by its hash, but another PDF turning up at the old path first would have taken over its bookmarks and notes.
+- **A library update that fails is tried once more, and the file stays moved.** The audit proposed moving it back; that can fail as well, and is a second whole copy on an SD card. Earlier versions follow even when the library doesn't.
+- **A save checks that the PDF is still the one that was opened**, by its hash, just before replacing it (`SaveFailure.changed`). The page order it saves is about that file. This covers another app's change as well as two saves at once. Restoring an earlier version checks that the file is still the one it just backed up. It costs one more read of the file for each save.
+- **Each save has a temporary file of its own**, still next to the PDF, as a rename needs. What an interrupted save leaves there is deleted by a later save in the same folder once it's a day old: the start-up clean-up doesn't know which folders to look in. The PDF's name isn't in the temporary one, which could have got longer than Android allows.
+
 ## 2026-12-25 — Fixes from an audit of the Expressive layout
 
 A list of contrast and layout problems was checked by measuring every colour combination and drawing the parts at 320 to 1280 dp and up to 200% text. Most were real, though small.

@@ -347,14 +347,15 @@ void main() {
     late FakeDocumentSource source;
     late File original;
     var clock = DateTime(2026, 12, 7, 10);
+    // The "fingerprint" is the content, so tests can read it.
+    late Future<String> Function(String path) hashFile;
 
     DocumentSaver saver({int keepBackups = 20, int maxBytes = 1 << 30}) =>
         DocumentSaver(
           pdf: pdf,
           library: library,
           source: source,
-          // The "fingerprint" is the content, so tests can read it.
-          hashFile: (path) async => File(path).readAsStringSync(),
+          hashFile: hashFile,
           backupsDir: Directory(p.join(dir.path, 'backups')),
           workDir: Directory(p.join(dir.path, 'work')),
           now: () => clock = clock.add(const Duration(minutes: 1)),
@@ -369,6 +370,7 @@ void main() {
       dir = Directory.systemTemp.createTempSync('pagewick_save');
       pdf = FakePdfService(pageCount: 2);
       source = FakeDocumentSource();
+      hashFile = (path) async => File(path).readAsStringSync();
       original = File(p.join(dir.path, 'Book.pdf'))
         ..writeAsStringSync('%PDF v1');
       await record('%PDF v1', path: original.path, lastPage: 3);
@@ -502,6 +504,126 @@ void main() {
         throwsA(isA<SaveFailed>()),
       );
       expect(original.readAsStringSync(), '%PDF v2');
+    });
+
+    Matcher failsWith(SaveFailure failure) =>
+        throwsA(isA<SaveFailed>().having((e) => e.failure, 'failure', failure));
+
+    test('a file changed since it was opened is left alone', () async {
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: (path) async {
+            await writeV2(path);
+            original.writeAsStringSync('%PDF from another app');
+          },
+        ),
+        failsWith(SaveFailure.changed),
+      );
+
+      expect(original.readAsStringSync(), '%PDF from another app');
+      expect(folder(), ['Book.pdf', 'backups']);
+      expect(await saver().backups(), isEmpty);
+      expect(await annotationsOf('%PDF v1'), [(3, 'kept')]);
+    });
+
+    test('so is one that changes while it is being checked', () async {
+      hashFile = (path) async {
+        final hash = File(path).readAsStringSync();
+        if (path == original.path) {
+          original.writeAsStringSync('%PDF from another app');
+        }
+        return hash;
+      };
+
+      await expectLater(
+        saver().replace(
+          path: original.path,
+          oldHash: '%PDF v1',
+          pages: const PageMap([3, 1]),
+          write: writeV2,
+        ),
+        failsWith(SaveFailure.changed),
+      );
+      expect(original.readAsStringSync(), '%PDF from another app');
+      expect(await saver().backups(), isEmpty);
+    });
+
+    test('two saves of one PDF: the first to finish wins, whole', () async {
+      final written = Completer<String>();
+      final goOn = Completer<void>();
+      final slow = saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([3, 1]),
+        write: (path) async {
+          await File(path).writeAsString('%PDF slow');
+          written.complete(path);
+          await goOn.future;
+        },
+      );
+      final slowEnds = expectLater(slow, failsWith(SaveFailure.changed));
+      final slowTemp = File(await written.future);
+
+      await saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([1, 2]),
+        write: writeV2,
+      );
+      // The other one's file is still its own.
+      expect(slowTemp.readAsStringSync(), '%PDF slow');
+      goOn.complete();
+      await slowEnds;
+
+      expect(original.readAsStringSync(), '%PDF v2');
+      expect(folder(), ['Book.pdf', 'backups']); // no temp file left
+      final backup = (await saver().backups()).single;
+      expect(File(backup.file).readAsStringSync(), '%PDF v1');
+    });
+
+    test('clears what interrupted saves left in the folder', () async {
+      File temp(String name, Duration age) => File(p.join(dir.path, name))
+        ..writeAsStringSync('half')
+        ..setLastModifiedSync(DateTime.now().subtract(age));
+      // One as they were named up to 1.7.0, one as they are now.
+      temp('Other.pdf.pagewick-tmp', const Duration(days: 2));
+      temp('123-0.pagewick-tmp', const Duration(days: 2));
+      // Another PageWick may still be writing this one.
+      temp('456-0.pagewick-tmp', const Duration(minutes: 1));
+      temp('Old.pdf', const Duration(days: 2));
+
+      await saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([3, 1]),
+        write: writeV2,
+      );
+
+      expect(folder(), [
+        '456-0.pagewick-tmp',
+        'Book.pdf',
+        'Old.pdf',
+        'backups',
+      ]);
+    });
+
+    test('the file beside it has a short name, whatever the PDF has', () async {
+      // Android allows 255 bytes, which the PDF's own name can come close to.
+      late String temp;
+      await saver().replace(
+        path: original.path,
+        oldHash: '%PDF v1',
+        pages: const PageMap([3, 1]),
+        write: (path) {
+          temp = path;
+          return writeV2(path);
+        },
+      );
+      expect(p.basename(temp), isNot(contains('Book')));
+      expect(p.dirname(temp), dir.path);
     });
 
     test('keeps only the newest backups', () async {
@@ -704,6 +826,27 @@ void main() {
           reason: 'no backup of the current file was left behind',
         );
         expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+      });
+
+      test('a file that changes during a restore is left alone', () async {
+        final backup = await saveOver();
+        hashFile = (path) async {
+          final hash = File(path).readAsStringSync();
+          if (path == original.path) {
+            original.writeAsStringSync('%PDF from another app');
+          }
+          return hash;
+        };
+
+        await expectLater(
+          saver().restore(backup),
+          failsWith(SaveFailure.changed),
+        );
+
+        expect(original.readAsStringSync(), '%PDF from another app');
+        expect(folder(), ['Book.pdf', 'backups']);
+        // The version is still there to restore, and only that one.
+        expect((await saver().backups()).single.folder, backup.folder);
       });
 
       test('saves a version as a copy, with its data, out of Recent', () async {

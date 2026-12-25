@@ -894,6 +894,7 @@
   "saveFailed": "Couldn't save the changes. The file is as it was.",
   "saveFailedNoAccess": "PageWick can't change files in this folder. Use Save as copy instead.",
   "saveFailedNoSpace": "There isn't enough free space to save. Free up some space and try again.",
+  "saveFailedChanged": "Not saved: this PDF was changed after you opened it. Close it and open it again.",
   "extractTitle": "Extract or split",
   "extractModeExtract": "Extract pages",
   "extractPagesLabel": "Pages",

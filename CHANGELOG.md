@@ -39,6 +39,8 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - With the phone on its side, the field you're filling in stays clear of the buttons at the top, and lists keep clear of the camera and Android's buttons.
 - In a small split-screen window, the pen's colours and widths fit, and on small phones the names of the page colours aren't broken in two.
 - The card that shows how far text recognition has got no longer covers things while you sign, fill in a form or draw.
+- If Android closes PageWick in the middle of a long *Move*, the PDFs already moved keep their place in Recent, their star, bookmarks and notes.
+- *Organise pages* no longer saves over a PDF that was changed after you opened it. It says so, and leaves the file alone.
 - A PDF without any pages is reported as damaged, and two PDFs being saved at the same time no longer get in each other's way.
 
 ## 1.7.0 (2026-12-23)

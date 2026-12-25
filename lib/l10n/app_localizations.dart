@@ -2626,6 +2626,12 @@ abstract class AppLocalizations {
   /// **'There isn\'t enough free space to save. Free up some space and try again.'**
   String get saveFailedNoSpace;
 
+  /// No description provided for @saveFailedChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: this PDF was changed after you opened it. Close it and open it again.'**
+  String get saveFailedChanged;
+
   /// No description provided for @extractTitle.
   ///
   /// In en, this message translates to:

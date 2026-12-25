@@ -36,6 +36,18 @@ class _StuckFile extends Fake implements File {
       throw FileSystemException('Read-only file system', path);
 }
 
+/// A library whose database is busy the first [failures] times.
+class _BusyLibrary extends LibraryRepository {
+  _BusyLibrary(super.db, this.failures);
+  int failures;
+
+  @override
+  Future<void> movePath(String from, String to) async {
+    if (failures-- > 0) throw StateError('database is locked');
+    return super.movePath(from, to);
+  }
+}
+
 void main() {
   late Directory dir;
   late Directory download;
@@ -45,6 +57,19 @@ void main() {
   late FakeDocumentSource source;
   late PdfMover mover;
 
+  PdfMover moverWith(LibraryRepository library) => PdfMover(
+    source: source,
+    library: library,
+    saver: DocumentSaver(
+      pdf: FakePdfService(),
+      library: library,
+      source: source,
+      hashFile: (path) async => 'hash',
+      backupsDir: Directory(p.join(dir.path, 'backups')),
+      workDir: Directory(p.join(dir.path, 'work')),
+    ),
+  );
+
   setUp(() {
     dir = Directory.systemTemp.createTempSync('pagewick_move');
     download = Directory(p.join(dir.path, 'Download'))..createSync();
@@ -52,18 +77,7 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     library = LibraryRepository(db);
     source = FakeDocumentSource();
-    mover = PdfMover(
-      source: source,
-      library: library,
-      saver: DocumentSaver(
-        pdf: FakePdfService(),
-        library: library,
-        source: source,
-        hashFile: (path) async => 'hash',
-        backupsDir: Directory(p.join(dir.path, 'backups')),
-        workDir: Directory(p.join(dir.path, 'work')),
-      ),
-    );
+    mover = moverWith(library);
   });
   tearDown(() async {
     await db.close();
@@ -72,6 +86,27 @@ void main() {
 
   File pdf(Directory folder, String name, [String text = 'pdf']) =>
       File(p.join(folder.path, name))..writeAsStringSync(text);
+
+  Future<void> record(File file) => library.recordOpened(
+    hash: 'h',
+    path: file.path,
+    sourceKind: SourceKind.path,
+    displayName: p.basename(file.path),
+    sizeBytes: 3,
+    mtime: DateTime(2026),
+    pageCount: 2,
+    hasTextLayer: true,
+    isEncrypted: false,
+    openedAt: DateTime(2026, 12, 1),
+  );
+
+  /// The note of an earlier version of [file].
+  File earlierVersion(File file) {
+    final version = Directory(p.join(dir.path, 'backups', 'v1'))
+      ..createSync(recursive: true);
+    return File(p.join(version.path, 'backup.json'))
+      ..writeAsStringSync(jsonEncode({'originalPath': file.path, 'name': 'a'}));
+  }
 
   test('moves PDFs into a folder, keeping their dates', () async {
     final a = pdf(download, 'a.pdf');
@@ -142,23 +177,9 @@ void main() {
 
   test('the library and earlier versions follow the file', () async {
     final a = pdf(download, 'a.pdf');
-    await library.recordOpened(
-      hash: 'h',
-      path: a.path,
-      sourceKind: SourceKind.path,
-      displayName: 'a.pdf',
-      sizeBytes: 3,
-      mtime: DateTime(2026),
-      pageCount: 2,
-      hasTextLayer: true,
-      isEncrypted: false,
-      openedAt: DateTime(2026, 12, 1),
-    );
+    await record(a);
     await library.setFavorite('h', true);
-    final version = Directory(p.join(dir.path, 'backups', 'v1'))
-      ..createSync(recursive: true);
-    final info = File(p.join(version.path, 'backup.json'))
-      ..writeAsStringSync(jsonEncode({'originalPath': a.path, 'name': 'a'}));
+    final info = earlierVersion(a);
 
     final moves = await mover.moveTo([a.path], documents.path);
     final to = moves.single.to;
@@ -176,5 +197,49 @@ void main() {
     expect(File(to).existsSync(), isFalse);
     expect((await library.findByHash('h'))!.path, a.path);
     expect(jsonDecode(info.readAsStringSync())['originalPath'], a.path);
+  });
+
+  test('each PDF is followed before the next one moves', () async {
+    final a = pdf(download, 'a.pdf');
+    final b = pdf(download, 'b.pdf');
+    await record(a);
+
+    // What the library says as the second PDF's turn comes: Android can
+    // close the app any time after that.
+    late Future<Document?> row;
+    await mover.moveTo(
+      [a.path, b.path],
+      documents.path,
+      onStart: (number) {
+        if (number == 2) row = library.findByHash('h');
+      },
+    );
+
+    expect((await row)!.path, p.join(documents.path, 'a.pdf'));
+  });
+
+  test('a library that is busy for a moment is asked again', () async {
+    final a = pdf(download, 'a.pdf');
+    await record(a);
+
+    final moves = await moverWith(_BusyLibrary(db, 1))
+        .moveTo([a.path], documents.path);
+
+    expect((await library.findByHash('h'))!.path, moves.single.to);
+  });
+
+  test("a library that can't follow doesn't keep the rest", () async {
+    final a = pdf(download, 'a.pdf');
+    final b = pdf(download, 'b.pdf');
+    await record(a);
+    final info = earlierVersion(a);
+
+    final moves = await moverWith(_BusyLibrary(db, 2))
+        .moveTo([a.path, b.path], documents.path);
+
+    // Both are where they were asked to go, and nowhere else.
+    expect(moves, hasLength(2));
+    expect(download.listSync(), isEmpty);
+    expect(jsonDecode(info.readAsStringSync())['originalPath'], moves.first.to);
   });
 }

@@ -36,7 +36,7 @@ void main() {
     source = FakeDocumentSource();
     db = AppDatabase(NativeDatabase.memory());
     document = OpenedDocument(
-      hash: 'old',
+      hash: '%PDF v1',
       path: file.path,
       displayName: 'Book.pdf',
       pdf: OpenedPdf(
@@ -363,6 +363,24 @@ void main() {
     expect(pages(tester), ['p2', 'p1', 'p3']);
     expect(file.readAsStringSync(), '%PDF v1');
     expect(canSave(tester), isTrue);
+  });
+
+  testWidgets('a PDF changed since it was opened is left alone', (
+    tester,
+  ) async {
+    await pumpOrganise(tester);
+    await select(tester, 'p2');
+    await tool(tester, 'Delete');
+    file.writeAsStringSync('%PDF from another app');
+
+    await save(tester);
+    await pumpUntilFound(
+      tester,
+      find.textContaining('was changed after you opened it'),
+    );
+
+    expect(closed, isFalse);
+    expect(file.readAsStringSync(), '%PDF from another app');
   });
 
   testWidgets('Back asks before throwing changes away', (tester) async {
