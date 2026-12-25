@@ -318,6 +318,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          theme: buildTheme(AppStyle.blotter, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: const EarlierVersionsScreen(),
         ),

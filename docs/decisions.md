@@ -22,7 +22,6 @@ The user liked the Material Expressive designs (floating bars, three colours) an
 - **Pinning moved inside the folder.** Rows under All folders are too plain for a pin each; a pinned folder's card has the pin that lets it go.
 - **Select all is new,** and only in this layout: the chosen design had it. It takes what the list shows, so a search or a chip narrows it.
 - **Grouped rows count their gaps:** a row's height in All PDFs includes the 3 above it (`PdfListMetrics.row`), or the letters at the edge would jump to the wrong place.
-- *See all* (the full Recent and Favourites lists) and *Move to* keep the ordinary layout for now.
 - **Step 4 is the reader** (`floating_bars.dart`, and a floating version inside the existing bars, sheets and menu): pills at the top, a dock at the bottom with every tool's name, as the user asked. Contents, Pages, the page number over the wick, Note and Colour, with Draw as the main button. The page rail stays.
 - **One dock at a time:** reading, drawing, a tapped mark or the matches of a search. The matches moved down from the search box, so Previous and Next are by the thumb and stay above the keyboard.
 - **The pen's colours and widths fold away when the page is touched,** and tapping Pen brings them back. Left open, they'd cover the bottom corner of a last page, which then couldn't be drawn on.
@@ -32,7 +31,19 @@ The user liked the Material Expressive designs (floating bars, three colours) an
 - **The menu's commands are tiles, in the same shapes as Home's tools,** with a star for Favourites at the top. Long names are shortened there ("Page as image").
 - **Matches keep pdfrx's own colours,** which have to work on every page colour.
 - **Large text was measured wrongly on Home** since its redesign: at 200% the cards and tools kept their normal layout and broke names inside words, because Android hardly enlarges big text and the check used size 100. Fixed for every style, as they share it.
-- The bars of Sign and Fill in form, the page grid, Go to page and Document info only have the new colours so far.
+- **Step 5 is Sign and Fill in form**, on the same switch. Signature, Initials and Date are tools on the dock with Save beside them, a hint above it says what to tap, and "2 added" is at the top right. The first list with every saved signature still opens by itself.
+- **Fill in form goes from field to field on the dock**, round "4 of 9 filled" over a wick, and a list's choices open over the dock instead of in a menu.
+- **Marks on the page are green here, blue in the other two styles** (`pageMark` in `page_mark.dart`). They follow the page's colour, not light or dark mode, as they're drawn on the page. The pale blue on empty fields is PDFium's own.
+- **Different from the drawings:** Remove stays at the top left of a stamp, or it would meet Resize on a low one; a tool is lit only while it's held; and a typed value is shown in the dark ink it's saved in.
+- **A main button that's off is solid grey**, not see-through honey: its name was too faint to read over a page.
+- **Every tool sheet floats already** (`showToolSheet`), so the page tools' sheets do too, before step 6.
+- **Step 6 is the page tools and Settings**, on the same switch. The four tools share their pieces (`floating_tool.dart`: `floatingToolTop`, `ToolHeader`, `ToolNameCard`, `dockTools`, `SliverDockSpace`), and any new page tool should use them. `ToolBarProgress` becomes a floating one by itself.
+- **Organise pages always has its tools on the dock,** off until a page is selected, so nothing moves under the finger. There's one Save button: it asks whether to save over the PDF or as a copy, and says what changed.
+- **Extract or split has its three ways side by side** instead of Split hiding two more, and the button says what it will do ("Split into 12"). The name of an extracted PDF is under the page field, as there's no bar to show it on.
+- **Each page is on a card** (`PageTile`), so a selected one shows by its colour, rounder corners and a tick. Pages are wider for that: two in a row in New PDF, three in the other tools.
+- **Settings' rows have their value under the name,** and each group's icons their own shape (`SettingsGroup.badge`, `SettingsIcon`). Its sheets don't darken the screen, so a style, theme or page colour is seen on it.
+- **Different from the drawings:** a saved part turns green in Split, not the first one; Combine PDFs, Crop photo and Settings' own screens weren't drawn and follow the others. The Style sheet has no colours until step 7.
+- The page grid, Go to page, Document info, *See all* and *Move to* only have the new colours so far.
 
 ## 2026-12-23 — A ✕ to cancel drawing and changing a mark
 

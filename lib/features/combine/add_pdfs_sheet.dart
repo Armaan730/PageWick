@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_panel.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
@@ -11,6 +12,7 @@ import '../library/folder_view.dart' show NoAccessView, formatBytes;
 import '../library/pdf_grid.dart' show PdfFirstPage;
 import '../library/recent_list.dart' show ListThumbnail;
 import '../library/storage_access.dart';
+import '../tools/tool_sheets.dart' show SheetTitle;
 
 /// What [askPdfsToAdd] was left with.
 sealed class PdfsToAdd {}
@@ -28,13 +30,15 @@ class BrowseForPdf extends PdfsToAdd {}
 /// Combine → Add PDFs: every PDF on the phone, in All PDFs' order, to
 /// search and tick. Null when the user leaves it.
 Future<PdfsToAdd?> askPdfsToAdd(BuildContext context) =>
-    showModalBottomSheet<PdfsToAdd>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => const _AddPdfs(),
-    );
+    PageWickDecor.of(context).floatingBars
+    ? showFloatingSheet<PdfsToAdd>(context, builder: (_) => const _AddPdfs())
+    : showModalBottomSheet<PdfsToAdd>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => const _AddPdfs(),
+      );
 
 class _AddPdfs extends ConsumerStatefulWidget {
   const _AddPdfs();
@@ -64,16 +68,23 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     const sides = EdgeInsets.symmetric(horizontal: Tokens.space6);
+    final floating = PageWickDecor.of(context).floatingBars;
     final header = Material(
       color:
           theme.bottomSheetTheme.backgroundColor ??
           theme.colorScheme.surfaceContainerLow,
       child: Padding(
-        padding: sides.copyWith(bottom: Tokens.space2),
+        padding: sides.copyWith(
+          top: floating ? Tokens.space4 : 0,
+          bottom: Tokens.space2,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.combineAddPdfs, style: theme.textTheme.titleLarge),
+            if (floating)
+              SheetTitle(l10n.combineAddPdfs)
+            else
+              Text(l10n.combineAddPdfs, style: theme.textTheme.titleLarge),
             const SizedBox(height: Tokens.space3),
             PdfSearchField(
               controller: _search,
@@ -86,7 +97,10 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
     // Sideways there isn't room to keep the search field in view.
     final tall = MediaQuery.sizeOf(context).height >= 600;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      // A floating sheet is above the keyboard already.
+      padding: EdgeInsets.only(
+        bottom: floating ? 0 : MediaQuery.viewInsetsOf(context).bottom,
+      ),
       // One height, so it doesn't jump while searching.
       child: FractionallySizedBox(
         heightFactor: 0.94,

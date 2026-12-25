@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_dock.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -322,6 +323,16 @@ class ToolBarProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
+    final cancel = canCancel
+        ? ToolBarButton(
+            label: AppLocalizations.of(context).cancel,
+            onPressed: onCancel,
+            main: false,
+          )
+        : null;
+    if (decor.floatingBars) {
+      return DockProgress(label, value: value, cancel: cancel);
+    }
     return _BarFrame(
       child: Row(
         children: [
@@ -348,14 +359,7 @@ class ToolBarProgress extends StatelessWidget {
               ],
             ),
           ),
-          if (canCancel) ...[
-            const SizedBox(width: Tokens.space3),
-            ToolBarButton(
-              label: AppLocalizations.of(context).cancel,
-              onPressed: onCancel,
-              main: false,
-            ),
-          ],
+          if (cancel != null) ...[const SizedBox(width: Tokens.space3), cancel],
         ],
       ),
     );

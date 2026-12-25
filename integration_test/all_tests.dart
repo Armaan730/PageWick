@@ -47,6 +47,8 @@ import '../test/features/earlier_versions_test.dart' as earlier_versions;
 import '../test/features/extract_pages_test.dart' as extract_pages;
 import '../test/features/floating_library_test.dart' as floating_library;
 import '../test/features/floating_reader_test.dart' as floating_reader;
+import '../test/features/floating_sign_test.dart' as floating_sign;
+import '../test/features/floating_tools_test.dart' as floating_tools;
 import '../test/features/folder_listing_test.dart' as folder_listing;
 import '../test/features/home_test.dart' as home;
 import '../test/features/ink_test.dart' as ink;
@@ -128,6 +130,8 @@ void main() {
   group('extract_pages', extract_pages.main);
   group('floating_library', floating_library.main);
   group('floating_reader', floating_reader.main);
+  group('floating_sign', floating_sign.main);
+  group('floating_tools', floating_tools.main);
   group('folder_listing', folder_listing.main);
   group('home', home.main);
   group('ink', ink.main);

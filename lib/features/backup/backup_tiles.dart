@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/own_screen.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
@@ -21,6 +22,7 @@ class BackupSettings extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return SettingsGroup(
       title: l10n.settingsBackup,
+      badge: BadgeShape.cookie,
       children: [
         SettingsRow(
           icon: Icons.backup_outlined,

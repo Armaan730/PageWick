@@ -2374,6 +2374,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signKept => 'Kept for next time';
 
   @override
+  String get signKeepShort => 'Keep';
+
+  @override
   String get signNothingDrawn => 'Nothing drawn yet';
 
   @override
@@ -2820,4 +2823,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuSearchableCopy => 'Searchable copy';
+
+  @override
+  String get pageToolsLabel => 'Selected pages';
+
+  @override
+  String get pageToolsSelectFirst => 'Select a page first.';
+
+  @override
+  String get organiseSaveDetail =>
+      'Over this PDF. The one before is kept in Earlier versions.';
+
+  @override
+  String get newPdfCreateShort => 'Create';
+
+  @override
+  String extractCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Extract $count pages',
+      one: 'Extract 1 page',
+      zero: 'Extract',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String splitInto(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Split into $count',
+      zero: 'Split',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String splitInEach(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pages in each',
+      one: 'page in each',
+    );
+    return '$_temp0';
+  }
 }

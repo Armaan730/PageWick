@@ -107,7 +107,9 @@ class _SignaturePadState extends State<SignaturePad> {
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(decor.thumbnailRadius);
+    final radius = BorderRadius.circular(
+      decor.floatingBars ? 28 : decor.thumbnailRadius,
+    );
     return Semantics(
       container: true,
       image: true,

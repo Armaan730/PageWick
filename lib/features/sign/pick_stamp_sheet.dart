@@ -42,19 +42,30 @@ String signatureName(AppLocalizations l10n, Signature signature) =>
 ///
 /// For a form's signature box ([forField]) it offers signatures only, under
 /// its own title, and [removable] adds a way to take the box's signature
-/// out.
+/// out. With [kind] it offers only that kind.
 Future<StampChoice?> showPickStampSheet(
   BuildContext context, {
   required OpenedDocument document,
   bool forField = false,
   bool removable = false,
+  SignatureKind? kind,
 }) {
   final l10n = AppLocalizations.of(context);
   return showToolSheet<StampChoice>(
     context,
-    title: forField ? l10n.formSignTitle : l10n.signPickTitle,
+    title: switch (kind) {
+      _ when forField => l10n.formSignTitle,
+      SignatureKind.signature => l10n.signSignature,
+      SignatureKind.initials => l10n.signInitials,
+      null => l10n.signPickTitle,
+    },
     children: (_) => [
-      _Choices(document: document, forField: forField, removable: removable),
+      _Choices(
+        document: document,
+        forField: forField,
+        removable: removable,
+        only: kind,
+      ),
     ],
   );
 }
@@ -64,11 +75,13 @@ class _Choices extends ConsumerWidget {
     required this.document,
     this.forField = false,
     this.removable = false,
+    this.only,
   });
 
   final OpenedDocument document;
   final bool forField;
   final bool removable;
+  final SignatureKind? only;
 
   Future<void> _delete(
     BuildContext context,
@@ -125,14 +138,14 @@ class _Choices extends ConsumerWidget {
       for (final kind in SignatureKind.values)
         for (final (list, kept) in [(unsaved, false), (saved, true)])
           for (final signature in list.reversed)
-            if (signature.kind == kind)
+            if (signature.kind == kind && (only == null || only == kind))
               _Cell(
                 label: signatureName(l10n, signature),
                 onTap: () => choose(SignatureStamp(signature)),
                 onHold: () => _delete(context, ref, signature, saved: kept),
                 child: _Paper(stamp: SignatureStamp(signature)),
               ),
-      if (!forField)
+      if (!forField && only == null)
         _Cell(
           label: l10n.signToday,
           onTap: () => choose(date),
@@ -177,9 +190,9 @@ class _Choices extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: () => Navigator.of(
-                context,
-              ).pop<StampChoice>((stamp: null, remove: true)),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pop<StampChoice>((stamp: null, remove: true)),
               icon: const Icon(Icons.backspace_outlined),
               label: Text(l10n.formSignRemove),
             ),
@@ -214,7 +227,9 @@ class _Cell extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onHold,
-        borderRadius: BorderRadius.circular(Tokens.space1),
+        borderRadius: BorderRadius.circular(
+          PageWickDecor.of(context).floatingBars ? 18 : Tokens.space1,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -240,7 +255,9 @@ class _Paper extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: decor.thumbnailBorder),
-        borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+        borderRadius: BorderRadius.circular(
+          decor.floatingBars ? 18 : decor.thumbnailRadius,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -253,14 +270,21 @@ class _Paper extends StatelessWidget {
   }
 }
 
-/// An empty place with a dashed edge and a plus.
+/// An empty place with a plus.
 class _NewDrawing extends StatelessWidget {
   const _NewDrawing();
 
   @override
-  Widget build(BuildContext context) => DashedPage(
-    child: Center(
-      child: Icon(Icons.add, color: Theme.of(context).colorScheme.primary),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final plus = Center(child: Icon(Icons.add, color: scheme.primary));
+    if (!PageWickDecor.of(context).floatingBars) return DashedPage(child: plus);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: plus,
+    );
+  }
 }

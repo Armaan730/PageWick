@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/joined_buttons.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
+import '../tools/tool_sheets.dart';
 import 'reading_defaults_provider.dart';
 import 'theme_mode_provider.dart';
 
@@ -12,35 +14,42 @@ import 'theme_mode_provider.dart';
 /// (which Settings opens too), they don't dim the screen, so a new style or
 /// theme can be seen on it before closing the sheet.
 Future<void> _showChoice(BuildContext context, String title, Widget choice) =>
-    showModalBottomSheet<void>(
-      context: context,
-      barrierColor: Colors.transparent,
-      showDragHandle: true,
-      // As tall as it needs: large text in landscape fills more than the
-      // usual 9/16 of the screen.
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space6,
-            0,
-            Tokens.space6,
-            Tokens.space6,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: Tokens.space4),
-              choice,
-            ],
+    PageWickDecor.of(context).floatingBars
+    ? showToolSheet<void>(
+        context,
+        title: title,
+        dim: false,
+        children: (_) => [const SizedBox(height: Tokens.space2), choice],
+      )
+    : showModalBottomSheet<void>(
+        context: context,
+        barrierColor: Colors.transparent,
+        showDragHandle: true,
+        // As tall as it needs: large text in landscape fills more than the
+        // usual 9/16 of the screen.
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (context) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Tokens.space6,
+              0,
+              Tokens.space6,
+              Tokens.space6,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: Tokens.space4),
+                choice,
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
 Future<void> showStyleSheet(BuildContext context) => _showChoice(
   context,
@@ -102,22 +111,35 @@ class _ThemePicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final chosen = ref.watch(themeModeProvider);
+    // ref.read, not ref.watch, inside callbacks (PLAN.md, rule 5).
+    void choose(ThemeMode mode) =>
+        ref.read(themeModeProvider.notifier).set(mode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<ThemeMode>(
-          segments: [
-            for (final mode in ThemeMode.values)
-              ButtonSegment(
-                value: mode,
-                label: Text(themeModeName(l10n, mode)),
-              ),
-          ],
-          selected: {ref.watch(themeModeProvider)},
-          // ref.read, not ref.watch, inside callbacks (PLAN.md, rule 5).
-          onSelectionChanged: (choice) =>
-              ref.read(themeModeProvider.notifier).set(choice.single),
-        ),
+        if (PageWickDecor.of(context).floatingBars)
+          JoinedButtons(
+            fill: true,
+            choices: [
+              for (final mode in ThemeMode.values)
+                (mode, themeModeName(l10n, mode)),
+            ],
+            chosen: chosen,
+            onChosen: choose,
+          )
+        else
+          SegmentedButton<ThemeMode>(
+            segments: [
+              for (final mode in ThemeMode.values)
+                ButtonSegment(
+                  value: mode,
+                  label: Text(themeModeName(l10n, mode)),
+                ),
+            ],
+            selected: {chosen},
+            onSelectionChanged: (choice) => choose(choice.single),
+          ),
         const SizedBox(height: Tokens.space2),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -143,6 +165,42 @@ class _OpenWithPicker extends ConsumerWidget {
     final mode = ref.watch(defaultModeProvider);
     final fitWidth = ref.watch(defaultFitWidthProvider);
     final scrolls = mode == ScrollMode.continuous;
+    final note = [
+      const SizedBox(height: Tokens.space2),
+      Text(
+        l10n.openWithNote,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ];
+    if (PageWickDecor.of(context).floatingBars) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          JoinedButtons(
+            fill: true,
+            choices: [
+              (ScrollMode.continuous, l10n.menuScroll),
+              (ScrollMode.paged, l10n.menuOnePage),
+            ],
+            chosen: mode,
+            onChosen: ref.read(defaultModeProvider.notifier).set,
+          ),
+          const SizedBox(height: Tokens.space2),
+          JoinedButtons(
+            fill: true,
+            choices: [(true, l10n.menuFitWidth), (false, l10n.menuFitPage)],
+            chosen: scrolls && fitWidth,
+            // One page always shows the whole page.
+            onChosen: scrolls
+                ? ref.read(defaultFitWidthProvider.notifier).set
+                : null,
+          ),
+          ...note,
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -184,13 +242,7 @@ class _OpenWithPicker extends ConsumerWidget {
                     .set(choice.single)
               : null,
         ),
-        const SizedBox(height: Tokens.space2),
-        Text(
-          l10n.openWithNote,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        ...note,
       ],
     );
   }
@@ -205,6 +257,17 @@ class _StylePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(appStyleProvider);
+    if (PageWickDecor.of(context).floatingBars) {
+      // Only green so far, so there's nothing more to choose.
+      return JoinedButtons(
+        choices: [
+          for (final style in AppStyle.values)
+            (style, appStyleName(l10n, style)),
+        ],
+        chosen: selected,
+        onChosen: ref.read(appStyleProvider.notifier).set,
+      );
+    }
     final leather = ref.watch(leatherProvider);
     final black = ref.watch(blackBackgroundsProvider);
     final colour = ref.watch(materialColourProvider);
@@ -251,7 +314,7 @@ class _StylePicker extends ConsumerWidget {
           child: switch (selected) {
             AppStyle.blotter => const _LeatherPicker(),
             AppStyle.material => const _MaterialPicker(),
-            // Only green so far, so there's nothing to choose.
+            // The picker above, once the theme has changed.
             AppStyle.expressive => const SizedBox(width: double.infinity),
           },
         ),

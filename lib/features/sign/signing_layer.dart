@@ -6,8 +6,11 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
+import '../settings/reading_defaults_provider.dart';
+import 'page_mark.dart';
 import 'pick_stamp_sheet.dart' show stampName;
 import 'signing.dart';
 import 'stamps.dart';
@@ -52,10 +55,6 @@ class SigningLayer extends ConsumerStatefulWidget {
 class _SigningLayerState extends ConsumerState<SigningLayer> {
   /// Between the stamp and its frame.
   static const _gap = 8.0;
-
-  /// It lies on the page, not on the app's own colours, so it's the same
-  /// blue in every style.
-  static const _blue = Color(0xFF1B5FB8);
 
   @override
   void initState() {
@@ -145,14 +144,25 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
     Rect clear,
   ) {
     final frame = rect.inflate(_gap);
+    final decor = PageWickDecor.of(context);
+    final floating = decor.floatingBars;
+    final mark = pageMark(context, ref.watch(pageColourProvider));
+    final knob = floating ? 34.0 : 28.0;
+    final edge = knob / 2;
     final page = widget.pageSize(placed.page);
     // The corner buttons stay between the reader's bars, however large the
     // stamp is, and apart from each other, however small, so there's always
     // something to drag between them. They leave the screen with the stamp.
     Rect button(double dx, double dy) => Rect.fromCenter(
       center: Offset(
-        dx.clamp(clear.left + 14, math.max(clear.left + 14, clear.right - 14)),
-        dy.clamp(clear.top + 14, math.max(clear.top + 14, clear.bottom - 14)),
+        dx.clamp(
+          clear.left + edge,
+          math.max(clear.left + edge, clear.right - edge),
+        ),
+        dy.clamp(
+          clear.top + edge,
+          math.max(clear.top + edge, clear.bottom - edge),
+        ),
       ),
       width: 48,
       height: 48,
@@ -176,8 +186,9 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
         child: IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              border: Border.all(color: _blue, width: 2),
-              borderRadius: BorderRadius.circular(4),
+              color: floating ? mark.withValues(alpha: 0.12) : null,
+              border: Border.all(color: mark, width: 2),
+              borderRadius: BorderRadius.circular(floating ? 14 : 4),
             ),
           ),
         ),
@@ -217,10 +228,16 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
               start: () => placed.rect,
               scale: placed.rect.width / rect.width,
               onDrag: (from, by) => change(resizedRect(from, by, page)),
-              child: const Center(
+              child: Center(
                 child: RotatedBox(
                   quarterTurns: 1,
-                  child: _Knob(Icons.open_in_full, size: 16),
+                  child: _Knob(
+                    Icons.open_in_full,
+                    across: knob,
+                    size: 16,
+                    colour: floating ? decor.barMark : mark,
+                    onColour: floating ? decor.onBarMark : Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -237,7 +254,15 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => widget.onRemove(index),
-              child: const Center(child: _Knob(Icons.close, size: 18)),
+              child: Center(
+                child: _Knob(
+                  Icons.close,
+                  across: knob,
+                  size: 18,
+                  colour: floating ? decor.barBackground : mark,
+                  onColour: floating ? decor.onBar : Colors.white,
+                ),
+              ),
             ),
           ),
         ),
@@ -245,22 +270,34 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
   }
 }
 
-/// A round blue button, smaller than the 48 dp it's touched by.
+/// A round button, smaller than the 48 dp it's touched by.
 class _Knob extends StatelessWidget {
-  const _Knob(this.icon, {required this.size});
+  const _Knob(
+    this.icon, {
+    required this.across,
+    required this.size,
+    required this.colour,
+    required this.onColour,
+  });
 
   final IconData icon;
+  final double across;
+
+  /// The icon's.
   final double size;
+  final Color colour;
+  final Color onColour;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 28,
-    height: 28,
-    decoration: const BoxDecoration(
-      color: _SigningLayerState._blue,
+    width: across,
+    height: across,
+    decoration: BoxDecoration(
+      color: colour,
       shape: BoxShape.circle,
+      border: Border.fromBorderSide(PageWickDecor.of(context).barEdge),
     ),
-    child: Icon(icon, size: size, color: Colors.white),
+    child: Icon(icon, size: size, color: onColour),
   );
 }
 

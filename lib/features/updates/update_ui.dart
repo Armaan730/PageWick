@@ -4,12 +4,15 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/parts/floating_panel.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
 import '../settings/about_screen.dart' show packageInfoProvider;
 import '../settings/settings_group.dart';
+import '../tools/tool_sheets.dart';
 import 'app_release.dart';
 import 'update_controller.dart';
 
@@ -106,12 +109,21 @@ Future<bool?> showUpdateQuestion(BuildContext context) {
 
 /// The release, its notes, and the button that downloads and installs it.
 Future<void> showUpdateSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _UpdateSheet(),
-    );
+    PageWickDecor.of(context).floatingBars
+    ? showFloatingSheet<void>(
+        context,
+        // Where the other sheet has its handle.
+        builder: (_) => const Padding(
+          padding: EdgeInsets.only(top: Tokens.space6),
+          child: _UpdateSheet(),
+        ),
+      )
+    : showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => const _UpdateSheet(),
+      );
 
 class _UpdateSheet extends ConsumerWidget {
   const _UpdateSheet();
@@ -404,7 +416,7 @@ class UpdateSettings extends ConsumerWidget {
       children: [
         if (config.enabled) ...[
           SwitchListTile(
-            secondary: const Icon(Icons.update),
+            secondary: const SettingsIcon(Icons.update),
             title: Text(l10n.updatesAutoLabel),
             subtitle: Text(l10n.updatesAutoSubtitle),
             value: ref.watch(updateChecksProvider) ?? false,
@@ -467,37 +479,43 @@ Future<void> _showWhatsNew(
   BuildContext context,
   String version,
   String notes,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  builder: (context) => SafeArea(
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          Tokens.space6,
-          0,
-          Tokens.space6,
-          Tokens.space6,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppLocalizations.of(context).updatesWhatsNewTitle(version),
-              style: Theme.of(context).textTheme.headlineSmall,
+) => PageWickDecor.of(context).floatingBars
+    ? showToolSheet<void>(
+        context,
+        title: AppLocalizations.of(context).updatesWhatsNewTitle(version),
+        children: (_) => [ReleaseNotes(notes)],
+      )
+    : showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.8,
             ),
-            const SizedBox(height: Tokens.space4),
-            ReleaseNotes(notes),
-          ],
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space6,
+                0,
+                Tokens.space6,
+                Tokens.space6,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    AppLocalizations.of(context).updatesWhatsNewTitle(version),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: Tokens.space4),
+                  ReleaseNotes(notes),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
-    ),
-  ),
-);
+      );
 
 Future<void> _openPage(BuildContext context, Uri page) async {
   final messenger = ScaffoldMessenger.of(context);

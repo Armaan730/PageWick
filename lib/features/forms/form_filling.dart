@@ -289,6 +289,7 @@ class FormFillingState {
     this.active = false,
     this.typing,
     this.typingAt,
+    this.lastTyped,
     this.saving = false,
     this.cardDismissed = false,
     this.history = const [],
@@ -303,11 +304,16 @@ class FormFillingState {
   /// The reader's bars make way for filling in's.
   final bool active;
 
-  /// The text field being typed in, by name.
+  /// The text field being typed in, by name. Where bars float it can also
+  /// be a list, whose choices then show over the dock.
   final String? typing;
 
   /// The box tapped to type in it, when the field has several.
   final PdfFormWidget? typingAt;
+
+  /// [typing], or the field it was before it was closed: the dock's
+  /// Previous and Next go on from there.
+  final String? lastTyped;
   final bool saving;
 
   /// The "This PDF is a form" card was closed: not offered again while the
@@ -345,6 +351,13 @@ class FormFillingState {
       if (field.isText) field,
   ];
 
+  /// The text fields and lists, in order: previous and next go through
+  /// these where bars float.
+  List<FillableField> get textFieldsAndLists => [
+    for (final field in fields)
+      if (field.isText || field.isChoice) field,
+  ];
+
   FillableField? field(String? name) {
     if (name == null) return null;
     for (final field in fields) {
@@ -361,6 +374,7 @@ class FormFillingState {
     bool? active,
     Object? typing = _keep,
     PdfFormWidget? typingAt,
+    Object? lastTyped = _keep,
     bool? saving,
     bool? cardDismissed,
     List<FormValues>? history,
@@ -372,6 +386,9 @@ class FormFillingState {
     active: active ?? this.active,
     typing: identical(typing, _keep) ? this.typing : typing as String?,
     typingAt: identical(typing, _keep) ? this.typingAt : typingAt,
+    lastTyped: identical(lastTyped, _keep)
+        ? this.lastTyped
+        : lastTyped as String?,
     saving: saving ?? this.saving,
     cardDismissed: cardDismissed ?? this.cardDismissed,
     history: history ?? this.history,
@@ -409,6 +426,7 @@ class FormFillingController extends Notifier<FormFillingState> {
     active: false,
     values: state.original,
     typing: null,
+    lastTyped: null,
     saving: false,
     history: const [],
   );
@@ -426,8 +444,11 @@ class FormFillingController extends Notifier<FormFillingState> {
 
   /// Starts typing in [name], keeping what's typed in the field being left
   /// as one change. [at] is the box tapped, if one was.
-  void type(String? name, {PdfFormWidget? at}) =>
-      state = state._with(typing: name, typingAt: at);
+  void type(String? name, {PdfFormWidget? at}) => state = state._with(
+    typing: name,
+    typingAt: at,
+    lastTyped: name ?? state.lastTyped,
+  );
 
   /// The text of [name] while it's typed in: one change for Undo however
   /// many letters, made when the first letter is.

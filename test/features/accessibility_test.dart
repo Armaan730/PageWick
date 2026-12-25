@@ -32,6 +32,7 @@ import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/opening/password_dialog.dart';
 import 'package:pagewick/features/organise/organise_pages_screen.dart';
 import 'package:pagewick/features/reader/document_info_sheet.dart';
+import 'package:pagewick/features/reader/floating_bars.dart';
 import 'package:pagewick/features/reader/go_to_page_dialog.dart';
 import 'package:pagewick/features/reader/page_colour_sheet.dart';
 import 'package:pagewick/features/reader/reader_menu.dart';
@@ -438,7 +439,11 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
   'Split': (tester) async {
     _push(tester, ExtractPagesScreen(document: _opened));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Split'));
+    // Where bars float, the ways to split are beside Extract pages.
+    final split = find.text('Split');
+    await tester.tap(
+      split.evaluate().isEmpty ? find.text('Every few pages') : split,
+    );
     await tester.pumpAndSettle();
   },
   'Combine PDFs': (tester) async {
@@ -558,7 +563,7 @@ FormFillingController _pushForm(WidgetTester tester) {
     tester,
     Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
+        preferredSize: const Size.fromHeight(FloatingTopBar.height),
         child: FormTopBar(document: _opened, onClose: () {}),
       ),
       body: Align(
@@ -620,6 +625,8 @@ SigningController _pushSigning(WidgetTester tester) {
       bottomNavigationBar: SigningBottomBar(
         document: _opened,
         onPick: () {},
+        onAdd: (_) {},
+        onDate: () {},
         onSave: () {},
       ),
     ),

@@ -623,6 +623,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 signing: SigningBottomBar(
                   document: widget.document,
                   onPick: _pickStamp,
+                  onAdd: _addSignature,
+                  onDate: _addDate,
                   onSave: _saveSigned,
                 ),
                 typing: TypeOnPageBar(
@@ -668,16 +670,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               right: 0,
               child: _UnlessSigning(
                 document: widget.document,
-                signing: SigningTopBar(
-                  displayName: widget.document.displayName,
-                  onClose: _leaveSigning,
-                ),
-                typing: SigningTopBar(
-                  displayName: widget.document.displayName,
-                  onClose: _leaveSigning,
-                  title: AppLocalizations.of(context).formTitle,
-                  closeTooltip: AppLocalizations.of(context).formStop,
-                ),
+                signing: floating
+                    ? FloatingSigningTopBar(
+                        document: widget.document,
+                        title: AppLocalizations.of(context).signMenu,
+                        closeTooltip: AppLocalizations.of(context).signStop,
+                        onClose: _leaveSigning,
+                      )
+                    : SigningTopBar(
+                        displayName: widget.document.displayName,
+                        onClose: _leaveSigning,
+                      ),
+                typing: floating
+                    ? FloatingSigningTopBar(
+                        document: widget.document,
+                        title: AppLocalizations.of(context).formMenu,
+                        closeTooltip: AppLocalizations.of(context).formStop,
+                        onClose: _leaveSigning,
+                      )
+                    : SigningTopBar(
+                        displayName: widget.document.displayName,
+                        onClose: _leaveSigning,
+                        title: AppLocalizations.of(context).formTitle,
+                        closeTooltip: AppLocalizations.of(context).formStop,
+                      ),
                 filling: FormTopBar(
                   document: widget.document,
                   onClose: _leaveForm,

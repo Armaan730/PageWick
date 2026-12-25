@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_panel.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/page_colour.dart';
@@ -11,15 +12,21 @@ import '../settings/reading_defaults_provider.dart';
 /// The colour of the pages, from white to black. The sheet doesn't dim the page, so each
 /// choice can be seen on the real page before closing it.
 Future<void> showPageColourSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      barrierColor: Colors.transparent,
-      showDragHandle: true,
-      // As tall as it needs: two rows are more than 9/16 of a small screen.
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => const PageColourChooser(),
-    );
+    PageWickDecor.of(context).floatingBars
+    ? showFloatingSheet<void>(
+        context,
+        dim: false,
+        builder: (_) => const PageColourPanel(),
+      )
+    : showModalBottomSheet<void>(
+        context: context,
+        barrierColor: Colors.transparent,
+        showDragHandle: true,
+        // As tall as it needs: two rows are more than 9/16 of a small screen.
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => const PageColourChooser(),
+      );
 
 class PageColourChooser extends ConsumerWidget {
   const PageColourChooser({super.key});

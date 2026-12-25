@@ -28,6 +28,7 @@ class FloatingTopBar extends StatelessWidget {
     this.leading = const BackButton(),
     this.title,
     this.field,
+    this.status,
     this.actions = const [],
   });
 
@@ -36,6 +37,9 @@ class FloatingTopBar extends StatelessWidget {
 
   /// Fills the bar instead of a title.
   final Widget? field;
+
+  /// A pill of its own at the end: "2 added".
+  final String? status;
   final List<Widget> actions;
 
   static const _pill = 52.0;
@@ -113,6 +117,10 @@ class FloatingTopBar extends StatelessWidget {
                           ),
                         },
                       ),
+                      if (status case final status?) ...[
+                        const SizedBox(width: Tokens.space2),
+                        _Status(status),
+                      ],
                       if (actions.isNotEmpty) ...[
                         const SizedBox(width: Tokens.space2),
                         FloatingPanel(
@@ -136,6 +144,44 @@ class FloatingTopBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Status extends StatelessWidget {
+  const _Status(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.tertiaryContainer,
+      elevation: 4,
+      shape: const StadiumBorder(),
+      child: SizedBox(
+        height: FloatingTopBar._pill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Center(
+            widthFactor: 1,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                text,
+                textScaler: MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: 1.34),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onTertiaryContainer,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

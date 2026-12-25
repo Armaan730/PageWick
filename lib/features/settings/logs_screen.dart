@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/util/logger.dart';
@@ -28,8 +29,9 @@ class LogsScreen extends ConsumerWidget {
     final text = ref.watch(logTextProvider).value;
     final hasLog = text != null && text.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.logsTitle),
+      appBar: titleAppBar(
+        context,
+        l10n.logsTitle,
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),

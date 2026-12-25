@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/readable_width.dart';
+import '../../app/parts/floating_dock.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -35,6 +35,7 @@ class TypeOnPageBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = signingProvider(document);
     final saving = ref.watch(provider.select((s) => s.saving));
+    final floating = PageWickDecor.of(context).floatingBars;
     if (saving) return ToolBarProgress(label: l10n.formSaving);
     final editing = ref.watch(
       provider.select((s) => s.editing == null ? null : s.selected),
@@ -49,12 +50,48 @@ class TypeOnPageBar extends ConsumerWidget {
     final (tool, count) = ref.watch(
       provider.select((s) => (s.tool, s.placed.length)),
     );
+    final hint = tool == TypeTool.text
+        ? l10n.formFlatTapText
+        : l10n.formFlatTapTick;
+    if (floating) {
+      final signing = ref.read(provider.notifier);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (count == 0) DockHint(hint),
+          FloatingDock(
+            label: l10n.formFlatTools,
+            tools: [
+              DockTool(
+                icon: const Icon(Icons.title),
+                label: l10n.formFlatText,
+                roomy: true,
+                chosen: tool == TypeTool.text,
+                onPressed: () => signing.setTool(TypeTool.text),
+              ),
+              DockTool(
+                icon: const Icon(Icons.check_box_outlined),
+                label: l10n.formFlatTick,
+                roomy: true,
+                chosen: tool == TypeTool.tick,
+                onPressed: () => signing.setTool(TypeTool.tick),
+              ),
+            ],
+            button: MainButton(
+              icon: Icons.check,
+              label: l10n.formSave,
+              name: MainButtonName.under,
+              round: true,
+              onPressed: count > 0 ? onSave : null,
+            ),
+          ),
+        ],
+      );
+    }
     return ToolBar(
       leading: _ToolSwitch(document: document, tool: tool),
       leadingWidth: _switchWidth,
-      title: tool == TypeTool.text
-          ? l10n.formFlatTapText
-          : l10n.formFlatTapTick,
+      title: hint,
       detail: l10n.signAdded(count),
       actions: [
         ToolBarButton(
@@ -190,7 +227,6 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final points = ref.watch(
       signingProvider(widget.document).select(
         (s) => s.selected == null || s.editing == null
@@ -198,73 +234,56 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
             : textPoints(s.placed[s.selected!]).round(),
       ),
     );
-    return PanelSize(
+    return TypingPanel(
       onSize: widget.onSize,
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: readableInsets(
-              context,
-              const EdgeInsets.fromLTRB(
-                Tokens.space4,
-                Tokens.space3,
-                Tokens.space4,
-                Tokens.space1,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _text,
-                  focusNode: _focus,
-                  onChanged: _signing.setText,
-                  textCapitalization: TextCapitalization.sentences,
-                  onSubmitted: (_) => _signing.select(null),
-                  decoration: InputDecoration(
-                    labelText: l10n.formTextOnPage,
-                    hintText: l10n.formTypeHere,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.text_decrease),
-                      tooltip: l10n.formSmaller,
-                      onPressed: () => _signing.resizeText(-1),
-                    ),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 44),
-                      child: Text(
-                        points == null ? '' : l10n.formTextSize(points),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.text_increase),
-                      tooltip: l10n.formLarger,
-                      onPressed: () => _signing.resizeText(1),
-                    ),
-                    const Spacer(),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 44),
-                      ),
-                      onPressed: () => _signing.select(null),
-                      child: Text(l10n.formDone),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      field: TextField(
+        controller: _text,
+        focusNode: _focus,
+        onChanged: _signing.setText,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (_) => _signing.select(null),
+        decoration: InputDecoration(
+          labelText: l10n.formTextOnPage,
+          hintText: l10n.formTypeHere,
+          border: TypingPanel.border(context),
         ),
       ),
+      buttons: [
+        Expanded(
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(Icons.text_decrease),
+                tooltip: l10n.formSmaller,
+                onPressed: () => _signing.resizeText(-1),
+              ),
+              // Smaller when large text leaves it too little room.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44),
+                    child: Text(
+                      points == null ? '' : l10n.formTextSize(points),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.text_increase),
+                tooltip: l10n.formLarger,
+                onPressed: () => _signing.resizeText(1),
+              ),
+            ],
+          ),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          onPressed: () => _signing.select(null),
+          child: Text(l10n.formDone),
+        ),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
+import '../../app/parts/floating_dock.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -19,6 +20,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../tools/dashed_page.dart';
+import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
 import '../tools/page_tile.dart';
 import '../tools/tool_bar.dart';
@@ -352,19 +354,33 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final creating = _done != null;
+    final floating = PageWickDecor.of(context).floatingBars;
     return PopScope(
       canPop: _selected.isEmpty && !_edited && !creating,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: ToolTitle.height(context),
-          title: ToolTitle(
-            title: l10n.newPdfTitle,
-            subtitle: l10n.newPdfPhotoCount(_pages.length),
-          ),
-        ),
+        extendBody: floating,
+        appBar: floating
+            ? floatingToolTop(
+                context,
+                title: l10n.newPdfTitle,
+                selected: _selected.length,
+                onStop: _unselect,
+                option: _OptionsPill(
+                  size: _size,
+                  quality: _quality,
+                  onTap: _options,
+                ),
+              )
+            : AppBar(
+                toolbarHeight: ToolTitle.height(context),
+                title: ToolTitle(
+                  title: l10n.newPdfTitle,
+                  subtitle: l10n.newPdfPhotoCount(_pages.length),
+                ),
+              ),
         body: AbsorbPointer(
           absorbing: creating,
           child: CustomScrollView(
@@ -382,11 +398,19 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
                 ),
                 sliver: SliverList.list(
                   children: [
-                    _OptionsRow(
-                      size: _size,
-                      quality: _quality,
-                      onTap: _options,
-                    ),
+                    if (floating) ...[
+                      ToolHeader(
+                        title: l10n.newPdfTitle,
+                        subtitle: l10n.newPdfPhotoCount(_pages.length),
+                      ),
+                      const SizedBox(height: Tokens.space4),
+                      ToolNameCard(name: _name, onTap: _rename),
+                    ] else
+                      _OptionsRow(
+                        size: _size,
+                        quality: _quality,
+                        onTap: _options,
+                      ),
                     const SizedBox(height: Tokens.space4),
                     Text(
                       _pages.isEmpty ? l10n.newPdfEmpty : l10n.newPdfTapHint,
@@ -396,6 +420,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
                 ),
               ),
               ..._grid(l10n),
+              const SliverDockSpace(),
             ],
           ),
         ),
@@ -404,23 +429,28 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     );
   }
 
+  bool get _canScan => ref.watch(scannerAvailableProvider).value ?? false;
+
   /// The pages, then Add photos and Scan more: a dashed page after the last
   /// one, or under the pages when the text is too large for that.
   List<Widget> _grid(AppLocalizations l10n) {
     final count = _pages.length;
+    // On the dock instead, where bars float.
+    final floating = PageWickDecor.of(context).floatingBars;
     final add = _AddTile(
       onPhotos: _add,
-      onScan: ref.watch(scannerAvailableProvider).value ?? false
-          ? () => _add(scan: true)
-          : null,
+      onScan: _canScan ? () => _add(scan: true) : null,
       below: MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3,
     );
     return [
       SliverPadding(
         padding: readableInsets(context, const EdgeInsets.all(Tokens.space4)),
         sliver: SliverGrid.builder(
-          gridDelegate: PageGridDelegate(context),
-          itemCount: count + (add.below ? 0 : 1),
+          gridDelegate: PageGridDelegate(
+            context,
+            maxPageWidth: floating ? 190 : 132,
+          ),
+          itemCount: count + (add.below || floating ? 0 : 1),
           // Pages keep their tile (and its loaded preview) as they move,
           // and a page being dragged keeps its drag.
           findChildIndexCallback: (key) {
@@ -451,7 +481,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
           },
         ),
       ),
-      if (add.below)
+      if (add.below && !floating)
         SliverPadding(
           padding: readableInsets(
             context,
@@ -475,6 +505,58 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
         value: done / count,
       );
     }
+    final tools = [
+      BarAction(
+        icon: Icons.crop,
+        label: l10n.newPdfCrop,
+        disabledReason: _selected.length > 1 ? l10n.newPdfCropOne : null,
+        onTap: _crop,
+      ),
+      BarAction(
+        icon: Icons.rotate_right,
+        label: l10n.newPdfRotate,
+        onTap: _rotate,
+      ),
+      BarAction(
+        icon: Icons.low_priority,
+        label: l10n.allPdfsMove,
+        onTap: _move,
+      ),
+      BarAction(
+        icon: Icons.delete_outline,
+        label: l10n.newPdfRemove,
+        onTap: _remove,
+      ),
+    ];
+    if (PageWickDecor.of(context).floatingBars) {
+      return FloatingDock(
+        label: _selected.isEmpty ? l10n.newPdfTitle : l10n.pageToolsLabel,
+        tools: _selected.isNotEmpty
+            ? dockTools(tools)
+            : [
+                DockTool(
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  label: l10n.newPdfAddPhotos,
+                  roomy: true,
+                  onPressed: _add,
+                ),
+                if (_canScan)
+                  DockTool(
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: l10n.newPdfScanMoreShort,
+                    roomy: true,
+                    onPressed: () => _add(scan: true),
+                  ),
+              ],
+        button: MainButton(
+          icon: Icons.check,
+          label: l10n.newPdfCreateShort,
+          name: MainButtonName.under,
+          round: true,
+          onPressed: count == 0 ? null : _create,
+        ),
+      );
+    }
     if (_selected.isEmpty) {
       return ToolBar(
         title: _name,
@@ -492,29 +574,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
       count: _selected.length,
       onStop: _unselect,
       tall: true,
-      actions: [
-        BarAction(
-          icon: Icons.crop,
-          label: l10n.newPdfCrop,
-          disabledReason: _selected.length > 1 ? l10n.newPdfCropOne : null,
-          onTap: _crop,
-        ),
-        BarAction(
-          icon: Icons.rotate_right,
-          label: l10n.newPdfRotate,
-          onTap: _rotate,
-        ),
-        BarAction(
-          icon: Icons.low_priority,
-          label: l10n.allPdfsMove,
-          onTap: _move,
-        ),
-        BarAction(
-          icon: Icons.delete_outline,
-          label: l10n.newPdfRemove,
-          onTap: _remove,
-        ),
-      ],
+      actions: tools,
     );
   }
 
@@ -578,6 +638,64 @@ String qualityName(AppLocalizations l10n, PhotoQuality quality) =>
       PhotoQuality.best => l10n.qualityBest,
     };
 
+/// "A4 pages, standard quality".
+String _optionsText(
+  AppLocalizations l10n,
+  PageSize size,
+  PhotoQuality quality,
+) {
+  final word = qualityName(l10n, quality).toLowerCase();
+  return size == PageSize.fit
+      ? l10n.newPdfOptionsFit(word)
+      : l10n.newPdfOptionsPaper(pageSizeName(l10n, size), word);
+}
+
+/// [_OptionsRow] where bars float: a pill at the top.
+class _OptionsPill extends StatelessWidget {
+  const _OptionsPill({
+    required this.size,
+    required this.quality,
+    required this.onTap,
+  });
+
+  final PageSize size;
+  final PhotoQuality quality;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsetsDirectional.only(start: 16, end: 20),
+        backgroundColor: scheme.tertiaryContainer,
+        foregroundColor: scheme.onTertiaryContainer,
+      ),
+      onPressed: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Tokens.space2,
+        children: [
+          const Icon(Icons.tune, size: 22),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _optionsText(AppLocalizations.of(context), size, quality),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "A4 pages, standard quality": opens the sheet to choose them in.
 class _OptionsRow extends StatelessWidget {
   const _OptionsRow({
@@ -595,7 +713,6 @@ class _OptionsRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colours = theme.colorScheme;
-    final qualityWord = qualityName(l10n, quality).toLowerCase();
     return Material(
       color: colours.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
@@ -623,12 +740,7 @@ class _OptionsRow extends StatelessWidget {
                     const SizedBox(width: Tokens.space4),
                     Expanded(
                       child: Text(
-                        size == PageSize.fit
-                            ? l10n.newPdfOptionsFit(qualityWord)
-                            : l10n.newPdfOptionsPaper(
-                                pageSizeName(l10n, size),
-                                qualityWord,
-                              ),
+                        _optionsText(l10n, size, quality),
                         style: theme.textTheme.bodyLarge,
                       ),
                     ),

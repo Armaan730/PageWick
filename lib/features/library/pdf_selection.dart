@@ -12,6 +12,7 @@ import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../reader/page_export.dart' show sharePdfs;
+import '../tools/floating_tool.dart';
 import '../tools/tool_bar.dart';
 import 'all_pdfs.dart' show allPdfsProvider;
 import 'folder_listing.dart' show folderContentsProvider;
@@ -187,15 +188,7 @@ class SelectionBar extends ConsumerWidget {
     if (PageWickDecor.of(context).floatingBars) {
       return FloatingDock(
         label: l10n.selectionToolsLabel,
-        tools: [
-          for (final action in actions)
-            DockTool(
-              icon: Icon(action.icon),
-              label: action.label,
-              offReason: action.disabledReason,
-              onPressed: action.onTap,
-            ),
-        ],
+        tools: dockTools(actions),
       );
     }
     return SelectionActionsBar(

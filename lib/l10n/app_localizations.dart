@@ -3856,6 +3856,12 @@ abstract class AppLocalizations {
   /// **'Kept for next time'**
   String get signKept;
 
+  /// Short name for signKeep, on a floating bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get signKeepShort;
+
   /// No description provided for @signNothingDrawn.
   ///
   /// In en, this message translates to:
@@ -4552,13 +4558,13 @@ abstract class AppLocalizations {
   /// **'More'**
   String get dockMore;
 
-  /// On the search bar: goes to the match before.
+  /// On a floating bar: goes to the match before, or the form's field before.
   ///
   /// In en, this message translates to:
   /// **'Previous'**
   String get dockPrevious;
 
-  /// On the search bar: goes to the match after.
+  /// On a floating bar: goes to the match after, or the form's field after.
   ///
   /// In en, this message translates to:
   /// **'Next'**
@@ -4617,6 +4623,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Searchable copy'**
   String get menuSearchableCopy;
+
+  /// What TalkBack calls the floating bar with Rotate, Move and Delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected pages'**
+  String get pageToolsLabel;
+
+  /// Why Rotate, Move, Duplicate and Delete are off while no page is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a page first.'**
+  String get pageToolsSelectFirst;
+
+  /// Under Save, beside Save as copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Over this PDF. The one before is kept in Earlier versions.'**
+  String get organiseSaveDetail;
+
+  /// On the round button that creates the PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get newPdfCreateShort;
+
+  /// The button that saves the chosen pages as a new PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Extract} =1{Extract 1 page} other{Extract {count} pages}}'**
+  String extractCount(int count);
+
+  /// The button that splits the PDF: into how many new ones.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Split} other{Split into {count}}}'**
+  String splitInto(int count);
+
+  /// Under a large number, when splitting: 10 pages in each.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{page in each} other{pages in each}}'**
+  String splitInEach(int count);
 }
 
 class _AppLocalizationsDelegate

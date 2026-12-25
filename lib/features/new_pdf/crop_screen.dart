@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'page_setup.dart';
@@ -242,8 +245,14 @@ class _CropScreenState extends State<CropScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final image = _image?.image;
+    final reset = _crop == PhotoPage.fullCrop
+        ? null
+        : () => setState(() => _crop = PhotoPage.fullCrop);
+    final done = image == null
+        ? null
+        : () => Navigator.of(context).pop(turnPart(_crop, 4 - _turns));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.cropTitle)),
+      appBar: titleAppBar(context, l10n.cropTitle),
       body: _failed
           ? Center(
               child: Padding(
@@ -306,37 +315,47 @@ class _CropScreenState extends State<CropScreen> {
                 );
               },
             ),
-      // Padding, not ReadableWidth: its Center would fill the whole height.
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: readableInsets(
-            context,
-            const EdgeInsets.symmetric(
-              horizontal: Tokens.space4,
-              vertical: Tokens.space3,
+      bottomNavigationBar: PageWickDecor.of(context).floatingBars
+          ? FloatingDock(
+              label: l10n.cropTitle,
+              tools: [
+                DockTool(
+                  icon: const Icon(Icons.crop_free),
+                  label: l10n.cropReset,
+                  roomy: true,
+                  onPressed: reset,
+                ),
+              ],
+              button: MainButton(
+                icon: Icons.check,
+                label: l10n.selectionDone,
+                name: MainButtonName.under,
+                round: true,
+                onPressed: done,
+              ),
+            )
+          // Padding, not ReadableWidth: its Center would fill the height.
+          : SafeArea(
+              child: Padding(
+                padding: readableInsets(
+                  context,
+                  const EdgeInsets.symmetric(
+                    horizontal: Tokens.space4,
+                    vertical: Tokens.space3,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    TextButton(onPressed: reset, child: Text(l10n.cropReset)),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: done,
+                      child: Text(l10n.selectionDone),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              TextButton(
-                onPressed: _crop == PhotoPage.fullCrop
-                    ? null
-                    : () => setState(() => _crop = PhotoPage.fullCrop),
-                child: Text(l10n.cropReset),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: image == null
-                    ? null
-                    : () =>
-                          Navigator.of(context)
-                              .pop(turnPart(_crop, 4 - _turns)),
-                child: Text(l10n.selectionDone),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 

@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -35,7 +37,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      appBar: titleAppBar(context, l10n.settingsTitle),
       body: ListView(
         padding: readableInsets(
           context,
@@ -44,6 +46,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           SettingsGroup(
             title: l10n.settingsAppearance,
+            badge: BadgeShape.cookie,
             children: [
               SettingsRow(
                 icon: Icons.palette_outlined,
@@ -83,7 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: () => showPageColourSheet(context),
               ),
               SwitchListTile(
-                secondary: const Icon(Icons.auto_stories_outlined),
+                secondary: const SettingsIcon(Icons.auto_stories_outlined),
                 title: Text(l10n.twoPagesLabel),
                 subtitle: Text(l10n.twoPagesSubtitle),
                 value: ref.watch(twoPagesProvider),
@@ -91,7 +94,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: ref.read(twoPagesProvider.notifier).set,
               ),
               SwitchListTile(
-                secondary: const Icon(Icons.brightness_high_outlined),
+                secondary: const SettingsIcon(Icons.brightness_high_outlined),
                 title: Text(l10n.keepScreenOnLabel),
                 value: ref.watch(keepScreenOnProvider),
                 onChanged: ref.read(keepScreenOnProvider.notifier).set,
@@ -100,6 +103,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           SettingsGroup(
             title: l10n.settingsLibrary,
+            badge: BadgeShape.circle,
             children: [
               SettingsRow(
                 icon: Icons.file_copy_outlined,

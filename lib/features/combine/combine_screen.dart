@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/own_screen.dart';
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/grouped_row.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -21,6 +23,7 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../opening/password_dialog.dart';
 import '../tools/dashed_page.dart';
+import '../tools/floating_tool.dart';
 import '../tools/tool_bar.dart';
 import '../tools/tool_sheets.dart';
 import 'add_pdfs_sheet.dart';
@@ -352,6 +355,12 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     if (discard == true && mounted) navigator.pop();
   }
 
+  /// A row of the list, on a card where bars float.
+  Widget _inGroup(int index, Widget row) =>
+      PageWickDecor.of(context).floatingBars
+      ? GroupedRow(index: index, count: _items.length, child: row)
+      : row;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -361,6 +370,13 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     final soft = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final floating = PageWickDecor.of(context).floatingBars;
+    final sides = floating
+        ? const EdgeInsets.symmetric(horizontal: Tokens.space4)
+        : EdgeInsets.zero;
+    final summary = _items.isEmpty
+        ? l10n.combineSubtitleEmpty
+        : l10n.combineSummary(_items.length, pages);
     // Each PDF's first page in the new one.
     final starts = <int>[];
     var next = 1;
@@ -374,15 +390,13 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: ToolTitle.height(context),
-          title: ToolTitle(
-            title: l10n.combineTitle,
-            subtitle: _items.isEmpty
-                ? l10n.combineSubtitleEmpty
-                : l10n.combineSummary(_items.length, pages),
-          ),
-        ),
+        extendBody: floating,
+        appBar: floating
+            ? floatingToolTop(context, title: l10n.combineTitle)
+            : AppBar(
+                toolbarHeight: ToolTitle.height(context),
+                title: ToolTitle(title: l10n.combineTitle, subtitle: summary),
+              ),
         body: AbsorbPointer(
           absorbing: _saving,
           child: CustomScrollView(
@@ -397,23 +411,34 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                     Tokens.space2,
                   ),
                 ),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    _items.length < 2
-                        ? l10n.combineEmpty
-                        : l10n.combineOrderHint,
-                    style: soft,
-                  ),
+                sliver: SliverList.list(
+                  children: [
+                    if (floating) ...[
+                      ToolHeader(title: l10n.combineTitle, subtitle: summary),
+                      const SizedBox(height: Tokens.space4),
+                      if (_items.length > 1) ...[
+                        ToolNameCard(name: _name, onTap: _rename),
+                        const SizedBox(height: Tokens.space4),
+                      ],
+                    ],
+                    Text(
+                      _items.length < 2
+                          ? l10n.combineEmpty
+                          : l10n.combineOrderHint,
+                      style: soft,
+                    ),
+                  ],
                 ),
               ),
               SliverPadding(
-                padding: readableInsets(context, EdgeInsets.zero),
+                padding: readableInsets(context, sides),
                 sliver: SliverReorderableList(
                   itemCount: _items.length,
                   // Lifted off the list, so it doesn't run into the others.
                   proxyDecorator: (child, _, _) => Material(
                     color: theme.colorScheme.surfaceContainerHigh,
                     elevation: 3,
+                    borderRadius: floating ? BorderRadius.circular(28) : null,
                     child: child,
                   ),
                   onReorderItem: (from, to) =>
@@ -424,11 +449,14 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                     // Held anywhere, or by its handle without waiting.
                     child: ReorderableDelayedDragStartListener(
                       index: index,
-                      child: CombineRow(
-                        item: _items[index],
-                        index: index,
-                        start: starts[index],
-                        onRemove: () => _remove(_items[index]),
+                      child: _inGroup(
+                        index,
+                        CombineRow(
+                          item: _items[index],
+                          index: index,
+                          start: starts[index],
+                          onRemove: () => _remove(_items[index]),
+                        ),
                       ),
                     ),
                   ),
@@ -438,7 +466,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                 padding: readableInsets(context, EdgeInsets.zero),
                 sliver: SliverList.list(
                   children: [
-                    _AddRow(busy: _adding, onTap: _add),
+                    if (!floating) _AddRow(busy: _adding, onTap: _add),
                     if (protected)
                       Padding(
                         padding: const EdgeInsets.all(Tokens.space4),
@@ -459,11 +487,40 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                   ],
                 ),
               ),
+              const SliverDockSpace(),
             ],
           ),
         ),
         bottomNavigationBar: _saving
             ? ToolBarProgress(label: l10n.combineSaving)
+            : floating
+            ? FloatingDock(
+                label: l10n.combineTitle,
+                tools: [
+                  DockTool(
+                    icon: _adding
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: Padding(
+                              padding: EdgeInsets.all(3),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : const Icon(Icons.note_add_outlined),
+                    label: l10n.combineAddPdfs,
+                    // What to do next, until there are two.
+                    first: _items.length < 2,
+                    roomy: true,
+                    onPressed: _adding ? null : _add,
+                  ),
+                ],
+                button: MainButton(
+                  icon: Icons.library_add_outlined,
+                  label: l10n.combineAction,
+                  name: MainButtonName.under,
+                  onPressed: _items.length < 2 || _adding ? null : _combine,
+                ),
+              )
             : ToolBar(
                 title: switch (_items.length) {
                   0 => l10n.combineNothing,
@@ -513,6 +570,9 @@ class CombineRow extends StatelessWidget {
     final soft = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final radius = BorderRadius.circular(
+      decor.floatingBars ? decor.thumbnailRadius : 0,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
       child: Row(
@@ -533,8 +593,13 @@ class CombineRow extends StatelessWidget {
           Container(
             width: _pageSize.width,
             height: _pageSize.height,
-            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: radius,
+            ),
             foregroundDecoration: BoxDecoration(
+              borderRadius: radius,
               border: Border.all(color: decor.thumbnailBorder),
             ),
             child: switch (item.firstPage) {

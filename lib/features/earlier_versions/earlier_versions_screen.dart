@@ -7,7 +7,10 @@ import 'package:path/path.dart' as p;
 
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
+import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
@@ -16,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
+import '../settings/settings_group.dart';
 
 /// Every earlier version PageWick kept, newest first.
 final earlierVersionsProvider =
@@ -324,11 +328,36 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
     final appStorage = ref.watch(appStorageDirProvider).path;
     final versions = ref.watch(earlierVersionsProvider).whenData(_shown);
     final list = versions.value ?? const <DocumentBackup>[];
+    List<Widget> rows(List<DocumentBackup> list) => [
+      for (final backup in list)
+        ListTile(
+          leading: const SettingsIcon(Icons.history),
+          title: Text(backup.name),
+          subtitle: Text(
+            [
+              l10n.earlierVersionReplaced(
+                _when(backup.savedAt),
+                formatBytes(backup.sizeBytes),
+              ),
+              // From the reader, it's the open file's folder.
+              if (widget.path == null)
+                versionFolder(
+                  backup.originalPath,
+                  appStorage: appStorage,
+                  l10n: l10n,
+                ),
+            ].join('\n'),
+          ),
+          isThreeLine: widget.path == null,
+          onTap: () => _choose(backup),
+        ),
+    ];
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.earlierVersionsTitle),
+        appBar: titleAppBar(
+          context,
+          l10n.earlierVersionsTitle,
           actions: [
             if (list.isNotEmpty)
               IconButton(
@@ -384,28 +413,14 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
                     ],
                   ),
                 ),
-                for (final backup in list)
-                  ListTile(
-                    leading: const Icon(Icons.history),
-                    title: Text(backup.name),
-                    subtitle: Text(
-                      [
-                        l10n.earlierVersionReplaced(
-                          _when(backup.savedAt),
-                          formatBytes(backup.sizeBytes),
-                        ),
-                        // From the reader, it's the open file's folder.
-                        if (widget.path == null)
-                          versionFolder(
-                            backup.originalPath,
-                            appStorage: appStorage,
-                            l10n: l10n,
-                          ),
-                      ].join('\n'),
-                    ),
-                    isThreeLine: widget.path == null,
-                    onTap: () => _choose(backup),
-                  ),
+                if (PageWickDecor.of(context).floatingBars)
+                  SettingsGroup(
+                    title: null,
+                    badge: BadgeShape.circle,
+                    children: rows(list),
+                  )
+                else
+                  ...rows(list),
               ],
             ),
             AsyncError() => Center(child: Text(l10n.errorTitle)),

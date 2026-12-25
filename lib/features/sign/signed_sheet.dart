@@ -122,7 +122,11 @@ class _SignedPage extends ConsumerWidget {
             maxWidth: 93,
             maxHeight: 93,
           ),
-          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+          ),
           foregroundDecoration: BoxDecoration(
             border: Border.all(color: decor.thumbnailBorder),
             borderRadius: BorderRadius.circular(decor.thumbnailRadius),
@@ -149,6 +153,10 @@ class _SignedPage extends ConsumerWidget {
     return ExcludeSemantics(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 93, maxHeight: 93),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+        ),
         foregroundDecoration: BoxDecoration(
           border: Border.all(color: decor.thumbnailBorder),
           borderRadius: BorderRadius.circular(decor.thumbnailRadius),

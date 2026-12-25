@@ -331,6 +331,8 @@ void main() {
             bottomNavigationBar: SigningBottomBar(
               document: document,
               onPick: () {},
+              onAdd: (_) {},
+              onDate: () {},
               onSave: () {},
             ),
           ),
@@ -490,6 +492,8 @@ void main() {
             bottomNavigationBar: SigningBottomBar(
               document: formDocument(),
               onPick: () {},
+              onAdd: (_) {},
+              onDate: () {},
               onSave: () {},
             ),
           ),

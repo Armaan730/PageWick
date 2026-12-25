@@ -4,10 +4,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/links.dart';
+import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'logs_screen.dart';
+import 'settings_group.dart';
 
 /// The installed version, read from the APK (pubspec.yaml's `version:`).
 final packageInfoProvider = FutureProvider<PackageInfo>(
@@ -24,8 +27,42 @@ class AboutScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final version = ref.watch(packageInfoProvider).value?.version;
     final textTheme = Theme.of(context).textTheme;
+    final rows = [
+      ListTile(
+        leading: const SettingsIcon(Icons.code),
+        title: Text(l10n.aboutSourceCode),
+        onTap: () => _open(context, Links.repository),
+      ),
+      ListTile(
+        leading: const SettingsIcon(Icons.bug_report_outlined),
+        title: Text(l10n.aboutReportProblem),
+        onTap: () => _open(context, Links.issues),
+      ),
+      ListTile(
+        leading: const SettingsIcon(Icons.privacy_tip_outlined),
+        title: Text(l10n.aboutPrivacy),
+        onTap: () => _open(context, Links.privacy),
+      ),
+      ListTile(
+        leading: const SettingsIcon(Icons.description_outlined),
+        title: Text(l10n.aboutLicenses),
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: appName,
+          applicationVersion: version,
+          applicationLegalese: 'MIT License',
+        ),
+      ),
+      ListTile(
+        leading: const SettingsIcon(Icons.receipt_long_outlined),
+        title: Text(l10n.aboutShareLogs),
+        subtitle: Text(l10n.aboutShareLogsSubtitle),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const LogsScreen())),
+      ),
+    ];
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aboutTitle)),
+      appBar: titleAppBar(context, l10n.aboutTitle),
       body: ListView(
         padding: readableInsets(context),
         children: [
@@ -41,40 +78,12 @@ class AboutScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.code),
-            title: Text(l10n.aboutSourceCode),
-            onTap: () => _open(context, Links.repository),
-          ),
-          ListTile(
-            leading: const Icon(Icons.bug_report_outlined),
-            title: Text(l10n.aboutReportProblem),
-            onTap: () => _open(context, Links.issues),
-          ),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(l10n.aboutPrivacy),
-            onTap: () => _open(context, Links.privacy),
-          ),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(l10n.aboutLicenses),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: appName,
-              applicationVersion: version,
-              applicationLegalese: 'MIT License',
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title: Text(l10n.aboutShareLogs),
-            subtitle: Text(l10n.aboutShareLogsSubtitle),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const LogsScreen())),
-          ),
+          if (PageWickDecor.of(context).floatingBars)
+            SettingsGroup(title: null, children: rows)
+          else ...[
+            const Divider(),
+            ...rows,
+          ],
         ],
       ),
     );

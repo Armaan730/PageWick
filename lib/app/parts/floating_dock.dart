@@ -82,6 +82,7 @@ class DockTool extends StatelessWidget {
     required this.label,
     this.chosen = false,
     this.first = false,
+    this.roomy = false,
     this.offReason,
     required this.onPressed,
   });
@@ -93,6 +94,9 @@ class DockTool extends StatelessWidget {
 
   /// Stands out like a chosen one, without being on.
   final bool first;
+
+  /// More room beside the name, on a dock with only a few tools.
+  final bool roomy;
 
   /// Why it's off for now, which a tap then says; null when it's on.
   final String? offReason;
@@ -117,7 +121,11 @@ class DockTool extends StatelessWidget {
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 52),
               padding: EdgeInsets.symmetric(
-                horizontal: first ? Tokens.space2 : Tokens.space1,
+                horizontal: roomy
+                    ? Tokens.space3
+                    : first
+                    ? Tokens.space2
+                    : Tokens.space1,
               ),
               backgroundColor: pill ? decor.barChosen : null,
               foregroundColor: pill ? decor.onBarChosen : decor.onBar,
@@ -179,14 +187,12 @@ class MainButton extends StatelessWidget {
                 : const EdgeInsets.all(Tokens.space1),
             backgroundColor: colour,
             foregroundColor: onColour,
-            disabledBackgroundColor: colour.withValues(alpha: 0.45),
-            disabledForegroundColor: onColour.withValues(alpha: 0.6),
+            // Solid, as it can lie on any page.
+            disabledBackgroundColor: scheme.surfaceContainerHighest,
+            disabledForegroundColor: scheme.onSurfaceVariant,
             animationDuration: pressDuration(context),
           ).copyWith(
-            // See-through when it's off, so a shadow would show inside it.
-            elevation: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled) ? 0 : 6,
-            ),
+            elevation: const WidgetStatePropertyAll(6),
             shape: pressedShape(
               BorderRadius.circular(round ? dockHeight / 2 : 22),
             ),
@@ -264,4 +270,143 @@ class _IconOverName extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// What to do next, in a few words above a dock: "Tap where it goes".
+class DockHint extends StatelessWidget {
+  const DockHint(this.text, {super.key, this.picture, this.onCancel});
+
+  final String text;
+
+  /// A small picture before the words.
+  final Widget? picture;
+
+  /// Adds a ✕.
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      heightFactor: 1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+        child: Material(
+          color: scheme.inverseSurface,
+          shape: const StadiumBorder(),
+          elevation: 3,
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: Tokens.space4,
+              end: onCancel == null ? Tokens.space4 : 0,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (picture case final picture?) ...[
+                    picture,
+                    const SizedBox(width: Tokens.space3),
+                  ],
+                  Flexible(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        text,
+                        style: TextStyle(color: scheme.onInverseSurface),
+                      ),
+                    ),
+                  ),
+                  if (onCancel case final onCancel?)
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      color: scheme.onInverseSurface,
+                      tooltip: MaterialLocalizations.of(context)
+                          .cancelButtonLabel,
+                      onPressed: onCancel,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Takes a dock's place while something is being saved. [value] is how much
+/// is done, 0-1; null when that isn't known.
+class DockProgress extends StatelessWidget {
+  const DockProgress(this.label, {super.key, this.value, this.cancel});
+
+  final String label;
+  final double? value;
+
+  /// A button beside the words.
+  final Widget? cancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final decor = PageWickDecor.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.all(Tokens.space3),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: dockHeight,
+            maxWidth: 480,
+          ),
+          child: Material(
+            color: decor.barBackground,
+            elevation: 6,
+            shape: RoundedRectangleBorder(
+              side: decor.barEdge,
+              borderRadius: BorderRadius.circular(dockHeight / 2),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Tokens.space6,
+                vertical: Tokens.space3,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Tokens.space2,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: decor.onBar,
+                          ),
+                        ),
+                      ),
+                      ?cancel,
+                    ],
+                  ),
+                  // The words above say the same, and better.
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: value,
+                      color: decor.barMark,
+                      backgroundColor: decor.onBar.withValues(alpha: 0.25),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

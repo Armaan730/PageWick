@@ -8,13 +8,10 @@ import '../../core/pdf/pdf_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
+import '../sign/page_mark.dart';
 import '../sign/stamps.dart';
 import 'field_looks.dart';
 import 'form_filling.dart';
-
-/// The blue that marks a field to fill in, the colour forms use in most
-/// apps (Chrome, Acrobat).
-const fieldBlue = Color(0xFF1B5FB8);
 
 /// The ink filled-in values are shown in: the dark grey the page's own
 /// text usually is.
@@ -125,6 +122,7 @@ class _FieldBox extends ConsumerWidget {
     final typing = ref.watch(provider.select((s) => s.typing)) == field.name;
     final pageColour = ref.watch(pageColourProvider);
     final paper = pageColour.apply(Colors.white);
+    final mark = pageMark(context, pageColour);
     final ink = pageColour.apply(fieldInk);
     final checkable =
         widget.kind == PdfFieldKind.checkBox ||
@@ -171,7 +169,7 @@ class _FieldBox extends ConsumerWidget {
                   pageColour: pageColour,
                 ),
               )
-            : _TapToSign(height: size.height);
+            : _TapToSign(height: size.height, colour: mark);
       case PdfFieldKind.other:
         shown = null;
     }
@@ -180,14 +178,12 @@ class _FieldBox extends ConsumerWidget {
       height: size.height,
       decoration: BoxDecoration(
         color: cover
-            ? Color.alphaBlend(fieldBlue.withValues(alpha: 0.08), paper)
-            : fieldBlue.withValues(alpha: typing ? 0.16 : 0.08),
-        border: checkable
-            ? null
-            : const Border(bottom: BorderSide(color: fieldBlue)),
+            ? Color.alphaBlend(mark.withValues(alpha: 0.08), paper)
+            : mark.withValues(alpha: typing ? 0.16 : 0.08),
+        border: checkable ? null : Border(bottom: BorderSide(color: mark)),
       ),
       foregroundDecoration: typing
-          ? BoxDecoration(border: Border.all(color: fieldBlue, width: 2))
+          ? BoxDecoration(border: Border.all(color: mark, width: 2))
           : null,
       clipBehavior: Clip.hardEdge,
       alignment: field.isText && field.first.multiline
@@ -268,9 +264,10 @@ class _FieldBox extends ConsumerWidget {
 
 /// "Tap to sign" in an empty signature box, when there's room for it.
 class _TapToSign extends StatelessWidget {
-  const _TapToSign({required this.height});
+  const _TapToSign({required this.height, required this.colour});
 
   final double height;
+  final Color colour;
 
   @override
   Widget build(BuildContext context) {
@@ -283,12 +280,12 @@ class _TapToSign extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.draw_outlined, size: 16, color: fieldBlue),
+              Icon(Icons.draw_outlined, size: 16, color: colour),
               const SizedBox(width: 4),
               Text(
                 AppLocalizations.of(context).formTapToSign,
                 textScaler: TextScaler.noScaling,
-                style: const TextStyle(fontSize: 11, color: fieldBlue),
+                style: TextStyle(fontSize: 11, color: colour),
               ),
             ],
           ),

@@ -170,6 +170,10 @@ extension _Forms on _ReaderScreenState {
           ..type(null)
           ..toggle(box);
       case PdfFieldKind.comboBox || PdfFieldKind.listBox:
+        // Where bars float they show over the dock (FormBottomBar).
+        if (PageWickDecor.of(context).floatingBars) {
+          return _forms.type(field.name, at: box);
+        }
         _forms.type(null);
         final option = await showFieldChoices(
           context,

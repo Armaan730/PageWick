@@ -79,25 +79,49 @@ extension _Signing on _ReaderScreenState {
     await (none && drawn.isEmpty ? _drawSignature() : _pickStamp());
   }
 
-  /// The list of signatures. Closing it without choosing changes nothing.
-  Future<void> _pickStamp() async {
-    final choice = await showPickStampSheet(context, document: widget.document);
+  /// The list of signatures, or only those of [kind]. Closing it without
+  /// choosing changes nothing.
+  Future<void> _pickStamp({SignatureKind? kind}) async {
+    final choice = await showPickStampSheet(
+      context,
+      document: widget.document,
+      kind: kind,
+    );
     if (choice == null || !mounted) return;
     final stamp = choice.stamp;
-    stamp == null ? await _drawSignature() : _hold(stamp);
+    stamp == null ? await _drawSignature(kind) : _hold(stamp);
   }
 
-  Future<void> _drawSignature() async {
-    final signature = await _drawNewSignature();
+  /// Signature or Initials on the dock: the ones there are, or a new one
+  /// drawn when there's none.
+  Future<void> _addSignature(SignatureKind kind) async {
+    final saved = await ref.read(savedSignaturesProvider.future);
+    if (!mounted) return;
+    final drawn = ref.read(signingProvider(widget.document)).unsaved;
+    final some = [...saved, ...drawn].any((one) => one.kind == kind);
+    await (some ? _pickStamp(kind: kind) : _drawSignature(kind));
+  }
+
+  void _addDate() => _hold(
+    DateStamp(
+      signingDate(DateTime.now(), AppLocalizations.of(context).localeName),
+    ),
+  );
+
+  Future<void> _drawSignature([SignatureKind? kind]) async {
+    final signature = await _drawNewSignature(kind);
     if (signature != null && mounted) _hold(SignatureStamp(signature));
   }
 
   /// Draws a new signature, kept for next time if asked, else offered again
   /// while this document is open. Null when drawing was given up.
-  Future<Signature?> _drawNewSignature() async {
+  Future<Signature?> _drawNewSignature([SignatureKind? kind]) async {
     final l10n = AppLocalizations.of(context);
     final drawn = await Navigator.of(context).push<DrawnSignature>(
-      MaterialPageRoute(builder: (_) => const DrawSignatureScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            DrawSignatureScreen(kind: kind ?? SignatureKind.signature),
+      ),
     );
     if (drawn == null || !mounted) return null;
     final signature = drawn.signature;

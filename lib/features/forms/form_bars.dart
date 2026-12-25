@@ -2,16 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/readable_width.dart';
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/wick.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../ocr/ocr_job.dart';
 import '../opening/open_document.dart';
+import '../reader/floating_bars.dart';
 import '../reader/reader_controller.dart';
 import '../sign/signing.dart';
 import '../tools/tool_bar.dart';
 import 'form_filling.dart';
+import 'form_sheets.dart';
 import 'panel_size.dart';
 
 /// The reader's top bar while filling in a form: a way out, what's going
@@ -38,15 +41,28 @@ class FormTopBar extends ConsumerWidget {
     final canUndo = ref.watch(
       provider.select((s) => s.history.isNotEmpty && !s.saving),
     );
+    final close = IconButton(
+      icon: const Icon(Icons.close),
+      tooltip: l10n.formStop,
+      onPressed: onClose,
+    );
+    final undo = IconButton(
+      icon: const Icon(Icons.undo),
+      tooltip: l10n.undo,
+      onPressed: canUndo ? ref.read(provider.notifier).undo : null,
+    );
+    if (decor.floatingBars) {
+      return FloatingTopBar(
+        leading: close,
+        title: l10n.formMenu,
+        actions: [undo],
+      );
+    }
     return AppBar(
       backgroundColor: decor.barBackground,
       foregroundColor: decor.onBar,
       shape: Border(bottom: decor.barEdge),
-      leading: IconButton(
-        icon: const Icon(Icons.close),
-        tooltip: l10n.formStop,
-        onPressed: onClose,
-      ),
+      leading: close,
       // As high as the reader's own bar, so the pages don't move.
       title: FittedBox(
         fit: BoxFit.scaleDown,
@@ -68,19 +84,14 @@ class FormTopBar extends ConsumerWidget {
           ],
         ),
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.undo),
-          tooltip: l10n.undo,
-          onPressed: canUndo ? ref.read(provider.notifier).undo : null,
-        ),
-      ],
+      actions: [undo],
     );
   }
 }
 
 /// The reader's bottom bar while filling in a form: how much is filled in
-/// and Save, or, while a field is typed in, the typing panel.
+/// and Save, or, while a field is typed in, the typing panel. Where bars
+/// float it also goes from field to field, and shows a list's choices.
 class FormBottomBar extends ConsumerWidget {
   const FormBottomBar({
     super.key,
@@ -100,9 +111,21 @@ class FormBottomBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = formFillingProvider(document);
+    final floating = PageWickDecor.of(context).floatingBars;
     final saving = ref.watch(provider.select((s) => s.saving));
     if (saving) return ToolBarProgress(label: l10n.formSaving);
     final typing = ref.watch(provider.select((s) => s.typing));
+    if (floating) {
+      final field = ref.watch(provider.select((s) => s.field(s.typing)));
+      if (field == null || field.isChoice) {
+        return _FormDock(
+          document: document,
+          choosing: field,
+          onSave: onSave,
+          onPanelSize: onPanelSize,
+        );
+      }
+    }
     if (typing != null) {
       return FormTypingPanel(
         document: document,
@@ -124,6 +147,137 @@ class FormBottomBar extends ConsumerWidget {
       actions: [
         ToolBarButton(label: l10n.formSave, onPressed: changed ? onSave : null),
       ],
+    );
+  }
+}
+
+/// Previous and next field round how much is filled in, with Save beside
+/// them. A list's choices ([choosing]) stand over it.
+class _FormDock extends ConsumerWidget {
+  const _FormDock({
+    required this.document,
+    required this.choosing,
+    required this.onSave,
+    required this.onPanelSize,
+  });
+
+  final OpenedDocument document;
+  final FillableField? choosing;
+  final VoidCallback onSave;
+  final ValueChanged<Size> onPanelSize;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = formFillingProvider(document);
+    final state = ref.watch(provider);
+    final form = ref.read(provider.notifier);
+    final fields = state.textFieldsAndLists;
+    // Before the first when none has been opened yet.
+    final at = fields.indexWhere((f) => f.name == state.lastTyped);
+    VoidCallback? go(int to) =>
+        to < 0 || to >= fields.length ? null : () => form.type(fields[to].name);
+    final dock = FloatingDock(
+      label: l10n.formMenu,
+      tools: [
+        if (fields.isNotEmpty)
+          DockTool(
+            icon: const Icon(Icons.keyboard_arrow_up),
+            label: l10n.dockPrevious,
+            onPressed: go(at - 1),
+          ),
+        _Filled(state),
+        if (fields.isNotEmpty)
+          DockTool(
+            icon: const Icon(Icons.keyboard_arrow_down),
+            label: l10n.dockNext,
+            onPressed: go(at + 1),
+          ),
+      ],
+      button: MainButton(
+        icon: Icons.check,
+        label: l10n.formSave,
+        name: MainButtonName.under,
+        round: true,
+        onPressed: state.changed ? onSave : null,
+      ),
+    );
+    final field = choosing;
+    if (field == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [if (!state.changed) DockHint(l10n.formTapField), dock],
+      );
+    }
+    return PanelSize(
+      onSize: onPanelSize,
+      subject: (field.name, state.typingAt),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FieldChoicesPanel(
+            field: field,
+            chosen: state.values.choices[field.name],
+            onChosen: (option) => form
+              ..choose(field.name, option)
+              ..type(null),
+          ),
+          dock,
+        ],
+      ),
+    );
+  }
+}
+
+/// "4 of 9 filled" over a wick that burns down with it.
+class _Filled extends StatelessWidget {
+  const _Filled(this.state);
+
+  final FormFillingState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final decor = PageWickDecor.of(context);
+    final (filled, total) = (state.filledCount, state.answerable);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Tokens.space2),
+      child: SizedBox(
+        width: 104,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  // Only tick boxes: there's nothing to be "0 of 0" of.
+                  total == 0
+                      ? l10n.formTickedCount(state.tickedCount)
+                      : l10n.formFilledCount(filled, total),
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: maxDockNameScale),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 18 / 14,
+                    fontWeight: FontWeight.w700,
+                    color: decor.onBar,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            if (total > 0)
+              Wick(
+                value: filled / total,
+                colour: decor.barMark,
+                track: decor.onBar.withValues(alpha: 0.3),
+                small: true,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -211,107 +365,79 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final state = ref.watch(formFillingProvider(widget.document));
     final field = state.field(widget.name);
     if (field == null) return const SizedBox.shrink();
-    final fields = state.textFields;
+    final fields = PageWickDecor.of(context).floatingBars
+        ? state.textFieldsAndLists
+        : state.textFields;
     final at = fields.indexWhere((f) => f.name == widget.name);
     final last = at == fields.length - 1;
     void go(int by) => _form.type(fields[at + by].name);
     final most = field.maxLength;
     final length = (state.values.texts[field.name] ?? '').length;
     final muted = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurfaceVariant,
+      color: theme.colorScheme.onSurfaceVariant,
     );
-    return PanelSize(
+    return TypingPanel(
       onSize: widget.onSize,
       // Another field may be out of sight, whatever the panel's size.
       subject: (widget.name, state.typingAt),
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: readableInsets(
-              context,
-              const EdgeInsets.fromLTRB(
-                Tokens.space4,
-                Tokens.space3,
-                Tokens.space4,
-                Tokens.space1,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _text,
-                  focusNode: _focus,
-                  onChanged: _onChanged,
-                  // Or Flutter moves the focus elsewhere at "next".
-                  onEditingComplete: () {},
-                  obscureText: field.first.secret,
-                  maxLines: field.first.multiline ? 4 : 1,
-                  minLines: 1,
-                  keyboardType: field.first.multiline
-                      ? TextInputType.multiline
-                      : TextInputType.text,
-                  textInputAction: field.first.multiline
-                      ? TextInputAction.newline
-                      : last
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  textCapitalization: TextCapitalization.sentences,
-                  onSubmitted: field.first.multiline
-                      ? null
-                      : (_) => last ? _form.type(null) : go(1),
-                  inputFormatters: [
-                    if (!field.first.multiline)
-                      FilteringTextInputFormatter.deny('\n'),
-                    if (most > 0) _FieldLimit(most),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: field.label,
-                    // Only once it matters: many forms set a limit of 100
-                    // or more on every field.
-                    counterText: most > 0 && most - length <= 20
-                        ? l10n.formFieldLength(length, most)
-                        : null,
-                    suffixText: l10n.formFieldPlace(at + 1, fields.length),
-                    suffixStyle: muted,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_up),
-                      tooltip: l10n.formPreviousField,
-                      onPressed: at > 0 ? () => go(-1) : null,
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.keyboard_arrow_down),
-                      tooltip: l10n.formNextField,
-                      onPressed: !last ? () => go(1) : null,
-                    ),
-                    const Spacer(),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 44),
-                      ),
-                      onPressed: () => _form.type(null),
-                      child: Text(l10n.formDone),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      field: TextField(
+        controller: _text,
+        focusNode: _focus,
+        onChanged: _onChanged,
+        // Or Flutter moves the focus elsewhere at "next".
+        onEditingComplete: () {},
+        obscureText: field.first.secret,
+        maxLines: field.first.multiline ? 4 : 1,
+        minLines: 1,
+        keyboardType: field.first.multiline
+            ? TextInputType.multiline
+            : TextInputType.text,
+        textInputAction: field.first.multiline
+            ? TextInputAction.newline
+            : last
+            ? TextInputAction.done
+            : TextInputAction.next,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: field.first.multiline
+            ? null
+            : (_) => last ? _form.type(null) : go(1),
+        inputFormatters: [
+          if (!field.first.multiline) FilteringTextInputFormatter.deny('\n'),
+          if (most > 0) _FieldLimit(most),
+        ],
+        decoration: InputDecoration(
+          labelText: field.label,
+          // Only once it matters: many forms set a limit of 100
+          // or more on every field.
+          counterText: most > 0 && most - length <= 20
+              ? l10n.formFieldLength(length, most)
+              : null,
+          suffixText: l10n.formFieldPlace(at + 1, fields.length),
+          suffixStyle: muted,
+          border: TypingPanel.border(context),
         ),
       ),
+      buttons: [
+        IconButton(
+          icon: const Icon(Icons.keyboard_arrow_up),
+          tooltip: l10n.formPreviousField,
+          onPressed: at > 0 ? () => go(-1) : null,
+        ),
+        IconButton(
+          icon: const Icon(Icons.keyboard_arrow_down),
+          tooltip: l10n.formNextField,
+          onPressed: !last ? () => go(1) : null,
+        ),
+        const Spacer(),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          onPressed: () => _form.type(null),
+          child: Text(l10n.formDone),
+        ),
+      ],
     );
   }
 }

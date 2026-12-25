@@ -2,13 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
 import 'imported_copies.dart';
+import 'settings_group.dart';
 
 /// Settings → Imported copies: what PageWick copied from other apps, how much
 /// space it takes, and a way to delete it.
@@ -20,7 +24,7 @@ class ImportedCopiesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final copies = ref.watch(importedCopiesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.importedCopiesTitle)),
+      appBar: titleAppBar(context, l10n.importedCopiesTitle),
       body: switch (copies) {
         AsyncData(value: final list) when list.isEmpty => Center(
           child: Padding(
@@ -46,7 +50,14 @@ class ImportedCopiesScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-            for (final copy in list) _CopyTile(copy: copy),
+            if (PageWickDecor.of(context).floatingBars)
+              SettingsGroup(
+                title: null,
+                badge: BadgeShape.circle,
+                children: [for (final copy in list) _CopyTile(copy: copy)],
+              )
+            else
+              for (final copy in list) _CopyTile(copy: copy),
           ],
         ),
         AsyncError() => Center(child: Text(l10n.errorTitle)),
@@ -67,7 +78,7 @@ class _CopyTile extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final date = DateFormat.yMMMd(locale).format(copy.modified);
     return ListTile(
-      leading: const Icon(Icons.picture_as_pdf_outlined),
+      leading: const SettingsIcon(Icons.picture_as_pdf_outlined),
       title: Text(copy.name),
       subtitle: Text('${formatBytes(copy.sizeBytes)}, $date'),
       trailing: IconButton(

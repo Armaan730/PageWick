@@ -68,33 +68,41 @@ Future<T?> showAboveDock<T>(
 );
 
 /// A sheet from the bottom that keeps clear of the screen's edges, as tall
-/// as what's in it.
+/// as what's in it. Without [dim] the screen behind it stays as bright, to
+/// see a choice on it.
 Future<T?> showFloatingSheet<T>(
   BuildContext context, {
+  bool dim = true,
   required WidgetBuilder builder,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
+  barrierColor: dim ? null : Colors.transparent,
   elevation: 0,
   backgroundColor: Colors.transparent,
   // Without the theme's outline, which would go round the margins.
   shape: const RoundedRectangleBorder(),
   builder: (context) {
     final theme = Theme.of(context);
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.all(Tokens.space3),
-      child: Material(
-        color:
-            theme.bottomSheetTheme.backgroundColor ??
-            theme.colorScheme.surfaceContainerLow,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          side: PageWickDecor.of(context).barEdge,
-          borderRadius: BorderRadius.circular(40),
+    return Padding(
+      // Above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.all(Tokens.space3),
+        child: Material(
+          color:
+              theme.bottomSheetTheme.backgroundColor ??
+              theme.colorScheme.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          elevation: dim ? 0 : 8,
+          shape: RoundedRectangleBorder(
+            side: PageWickDecor.of(context).barEdge,
+            borderRadius: BorderRadius.circular(40),
+          ),
+          child: builder(context),
         ),
-        child: builder(context),
       ),
     );
   },

@@ -1546,6 +1546,10 @@
   "signKeep": "Keep it for next time",
   "signKeepDetail": "In PageWick, on this phone only.",
   "signKept": "Kept for next time",
+  "signKeepShort": "Keep",
+  "@signKeepShort": {
+    "description": "Short name for signKeep, on a floating bar."
+  },
   "signNothingDrawn": "Nothing drawn yet",
   "signSignatureReady": "Signature ready",
   "signInitialsReady": "Initials ready",
@@ -1858,11 +1862,11 @@
   },
   "dockPrevious": "Previous",
   "@dockPrevious": {
-    "description": "On the search bar: goes to the match before."
+    "description": "On a floating bar: goes to the match before, or the form's field before."
   },
   "dockNext": "Next",
   "@dockNext": {
-    "description": "On the search bar: goes to the match after."
+    "description": "On a floating bar: goes to the match after, or the form's field after."
   },
   "searchPosition": "{current} of {total}",
   "@searchPosition": {
@@ -1930,5 +1934,48 @@
   "menuSearchableCopy": "Searchable copy",
   "@menuSearchableCopy": {
     "description": "Short name for Save a searchable copy, under its picture."
+  },
+  "pageToolsLabel": "Selected pages",
+  "@pageToolsLabel": {
+    "description": "What TalkBack calls the floating bar with Rotate, Move and Delete."
+  },
+  "pageToolsSelectFirst": "Select a page first.",
+  "@pageToolsSelectFirst": {
+    "description": "Why Rotate, Move, Duplicate and Delete are off while no page is selected."
+  },
+  "organiseSaveDetail": "Over this PDF. The one before is kept in Earlier versions.",
+  "@organiseSaveDetail": {
+    "description": "Under Save, beside Save as copy."
+  },
+  "newPdfCreateShort": "Create",
+  "@newPdfCreateShort": {
+    "description": "On the round button that creates the PDF."
+  },
+  "extractCount": "{count, plural, =0{Extract} =1{Extract 1 page} other{Extract {count} pages}}",
+  "@extractCount": {
+    "description": "The button that saves the chosen pages as a new PDF.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitInto": "{count, plural, =0{Split} other{Split into {count}}}",
+  "@splitInto": {
+    "description": "The button that splits the PDF: into how many new ones.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitInEach": "{count, plural, =1{page in each} other{pages in each}}",
+  "@splitInEach": {
+    "description": "Under a large number, when splitting: 10 pages in each.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

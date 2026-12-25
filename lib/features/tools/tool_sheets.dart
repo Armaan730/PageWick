@@ -4,28 +4,27 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/parts/floating_panel.dart';
+import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 
 /// A tool's sheet: [title], then [children], scrolling if they don't fit and
-/// staying above the keyboard.
+/// staying above the keyboard. See [showFloatingSheet] for [dim].
 Future<T?> showToolSheet<T>(
   BuildContext context, {
   required String title,
+  bool dim = true,
   required List<Widget> Function(BuildContext context) children,
-}) => showModalBottomSheet<T>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: SafeArea(
-      top: false,
-      child: SingleChildScrollView(
+}) {
+  if (PageWickDecor.of(context).floatingBars) {
+    return showFloatingSheet<T>(
+      context,
+      dim: dim,
+      builder: (context) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
           Tokens.space6,
-          0,
+          Tokens.space4,
           Tokens.space6,
           Tokens.space6,
         ),
@@ -33,15 +32,77 @@ Future<T?> showToolSheet<T>(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            SheetTitle(title),
             const SizedBox(height: Tokens.space2),
             ...children(context),
           ],
         ),
       ),
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Tokens.space6,
+            0,
+            Tokens.space6,
+            Tokens.space6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: Tokens.space2),
+              ...children(context),
+            ],
+          ),
+        ),
+      ),
     ),
-  ),
-);
+  );
+}
+
+/// The top of a floating sheet: its title, and ✕.
+class SheetTitle extends StatelessWidget {
+  const SheetTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          namesRoute: true,
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontSize: 22, height: 26 / 22),
+          ),
+        ),
+      ),
+      const SizedBox(width: Tokens.space2),
+      IconButtonTheme(
+        data: roundButtons(context),
+        child: IconButton(
+          icon: const Icon(Icons.close),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+    ],
+  );
+}
 
 /// Asks where [count] selected pages of [pageCount] should go. Returns the
 /// number of the page they go after (0 for the start), or null.

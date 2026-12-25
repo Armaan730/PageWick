@@ -22,6 +22,7 @@ AppBar largeAppBar(
   Widget? title,
   Widget? leading,
   required List<Widget> actions,
+  PreferredSizeWidget? bottom,
 }) {
   final short = isShortScreen(context);
   // In line with the lists under it, on tablets and in landscape too.
@@ -43,6 +44,7 @@ AppBar largeAppBar(
     titleSpacing: leading == null ? edge : Tokens.space3,
     titleTextStyle: largeTitleStyle(context, small: short),
     title: title,
+    bottom: bottom,
     actions: [
       IconButtonTheme(
         data: round,
@@ -54,6 +56,23 @@ AppBar largeAppBar(
     ],
   );
 }
+
+/// The top of an ordinary screen: Back, [title] and [actions], large where
+/// bars float.
+AppBar titleAppBar(
+  BuildContext context,
+  String title, {
+  List<Widget> actions = const [],
+  PreferredSizeWidget? bottom,
+}) => PageWickDecor.of(context).floatingBars
+    ? largeAppBar(
+        context,
+        leading: const BackButton(),
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+        actions: actions,
+        bottom: bottom,
+      )
+    : AppBar(title: Text(title), actions: actions, bottom: bottom);
 
 TextStyle largeTitleStyle(BuildContext context, {bool small = false}) {
   final theme = Theme.of(context);

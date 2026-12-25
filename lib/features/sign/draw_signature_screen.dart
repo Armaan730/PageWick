@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/floating_dock.dart';
+import '../../app/parts/grouped_row.dart';
+import '../../app/parts/joined_buttons.dart';
+import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -28,14 +32,17 @@ const signaturePens = [2.6, 4.0, 6.4];
 /// [DrawnSignature], or null. On a phone held sideways the pad fills the
 /// screen and the pen's tools move into the bar.
 class DrawSignatureScreen extends StatefulWidget {
-  const DrawSignatureScreen({super.key});
+  const DrawSignatureScreen({super.key, this.kind = SignatureKind.signature});
+
+  /// What it starts with; it can be changed there.
+  final SignatureKind kind;
 
   @override
   State<DrawSignatureScreen> createState() => _DrawSignatureScreenState();
 }
 
 class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
-  var _kind = SignatureKind.signature;
+  late var _kind = widget.kind;
   var _strokes = <List<Offset>>[];
   int _ink = 0;
   int _pen = 1;
@@ -95,25 +102,41 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
       hint: signing ? l10n.signPadSignature : l10n.signPadInitials,
       onStroke: (stroke) => setState(() => _strokes = [..._strokes, stroke]),
     );
+    final floating = PageWickDecor.of(context).floatingBars;
+    final close = CloseButton(
+      onPressed: () => Navigator.of(context).maybePop(),
+    );
+    final title = Text(
+      signing ? l10n.signDrawSignature : l10n.signDrawInitials,
+    );
     return PopScope(
       canPop: _blank,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: CloseButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          title: Text(signing ? l10n.signDrawSignature : l10n.signDrawInitials),
-          actions: [
-            if (sideways)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: Tokens.space4),
-                child: _kinds(l10n),
+        appBar: floating
+            ? largeAppBar(
+                context,
+                leading: close,
+                title: FittedBox(fit: BoxFit.scaleDown, child: title),
+                actions: [
+                  if (sideways) SizedBox(width: 240, child: _kinds(l10n)),
+                ],
+              )
+            : AppBar(
+                leading: close,
+                title: title,
+                actions: [
+                  if (sideways)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: Tokens.space4,
+                      ),
+                      child: _kinds(l10n),
+                    ),
+                ],
               ),
-          ],
-        ),
         body: SafeArea(
           bottom: false,
           child: sideways
@@ -128,27 +151,73 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
                 )
               : _upright(l10n, pad),
         ),
-        bottomNavigationBar: ToolBar(
-          leading: sideways ? _tools(l10n, onBar: true) : null,
-          leadingWidth: _toolsWidth,
-          title: _blank
-              ? l10n.signNothingDrawn
-              : signing
-              ? l10n.signSignatureReady
-              : l10n.signInitialsReady,
-          // Sideways there's no room for the switch, so say how it's set.
-          detail: sideways && _keep ? l10n.signKept : l10n.signNext,
-          actions: [
-            ToolBarButton(label: l10n.signUse, onPressed: _blank ? null : _use),
-          ],
-        ),
+        bottomNavigationBar: floating
+            ? _dock(l10n, sideways: sideways)
+            : ToolBar(
+                leading: sideways ? _tools(l10n, onBar: true) : null,
+                leadingWidth: _toolsWidth,
+                title: _blank
+                    ? l10n.signNothingDrawn
+                    : signing
+                    ? l10n.signSignatureReady
+                    : l10n.signInitialsReady,
+                // Sideways there's no room for the switch, so say how it's
+                // set.
+                detail: sideways && _keep ? l10n.signKept : l10n.signNext,
+                actions: [
+                  ToolBarButton(
+                    label: l10n.signUse,
+                    onPressed: _blank ? null : _use,
+                  ),
+                ],
+              ),
       ),
     );
   }
 
+  /// Undo and Clear with *Use it* beside them, where bars float. Sideways
+  /// the pen's choices and the switch are on it too.
+  Widget _dock(AppLocalizations l10n, {required bool sideways}) => FloatingDock(
+    label: l10n.drawToolsLabel,
+    tools: [
+      if (sideways) ...[
+        ..._inksAndPens(l10n, onBar: true),
+        DockTool(
+          icon: Icon(_keep ? Icons.push_pin : Icons.push_pin_outlined),
+          label: l10n.signKeepShort,
+          chosen: _keep,
+          onPressed: () => setState(() => _keep = !_keep),
+        ),
+      ],
+      DockTool(
+        icon: const Icon(Icons.undo),
+        label: l10n.undo,
+        onPressed: _blank ? null : _undo,
+      ),
+      DockTool(
+        icon: const Icon(Icons.delete_outline),
+        label: l10n.signClear,
+        onPressed: _blank ? null : _clear,
+      ),
+    ],
+    button: MainButton(
+      icon: Icons.check,
+      label: l10n.signUse,
+      name: MainButtonName.under,
+      round: true,
+      onPressed: _blank ? null : _use,
+    ),
+  );
+
+  void _undo() =>
+      setState(() => _strokes = _strokes.sublist(0, _strokes.length - 1));
+
+  void _clear() => setState(() => _strokes = []);
+
   Widget _upright(AppLocalizations l10n, Widget pad) {
     final theme = Theme.of(context);
     final quiet = theme.colorScheme.onSurfaceVariant;
+    final floating = PageWickDecor.of(context).floatingBars;
     return SingleChildScrollView(
       padding: readableInsets(
         context,
@@ -167,7 +236,22 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
             ),
           ),
           const SizedBox(height: Tokens.space2),
-          _tools(l10n, onBar: false),
+          if (floating)
+            Center(
+              child: Material(
+                color: theme.colorScheme.surfaceContainer,
+                shape: const StadiumBorder(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _inksAndPens(l10n, onBar: false),
+                  ),
+                ),
+              ),
+            )
+          else
+            _tools(l10n, onBar: false),
           const SizedBox(height: Tokens.space2),
           Row(
             children: [
@@ -182,41 +266,83 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
             ],
           ),
           const SizedBox(height: Tokens.space4),
-          const Divider(height: 1),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.signKeep),
-            subtitle: Text(l10n.signKeepDetail),
-            value: _keep,
-            onChanged: (keep) => setState(() => _keep = keep),
-          ),
+          if (floating)
+            GroupedRow(
+              index: 0,
+              count: 1,
+              child: _keepSwitch(l10n, Tokens.space4),
+            )
+          else ...[
+            const Divider(height: 1),
+            _keepSwitch(l10n, 0),
+          ],
           const SizedBox(height: Tokens.space2),
         ],
       ),
     );
   }
 
-  Widget _kinds(AppLocalizations l10n) => SegmentedButton<SignatureKind>(
-    showSelectedIcon: false,
-    segments: [
-      ButtonSegment(
-        value: SignatureKind.signature,
-        label: Text(l10n.signSignature),
-      ),
-      ButtonSegment(
-        value: SignatureKind.initials,
-        label: Text(l10n.signInitials),
-      ),
-    ],
-    selected: {_kind},
-    onSelectionChanged: (kind) => setState(() => _kind = kind.single),
+  Widget _keepSwitch(AppLocalizations l10n, double side) => SwitchListTile(
+    contentPadding: EdgeInsets.symmetric(horizontal: side),
+    title: Text(l10n.signKeep),
+    subtitle: Text(l10n.signKeepDetail),
+    value: _keep,
+    onChanged: (keep) => setState(() => _keep = keep),
   );
+
+  Widget _kinds(AppLocalizations l10n) {
+    void choose(SignatureKind kind) => setState(() => _kind = kind);
+    final kinds = [
+      (SignatureKind.signature, l10n.signSignature),
+      (SignatureKind.initials, l10n.signInitials),
+    ];
+    if (PageWickDecor.of(context).floatingBars) {
+      return JoinedButtons(
+        fill: true,
+        choices: kinds,
+        chosen: _kind,
+        onChosen: choose,
+      );
+    }
+    return SegmentedButton<SignatureKind>(
+      showSelectedIcon: false,
+      segments: [
+        for (final (kind, name) in kinds)
+          ButtonSegment(value: kind, label: Text(name)),
+      ],
+      selected: {_kind},
+      onSelectionChanged: (kind) => choose(kind.single),
+    );
+  }
 
   /// Seven buttons and the gap between the inks and the pens.
   static const _toolsWidth = 7 * 48.0 + Tokens.space2;
 
   /// Ink, pen width, Undo and Clear.
   Widget _tools(AppLocalizations l10n, {required bool onBar}) {
+    final scheme = Theme.of(context).colorScheme;
+    final plain = onBar ? PageWickDecor.of(context).onBar : scheme.onSurface;
+    Widget button(IconData icon, String name, VoidCallback onPressed) =>
+        IconButton(
+          icon: Icon(icon),
+          tooltip: name,
+          style: IconButton.styleFrom(
+            foregroundColor: onBar ? plain : scheme.primary,
+            disabledForegroundColor: plain.withValues(alpha: 0.38),
+          ),
+          onPressed: _blank ? null : onPressed,
+        );
+    return Row(
+      children: [
+        ..._inksAndPens(l10n, onBar: onBar),
+        if (!onBar) const Spacer(),
+        button(Icons.undo, l10n.undo, _undo),
+        button(Icons.delete_outline, l10n.signClear, _clear),
+      ],
+    );
+  }
+
+  List<Widget> _inksAndPens(AppLocalizations l10n, {required bool onBar}) {
     final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
     final plain = onBar ? decor.onBar : scheme.onSurface;
@@ -227,79 +353,59 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
     final ring = onBar ? decor.barMark : scheme.primary;
     final inks = [l10n.signInkBlack, l10n.signInkBlue];
     final pens = [l10n.signPenFine, l10n.signPenMedium, l10n.signPenBold];
-    Widget button(
-      IconData icon,
-      String name,
-      List<List<Offset>> Function() to,
-    ) => IconButton(
-      icon: Icon(icon),
-      tooltip: name,
-      style: IconButton.styleFrom(
-        foregroundColor: onBar ? plain : scheme.primary,
-        disabledForegroundColor: plain.withValues(alpha: 0.38),
-      ),
-      onPressed: _blank ? null : () => setState(() => _strokes = to()),
-    );
-    return Row(
-      children: [
-        for (final (i, colour) in signatureInks.indexed)
-          _Pick(
-            label: inks[i],
-            on: i == _ink,
-            onTap: () => setState(() => _ink = i),
-            child: Container(
-              width: 34,
-              height: 34,
-              padding: const EdgeInsets.all(3),
+    return [
+      for (final (i, colour) in signatureInks.indexed)
+        _Pick(
+          label: inks[i],
+          on: i == _ink,
+          onTap: () => setState(() => _ink = i),
+          child: Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: i == _ink ? ring : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: DecoratedBox(
               decoration: BoxDecoration(
+                color: colour,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: i == _ink ? ring : Colors.transparent,
-                  width: 2,
-                ),
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colour,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: onBar ? plain : scheme.outline),
-                ),
+                border: Border.all(color: onBar ? plain : scheme.outline),
               ),
             ),
           ),
-        const SizedBox(width: Tokens.space2),
-        for (final (i, height) in const [2.0, 3.0, 5.0].indexed)
-          _Pick(
-            label: pens[i],
-            on: i == _pen,
-            onTap: () => setState(() => _pen = i),
-            child: Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: i == _pen ? chosen : null,
-                borderRadius: BorderRadius.circular(Tokens.space2),
-              ),
-              child: Container(
-                width: 20,
-                height: height,
-                decoration: BoxDecoration(
-                  color: i == _pen ? onChosen : plain,
-                  borderRadius: BorderRadius.circular(Tokens.space1),
-                ),
-              ),
-            ),
-          ),
-        if (!onBar) const Spacer(),
-        button(
-          Icons.undo,
-          l10n.undo,
-          () => _strokes.sublist(0, _strokes.length - 1),
         ),
-        button(Icons.delete_outline, l10n.signClear, () => []),
-      ],
-    );
+      const SizedBox(width: Tokens.space2),
+      for (final (i, height) in const [2.0, 3.0, 5.0].indexed)
+        _Pick(
+          label: pens[i],
+          on: i == _pen,
+          onTap: () => setState(() => _pen = i),
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: i == _pen ? chosen : null,
+              borderRadius: BorderRadius.circular(
+                decor.floatingBars ? 18 : Tokens.space2,
+              ),
+            ),
+            child: Container(
+              width: 20,
+              height: height,
+              decoration: BoxDecoration(
+                color: i == _pen ? onChosen : plain,
+                borderRadius: BorderRadius.circular(Tokens.space1),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 }
 
