@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — Switching tabs in the library is animated
+
+After v1.8.0 switching between Home, All PDFs and Folders looked like a stutter on the user's phone. Timed there in profile mode, drawing only when the app asks to.
+
+- **Nothing was animated.** The dock built a different widget for a selected tab than for the others, so Flutter made a new button on every tap, and the pill jumped. The page jumped with it, in two frames.
+- **One animation now moves every tab's pill** (`_DockTabs`). `AnimatedSize` on each tab isn't enough: it gives up and jumps when the room it has changes from frame to frame, as it does while the pill beside it closes. With one animation the pills together never need more room than one open one.
+- **The new tab slides in a little from its button's side and fades in**, in 300 ms (`Tokens.tabEnter`). With Android's *Remove animations* on, nothing moves.
+- **The + turns into the ✕ (`MainButton.turned`) and the New PDF menu rises out of it**, the nearest choice first (`_Rising`, `Tokens.menuOpen`). It only faded in. The menu's dock is there from the start, exactly over the library's own, so it seems to be the same one.
+- **The three tabs are made once** (`_HomeScreenState._tabs`). Home and All PDFs were built again on every switch, for nothing: the slowest frame took 17 to 20 ms to build, over the 16.7 there is at 60 fps.
+
 ## 2026-12-25 — The reader comes in quicker than other screens
 
 The first page took longer to appear than in v1.7.0, and more frames were slow while scrolling (noted in the entry after reviewing the Expressive upgrade). Both were looked into on the user's phone, in profile mode, with a build where each suspect could be switched off.

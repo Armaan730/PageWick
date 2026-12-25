@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -164,6 +167,7 @@ class MainButton extends StatelessWidget {
     this.name = MainButtonName.hidden,
     this.round = false,
     this.quiet = false,
+    this.turned = 0,
     required this.onPressed,
   });
 
@@ -177,14 +181,22 @@ class MainButton extends StatelessWidget {
   /// In the style's own colour rather than its brightest: Close, which
   /// makes nothing.
   final bool quiet;
+
+  /// How far a + has turned into the ✕ that closes what it opened, 0 to 1:
+  /// the icon turns, and the button becomes [round] and [quiet] with it.
+  final double turned;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final colour = quiet ? scheme.primary : decor.barMark;
-    final onColour = quiet ? scheme.onPrimary : decor.onBarMark;
+    final colour = quiet
+        ? scheme.primary
+        : Color.lerp(decor.barMark, scheme.primary, turned)!;
+    final onColour = quiet
+        ? scheme.onPrimary
+        : Color.lerp(decor.onBarMark, scheme.onPrimary, turned)!;
     final beside = name == MainButtonName.beside;
     final button = FilledButton(
       style:
@@ -203,12 +215,20 @@ class MainButton extends StatelessWidget {
           ).copyWith(
             elevation: const WidgetStatePropertyAll(6),
             shape: pressedShape(
-              BorderRadius.circular(round ? dockHeight / 2 : 22),
+              BorderRadius.circular(
+                round
+                    ? dockHeight / 2
+                    : lerpDouble(22, dockHeight / 2, turned)!,
+              ),
             ),
           ),
       onPressed: onPressed,
       child: switch (name) {
-        MainButtonName.hidden => Icon(icon, size: 28),
+        // Turned, a + is a smaller ✕ than the usual one.
+        MainButtonName.hidden => Transform.rotate(
+          angle: turned * math.pi / 4,
+          child: Icon(icon, size: 28 + 7 * turned),
+        ),
         MainButtonName.under => _IconOverName(
           icon: Icon(icon),
           label: label,

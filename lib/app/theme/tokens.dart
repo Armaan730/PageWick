@@ -90,6 +90,12 @@ abstract final class Tokens {
   /// The reader coming in once a PDF is open. Quicker than other screens:
   /// the page is only drawn in full near the end of it.
   static const Duration readerEnter = Duration(milliseconds: 200);
+
+  /// A tab of the library coming in, from the side its button is on.
+  static const Duration tabEnter = Duration(milliseconds: 300);
+
+  /// The New PDF menu rising out of its button, and going back into it.
+  static const Duration menuOpen = Duration(milliseconds: 300);
   static const Duration themeChange = Duration(milliseconds: 300);
 
   /// The reader's bars sliding in and out on a tap.

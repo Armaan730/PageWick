@@ -6,9 +6,12 @@ import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/library/folder_cards.dart';
+import 'package:pagewick/features/library/folders_tab.dart';
 import 'package:pagewick/features/library/home_cards.dart';
 import 'package:pagewick/features/library/home_feed.dart';
+import 'package:pagewick/features/library/home_tab.dart';
 import 'package:pagewick/features/library/letter_rail.dart';
 import 'package:pagewick/features/library/pdf_row.dart';
 
@@ -94,6 +97,111 @@ void main() {
     semantics.dispose();
   });
 
+  group('switching tabs', () {
+    double pill(WidgetTester tester, String tab) => tester
+        .getSize(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (widget) => widget is Tooltip && widget.message == tab,
+            ),
+            matching: find.byType(TextButton),
+          ),
+        )
+        .width;
+    double left(WidgetTester tester, Type tab) =>
+        tester.getTopLeft(find.byType(tab)).dx;
+
+    testWidgets('the pill grows on the new tab and shrinks on the last', (
+      tester,
+    ) async {
+      await _start(tester);
+      final wide = pill(tester, 'Home');
+      final narrow = pill(tester, 'Folders');
+      expect(wide, greaterThan(narrow + 30));
+
+      await tester.tap(find.byTooltip('Folders'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      final growing = pill(tester, 'Folders');
+      final shrinking = pill(tester, 'Home');
+      await tester.pumpAndSettle();
+      expect(growing, inExclusiveRange(narrow, pill(tester, 'Folders')));
+      expect(shrinking, inExclusiveRange(pill(tester, 'Home'), wide));
+    });
+
+    testWidgets('the new tab comes in from the side its button is on', (
+      tester,
+    ) async {
+      await _start(tester);
+      await tester.tap(find.byTooltip('Folders'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(left(tester, FoldersTab), greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(left(tester, FoldersTab), 0);
+
+      await tester.tap(find.byTooltip('Home'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(left(tester, HomeTab), lessThan(0));
+      await tester.pumpAndSettle();
+      expect(left(tester, HomeTab), 0);
+    });
+
+    testWidgets('nothing moves when the phone asks for less motion', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _start(tester);
+      await tester.tap(find.byTooltip('Folders'));
+      await tester.pump();
+      expect(left(tester, FoldersTab), 0);
+      final width = pill(tester, 'Folders');
+      await tester.pumpAndSettle();
+      expect(pill(tester, 'Folders'), width);
+    });
+
+    testWidgets("the tabs aren't built again", (tester) async {
+      await _start(tester);
+      Widget tab(Type type) =>
+          tester.widget(find.byType(type, skipOffstage: false));
+      final home = tab(HomeTab), all = tab(AllPdfsTab);
+      await _tap(tester, find.byTooltip('All PDFs'));
+      // The same widget is what tells Flutter there's nothing to build.
+      expect(tab(HomeTab), same(home));
+      expect(tab(AllPdfsTab), same(all));
+    });
+
+    testWidgets('the dock fits at every step, on a narrow phone with large '
+        'text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _start(tester, screen: const Size(320, 640));
+      for (final tab in ['All PDFs', 'Folders', 'Home', 'All PDFs']) {
+        await tester.tap(find.byTooltip(tab));
+        for (var i = 0; i < 16; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull);
+        }
+        await tester.pumpAndSettle();
+      }
+      // Changing again before the last change is done.
+      for (final tab in ['Folders', 'Home', 'All PDFs', 'Folders']) {
+        await tester.tap(find.byTooltip(tab));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull);
+        }
+      }
+      await tester.pumpAndSettle();
+      expect(_title('Folders'), findsOneWidget);
+    });
+  });
+
   testWidgets('titles are whole on a narrow phone with large text', (
     tester,
   ) async {
@@ -165,6 +273,66 @@ void main() {
       await _tap(tester, find.byTooltip('Folders').last);
       expect(menu, findsNothing);
       expect(_title('Folders'), findsOneWidget);
+    });
+
+    testWidgets('it rises out of the button, nearest first, and goes back', (
+      tester,
+    ) async {
+      await _start(tester);
+      double seen(String name) => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text(name).last,
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      double turned() =>
+          tester.widgetList<MainButton>(find.byType(MainButton)).last.turned;
+
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(turned(), inExclusiveRange(0, 1));
+      expect(seen('Combine PDFs'), greaterThan(seen('Choose photos')));
+      expect(seen('Choose photos'), lessThan(1));
+      final low = tester.getCenter(find.text('Combine PDFs').last).dy;
+      await tester.pumpAndSettle();
+      expect(turned(), 1);
+      expect(seen('Choose photos'), 1);
+      expect(
+        tester.getCenter(find.text('Combine PDFs').last).dy,
+        lessThan(low),
+      );
+
+      await tester.tap(find.byTooltip('Close the New PDF menu'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(turned(), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Combine PDFs'), findsOneWidget); // Home's tool.
+      expect(find.byTooltip('New PDF'), findsOneWidget);
+    });
+
+    testWidgets('it opens at once when the phone asks for less motion', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _start(tester);
+      await tester.tap(find.byTooltip('New PDF'));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.widgetList<MainButton>(find.byType(MainButton)).last.turned,
+        1,
+      );
     });
 
     testWidgets('its Close is where New PDF was', (tester) async {

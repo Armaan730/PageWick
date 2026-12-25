@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
+import '../../app/theme/tokens.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
@@ -30,21 +31,51 @@ const _homeTab = 0;
 const _allPdfsTab = 1;
 const _foldersTab = 2;
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with SingleTickerProviderStateMixin {
   int _tab = _homeTab;
+
+  /// The tab just chosen coming in: 0 to 1, and 1 at rest.
+  late final _enter = AnimationController(
+    vsync: this,
+    duration: Tokens.tabEnter,
+    value: 1,
+  );
+  late final _entering = CurvedAnimation(
+    parent: _enter,
+    curve: Tokens.enterCurve,
+  );
+
+  /// Whether it comes from the end side: its button is after the last one's.
+  bool _fromEnd = true;
+
+  /// Made once, so that switching tabs doesn't build all three again. They
+  /// follow their own data and the theme.
+  late final List<Widget> _tabs = [
+    HomeTab(onBrowseFolders: () => _show(_foldersTab)),
+    AllPdfsTab(searchFocus: _searchFocus),
+    const FoldersTab(),
+  ];
 
   /// The All PDFs search box, focused by Search on Home.
   final _searchFocus = FocusNode();
 
   @override
   void dispose() {
+    _entering.dispose();
+    _enter.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
 
   void _show(int tab) {
     if (tab != _allPdfsTab) _searchFocus.unfocus();
-    setState(() => _tab = tab);
+    if (tab == _tab) return;
+    setState(() {
+      _fromEnd = tab > _tab;
+      _tab = tab;
+    });
+    if (!MediaQuery.disableAnimationsOf(context)) _enter.forward(from: 0);
   }
 
   void _search() {
@@ -107,7 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final choice = await showNewPdfMenu(
       context,
       canScan: ref.read(scannerAvailableProvider).value ?? false,
-      dock: (context) => LibraryDock(
+      dock: (context, open) => LibraryDock(
         tabs: tabs,
         selected: _tab,
         onSelected: (tab) {
@@ -115,10 +146,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _show(tab);
         },
         button: MainButton(
-          icon: Icons.close,
+          icon: Icons.add,
           label: AppLocalizations.of(context).newPdfClose,
-          round: true,
-          quiet: true,
+          turned: open,
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -168,13 +198,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           children: [
             const UpdateArea(),
             Expanded(
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  HomeTab(onBrowseFolders: () => _show(_foldersTab)),
-                  AllPdfsTab(searchFocus: _searchFocus),
-                  const FoldersTab(),
-                ],
+              child: FadeTransition(
+                opacity: _entering,
+                child: SlideTransition(
+                  position: _entering.drive(
+                    Tween(
+                      begin: Offset(_fromEnd ? 0.08 : -0.08, 0),
+                      end: Offset.zero,
+                    ),
+                  ),
+                  textDirection: Directionality.of(context),
+                  // Moved as a picture, not painted again for every frame.
+                  child: RepaintBoundary(
+                    child: IndexedStack(index: _tab, children: _tabs),
+                  ),
+                ),
               ),
             ),
           ],
@@ -183,15 +221,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           duration: fade,
           child: selecting
               ? const SelectionBar(key: ValueKey('selecting'))
-              : LibraryDock(
+              // The pill's animation then paints only the dock.
+              : RepaintBoundary(
                   key: const ValueKey('tabs'),
-                  tabs: tabs,
-                  selected: _tab,
-                  onSelected: _show,
-                  button: MainButton(
-                    icon: Icons.add,
-                    label: l10n.newPdfTooltip,
-                    onPressed: () => _newPdf(tabs),
+                  child: LibraryDock(
+                    tabs: tabs,
+                    selected: _tab,
+                    onSelected: _show,
+                    button: MainButton(
+                      icon: Icons.add,
+                      label: l10n.newPdfTooltip,
+                      onPressed: () => _newPdf(tabs),
+                    ),
                   ),
                 ),
         ),

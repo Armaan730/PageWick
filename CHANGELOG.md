@@ -2,6 +2,10 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+- Switching between Home, All PDFs and Folders is animated: the new tab slides in, and the highlight moves from one button to the other. The + button turns into the ✕, and the ways to make a PDF rise out of it. Switching is also smoother on slower phones. *Remove animations* in Android's settings turns this off.
+
 ## 1.8.0 (2026-12-25)
 
 ### A new look
