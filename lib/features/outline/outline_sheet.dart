@@ -205,7 +205,9 @@ class _SheetTop extends StatelessWidget {
 
 /// The outline as an expandable tree. Tapping an entry selects it; the arrow
 /// beside an entry with sub-entries shows or hides them.
-class OutlineList extends StatelessWidget {
+///
+/// It opens with the section being read in sight.
+class OutlineList extends StatefulWidget {
   const OutlineList({
     super.key,
     required this.nodes,
@@ -220,8 +222,62 @@ class OutlineList extends StatelessWidget {
   final ValueChanged<PdfOutlineNode> onSelect;
 
   @override
+  State<OutlineList> createState() => _OutlineListState();
+}
+
+class _OutlineListState extends State<OutlineList> {
+  final _scroll = ScrollController();
+
+  /// On the entry holding the section being read, once it's built.
+  final _here = GlobalKey();
+
+  late final List<PdfOutlineNode> _path = switch (widget.currentPage) {
+    final page? => outlinePathTo(widget.nodes, page),
+    null => const [],
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (_path.isNotEmpty) _showHere(widget.nodes.indexWhere(_isHere));
+  }
+
+  /// By identity: two entries may say the same.
+  bool _isHere(PdfOutlineNode node) =>
+      _path.isNotEmpty && identical(node, _path.first);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls to entry [index]. Entries differ in height and are built only
+  /// near the screen, so far down a long list it's found in a few guesses,
+  /// each from what the last one built.
+  void _showHere(int index, {int guesses = 5}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (_here.currentContext case final here?) {
+        Scrollable.ensureVisible(here, alignment: 0.3);
+        return;
+      }
+      if (guesses == 0) return;
+      final position = _scroll.position;
+      final whole = position.maxScrollExtent + position.viewportDimension;
+      final guess =
+          whole * index / widget.nodes.length -
+          position.viewportDimension * 0.3;
+      _scroll.jumpTo(guess.clamp(0, position.maxScrollExtent));
+      _showHere(index, guesses: guesses - 1);
+      WidgetsBinding.instance.scheduleFrame();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final OutlineList(:nodes, :currentPage, :onSelect) = widget;
     if (nodes.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(Tokens.space4),
@@ -231,12 +287,9 @@ class OutlineList extends StatelessWidget {
     final page = currentPage;
     final reading = page == null
         ? null
-        : _Reading(
-            page,
-            outlinePathTo(nodes, page),
-            flat: nodes.every((n) => n.children.isEmpty),
-          );
+        : _Reading(page, _path, flat: nodes.every((n) => n.children.isEmpty));
     return ListView(
+      controller: _scroll,
       padding: reading == null
           ? const EdgeInsets.only(top: Tokens.space2)
           : const EdgeInsets.fromLTRB(
@@ -248,6 +301,7 @@ class OutlineList extends StatelessWidget {
       children: [
         for (final node in nodes)
           _OutlineTile(
+            key: _isHere(node) ? _here : null,
             node: node,
             depth: 0,
             reading: reading,
@@ -293,6 +347,7 @@ class _Reading {
 
 class _OutlineTile extends StatefulWidget {
   const _OutlineTile({
+    super.key,
     required this.node,
     required this.depth,
     required this.reading,
@@ -323,8 +378,8 @@ class _OutlineTileState extends State<_OutlineTile> {
     // The section being read, or the one it's folded away in.
     final here =
         reading != null &&
-        reading.path.contains(node) &&
-        (reading.path.last == node || !_expanded);
+        reading.path.any((n) => identical(n, node)) &&
+        (identical(reading.path.last, node) || !_expanded);
     final theme = Theme.of(context);
     final onCard = theme.colorScheme.onPrimaryContainer;
     return Column(

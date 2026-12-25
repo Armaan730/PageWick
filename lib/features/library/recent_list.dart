@@ -112,7 +112,9 @@ Future<void> resolveMissingDocument(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(l10n.missingTitle),
-      content: Text(l10n.missingBody(document.displayName, document.path)),
+      content: Text(
+        l10n.missingBody(document.displayName, document.lastKnownPath),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(_MissingChoice.remove),

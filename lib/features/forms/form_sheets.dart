@@ -34,9 +34,9 @@ class FieldChoicesPanel extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: 480,
           // Long lists scroll, and leave some of the page in sight.
-          maxHeight: math.min(
-            height * 0.55,
-            height - insets.top - insets.bottom,
+          maxHeight: math.max(
+            0,
+            math.min(height * 0.55, height - insets.top - insets.bottom),
           ),
         ),
         child: FloatingPanel(

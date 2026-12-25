@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pagewick/core/saving/page_map.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/library/library_repository.dart';
@@ -289,5 +290,95 @@ void main() {
 
     await library.setFavorite('a', false);
     expect(await library.watchRecent().first, isEmpty);
+  });
+
+  group('a different PDF where another one was', () {
+    Future<void> openAt(String path, String hash) => library.recordOpened(
+      hash: hash,
+      path: path,
+      sourceKind: SourceKind.path,
+      displayName: 'invoice.pdf',
+      sizeBytes: 2,
+      mtime: DateTime(2026, 12),
+      pageCount: 10,
+      hasTextLayer: true,
+      isEncrypted: false,
+      openedAt: DateTime(2026, 12, 2),
+    );
+
+    /// The document "old" at /old.pdf, on page 7 with a bookmark.
+    Future<void> oldOne() async {
+      await record('old', DateTime(2026, 12, 1));
+      await library.setFavorite('old', true);
+      await library.addBookmark('old', 5, at: DateTime(2026));
+      await library.saveReadingPosition(
+        'old',
+        page: 7,
+        zoomRatio: 1,
+        mode: ScrollMode.paged,
+      );
+    }
+
+    Future<void> expectApart(String hash) async {
+      final row = (await library.findByHash(hash))!;
+      expect(row.lastPage, 1);
+      expect(row.isFavorite, isFalse);
+      expect(await library.bookmarkedPages(hash), isEmpty);
+      // The old one keeps its own, for when its file is put back.
+      expect((await library.findByHash('old'))!.lastPage, 7);
+      expect(await library.bookmarkedPages('old'), [5]);
+    }
+
+    test('that was deleted gets none of its data', () async {
+      await oldOne();
+      await library.putAway('/old.pdf');
+      await openAt('/old.pdf', 'new');
+      await expectApart('new');
+      expect((await library.watchRecent().first).map((d) => d.hash), ['new']);
+    });
+
+    test('put back from the trash, it has everything again', () async {
+      await oldOne();
+      await library.putAway('/old.pdf');
+      final gone = (await library.findByHash('old'))!;
+      expect(gone.lastKnownPath, '/old.pdf');
+      await openAt('/old.pdf', 'old');
+      final row = (await library.findByHash('old'))!;
+      expect(row.path, '/old.pdf');
+      expect(row.lastPage, 7);
+      expect(await library.bookmarkedPages('old'), [5]);
+    });
+
+    test('moved there gets none of its data', () async {
+      await oldOne(); // its file was deleted in another app
+      await record('new', DateTime(2026, 12, 1));
+      await library.movePath('/new.pdf', '/old.pdf');
+      await openAt('/old.pdf', 'new');
+      await expectApart('new');
+    });
+
+    test('never opened, and moved there, gets none of its data', () async {
+      await oldOne();
+      await library.movePath('/new.pdf', '/old.pdf');
+      await openAt('/old.pdf', 'new');
+      await expectApart('new');
+    });
+
+    test('a copy saved there gets none of its data', () async {
+      await oldOne();
+      await record('book', DateTime(2026, 12, 1));
+      await library.carryOver(
+        oldHash: 'book',
+        newHash: 'copy',
+        path: '/old.pdf',
+        displayName: 'old.pdf',
+        sizeBytes: 2,
+        mtime: DateTime(2026, 12),
+        pages: PageMap.identity(10),
+        keepOld: true,
+      );
+      await openAt('/old.pdf', 'copy');
+      await expectApart('copy');
+    });
   });
 }

@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — Fixes after reviewing the Expressive upgrade
+
+A review of the whole app after the switch-over found four bugs, all older than the new look, and some smaller things.
+
+- **A file PageWick knows to be gone leaves its path** (`LibraryRepository.leavePath`). A different PDF at a known path normally counts as a newer version and takes over the old one's bookmarks, annotations and place, because other apps edit files that way. After Delete in PageWick it's simply another PDF, so the deleted one's row gets "gone:" before its path: it keeps its data and is found by its hash when the file is put back. The same goes for rows left at a path where PageWick puts a file itself (Move, a saved copy, Combine, a restored version), which it only does where there is none.
+- **Not covered:** a PDF deleted in another app and replaced by one with the same name still looks like an edit, and so do PDFs deleted before this version.
+- **Dialogs with typing use `TypingDialog`** (`lib/app/parts/typing_dialog.dart`). It scrolls, and brings the typed line back into sight when its room changes. On a phone on its side the number keys leave about 90 dp, so there the buttons go beside the field, not under it.
+- **First pages are saved 360 pixels wide, not 160** (`thumbnailWidth`), for the larger cards. Older pictures are drawn again: in All PDFs because the width is part of their key, for opened PDFs when they're next opened (`ThumbnailCache.isSharp`).
+- **A move shows its progress only after 0.3 seconds**, as within one storage it's over at once.
+- **The first page is about 0.2 seconds slower than in v1.7.0, and more frames are slow to draw.** Measured on the user's phone in profile mode, versions taken in turns: the first page took 1.84 to 2.07 s now (5 runs), 1.59 to 1.71 s in v1.7.0 (5 runs) and 1.75 to 1.77 s in v1.0.0 (3 runs). While scrolling, 5 to 14% of frames were over budget now, against 4 to 5% in v1.7.0. The time goes into drawing, not into building widgets. The cause isn't known yet; the shadows of the floating bars are the first thing to try.
+- **The 0.7 s noted for v1.0.0 can't be compared with these numbers:** v1.0.0 itself takes about 1.8 s on that phone now, so the phone or the conditions changed. Compare versions only when they're measured on the same day.
+- **Checked on the user's phone:** a new PDF at a deleted one's path opens without its bookmarks, and the old PDF, put back, has them; *Go to page*, a note and the password dialog with the phone on its side; Contents opening at the section being read; first pages saved 360 pixels wide. Only covered by tests: the progress of a move to an SD card, and Back while deleting.
+
 ## 2026-12-24 — A third style, Expressive, built in steps
 
 The user liked the Material Expressive designs (floating bars, three colours) and chose the three-colour version. It's built in eight steps, each checked before the next: the style itself, shared parts, library, reader, Sign and Fill in form, page tools and Settings, its other colours, then the switch-over. No release until the last one.

@@ -1018,12 +1018,6 @@ abstract class AppLocalizations {
   /// **'Colour: {colour}'**
   String annotationColour(String colour);
 
-  /// No description provided for @noteEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit note'**
-  String get noteEdit;
-
   /// In the text selection menu: highlight the text and write a comment on it. Also the comment editor's title.
   ///
   /// In en, this message translates to:
@@ -1042,12 +1036,6 @@ abstract class AppLocalizations {
   /// **'{kind} deleted'**
   String annotationDeleted(String kind);
 
-  /// No description provided for @annotationSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'{kind} selected'**
-  String annotationSelected(String kind);
-
   /// No description provided for @annotationsTitle.
   ///
   /// In en, this message translates to:
@@ -1059,12 +1047,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.'**
   String get annotationsEmpty;
-
-  /// No description provided for @annotationsNoneOfKind.
-  ///
-  /// In en, this message translates to:
-  /// **'None of these in this document.'**
-  String get annotationsNoneOfKind;
 
   /// No description provided for @annotationsFilterAll.
   ///
@@ -1503,6 +1485,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Moved {moved} of {total} PDFs to {folder}. The others couldn\'t be moved.'**
   String allPdfsMovedSome(int moved, int total, String folder);
+
+  /// While PDFs are moved to or from an SD card, which takes a while.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving {number} of {count}…'**
+  String allPdfsMoving(int number, int count);
 
   /// No description provided for @allPdfsMoveFailed.
   ///
@@ -2023,13 +2011,13 @@ abstract class AppLocalizations {
   /// No description provided for @materialSchemeExpressive.
   ///
   /// In en, this message translates to:
-  /// **'Expressive'**
+  /// **'Playful'**
   String get materialSchemeExpressive;
 
   /// No description provided for @materialSchemeExpressiveNote.
   ///
   /// In en, this message translates to:
-  /// **'Shifts the hues for playful contrasts'**
+  /// **'Shifts the hues for livelier contrasts'**
   String get materialSchemeExpressiveNote;
 
   /// No description provided for @materialSchemeFidelity.
@@ -2247,12 +2235,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download and install'**
   String get updateDownloadInstall;
-
-  /// No description provided for @updateInstall.
-  ///
-  /// In en, this message translates to:
-  /// **'Install'**
-  String get updateInstall;
 
   /// No description provided for @updateInstalling.
   ///
@@ -3208,7 +3190,7 @@ abstract class AppLocalizations {
   /// **'All folders'**
   String get foldersAll;
 
-  /// Heading inside a folder, over its subfolders (the PDFs follow under foldersLoosePdfs).
+  /// Heading inside a folder, over its subfolders (the PDFs follow under how many there are).
   ///
   /// In en, this message translates to:
   /// **'Folders'**
@@ -4185,24 +4167,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{size} pt'**
   String formTextSize(int size);
-
-  /// No description provided for @formRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get formRemove;
-
-  /// For TalkBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Tick on page {page}'**
-  String formTickLabel(int page);
-
-  /// For TalkBack: text typed onto a page.
-  ///
-  /// In en, this message translates to:
-  /// **'{text}, on page {page}'**
-  String formTextLabel(String text, int page);
 
   /// What TalkBack calls the floating bar with Home, All PDFs and Folders.
   ///

@@ -327,6 +327,9 @@ class FakeDocumentSource implements DocumentSource {
   /// Whether Android lets the files go to the trash.
   bool allowTrash = true;
 
+  /// Holds the files back on their way to the trash until it completes.
+  Completer<void>? trashGate;
+
   /// Told which files went to the trash, so a test can update its folders.
   void Function(List<String> paths)? onTrashed;
 
@@ -334,6 +337,7 @@ class FakeDocumentSource implements DocumentSource {
   Future<List<String>> trashFiles(List<String> paths) async {
     trashRequests.add(paths);
     if (!allowTrash) return const [];
+    await trashGate?.future;
     onTrashed?.call(paths);
     pdfsOnDevice = [
       for (final pdf in pdfsOnDevice)
@@ -872,10 +876,19 @@ class FakePdfMover implements PdfMover {
   /// Whether the files can be moved.
   bool allow = true;
 
+  /// Holds a move back, as copying to an SD card does, until it completes.
+  Completer<void>? gate;
+
   @override
-  Future<List<PdfMove>> moveTo(List<String> paths, String folder) async {
+  Future<List<PdfMove>> moveTo(
+    List<String> paths,
+    String folder, {
+    void Function(int number)? onStart,
+  }) async {
     requests.add((paths, folder));
     if (!allow) return const [];
+    onStart?.call(1);
+    await gate?.future;
     final moves = [
       for (final path in paths)
         (from: path, to: '$folder/${path.split('/').last}'),

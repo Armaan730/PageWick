@@ -79,6 +79,8 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
   /// The viewer can move its pages in the middle of a frame (when the window
   /// changes size), when nothing can be rebuilt.
   void _moved() {
+    // Nearly always: only reading, and this is called for every frame.
+    if (ref.read(signingProvider(widget.document)).placed.isEmpty) return;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       SchedulerBinding.instance.addPostFrameCallback((_) {

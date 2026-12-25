@@ -18,7 +18,6 @@ import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
-import '../tools/dashed_page.dart';
 import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
 import '../tools/page_tile.dart';
@@ -397,7 +396,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
                   ],
                 ),
               ),
-              ..._grid(l10n),
+              ..._grid(),
               const SliverDockSpace(),
             ],
           ),
@@ -409,15 +408,8 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
 
   bool get _canScan => ref.watch(scannerAvailableProvider).value ?? false;
 
-  /// The pages, then Add photos and Scan more: a dashed page after the last
-  /// one, or under the pages when the text is too large for that.
-  List<Widget> _grid(AppLocalizations l10n) {
+  List<Widget> _grid() {
     final count = _pages.length;
-    final add = _AddTile(
-      onPhotos: _add,
-      onScan: _canScan ? () => _add(scan: true) : null,
-      below: MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3,
-    );
     return [
       SliverPadding(
         padding: readableInsets(context, const EdgeInsets.all(Tokens.space4)),
@@ -431,7 +423,6 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
             return i < 0 ? null : i;
           },
           itemBuilder: (context, index) {
-            if (index == count) return add;
             final page = _pages[index];
             final selected = _isSelected(page);
             return PageTile<String>(
@@ -715,110 +706,6 @@ class _PageOptionsState extends State<_PageOptions> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Add photos and Scan more: in a dashed page after the last one, or with
-/// [below] one under the other, as wide as the screen.
-class _AddTile extends StatelessWidget {
-  const _AddTile({
-    required this.onPhotos,
-    required this.onScan,
-    required this.below,
-  });
-
-  final VoidCallback onPhotos;
-
-  /// Null on phones without the scanner.
-  final VoidCallback? onScan;
-  final bool below;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colour = theme.colorScheme.primary;
-    Widget button(IconData icon, String label, VoidCallback onTap) {
-      final text = Text(
-        label,
-        textAlign: TextAlign.center,
-        style: theme.textTheme.labelLarge?.copyWith(color: colour),
-      );
-      return MergeSemantics(
-        child: Semantics(
-          button: true,
-          child: InkWell(
-            onTap: onTap,
-            child: below
-                ? Padding(
-                    padding: const EdgeInsets.all(Tokens.space3),
-                    child: Row(
-                      children: [
-                        Icon(icon, color: colour),
-                        const SizedBox(width: Tokens.space3),
-                        Flexible(child: text),
-                      ],
-                    ),
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(icon, color: colour),
-                      const SizedBox(height: Tokens.space1),
-                      text,
-                    ],
-                  ),
-          ),
-        ),
-      );
-    }
-
-    final photos = button(
-      Icons.add_photo_alternate_outlined,
-      l10n.newPdfAddPhotos,
-      onPhotos,
-    );
-    final scan = onScan == null
-        ? null
-        : button(
-            Icons.document_scanner_outlined,
-            l10n.newPdfScanMoreShort,
-            onScan!,
-          );
-    final line = Divider(
-      height: 1,
-      indent: Tokens.space4,
-      endIndent: Tokens.space4,
-      color: theme.colorScheme.outlineVariant,
-    );
-    if (below) {
-      return DashedPage(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            photos,
-            if (scan != null) ...[line, scan],
-          ],
-        ),
-      );
-    }
-    // Level with the pages beside it, which have a number underneath.
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: PageTile.labelGap + MediaQuery.textScalerOf(context).scale(16),
-      ),
-      child: DashedPage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: photos),
-            if (scan != null) ...[line, Expanded(child: scan)],
-          ],
-        ),
-      ),
     );
   }
 }

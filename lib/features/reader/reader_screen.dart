@@ -285,6 +285,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// (`reader_forms.dart`).
   Future<void>? _formRead;
 
+  /// *Fill in form* was tapped before the form was read, and is waiting.
+  bool _fillInWaiting = false;
+
   /// The typing panel's size while a field is typed in, and the timer that
   /// brings the field into sight once the panel settles.
   Size _formPanel = Size.zero;
@@ -353,7 +356,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       (_, _) => _loadRecognisedText(),
       fireImmediately: true,
     );
-    // After the first page is on screen, so it never delays reading.
+    // Once the reader is on screen, so none of it delays opening. PDFium
+    // draws the first page before it gets to these: the thumbnail has low
+    // priority.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _makeThumbnail();
       if (!mounted) return;
@@ -384,7 +389,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final pdf = ref.read(pdfServiceProvider);
     final hash = widget.document.hash;
     _quietly(() async {
-      if (!cache.has(hash)) {
+      if (!await cache.isSharp(hash)) {
         final png = await pdf.renderThumbnailPng(widget.document.pdf.document);
         if (png == null || !mounted) return;
         await cache.save(hash, png);
@@ -584,7 +589,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               left: Tokens.space4,
               right: Tokens.space4,
               bottom: ReaderInsets.of(context).bottom + Tokens.space4,
-              child: ReaderNoteHint(document: widget.document),
+              // Both can show at once: a note can be placed while pages are
+              // being read.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Tokens.space2,
+                children: [
+                  OcrProgressCard(document: widget.document),
+                  ReaderNoteHint(document: widget.document),
+                ],
+              ),
             ),
             // The pen's colours stand over the dock.
             Positioned(
@@ -595,12 +609,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 document: widget.document,
                 untouched: _drawHint,
               ),
-            ),
-            Positioned(
-              left: Tokens.space4,
-              right: Tokens.space4,
-              bottom: ReaderInsets.of(context).bottom + Tokens.space4,
-              child: OcrProgressCard(document: widget.document),
             ),
             Positioned(
               left: Tokens.space4,

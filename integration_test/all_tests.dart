@@ -70,8 +70,6 @@ import '../test/features/page_layouts_test.dart' as page_layouts;
 import '../test/features/photos_to_pdf_test.dart' as photos_to_pdf;
 import '../test/features/page_rail_test.dart' as page_rail;
 import '../test/features/reader_controller_test.dart' as reader_controller;
-import '../test/features/reading_progress_line_test.dart'
-    as reading_progress_line;
 import '../test/features/recent_helpers_test.dart' as recent_helpers;
 import '../test/features/search_status_test.dart' as search_status;
 import '../test/features/searchable_copy_test.dart' as searchable_copy;
@@ -81,6 +79,7 @@ import '../test/features/sign_screens_test.dart' as sign_screens;
 import '../test/features/sign_test.dart' as sign;
 import '../test/features/thumbnails_test.dart' as thumbnails;
 import '../test/features/turned_text_test.dart' as turned_text;
+import '../test/features/typing_dialogs_test.dart' as typing_dialogs;
 import '../test/features/update_controller_test.dart' as update_controller;
 import '../test/features/update_source_test.dart' as update_source;
 import '../test/features/update_ui_test.dart' as update_ui;
@@ -152,7 +151,6 @@ void main() {
   group('photos_to_pdf', photos_to_pdf.main);
   group('page_rail', page_rail.main);
   group('reader_controller', reader_controller.main);
-  group('reading_progress_line', reading_progress_line.main);
   group('recent_helpers', recent_helpers.main);
   group('search_status', search_status.main);
   group('searchable_copy', searchable_copy.main);
@@ -161,6 +159,7 @@ void main() {
   group('sign_screens', sign_screens.main);
   group('thumbnails', thumbnails.main);
   group('turned_text', turned_text.main);
+  group('typing_dialogs', typing_dialogs.main);
   group('update_controller', update_controller.main);
   group('update_source', update_source.main);
   group('update_ui', update_ui.main);

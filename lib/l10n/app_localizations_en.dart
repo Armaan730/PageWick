@@ -513,9 +513,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noteEdit => 'Edit note';
-
-  @override
   String get commentTitle => 'Comment';
 
   @override
@@ -527,19 +524,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String annotationSelected(String kind) {
-    return '$kind selected';
-  }
-
-  @override
   String get annotationsTitle => 'Annotations';
 
   @override
   String get annotationsEmpty =>
       'No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.';
-
-  @override
-  String get annotationsNoneOfKind => 'None of these in this document.';
 
   @override
   String get annotationsFilterAll => 'All';
@@ -824,6 +813,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String allPdfsMovedSome(int moved, int total, String folder) {
     return 'Moved $moved of $total PDFs to $folder. The others couldn\'t be moved.';
+  }
+
+  @override
+  String allPdfsMoving(int number, int count) {
+    return 'Moving $number of $count…';
   }
 
   @override
@@ -1165,11 +1159,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get materialSchemeVibrantNote => 'Fuller colour everywhere';
 
   @override
-  String get materialSchemeExpressive => 'Expressive';
+  String get materialSchemeExpressive => 'Playful';
 
   @override
   String get materialSchemeExpressiveNote =>
-      'Shifts the hues for playful contrasts';
+      'Shifts the hues for livelier contrasts';
 
   @override
   String get materialSchemeFidelity => 'Fidelity';
@@ -1302,9 +1296,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateDownloadInstall => 'Download and install';
-
-  @override
-  String get updateInstall => 'Install';
 
   @override
   String get updateInstalling => 'Waiting for Android…';
@@ -2555,19 +2546,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String formTextSize(int size) {
     return '$size pt';
-  }
-
-  @override
-  String get formRemove => 'Remove';
-
-  @override
-  String formTickLabel(int page) {
-    return 'Tick on page $page';
-  }
-
-  @override
-  String formTextLabel(String text, int page) {
-    return '$text, on page $page';
   }
 
   @override

@@ -150,19 +150,25 @@ class OpenDocumentUseCase {
       throw OpenDocumentException(OpenFailure.damaged, e);
     }
 
-    await library.recordOpened(
-      hash: hash,
-      path: path,
-      sourceKind: obtained.sourceKind,
-      displayName: displayName,
-      sizeBytes: stat.size,
-      mtime: stat.modified,
-      pageCount: opened.pageCount,
-      hasTextLayer: opened.hasTextLayer,
-      isEncrypted: opened.isEncrypted,
-      openedAt: _now(),
-    );
-    final row = await library.findByHash(hash);
+    final Document? row;
+    try {
+      await library.recordOpened(
+        hash: hash,
+        path: path,
+        sourceKind: obtained.sourceKind,
+        displayName: displayName,
+        sizeBytes: stat.size,
+        mtime: stat.modified,
+        pageCount: opened.pageCount,
+        hasTextLayer: opened.hasTextLayer,
+        isEncrypted: opened.isEncrypted,
+        openedAt: _now(),
+      );
+      row = await library.findByHash(hash);
+    } catch (_) {
+      await opened.document.dispose(); // nobody will show it
+      rethrow;
+    }
     return OpenedDocument(
       hash: hash,
       path: path,

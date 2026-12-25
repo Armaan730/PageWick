@@ -15,6 +15,13 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - Home has *Sign* and *Fill in form* among the tools. While selecting, it says how big the PDFs are together, and *Select all* takes every PDF listed.
 
 ### Fixes
+- A PDF with the same name and folder as one you deleted in PageWick no longer gets the deleted one's bookmarks, annotations and reading position. The deleted one keeps them, for when you put it back from the trash.
+- With the phone on its side and the keyboard up, you can see what you type in *Go to page*, the password dialog and notes.
+- Pressing Back while PDFs are being deleted no longer leaves them in the list.
+- Moving PDFs to or from an SD card shows how far it is.
+- Contents opens at the section you're reading.
+- First pages on Home, All PDFs and Folders are sharper. All PDFs draws them again the first time, and a PDF you've opened before gets its sharper picture when you next open it.
+- In the Material style, the scheme *Expressive* is now called *Playful*, so it isn't mistaken for the style.
 - With very large text, Home's cards and tools now get the room they need, instead of breaking names in the middle of a word.
 
 ## 1.7.0 (2026-12-23)

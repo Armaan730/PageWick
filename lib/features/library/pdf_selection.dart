@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -43,6 +45,48 @@ class PdfSelection extends Notifier<List<PdfFileInfo>> {
 
 final pdfSelectionProvider = NotifierProvider<PdfSelection, List<PdfFileInfo>>(
   PdfSelection.new,
+);
+
+/// PDFs on their way to another folder: which one of how many. Null when
+/// none are, and for the first moment, since within one storage a move is
+/// over at once; to or from an SD card the files are copied.
+typedef PdfsMoving = ({int number, int count});
+
+class PdfsMovingNotifier extends Notifier<PdfsMoving?> {
+  static const delay = Duration(milliseconds: 300);
+
+  @override
+  PdfsMoving? build() => null;
+
+  /// Runs [move], showing how far it is once it has taken [delay].
+  Future<T> during<T>(
+    int count,
+    Future<T> Function(void Function(int number) onStart) move,
+  ) async {
+    var at = 1;
+    var shown = false;
+    void show() {
+      if (shown) state = (number: at, count: count);
+    }
+
+    final timer = Timer(delay, () {
+      shown = true;
+      show();
+    });
+    try {
+      return await move((number) {
+        at = number;
+        show();
+      });
+    } finally {
+      timer.cancel();
+      state = null;
+    }
+  }
+}
+
+final pdfsMovingProvider = NotifierProvider<PdfsMovingNotifier, PdfsMoving?>(
+  PdfsMovingNotifier.new,
 );
 
 /// Hands PDFs to Android's share sheet. A provider so tests can see what
@@ -138,6 +182,10 @@ class SelectionBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Nothing else while files are being copied.
+    if (ref.watch(pdfsMovingProvider) case (:final number, :final count)) {
+      return DockProgress(l10n.allPdfsMoving(number, count));
+    }
     final selected = ref.watch(pdfSelectionProvider);
     final actions = [
       BarAction(
@@ -228,7 +276,12 @@ class SelectionBar extends ConsumerWidget {
       for (final pdf in pdfs)
         if (!p.equals(p.dirname(pdf.path), folder)) pdf.path,
     ];
-    final moves = await mover.moveTo(wanted, folder);
+    final moves = await container
+        .read(pdfsMovingProvider.notifier)
+        .during(
+          wanted.length,
+          (onStart) => mover.moveTo(wanted, folder, onStart: onStart),
+        );
     container.read(pdfSelectionProvider.notifier).clear();
     _refresh(container);
     if (moves.isEmpty) {
@@ -270,8 +323,10 @@ class SelectionBar extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final library = ref.read(libraryRepositoryProvider);
-    final source = ref.read(documentSourceProvider);
+    // As in _move: Back can take the bar away before the files are gone.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final library = container.read(libraryRepositoryProvider);
+    final source = container.read(documentSourceProvider);
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -302,15 +357,14 @@ class SelectionBar extends ConsumerWidget {
       for (final path in trashed) {
         await library.putAway(path);
       }
-      ref.read(pdfSelectionProvider.notifier).clear();
-      ref.invalidate(allPdfsProvider);
-      ref.invalidate(folderContentsProvider);
+      container.read(pdfSelectionProvider.notifier).clear();
+      _refresh(container);
       onFilesGone?.call();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.allPdfsTrashed(trashed.length))),
       );
     } catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'trash PDFs');
+      container.read(loggerProvider).error(e, stack, context: 'trash PDFs');
       messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsTrashFailed)));
     }
   }

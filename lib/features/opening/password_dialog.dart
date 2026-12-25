@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/typing_dialog.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Asks for a PDF's password. Returns it, or null on Cancel.
@@ -39,8 +40,8 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.passwordTitle),
+    return TypingDialog(
+      title: l10n.passwordTitle,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

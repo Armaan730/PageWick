@@ -31,20 +31,29 @@ class PdfMover {
   /// Moves the PDFs at [paths] into [folder] and returns the moves made.
   /// Those already in [folder] stay; a name that's taken there gets " (1)"
   /// as Android does. One that can't be moved is left out (and logged), so
-  /// fewer moves than [paths] means some stayed where they were.
-  Future<List<PdfMove>> moveTo(List<String> paths, String folder) => _moveAll([
+  /// fewer moves than [paths] means some stayed where they were. [onStart]
+  /// is told the place of each PDF among them (from 1) as its turn comes.
+  Future<List<PdfMove>> moveTo(
+    List<String> paths,
+    String folder, {
+    void Function(int number)? onStart,
+  }) => _moveAll([
     for (final path in paths)
       if (!p.equals(p.dirname(path), folder))
         (from: path, to: p.join(folder, p.basename(path))),
-  ]);
+  ], onStart: onStart);
 
   /// Puts [moves] back where they were (Undo).
   Future<List<PdfMove>> undo(List<PdfMove> moves) =>
       _moveAll([for (final move in moves) (from: move.to, to: move.from)]);
 
-  Future<List<PdfMove>> _moveAll(List<PdfMove> wanted) async {
+  Future<List<PdfMove>> _moveAll(
+    List<PdfMove> wanted, {
+    void Function(int number)? onStart,
+  }) async {
     final done = <PdfMove>[];
-    for (final move in wanted) {
+    for (final (i, move) in wanted.indexed) {
+      onStart?.call(i + 1);
       try {
         final to = await _freePath(move.to);
         await _moveFile(move.from, to);

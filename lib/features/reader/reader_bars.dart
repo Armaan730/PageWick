@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/parts/floating_dock.dart' show dockHeight;
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
@@ -18,7 +17,6 @@ import 'floating_bars.dart';
 import 'page_rail.dart';
 import 'reader_controller.dart';
 import 'reader_menu.dart';
-import 'reading_progress_line.dart';
 
 /// How much of the screen the reader's bars cover, top and bottom.
 ///
@@ -201,8 +199,8 @@ class _BookmarkButton extends ConsumerWidget {
   }
 }
 
-/// Contents, pages, the page counter and page colour, with the reading
-/// progress drawn along its top edge. Slides down in full screen.
+/// The dock at the bottom: the reading tools, or the tools for drawing, for
+/// a selected annotation or for a search. Slides down in full screen.
 class ReaderBottomBar extends ConsumerWidget {
   const ReaderBottomBar({
     super.key,
@@ -219,10 +217,6 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.penOptions,
     required this.searchDock,
   });
-
-  /// The progress line plus the row of buttons (without the system's
-  /// navigation bar below it).
-  static const height = _ProgressLine.height + 56;
 
   final OpenedDocument document;
   final VoidCallback onGoToPage;
@@ -291,30 +285,6 @@ class ReaderBottomBar extends ConsumerWidget {
   }
 }
 
-/// How far through the document the reader is: the same line as in
-/// Recent. Rebuilds on page changes, but only itself.
-class _ProgressLine extends ConsumerWidget {
-  const _ProgressLine({required this.document});
-
-  static const height = ReadingProgressLine.height;
-
-  final OpenedDocument document;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final decor = PageWickDecor.of(context);
-    final page = ref.watch(
-      readerProvider(document).select((s) => s.pageNumber),
-    );
-    final count = document.pdf.pageCount;
-    return ReadingProgressLine(
-      progress: count == 0 ? 0 : page / count,
-      fill: decor.barMark,
-      track: decor.onBar.withValues(alpha: 0.16),
-    );
-  }
-}
-
 /// The page rail, fed with the current page and whether the bars show.
 /// Rebuilds on page changes, but only itself.
 class ReaderRail extends ConsumerWidget {
@@ -373,6 +343,7 @@ class ReaderNoteHint extends ConsumerWidget {
     if (!placing) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     return Center(
+      heightFactor: 1,
       child: Material(
         color: scheme.inverseSurface,
         shape: const StadiumBorder(),

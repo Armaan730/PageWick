@@ -51,6 +51,16 @@ class LibrarySnapshot {
   };
 }
 
+/// What [LibraryRepository.leavePath] puts before the path of a document
+/// whose file is known to be gone from there.
+const _goneMark = 'gone:';
+
+extension DocumentPath on Document {
+  /// Where the file is, or was when it's known to be gone.
+  String get lastKnownPath =>
+      path.startsWith(_goneMark) ? path.substring(_goneMark.length) : path;
+}
+
 /// Reads and writes the `documents` table and the bookmarks that belong to
 /// each document. A document's annotations and recognised text are moved
 /// and deleted with it here too; `AnnotationsRepository` and
@@ -80,7 +90,9 @@ class LibraryRepository {
   /// If a *different* file now sits at [path] (edited in another app, or
   /// replaced), the old row is stale: it is removed, and a brand-new row
   /// inherits its reading position, bookmarks and annotations, so the file doesn't appear
-  /// twice in Recent and the reader still opens where it was.
+  /// twice in Recent and the reader still opens where it was. A row whose
+  /// file PageWick knows to be gone from [path] isn't there any more
+  /// ([leavePath]), so an unrelated PDF with the same name gets none of it.
   Future<void> recordOpened({
     required String hash,
     required String path,
@@ -256,21 +268,41 @@ class LibraryRepository {
   /// Takes the documents at [path] off Recent and Favourites (the file was
   /// moved to the trash). Reading positions, bookmarks and annotations stay:
   /// put back from the trash, the file is the same and resumes where it was.
-  Future<void> putAway(String path) =>
-      (_db.update(_db.documents)..where((d) => d.path.equals(path))).write(
-        const DocumentsCompanion(
-          lastOpenedAt: Value(null),
-          isFavorite: Value(false),
-        ),
-      );
+  Future<void> putAway(String path) => _db.transaction(() async {
+    await (_db.update(_db.documents)..where((d) => d.path.equals(path))).write(
+      const DocumentsCompanion(
+        lastOpenedAt: Value(null),
+        isFavorite: Value(false),
+      ),
+    );
+    await leavePath(path);
+  });
+
+  /// The files of the documents at [path] are gone from there: deleted, or
+  /// PageWick just put another file in their place, which it only does where
+  /// there was none. They keep everything, and are found by their hash when
+  /// the file turns up again, but the next PDF at [path] isn't taken for a
+  /// newer version of them ([recordOpened]). [except] is the hash of the
+  /// document that is there now.
+  Future<void> leavePath(String path, {String? except}) =>
+      (_db.update(_db.documents)..where(
+            (d) => except == null
+                ? d.path.equals(path)
+                : d.path.equals(path) & d.hash.equals(except).not(),
+          ))
+          .write(DocumentsCompanion(path: Value('$_goneMark$path')));
 
   /// The file at [from] was moved to [to] (Move in the library): its rows
   /// follow it, so it keeps its place in Recent, its star, bookmarks and
-  /// annotations, and isn't hashed again (size and date are unchanged).
-  Future<void> movePath(String from, String to) =>
-      (_db.update(_db.documents)..where((d) => d.path.equals(from))).write(
-        DocumentsCompanion(path: Value(to), displayName: Value(p.basename(to))),
-      );
+  /// annotations, and isn't hashed again (size and date are unchanged). A
+  /// file is only moved to where there is none, so rows still at [to] are of
+  /// files that have gone.
+  Future<void> movePath(String from, String to) => _db.transaction(() async {
+    await leavePath(to);
+    await (_db.update(_db.documents)..where((d) => d.path.equals(from))).write(
+      DocumentsCompanion(path: Value(to), displayName: Value(p.basename(to))),
+    );
+  });
 
   /// Forgets every document stored at [path] (an imported copy being
   /// deleted). Returns their hashes, so their thumbnails can go too.
@@ -386,6 +418,8 @@ class LibraryRepository {
       );
       return;
     }
+    // A copy never replaces a file.
+    if (keepOld) await leavePath(path, except: newHash);
     final old = await findByHash(oldHash);
     final existing = await findByHash(newHash);
     if (keepOld && existing != null) return;
@@ -519,6 +553,7 @@ class LibraryRepository {
     final replaced = await findByHash(replacedHash);
     if (replacedHash != hash) await _deleteDocument(replacedHash);
     await _deleteDocument(hash);
+    await leavePath(path);
     final document = snapshot.document;
     if (document != null) {
       await _db

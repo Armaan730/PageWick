@@ -31,6 +31,10 @@ export 'stamp_writer.dart'
 export 'text_layer_writer.dart'
     show ChangingNotAllowed, TextLayerPage, TextLayerWord, latinText;
 
+/// How wide the small pictures of first pages are, in pixels: sharp on the
+/// largest cards that show them, on a phone with three pixels to a dp.
+const thumbnailWidth = 360;
+
 /// A PDF opened by [PdfService], plus what was learned while opening it.
 class OpenedPdf {
   const OpenedPdf(
@@ -495,7 +499,7 @@ class PdfrxPdfService implements PdfService {
   @override
   Future<Uint8List?> renderThumbnailPng(
     PdfDocument document, {
-    int width = 160,
+    int width = thumbnailWidth,
   }) async {
     if (document.pages.isEmpty) return null;
     final page = document.pages.first;

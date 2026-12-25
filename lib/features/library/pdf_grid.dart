@@ -55,7 +55,8 @@ class GridMetrics {
   }) {
     columns = math.max(3, ((width + gap) / (maxCard + gap)).floor());
     cardWidth = (width - gap * (columns - 1)) / columns;
-    line = scaler.scale(12) * 16 / 12;
+    // Text is laid out in whole pixels, so each line may take up to one more.
+    line = (scaler.scale(12) * 16 / 12).ceilToDouble();
     cardHeight =
         (cardWidth * 1.414 + _progressGap + progress + _nameGap + 3 * line)
             .ceilToDouble();

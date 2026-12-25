@@ -261,7 +261,6 @@
       "colour": { "type": "String" }
     }
   },
-  "noteEdit": "Edit note",
   "commentTitle": "Comment",
   "@commentTitle": {
     "description": "In the text selection menu: highlight the text and write a comment on it. Also the comment editor's title."
@@ -273,15 +272,8 @@
       "kind": { "type": "String" }
     }
   },
-  "annotationSelected": "{kind} selected",
-  "@annotationSelected": {
-    "placeholders": {
-      "kind": { "type": "String" }
-    }
-  },
   "annotationsTitle": "Annotations",
   "annotationsEmpty": "No highlights or notes yet. To highlight, press and hold on text and choose Highlight. To add a note, tap the note button at the bottom.",
-  "annotationsNoneOfKind": "None of these in this document.",
   "annotationsFilterAll": "All",
   "annotationsFilterHighlights": "Highlights",
   "annotationsFilterUnderlines": "Underlines",
@@ -459,6 +451,18 @@
       "moved": { "type": "int" },
       "total": { "type": "int" },
       "folder": { "type": "String" }
+    }
+  },
+  "allPdfsMoving": "Moving {number} of {count}…",
+  "@allPdfsMoving": {
+    "description": "While PDFs are moved to or from an SD card, which takes a while.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
     }
   },
   "allPdfsMoveFailed": "Couldn't move the PDFs.",
@@ -644,8 +648,8 @@
   "materialSchemeNeutralNote": "Nearly grey, with a hint of the colour",
   "materialSchemeVibrant": "Vibrant",
   "materialSchemeVibrantNote": "Fuller colour everywhere",
-  "materialSchemeExpressive": "Expressive",
-  "materialSchemeExpressiveNote": "Shifts the hues for playful contrasts",
+  "materialSchemeExpressive": "Playful",
+  "materialSchemeExpressiveNote": "Shifts the hues for livelier contrasts",
   "materialSchemeFidelity": "Fidelity",
   "materialSchemeFidelityNote": "Stays as close to the colour as it can",
   "materialSchemeMonochrome": "Monochrome",
@@ -755,7 +759,6 @@
   },
   "updateWhatsNew": "What's new",
   "updateDownloadInstall": "Download and install",
-  "updateInstall": "Install",
   "updateInstalling": "Waiting for Android…",
   "updatePermissionBody": "To install updates, Android needs your permission for PageWick to install apps. You only need to allow it once.",
   "updatePermissionAllow": "Allow",
@@ -1654,28 +1657,6 @@
     "description": "A text size in points.",
     "placeholders": {
       "size": {
-        "type": "int"
-      }
-    }
-  },
-  "formRemove": "Remove",
-  "formTickLabel": "Tick on page {page}",
-  "@formTickLabel": {
-    "description": "For TalkBack.",
-    "placeholders": {
-      "page": {
-        "type": "int"
-      }
-    }
-  },
-  "formTextLabel": "{text}, on page {page}",
-  "@formTextLabel": {
-    "description": "For TalkBack: text typed onto a page.",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      },
-      "page": {
         "type": "int"
       }
     }

@@ -237,7 +237,13 @@ class DocumentSaver {
         write,
         null,
       );
-      return await _toDocuments(temp, name);
+      final path = await _toDocuments(temp, name);
+      try {
+        await library.leavePath(path);
+      } catch (e, stack) {
+        log?.error(e, stack, context: 'save new: library');
+      }
+      return path;
     } finally {
       await _deleteQuietly(temp);
     }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/typing_dialog.dart';
 import '../../l10n/app_localizations.dart';
 
 /// What the user did in the note editor.
@@ -53,8 +54,8 @@ class _NoteEditorState extends State<_NoteEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     void close([NoteEdit? result]) => Navigator.of(context).pop(result);
-    return AlertDialog(
-      title: Text(widget.comment ? l10n.commentTitle : l10n.noteTitle),
+    return TypingDialog(
+      title: widget.comment ? l10n.commentTitle : l10n.noteTitle,
       content: SizedBox(
         width: 400,
         child: TextField(

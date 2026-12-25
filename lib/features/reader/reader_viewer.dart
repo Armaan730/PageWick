@@ -29,9 +29,6 @@ typedef PageTapCallback = bool Function(
   PdfViewerController controller,
 );
 
-/// The `PdfViewer`. Rebuilt only when the mode, fit, rotation or pairing of
-/// pages changes, or the window changes size (which relays it out anyway).
-
 /// How the pages move after a fling when scrolling continuously: Android's
 /// own list physics, so a flick carries as far as in any list, a small move
 /// barely glides, and there is no bounce at the ends. pdfrx's own glide

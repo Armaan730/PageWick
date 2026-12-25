@@ -54,11 +54,12 @@ final libraryByPathProvider =
       (ref) => ref.watch(libraryRepositoryProvider).watchAll().map(groupByPath),
     );
 
-/// [rows] by path, keeping their order.
+/// [rows] by path, keeping their order. One whose file was deleted counts
+/// too: put back from the trash, the PDF shows its progress again.
 Map<String, List<Document>> groupByPath(Iterable<Document> rows) {
   final byPath = <String, List<Document>>{};
   for (final row in rows) {
-    (byPath[row.path] ??= []).add(row);
+    (byPath[row.lastKnownPath] ??= []).add(row);
   }
   return byPath;
 }

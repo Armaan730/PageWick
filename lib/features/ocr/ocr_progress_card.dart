@@ -21,6 +21,7 @@ class OcrProgressCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final preparing = progress.total == 0;
     return Center(
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         // A card in the style's own shape.

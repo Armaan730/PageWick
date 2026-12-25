@@ -50,4 +50,21 @@ void main() {
     expect(file.path, cache.fileFor('abc').path);
     expect(file.path, endsWith('abc.png'));
   });
+
+  test('a picture saved smaller by an older version is made again', () async {
+    final dir = Directory.systemTemp.createTempSync('pagewick_thumbs');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final cache = ThumbnailCache(dir);
+    // A PNG's start: its signature, then a header with the width.
+    Uint8List png(int width) =>
+        Uint8List(33)..buffer.asByteData().setUint32(16, width);
+
+    expect(await cache.isSharp('abc'), isFalse);
+    await cache.save('abc', png(160));
+    expect(await cache.isSharp('abc'), isFalse);
+    await cache.save('abc', png(360));
+    expect(await cache.isSharp('abc'), isTrue);
+    await cache.save('abc', Uint8List(3));
+    expect(await cache.isSharp('abc'), isFalse, reason: 'cut short');
+  });
 }

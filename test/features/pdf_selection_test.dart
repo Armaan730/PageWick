@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -229,6 +231,25 @@ void main() {
     });
   });
 
+  testWidgets('Back while the files go to the trash: it still says so, and '
+      'the list is read again', (tester) async {
+    final source = await open(tester);
+    source.trashGate = Completer();
+    await hold(tester, 'Menu.pdf');
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectionBar), findsNothing);
+
+    source.trashGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('1 PDF moved to the trash'), findsOneWidget);
+    expect(find.text('Menu.pdf'), findsNothing);
+  });
+
   testWidgets('Cancel keeps the files and the selection', (tester) async {
     final source = await open(tester);
     await hold(tester, 'Menu.pdf');
@@ -290,6 +311,29 @@ void main() {
       await tester.pumpAndSettle();
       expect(mover.undone, hasLength(1));
       expect(find.textContaining('Documents, '), findsNothing);
+    });
+
+    testWidgets('a slow one shows how far it is, in place of the tools', (
+      tester,
+    ) async {
+      await open(tester);
+      mover.gate = Completer();
+      await hold(tester, 'Novel.pdf');
+      await tap(tester, 'Menu.pdf');
+      await tester.tap(find.text('Move'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Documents'));
+      // The bar never settles: how long a copy takes isn't known.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Moving 1 of 2…'), findsOneWidget);
+      expect(find.text('Move'), findsNothing);
+
+      mover.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Moving 1 of 2…'), findsNothing);
+      expect(find.text('Moved 2 PDFs to Documents'), findsOneWidget);
     });
 
     testWidgets('Back from the folders keeps the selection', (tester) async {

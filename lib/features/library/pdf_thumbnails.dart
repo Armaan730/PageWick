@@ -22,9 +22,6 @@ class PdfThumbnails {
   PdfThumbnails({required Directory appStorage, required this.pdf, this.logger})
     : directory = Directory(p.join(appStorage.path, 'pdf-thumbs'));
 
-  /// As wide as the pictures the reader saves for Recent.
-  static const width = 160;
-
   final Directory directory;
   final PdfService pdf;
   final AppLogger? logger;
@@ -108,7 +105,7 @@ class PdfThumbnails {
     try {
       // No password is asked for: a list can't stop to ask.
       opened = await pdf.open(file.path, () => null);
-      final png = await pdf.renderThumbnailPng(opened.document, width: width);
+      final png = await pdf.renderThumbnailPng(opened.document);
       if (png != null) {
         await directory.create(recursive: true);
         final picture = _pictureFile(key);
@@ -134,11 +131,13 @@ class PdfThumbnails {
   File _pictureFile(String key) => File(p.join(directory.path, '$key.png'));
   File _unreadableFile(String key) => File(p.join(directory.path, '$key.none'));
 
+  /// The pictures' width is part of it, so ones drawn smaller by an older
+  /// version are drawn again.
   static String _key(PdfFileInfo file) => sha1
       .convert(
         utf8.encode(
           '${file.path}\n${file.sizeBytes}\n'
-          '${file.modified.millisecondsSinceEpoch}',
+          '${file.modified.millisecondsSinceEpoch}\n$thumbnailWidth',
         ),
       )
       .toString();

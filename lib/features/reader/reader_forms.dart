@@ -57,8 +57,11 @@ extension _Forms on _ReaderScreenState {
   Future<void> _fillIn() async {
     final l10n = AppLocalizations.of(context);
     if (_formState.form == null) {
+      if (_fillInWaiting) return; // tapped twice
+      _fillInWaiting = true;
       _messenger.showSnackBar(SnackBar(content: Text(l10n.formReading)));
       await _formRead;
+      _fillInWaiting = false;
       if (!mounted) return;
       _messenger.hideCurrentSnackBar();
     }
@@ -156,10 +159,7 @@ extension _Forms on _ReaderScreenState {
   }
 
   /// A tap on a field while filling in.
-  Future<void> _onFormFieldTap(
-    FillableField field,
-    PdfFormWidget box,
-  ) async {
+  Future<void> _onFormFieldTap(FillableField field, PdfFormWidget box) async {
     final state = _formState;
     if (!state.active || state.saving) return;
     switch (field.kind) {
