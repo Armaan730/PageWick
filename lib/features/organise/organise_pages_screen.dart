@@ -140,6 +140,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   }
 
   Future<void> _load() async {
+    final logger = ref.read(loggerProvider);
     try {
       final pdf = await ref
           .read(pdfServiceProvider)
@@ -150,7 +151,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
       }
       setState(() => _pdf = pdf);
     } catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'organise');
+      logger.error(e, stack, context: 'organise');
       if (mounted) setState(() => _loadFailed = true);
     }
   }

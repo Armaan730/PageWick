@@ -36,18 +36,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// The All PDFs search box, focused by Search on Home.
   final _searchFocus = FocusNode();
 
-  /// Per tab: whether its list has scrolled under the top bar, which then
-  /// shows a line along its lower edge. Notifiers, not state: only the line
-  /// listens, so a list reaching or leaving its top doesn't rebuild the
-  /// tabs (All PDFs regrouping every PDF made that frame take 37 ms).
-  final _scrolled = [for (var i = 0; i < 3; i++) ValueNotifier(false)];
-
   @override
   void dispose() {
     _searchFocus.dispose();
-    for (final scrolled in _scrolled) {
-      scrolled.dispose();
-    }
     super.dispose();
   }
 
@@ -59,17 +50,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _search() {
     _show(_allPdfsTab);
     // Once the tab is on screen, so the keyboard comes up for it.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _searchFocus.requestFocus(),
-    );
-  }
-
-  bool _onScroll(int tab, ScrollNotification notification) {
-    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
-      return false;
-    }
-    _scrolled[tab].value = notification.metrics.extentBefore > 0;
-    return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   void _openSettings() => Navigator.of(context)
@@ -165,11 +148,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final fade = still ? Duration.zero : const Duration(milliseconds: 200);
 
-    Widget tab(int index, Widget child) => NotificationListener(
-      onNotification: (ScrollNotification n) => _onScroll(index, n),
-      child: child,
-    );
-
     // Selecting in All PDFs or Folders: the selection bar takes the tabs'
     // place, and Back stops selecting.
     final selecting =
@@ -190,12 +168,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: IndexedStack(
                 index: _tab,
                 children: [
-                  tab(
-                    _homeTab,
-                    HomeTab(onBrowseFolders: () => _show(_foldersTab)),
-                  ),
-                  tab(_allPdfsTab, AllPdfsTab(searchFocus: _searchFocus)),
-                  tab(_foldersTab, const FoldersTab()),
+                  HomeTab(onBrowseFolders: () => _show(_foldersTab)),
+                  AllPdfsTab(searchFocus: _searchFocus),
+                  const FoldersTab(),
                 ],
               ),
             ),

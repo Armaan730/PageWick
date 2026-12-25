@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -624,6 +625,49 @@ void main() {
         expect((await library.findByHash('%PDF v1'))!.lastPage, 3);
       });
 
+      test('put back, it is in the library once, with its star', () async {
+        final backup = await saveOver();
+        await library.recordOpened(
+          hash: '%PDF v2',
+          path: original.path,
+          sourceKind: SourceKind.path,
+          displayName: 'Book.pdf',
+          sizeBytes: 7,
+          mtime: DateTime(2026),
+          pageCount: 2,
+          hasTextLayer: true,
+          isEncrypted: false,
+          openedAt: DateTime(2026, 12, 8),
+        );
+        await library.setFavorite('%PDF v2', true);
+        original.deleteSync();
+
+        await saver().restore(backup);
+
+        final row = (await library.findByPath(original.path))!;
+        expect(row.hash, '%PDF v1');
+        expect(row.isFavorite, isTrue);
+        // The newer version keeps its data, but nothing lists it.
+        final newer = (await library.findByHash('%PDF v2'))!;
+        expect(newer.lastOpenedAt, isNull);
+        expect(newer.isFavorite, isFalse);
+        expect(await annotationsOf('%PDF v2'), [(1, 'kept')]);
+      });
+
+      test('a file renamed since keeps its new name', () async {
+        await saveOver();
+        final renamed = p.join(dir.path, 'Book (1).pdf');
+        original.renameSync(renamed);
+        await library.movePath(original.path, renamed);
+        await saver().followMove(original.path, renamed);
+
+        final path = await saver().restore((await saver().backups()).single);
+
+        expect(path, renamed);
+        final row = (await library.findByHash('%PDF v1'))!;
+        expect(row.displayName, 'Book (1).pdf');
+      });
+
       test('a file whose folder is gone too is put back in it', () async {
         final folder = Directory(p.join(dir.path, 'Taxes', '2025'))
           ..createSync(recursive: true);
@@ -708,6 +752,29 @@ void main() {
       expect(path, endsWith('/Documents/PageWick/Combined.pdf'));
       expect(utf8.decode(source.documents['Combined.pdf']!), '%PDF v2');
       expect(Directory(p.join(dir.path, 'work')).listSync(), isEmpty);
+    });
+
+    test('two copies saved at once both come out right', () async {
+      final s = saver();
+      final gate = Completer<void>();
+      final first = s.saveNew(
+        name: 'One.pdf',
+        pageCount: 2,
+        write: (path) async {
+          File(path).writeAsStringSync('%PDF one');
+          await gate.future;
+        },
+      );
+      final second = s.saveNew(
+        name: 'Two.pdf',
+        pageCount: 2,
+        write: (path) async => File(path).writeAsStringSync('%PDF two'),
+      );
+      await second;
+      gate.complete();
+      await first;
+      expect(utf8.decode(source.documents['One.pdf']!), '%PDF one');
+      expect(utf8.decode(source.documents['Two.pdf']!), '%PDF two');
     });
 
     test("a new PDF with the wrong pages isn't saved", () async {

@@ -28,9 +28,7 @@ class FormTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = formFillingProvider(document);
-    final canUndo = ref.watch(
-      provider.select((s) => s.history.isNotEmpty && !s.saving),
-    );
+    final canUndo = ref.watch(provider.select((s) => s.canUndo && !s.saving));
     final close = IconButton(
       icon: const Icon(Icons.close),
       tooltip: l10n.formStop,

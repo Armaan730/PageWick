@@ -15,7 +15,9 @@ import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/all_pdfs.dart' show allPdfsProvider;
 import '../library/folder_view.dart' show formatBytes;
+import '../library/recent_list.dart' show recentFileExistsProvider;
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../settings/settings_group.dart';
@@ -230,6 +232,9 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
           screen.close(path);
           return;
         }
+        // The file may have been gone.
+        ref.invalidate(recentFileExistsProvider);
+        ref.invalidate(allPdfsProvider);
         _offerToOpen(
           messenger,
           l10n.earlierVersionRestored(p.basename(path)),

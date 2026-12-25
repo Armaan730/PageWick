@@ -118,13 +118,23 @@ class PdfMover {
       if (await temp.length() != await file.length()) {
         throw FileSystemException('The copy is incomplete', temp.path);
       }
-      await temp.setLastModified(modified);
+      try {
+        await temp.setLastModified(modified);
+      } on FileSystemException {
+        // Some cards don't take a date: the PDF moves with today's.
+      }
       await temp.rename(to);
     } catch (_) {
       if (await temp.exists()) await temp.delete();
       rethrow;
     }
-    await file.delete();
+    try {
+      await file.delete();
+    } catch (_) {
+      // It stays where it was, so there mustn't be a second one.
+      if (await file.exists()) await File(to).delete();
+      rethrow;
+    }
   }
 }
 

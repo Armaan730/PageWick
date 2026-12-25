@@ -150,6 +150,9 @@ Future<void> _locate(
 ) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  // A large file takes a while to check, and the list may be closed by then.
+  final library = ref.read(libraryRepositoryProvider);
+  final hashFile = ref.read(hashFileProvider);
   final roots = await ref.read(storageRootsProvider.future);
   final internal = roots.where((r) => r.kind == StorageKind.internal);
   if (!context.mounted || internal.isEmpty) return;
@@ -164,20 +167,18 @@ Future<void> _locate(
   );
   if (picked == null || !context.mounted) return;
 
-  final hash = await ref.read(hashFileProvider)(picked);
+  final hash = await hashFile(picked);
   if (hash != document.hash) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.locateWrongFile)));
     return;
   }
   final stat = await File(picked).stat();
-  await ref
-      .read(libraryRepositoryProvider)
-      .relink(
-        document.hash,
-        path: picked,
-        sizeBytes: stat.size,
-        mtime: stat.modified,
-      );
+  await library.relink(
+    document.hash,
+    path: picked,
+    sizeBytes: stat.size,
+    mtime: stat.modified,
+  );
   if (context.mounted) {
     await openRecentDocument(context, document.copyWith(path: picked));
   }

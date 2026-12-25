@@ -417,6 +417,13 @@
       }
     }
   },
+  "allPdfsTrashedSome": "Moved {moved} of {total} PDFs to the trash. The others couldn't be moved.",
+  "@allPdfsTrashedSome": {
+    "placeholders": {
+      "moved": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "allPdfsTrashFailed": "Couldn't move the PDFs to the trash.",
   "allPdfsMove": "Move",
   "moveTitle": "{count, plural, =1{Move 1 PDF to} other{Move {count} PDFs to}}",

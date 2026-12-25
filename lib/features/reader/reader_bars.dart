@@ -304,8 +304,10 @@ class ReaderRail extends ConsumerWidget {
     final provider = readerProvider(document);
     final page = ref.watch(provider.select((s) => s.pageNumber));
     final bars = ref.watch(provider.select((s) => s.barsVisible));
-    final filter = ref.watch(pageColourProvider).filter;
+    final pageColour = ref.watch(pageColourProvider);
+    final filter = pageColour.filter;
     return PageRail(
+      onDarkPages: pageColour.isDark,
       pageCount: document.pdf.pageCount,
       pageNumber: page,
       barsVisible: bars,

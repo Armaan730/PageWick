@@ -70,15 +70,16 @@ Future<List<String>> _getPhotos(
 }) async {
   if (_gettingPhotos) return const [];
   _gettingPhotos = true;
+  final logger = ref.read(loggerProvider);
   try {
     return scan
         ? await ref.read(scannerServiceProvider).scan(fresh: fresh)
         : await ref.read(documentSourceProvider).pickImages(fresh: fresh);
   } on ScannerUnavailable catch (e, stack) {
-    ref.read(loggerProvider).error(e, stack, context: 'scan');
+    logger.error(e, stack, context: 'scan');
     messenger.showSnackBar(SnackBar(content: Text(l10n.newPdfScanFailed)));
   } on DocumentAccessException catch (e, stack) {
-    ref.read(loggerProvider).error(e, stack, context: 'pick photos');
+    logger.error(e, stack, context: 'pick photos');
     messenger.showSnackBar(SnackBar(content: Text(l10n.newPdfPickFailed)));
   } finally {
     _gettingPhotos = false;

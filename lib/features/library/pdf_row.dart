@@ -343,12 +343,16 @@ class PdfRow extends ConsumerWidget {
 
   Future<void> _toggleFavourite(WidgetRef ref) async {
     final library = ref.read(libraryRepositoryProvider);
-    if (document case final document?) {
+    // A row whose file was deleted and is back has left its path
+    // (`LibraryRepository.leavePath`): starring points it here again.
+    if (document case final document?
+        when document.isFavorite || document.path == pdf.path) {
       return library.setFavorite(document.hash, !document.isFavorite);
     }
-    // Never opened: the library keeps documents by their fingerprint. That
-    // takes a while for a large file, and this row may have scrolled away or
-    // the tab been left by then, so `ref` is only used before it.
+    // Never opened, or back from the trash: the library keeps documents by
+    // their fingerprint. That takes a while for a large file, and this row
+    // may have scrolled away or the tab been left by then, so `ref` is only
+    // used before it.
     final hashFile = ref.read(hashFileProvider);
     final thumbnails = ref.read(pdfThumbnailsProvider);
     final cache = ref.read(thumbnailCacheProvider);

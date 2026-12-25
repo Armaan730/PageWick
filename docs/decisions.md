@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — Fixes from a third outside audit
+
+An outside audit listed problems in Sign, forms, annotations, the library and saving. Each was checked against the code, and the doubtful ones tried out. Most were real, though small; CHANGELOG lists what users can notice.
+
+- **A drawn value keeps its field's frame on turned pages** (`_setLook` in `form_filler.dart`). PDFium's own frame is turned by the field's `/MK /R`, which its calls don't tell, so `_boxTurns` works it out from the rectangles PDFium drew. For a page turned by 180 it can't tell, and takes the field as turned with its page.
+- **A limit on the field above its box is found up to 1024 characters, not 256.** Finding it means typing into the field: 100 such fields take about 0.23 s on this PC, against 0.14 s before. 4096 would take 0.5 s.
+- **Undo skips steps that change nothing** instead of not recording them: a step also marks where typing in a field began.
+- **Every save has a work file of its own.** `copy.pdf` and `new.pdf` were shared by saves running at once.
+- **A restored version takes the place of what was at its path** in Recent and Favourites, also when the file was gone, and is called what its file is called now.
+- **The page rail's tab has a light outline on Night and Black pages only.** On white pages it's as designed.
+- **Not real:** a crash when a photo is already loaded (tried; it draws at once), pages without width or height (PDFium makes them Letter), and lists without a controller that can't be pulled to refresh (Flutter lets them).
+- **Left as they are, on purpose:** starring a copy moves the document to that copy (`addFavourite`); search, chips and folders work while selecting, so PDFs can be picked from several places; and the search box doesn't take the focus when text recognition ends, as the keyboard would come up by itself.
+- **Still open:** in a PDF that forbids printing, selected text has no menu (docs/gotchas.md). pdfrx decides that.
+- **Checked on an emulator** (Android 11): links while adding a note, Ctrl+C with copying allowed and not, the rail on Night, a signature field where changes are off, and signing with the view turned. The rest by tests, which fail on the code as it was.
+
 ## 2026-12-25 — Fixes after reviewing the Expressive upgrade
 
 A review of the whole app after the switch-over found four bugs, all older than the new look, and some smaller things.

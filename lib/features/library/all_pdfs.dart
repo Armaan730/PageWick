@@ -337,6 +337,9 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
             AllPdfsShow.notOpened => l10n.allPdfsAllOpened,
             _ => l10n.allPdfsEmpty,
           };
+    // With a controller of its own a list that fits the screen can't be
+    // pulled, unless it's told to.
+    const physics = AlwaysScrollableScrollPhysics();
     if (pdfs.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => ref.refresh(allPdfsProvider.future),
@@ -396,6 +399,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
       const top = Tokens.space2;
       scrollable = CustomScrollView(
         controller: _scroll,
+        physics: physics,
         slivers: [
           // By name, no letter headings: most would sit over one card. The
           // rail jumps to the row holding the letter's first card.
@@ -465,6 +469,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
       // Builds only visible rows: phones can hold thousands.
       scrollable = ListView.builder(
         controller: _scroll,
+        physics: physics,
         padding: insets.copyWith(bottom: under),
         itemCount: entries.length,
         itemExtentBuilder: (i, _) => i < extents.length ? extents[i] : null,

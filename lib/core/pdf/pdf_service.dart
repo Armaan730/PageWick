@@ -289,11 +289,19 @@ class PdfrxPdfService implements PdfService {
     } on PdfException catch (e) {
       throw PdfDamaged(e.message);
     }
+    final bool hasTextLayer;
+    try {
+      if (document.pages.isEmpty) throw const PdfDamaged('It has no pages');
+      hasTextLayer = await _hasTextLayer(document);
+    } catch (_) {
+      await document.dispose(); // nobody will show it
+      rethrow;
+    }
     return OpenedPdf(
       document,
       pageCount: document.pages.length,
       isEncrypted: document.isEncrypted,
-      hasTextLayer: await _hasTextLayer(document),
+      hasTextLayer: hasTextLayer,
       allowsPrinting: allowsPrinting(document.permissions),
       allowsCopying: allowsCopying(document.permissions),
       allowsChanging: allowsChanging(document.permissions),

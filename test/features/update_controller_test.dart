@@ -220,6 +220,16 @@ void main() {
       expect(File(installer.installed.single).lengthSync(), 4);
     });
 
+    test('two taps at once download and install once', () async {
+      final c = await found();
+      await Future.wait([
+        controller(c).downloadAndInstall(),
+        controller(c).downloadAndInstall(),
+      ]);
+      expect(source.downloads, 1);
+      expect(installer.installed, hasLength(1));
+    });
+
     test('without permission it asks, then installs on return', () async {
       installer.allowed = false;
       final c = await found();

@@ -247,6 +247,68 @@ void main() {
       expect(row?.pageCount, isNull);
     });
 
+    testWidgets('starring a PDF that is back from the trash points its row at '
+        'it again', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final repository = LibraryRepository(db);
+      final path = '$_folder/Menu.pdf';
+      final hash = 'hash-of-$path';
+      late Document gone;
+      await tester.runAsync(() async {
+        await repository.recordOpened(
+          hash: hash,
+          path: path,
+          sourceKind: SourceKind.path,
+          displayName: 'Menu.pdf',
+          sizeBytes: 2048,
+          mtime: DateTime(2026, 11),
+          pageCount: 2,
+          hasTextLayer: true,
+          isEncrypted: false,
+          openedAt: DateTime(2026, 12),
+        );
+        await repository.putAway(path);
+        gone = (await repository.findByHash(hash))!;
+      });
+      expect(gone.path, isNot(path));
+      await open(tester, files: [_file('Menu.pdf')], library: [gone], db: db);
+      await tester.tap(find.byTooltip('Add to favourites'));
+      Document? row;
+      for (var i = 0; i < 50 && row?.isFavorite != true; i++) {
+        await tester.runAsync(() async {
+          row = await repository.findByHash(hash);
+        });
+        await tester.pump();
+      }
+      expect(row?.isFavorite, isTrue);
+      expect(row?.path, path);
+      expect(row?.pageCount, 2);
+    });
+
+    for (final grid in [false, true]) {
+      testWidgets('a few PDFs can be pulled to refresh, as a '
+          '${grid ? 'grid' : 'list'}', (tester) async {
+        final source = FakeDocumentSource()..pdfsOnDevice = [_file('Menu.pdf')];
+        await pumpApp(
+          tester,
+          source: source,
+          startOnFolders: false,
+          prefsValues: {'onboardingDone': true},
+        );
+        await tester.tap(find.byTooltip('All PDFs'));
+        await tester.pumpAndSettle();
+        if (grid) {
+          await tester.tap(find.byTooltip('Show as grid'));
+          await tester.pumpAndSettle();
+        }
+        source.pdfsOnDevice = [_file('Menu.pdf'), _file('Novel.pdf')];
+        final first = grid ? find.byType(PdfGridCard) : find.text('Menu.pdf');
+        await tester.fling(first, const Offset(0, 400), 1000);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Novel'), findsOneWidget);
+      });
+    }
+
     testWidgets('the star is kept when its row goes while the file is read', (
       tester,
     ) async {

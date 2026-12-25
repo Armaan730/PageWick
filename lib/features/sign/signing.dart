@@ -156,7 +156,14 @@ class SigningController extends Notifier<SigningState> {
     );
   }
 
-  /// Changes the selected text to [text], at the size it's shown.
+  /// Page [page]'s size in points, turned as it's shown.
+  Size _shownSize(int page) {
+    final shown = document.pdf.document.pages[page - 1];
+    return Size(shown.width, shown.height);
+  }
+
+  /// Changes the selected text to [text], at the size it's shown. Text that
+  /// would run off the page moves back onto it.
   void setText(String text) {
     final index = state.selected;
     final stamp = state.editing;
@@ -171,7 +178,10 @@ class SigningController extends Notifier<SigningState> {
               ? PlacedStamp(
                   page: one.page,
                   stamp: next,
-                  rect: one.rect.topLeft & next.size * scale,
+                  rect: insidePage(
+                    one.rect.topLeft & next.size * scale,
+                    _shownSize(one.page),
+                  ),
                 )
               : one,
       ],
@@ -190,7 +200,14 @@ class SigningController extends Notifier<SigningState> {
     state = state._with(
       placed: [
         for (final (i, one) in state.placed.indexed)
-          i == index ? one.at(one.rect.topLeft & one.rect.size * (want / now)) : one,
+          i == index
+              ? one.at(
+                  insidePage(
+                    one.rect.topLeft & one.rect.size * (want / now),
+                    _shownSize(one.page),
+                  ),
+                )
+              : one,
       ],
     );
   }

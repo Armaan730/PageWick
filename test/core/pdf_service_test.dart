@@ -5,6 +5,8 @@ import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
+import '../helpers.dart' show pdfOf;
+
 void main() {
   group('the pages checked for text', () {
     test('a short document: every page', () {
@@ -21,6 +23,23 @@ void main() {
       // Past the front matter: a scanned cover and title pages don't decide.
       expect(pages.where((i) => i > 10), hasLength(6));
     });
+  });
+
+  test('a PDF with no pages counts as damaged', () async {
+    await pdfrxInitialize();
+    final dir = Directory.systemTemp.createTempSync('pagewick_empty');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File(p.join(dir.path, 'empty.pdf'))
+      ..writeAsBytesSync(
+        pdfOf([
+          '<< /Type /Catalog /Pages 2 0 R >>',
+          '<< /Type /Pages /Kids [] /Count 0 >>',
+        ]),
+      );
+    await expectLater(
+      PdfrxPdfService().open(file.path, () async => null),
+      throwsA(isA<PdfDamaged>()),
+    );
   });
 
   // Real PDFium, on this PC only: the sample files aren't on a device.

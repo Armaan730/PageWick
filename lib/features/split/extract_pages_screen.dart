@@ -91,6 +91,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
   }
 
   Future<void> _load() async {
+    final logger = ref.read(loggerProvider);
     try {
       final pdf = await ref
           .read(pdfServiceProvider)
@@ -101,7 +102,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
       }
       setState(() => _pdf = pdf);
     } catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'extract pages');
+      logger.error(e, stack, context: 'extract pages');
     }
   }
 

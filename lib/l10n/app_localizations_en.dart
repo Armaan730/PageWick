@@ -770,6 +770,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String allPdfsTrashedSome(int moved, int total) {
+    return 'Moved $moved of $total PDFs to the trash. The others couldn\'t be moved.';
+  }
+
+  @override
   String get allPdfsTrashFailed => 'Couldn\'t move the PDFs to the trash.';
 
   @override

@@ -123,6 +123,7 @@ Future<void> _onChosenPdf(
 Future<void> _share(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  final logger = ref.read(loggerProvider);
   final chosen = await _choosePdf(context, ref, scannedOnly: false);
   if (chosen == null) return;
   final (path, name) = switch (chosen) {
@@ -132,7 +133,7 @@ Future<void> _share(BuildContext context, WidgetRef ref) async {
   try {
     await sharePdf(path: path, displayName: name);
   } on Object catch (e, stack) {
-    ref.read(loggerProvider).error(e, stack, context: 'share pdf');
+    logger.error(e, stack, context: 'share pdf');
     messenger.showSnackBar(SnackBar(content: Text(l10n.shareFailed)));
   }
 }

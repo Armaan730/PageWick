@@ -250,6 +250,26 @@ void main() {
     expect(find.text('Menu.pdf'), findsNothing);
   });
 
+  testWidgets('says how many went when some stay', (tester) async {
+    final source = await open(tester);
+    source.trashRefuses = {'$_folder/Novel.pdf'};
+    await hold(tester, 'Menu.pdf');
+    await tester.tap(find.text('Novel.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        "Moved 1 of 2 PDFs to the trash. The others couldn't be moved.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Novel.pdf'), findsOneWidget);
+    expect(find.text('Menu.pdf'), findsNothing);
+  });
+
   testWidgets('Cancel keeps the files and the selection', (tester) async {
     final source = await open(tester);
     await hold(tester, 'Menu.pdf');

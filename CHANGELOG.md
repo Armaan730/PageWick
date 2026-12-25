@@ -23,6 +23,17 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - First pages on Home, All PDFs and Folders are sharper. All PDFs draws them again the first time, and a PDF you've opened before gets its sharper picture when you next open it.
 - In the Material style, the scheme *Expressive* is now called *Playful*, so it isn't mistaken for the style.
 - With very large text, Home's cards and tools now get the room they need, instead of breaking names in the middle of a word.
+- In *Fill in form*, a value in Hindi or another script no longer loses its field's frame and colour on pages a PDF stores sideways. Undo is only on when there's something to undo, and a signature field says at once if the PDF's author doesn't allow signing.
+- Typing on the page: leaving an empty text for another shows that one's text, and long text stays on the page.
+- A signature in a form whose view is turned is saved the way you see it.
+- Tapping where a link is while adding a note, or with a mark selected, no longer follows the link.
+- Ctrl+C on a keyboard copies wherever the PDF allows copying, and only there.
+- The tab for moving through pages is easier to see on *Night* and *Black* pages.
+- *All PDFs* can be pulled down to refresh when only a few PDFs are listed.
+- When only some PDFs could be moved to the trash, PageWick says how many. A PDF that can't be taken off its SD card is no longer left in both places by *Move*.
+- Restoring an earlier version of a deleted PDF no longer lists it twice in Recent, and a PDF renamed since keeps its new name.
+- A PDF put back from the trash and starred again no longer shows as missing in Favourites.
+- A PDF without any pages is reported as damaged, and two PDFs being saved at the same time no longer get in each other's way.
 
 ## 1.7.0 (2026-12-23)
 

@@ -67,7 +67,10 @@ class PhotoPdfMaker {
     void Function(int done)? onProgress,
   }) async {
     await workDir.create(recursive: true);
-    final file = File(p.join(workDir.path, 'new.pdf'));
+    // Its own name: a PDF from another app can open a second PageWick.
+    final file = File(
+      p.join(workDir.path, '${DateTime.now().microsecondsSinceEpoch}.pdf'),
+    );
     try {
       await pdf.writeJpegPdf(
         file.path,

@@ -191,7 +191,7 @@ class DocumentSaver {
     bool withRecognisedText = true,
   }) async {
     await workDir.create(recursive: true);
-    final temp = File(p.join(workDir.path, 'copy.pdf'));
+    final temp = _workFile();
     try {
       await _writeAndVerify(temp, pages, write, password);
       final path = await _toDocuments(temp, name);
@@ -229,7 +229,7 @@ class DocumentSaver {
     required Future<void> Function(String tempPath) write,
   }) async {
     await workDir.create(recursive: true);
-    final temp = File(p.join(workDir.path, 'new.pdf'));
+    final temp = _workFile();
     try {
       await _writeAndVerify(
         temp,
@@ -248,6 +248,18 @@ class DocumentSaver {
       await _deleteQuietly(temp);
     }
   }
+
+  static int _workFiles = 0;
+
+  /// A name of its own for each save, as two can be running: a copy goes on
+  /// being saved after its reader is closed. The clock tells apart those of
+  /// a second PageWick (`leftoverAge`).
+  File _workFile() => File(
+    p.join(
+      workDir.path,
+      '${DateTime.now().microsecondsSinceEpoch}-${_workFiles++}.pdf',
+    ),
+  );
 
   Future<String> _toDocuments(File temp, String name) async {
     try {
@@ -457,13 +469,17 @@ class DocumentSaver {
       // its data stays as it is.
       if (await library.findByHash(hash) == null) {
         final stat = await File(backup.file).stat();
+        // Documents may not be readable by path on every phone.
+        final copied = await File(path).stat();
         await library.restoreSnapshot(
           backup.library,
           hash: hash,
           replacedHash: hash,
           path: path,
           sizeBytes: stat.size,
-          mtime: stat.modified,
+          mtime: copied.type == FileSystemEntityType.notFound
+              ? stat.modified
+              : copied.modified,
           asCopy: true,
         );
       }

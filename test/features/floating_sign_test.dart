@@ -187,6 +187,10 @@ Future<SigningController> _type(
   return signing;
 }
 
+/// What's in the typing panel.
+String _typed(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
 /// Whether the dock's [name] is chosen.
 bool _chosen(WidgetTester tester, String name) =>
     tester.widget<DockTool>(find.widgetWithText(DockTool, name)).chosen;
@@ -204,6 +208,23 @@ bool _on(WidgetTester tester, String name) =>
     null;
 
 void main() {
+  testWidgets('typing: leaving an empty text for another shows that one', (
+    tester,
+  ) async {
+    final signing = await _type(tester, []);
+    signing
+      ..put(1, _page, const Offset(100, 300), TextStamp('Ada'))
+      ..put(1, _page, const Offset(100, 500), TextStamp('Pune'))
+      ..select(0);
+    await tester.pumpAndSettle();
+    expect(_typed(tester), 'Ada');
+    signing.setText('');
+    await tester.pumpAndSettle();
+    signing.select(1);
+    await tester.pumpAndSettle();
+    expect(_typed(tester), 'Pune');
+  });
+
   group('signing', () {
     testWidgets('the dock adds each kind; Save once something is placed', (
       tester,

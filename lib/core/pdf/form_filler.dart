@@ -481,7 +481,9 @@ List<PdfFormWidget> _withInheritedLimits(
   List<PdfFormWidget> widgets,
   Arena arena,
 ) {
-  const tried = 256;
+  // Longer limits than this are rare, and trying takes a while: about two
+  // milliseconds a field.
+  const tried = 1024;
   final limits = <String, int>{};
   for (final widget in widgets) {
     if (widget.kind != PdfFieldKind.text ||
@@ -497,7 +499,7 @@ List<PdfFormWidget> _withInheritedLimits(
     try {
       if (annot == nullptr ||
           // A box with a name is the whole field: PDFium told its limit.
-          // (Trying takes about a millisecond, and forms have hundreds.)
+          // (Forms have hundreds.)
           pdfium.FPDFAnnot_HasKey(annot, _key('T', arena)) != 0 ||
           pdfium.FORM_SetFocusedAnnot(form, annot) == 0) {
         continue;
@@ -751,32 +753,36 @@ bool _setLook(
     final t = math.max(rect.ref.bottom, rect.ref.top);
     final turns = pdfium.FPDFPage_GetRotation(page);
 
+    final w = r - l, h = t - b;
+
     // PDFium's own: the box, "/Tx BMC", the text, "EMC", then the arrow. It
-    // measures from the box's corner, and is turned on a turned page.
+    // measures from the box's corner, turned as the box is.
     var before = '', after = '';
-    if (turns == 0) {
-      final own = _wide(
-        arena,
-        (buffer, size) => pdfium.FPDFAnnot_GetAP(
-          annot,
-          pdfium_bindings.FPDF_ANNOT_APPEARANCEMODE_NORMAL,
-          buffer,
-          size,
-        ),
-      );
-      final start = own.indexOf('/Tx BMC'), end = own.lastIndexOf('EMC');
-      if (start >= 0 && end > start + 7) {
-        String placed(String part) => part.trim().isEmpty
-            ? ''
-            : 'q 1 0 0 1 ${_n(l)} ${_n(b)} cm\n$part\nQ\n';
-        before = placed(own.substring(0, start));
-        after = placed(own.substring(end + 3));
-      }
+    final own = _wide(
+      arena,
+      (buffer, size) => pdfium.FPDFAnnot_GetAP(
+        annot,
+        pdfium_bindings.FPDF_ANNOT_APPEARANCEMODE_NORMAL,
+        buffer,
+        size,
+      ),
+    );
+    final start = own.indexOf('/Tx BMC'), end = own.lastIndexOf('EMC');
+    if (start >= 0 && end > start + 7) {
+      final corner = switch (_boxTurns(own, w, h, turns)) {
+        1 => '0 1 -1 0 ${_n(r)} ${_n(b)}',
+        2 => '-1 0 0 -1 ${_n(r)} ${_n(t)}',
+        3 => '0 -1 1 0 ${_n(l)} ${_n(t)}',
+        _ => '1 0 0 1 ${_n(l)} ${_n(b)}',
+      };
+      String placed(String part) =>
+          part.trim().isEmpty ? '' : 'q $corner cm\n$part\nQ\n';
+      before = placed(own.substring(0, start));
+      after = placed(own.substring(end + 3));
     }
 
     // Where the picture's right and up go on the stored page, and its
     // bottom left corner.
-    final w = r - l, h = t - b;
     final matrix = switch (turns) {
       1 => [0.0, h, -w, 0.0, r, b],
       2 => [-w, 0.0, 0.0, -h, r, t],
@@ -803,6 +809,24 @@ bool _setLook(
 }
 
 String _n(double value) => value.toStringAsFixed(3);
+
+/// How the look [own] PDFium gave a box of [w] by [h] is turned, on a page
+/// turned by [turns]: as the page, as fields made for it are, unless its
+/// rectangles only fit the box as it's stored. PDFium's calls don't tell.
+int _boxTurns(String own, double w, double h, int turns) {
+  if (turns.isEven) return turns;
+  final rectangles = RegExp(
+    r'(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\b',
+  ).allMatches(own);
+  // Half a point for rounding.
+  final fitsStored = rectangles.every(
+    (m) => double.parse(m[3]!) <= w + 0.5 && double.parse(m[4]!) <= h + 0.5,
+  );
+  final fitsTurned = rectangles.every(
+    (m) => double.parse(m[3]!) <= h + 0.5 && double.parse(m[4]!) <= w + 0.5,
+  );
+  return fitsStored && !fitsTurned ? 0 : turns;
+}
 
 /// Fills one field as someone would: focus it, then type, tick or choose.
 /// PDFium then draws the field's new look into the PDF itself, so every app

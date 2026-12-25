@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,29 @@ import 'package:pagewick/features/library/pdf_mover.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
+
+/// A file on another file system that can't be deleted.
+class _StuckFile extends Fake implements File {
+  _StuckFile(this._real);
+  final File _real;
+
+  @override
+  String get path => _real.path;
+  @override
+  Future<bool> exists() => _real.exists();
+  @override
+  Future<int> length() => _real.length();
+  @override
+  Future<DateTime> lastModified() => _real.lastModified();
+  @override
+  Future<File> copy(String newPath) => _real.copy(newPath);
+  @override
+  Future<File> rename(String newPath) =>
+      throw FileSystemException('Cross-device link', path);
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      throw FileSystemException('Read-only file system', path);
+}
 
 void main() {
   late Directory dir;
@@ -83,6 +107,26 @@ void main() {
     expect(moves.single.to, p.join(documents.path, 'a (2).pdf'));
     expect(File(p.join(documents.path, 'a.pdf')).readAsStringSync(), 'old');
     expect(File(moves.single.to).readAsStringSync(), 'new');
+  });
+
+  test("a PDF that can't leave its card isn't left in two places", () async {
+    final a = pdf(download, 'a.pdf');
+    final stuck = _StuckFile(a);
+    await IOOverrides.runZoned(
+      () async {
+        List<Object?> moves = [];
+        try {
+          moves = await mover.moveTo([a.path], documents.path);
+        } on Object {
+          // Told or thrown: what counts is what's left.
+        }
+        expect(moves, isEmpty);
+      },
+      createFile: (path) =>
+          path == a.path ? stuck : Zone.root.run(() => File(path)),
+    );
+    expect(a.existsSync(), isTrue);
+    expect(documents.listSync(), isEmpty);
   });
 
   test('PDFs already in the folder, or gone, are left out', () async {

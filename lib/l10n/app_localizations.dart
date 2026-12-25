@@ -1438,6 +1438,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 PDF moved to the trash} other{{count} PDFs moved to the trash}}'**
   String allPdfsTrashed(int count);
 
+  /// No description provided for @allPdfsTrashedSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {moved} of {total} PDFs to the trash. The others couldn\'t be moved.'**
+  String allPdfsTrashedSome(int moved, int total);
+
   /// No description provided for @allPdfsTrashFailed.
   ///
   /// In en, this message translates to:

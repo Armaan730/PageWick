@@ -24,6 +24,7 @@ void main() {
     int pageNumber = 1,
     bool barsVisible = true,
     double textScale = 1,
+    bool onDarkPages = false,
   }) async {
     final log = RailLog();
     await tester.pumpWidget(
@@ -49,6 +50,7 @@ void main() {
                   barsVisible: barsVisible,
                   onScrubStart: () => log.starts++,
                   onScrub: log.pages.add,
+                  onDarkPages: onDarkPages,
                   preview: (_, page) => Text('preview $page'),
                 ),
               ),
@@ -176,6 +178,15 @@ void main() {
     node.owner!.performAction(node.id, SemanticsAction.increase);
     expect(log.pages, [8]);
     semantics.dispose();
+  });
+
+  testWidgets('the tab has an outline on dark pages only', (tester) async {
+    BoxBorder? edge() =>
+        (tester.widget<Container>(tab).decoration! as BoxDecoration).border;
+    await pumpRail(tester, pageNumber: 1);
+    expect(edge(), isNull);
+    await pumpRail(tester, pageNumber: 1, onDarkPages: true);
+    expect(edge(), isNotNull);
   });
 
   testWidgets('a one-page document has no rail', (tester) async {

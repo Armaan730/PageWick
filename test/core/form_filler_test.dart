@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/painting.dart' show Alignment;
+import 'package:flutter/painting.dart' show Alignment, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/core/pdf/form_filler.dart';
 import 'package:pagewick/core/pdf/stamp_writer.dart';
@@ -9,6 +9,8 @@ import 'package:pagewick/features/forms/field_looks.dart';
 import 'package:pagewick/features/forms/form_filling.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
+
+import '../helpers.dart' show pdfOf;
 
 /// A4's height in points, which reportlab measures the sample's fields from.
 const _h = 841.8897637795275;
@@ -57,6 +59,91 @@ void main() {
 
   PdfFormWidget only(PdfForm form, String name) =>
       form.widgets.singleWhere((widget) => widget.name == name);
+
+  /// A 300 by 400 page stored turned by [turn], with a text field 120 by 40
+  /// at (100, 200) that has a red frame, turned with the page or not.
+  File framed(int turn, {bool boxTurned = true, String limit = ''}) {
+    final file = File(p.join(dir.path, 'framed.pdf'));
+    file.writeAsBytesSync(
+      pdfOf([
+        '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] '
+            '/DR << /Font << /Helv 5 0 R >> >> /DA (/Helv 12 Tf 0 g) >> >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] '
+            '/Rotate $turn /Annots [6 0 R] >>',
+        '<< /FT /Tx /T (city) $limit /Kids [6 0 R] '
+            '/DA (/Helv 12 Tf 0 g) >>',
+        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        '<< /Type /Annot /Subtype /Widget /Parent 4 0 R /F 4 '
+            '/Rect [100 200 220 240] /BS << /W 2 /S /S >> '
+            '/MK << /BC [1 0 0] ${boxTurned ? '/R $turn' : ''} >> >>',
+      ]),
+    );
+    return file;
+  }
+
+  // The four sides of the frame, just inside the box, as the page is shown.
+  for (final (turn, boxTurned) in [
+    (0, true),
+    (90, true),
+    (180, true),
+    (270, true),
+    (90, false),
+    (270, false),
+  ]) {
+    test('a value PageWick draws keeps the frame of its box, on a page turned '
+        'by $turn${boxTurned ? '' : ' with the box not turned'}', () async {
+      final file = framed(turn, boxTurned: boxTurned);
+      final box = (await readPdfForm(file.path)).widgets.single;
+      final out = p.join(dir.path, 'out.pdf');
+      await writeFilledPdf(
+        sourcePath: file.path,
+        outPath: out,
+        entries: [
+          PdfTextEntry(page: 1, index: box.index, name: 'city', text: 'मुंबई'),
+        ],
+        looks: [
+          PdfFieldLook(
+            page: 1,
+            index: box.index,
+            width: 8,
+            height: 4,
+            bits: Uint8List.fromList([0, 0, 0, 0]),
+          ),
+        ],
+      );
+      final copy = await PdfDocument.openFile(out);
+      addTearDown(copy.dispose);
+      final page = copy.pages.single;
+      final rect = box.rect.toRect(page: page);
+      final w = page.width * 2, h = page.height * 2;
+      final image = (await page.render(
+        width: w.round(),
+        height: h.round(),
+        fullWidth: w,
+        fullHeight: h,
+        backgroundColor: 0xFFFFFFFF,
+      ))!;
+      addTearDown(image.dispose);
+      bool red(Offset at) {
+        final x = (at.dx * 2).round(), y = (at.dy * 2).round();
+        final i = (y * image.width + x) * 4;
+        final px = image.pixels; // BGRA
+        return px[i + 2] > 200 && px[i + 1] < 90 && px[i] < 90;
+      }
+
+      expect(red(rect.centerLeft + const Offset(1, 0)), isTrue);
+      expect(red(rect.centerRight - const Offset(1, 0)), isTrue);
+      expect(red(rect.topCenter + const Offset(0, 1)), isTrue);
+      expect(red(rect.bottomCenter - const Offset(0, 1)), isTrue);
+      expect(red(rect.center), isFalse);
+    });
+  }
+
+  test('a limit on the field above the box is found up to 1000', () async {
+    final file = framed(0, limit: '/MaxLen 600');
+    expect((await readPdfForm(file.path)).widgets.single.maxLength, 600);
+  });
 
   group('reading a form', () {
     late PdfForm form;

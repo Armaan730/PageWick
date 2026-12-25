@@ -182,6 +182,12 @@ extension _Forms on _ReaderScreenState {
 
   /// A signature box: one of the saved signatures, or a new one drawn.
   Future<void> _signField(FillableField field) async {
+    // Drawn on the page, which some PDFs forbid although their fields may be
+    // filled in. Better known now than when the copy can't be saved.
+    if (!widget.document.pdf.allowsChanging) {
+      final l10n = AppLocalizations.of(context);
+      return _tell(l10n.signForbiddenTitle, l10n.signForbiddenBody);
+    }
     final signed = _formState.values.signatures.containsKey(field.name);
     final choice = await showPickStampSheet(
       context,
@@ -249,7 +255,10 @@ extension _Forms on _ReaderScreenState {
     final saver = ref.read(documentSaverProvider);
     final pdf = ref.read(pdfServiceProvider);
     PdfPage pageOf(int page) => _originalPages[page - 1];
-    final placed = placedSignatures(state.fields, state.values, pageOf);
+    // A signature stays the way up it's shown, as in Sign.
+    final shownPages = List.of(document.pdf.document.pages);
+    PdfPage shownOf(int page) => shownPages[page - 1];
+    final placed = placedSignatures(state.fields, state.values, shownOf);
     final entries = changedEntries(state.fields, state.original, state.values);
     // The first page something was filled in on.
     final shownPage = [
@@ -268,7 +277,7 @@ extension _Forms on _ReaderScreenState {
         document: document,
         entries: entries,
         looks: await fieldLooks(entries, state.fields, pageOf),
-        stamps: await pdfStampsOf(placed, pageOf),
+        stamps: await pdfStampsOf(placed, shownOf),
       );
     } on FillingNotAllowed {
       failed = placed.isEmpty ? l10n.formLockedBody : l10n.formChangesOffBody;

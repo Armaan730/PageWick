@@ -67,7 +67,8 @@ String readableFieldName(String name) {
 }
 
 /// The fields PageWick can fill in, in reading order: page by page, then
-/// down the page, then across.
+/// down the page, then across. A list with nothing but blank choices is left
+/// out: there's no answer to give.
 List<FillableField> fillableFields(PdfForm form) {
   final byName = <String, List<PdfFormWidget>>{};
   for (final widget in form.widgets) {
@@ -76,7 +77,9 @@ List<FillableField> fillableFields(PdfForm form) {
   }
   final fields = [
     for (final MapEntry(:key, :value) in byName.entries)
-      FillableField(name: key, widgets: value),
+      if (FillableField(name: key, widgets: value) case final field
+          when !field.isChoice || field.choices.isNotEmpty)
+        field,
   ];
   int place(PdfFormWidget a, PdfFormWidget b) {
     if (a.page != b.page) return a.page.compareTo(b.page);
@@ -331,6 +334,10 @@ class FormFillingState {
 
   bool get changed => values != original;
 
+  /// Whether Undo would change something: a letter typed and deleted again
+  /// leaves a step that doesn't.
+  bool get canUndo => history.any((earlier) => earlier != values);
+
   /// The fields a value can be given (tick boxes aside).
   int get answerable =>
       fields.where((field) => field.kind != PdfFieldKind.checkBox).length;
@@ -501,10 +508,13 @@ class FormFillingController extends Notifier<FormFillingState> {
   }
 
   void undo() {
-    if (state.history.isEmpty) return;
+    final step = state.history.lastIndexWhere(
+      (earlier) => earlier != state.values,
+    );
+    if (step < 0) return;
     state = state._with(
-      values: state.history.last,
-      history: state.history.sublist(0, state.history.length - 1),
+      values: state.history[step],
+      history: state.history.sublist(0, step),
       typing: null,
     );
   }

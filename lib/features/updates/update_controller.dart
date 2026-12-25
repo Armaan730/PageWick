@@ -209,6 +209,8 @@ class UpdateController extends Notifier<UpdateState> {
     final release = state.release;
     if (release == null || state.busy) return;
     final file = _apkFile(release);
+    // Before anything is waited for, so a second tap does nothing.
+    state = UpdateState(UpdateStep.downloading, release: release);
     if (await file.exists()) {
       // A copy from an earlier tap: "Checking the download…" while it's
       // checked.

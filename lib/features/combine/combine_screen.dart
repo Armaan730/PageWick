@@ -202,6 +202,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
   }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final logger = ref.read(loggerProvider);
     final pdf = ref.read(pdfServiceProvider);
     final fileName = name ?? p.basename(path);
     String? password;
@@ -220,7 +221,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         firstPage = await pdf.renderThumbnailPng(opened.document);
       } catch (e, stack) {
         // Only its picture is missing: it can still be combined.
-        ref.read(loggerProvider).error(e, stack, context: 'combine: picture');
+        logger.error(e, stack, context: 'combine: picture');
       } finally {
         await opened.document.dispose();
       }
@@ -237,7 +238,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
       // They chose not to add it.
       return null;
     } catch (e, stack) {
-      ref.read(loggerProvider).error(e, stack, context: 'combine: add');
+      logger.error(e, stack, context: 'combine: add');
       messenger.showSnackBar(SnackBar(content: Text(l10n.combineAddFailed)));
       return null;
     }
@@ -264,6 +265,11 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
       final id = _nextId++;
       copy = p.join(dir.path, '$id-${p.basename(picked)}');
       await File(picked).copy(copy);
+      if (!mounted) {
+        // Closed meanwhile, with the other copies deleted.
+        await File(copy).delete();
+        return;
+      }
       _copies.add(copy);
       final item = await _open(
         copy,

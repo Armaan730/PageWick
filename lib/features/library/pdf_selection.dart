@@ -20,6 +20,7 @@ import 'folder_view.dart' show formatBytes;
 import 'library_repository.dart';
 import 'move_to_screen.dart';
 import 'pdf_mover.dart';
+import 'recent_list.dart' show recentFileExistsProvider;
 import 'storage_access.dart';
 
 /// The PDFs picked in All PDFs, in the order they were picked; empty when
@@ -311,6 +312,7 @@ class SelectionBar extends ConsumerWidget {
   static void _refresh(ProviderContainer container) {
     container.invalidate(allPdfsProvider);
     container.invalidate(folderContentsProvider);
+    container.invalidate(recentFileExistsProvider);
   }
 
   /// Asks, then moves them to Android's trash (deleted for good after 30
@@ -361,7 +363,13 @@ class SelectionBar extends ConsumerWidget {
       _refresh(container);
       onFilesGone?.call();
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.allPdfsTrashed(trashed.length))),
+        SnackBar(
+          content: Text(
+            trashed.length == pdfs.length
+                ? l10n.allPdfsTrashed(trashed.length)
+                : l10n.allPdfsTrashedSome(trashed.length, pdfs.length),
+          ),
+        ),
       );
     } catch (e, stack) {
       container.read(loggerProvider).error(e, stack, context: 'trash PDFs');

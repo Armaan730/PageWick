@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -301,6 +303,28 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     );
   }
 
+  /// Ctrl+C on a keyboard. pdfrx's own reads the printing permission in
+  /// place of the copying one (docs/gotchas.md). Null leaves the key to it.
+  bool? _onKey(
+    PdfViewerKeyHandlerParams params,
+    LogicalKeyboardKey key,
+    bool isRealKeyPress,
+  ) {
+    final keyboard = HardwareKeyboard.instance;
+    if (key != LogicalKeyboardKey.keyC ||
+        !(keyboard.isControlPressed || keyboard.isMetaPressed)) {
+      return null;
+    }
+    if (widget.document.pdf.allowsCopying) unawaited(_copySelection());
+    return true;
+  }
+
+  Future<void> _copySelection() async {
+    if (!_controller.isReady) return;
+    final text = await _controller.textSelectionDelegate.getSelectedText();
+    if (text.isNotEmpty) await Clipboard.setData(ClipboardData(text: text));
+  }
+
   /// Where the last finger came down on the viewer (global coordinates).
   Offset? _lastDown;
 
@@ -333,7 +357,12 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   /// nowhere is passed on as a tap on the page.
   void _onLinkTap(PdfLink link) {
     if (_touchStoppedMotion) return;
-    if (_goesSomewhere(link) && !widget.isSigning()) {
+    // While a note is being placed the tap is for the note, and with a mark
+    // selected it lets go of the mark, as anywhere else on the page.
+    final reader = ref.read(readerProvider(widget.document));
+    final busy =
+        widget.isSigning() || reader.placingNote || reader.selected != null;
+    if (_goesSomewhere(link) && !busy) {
       return widget.onLinkTap(link);
     }
     final down = _lastDown;
@@ -430,6 +459,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
             }
           },
           onGeneralTap: _onTap,
+          onKey: _onKey,
           onViewerReady: _onViewerReady,
           // Annotations first, so search matches show on top of them.
           pagePaintCallbacks: [

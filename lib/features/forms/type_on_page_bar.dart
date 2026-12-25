@@ -126,6 +126,18 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Leaving an empty text for the next one takes it away, and the next one
+    // gets its number: this panel stays, and shows the other text.
+    ref.listen(
+      signingProvider(widget.document).select((s) => s.editing?.text),
+      (_, text) {
+        if (text == null || text == _text.text) return;
+        _text.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      },
+    );
     final points = ref.watch(
       signingProvider(widget.document).select(
         (s) => s.selected == null || s.editing == null

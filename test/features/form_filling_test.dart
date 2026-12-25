@@ -164,6 +164,23 @@ void main() {
     });
   });
 
+  test('a list with nothing but blank choices is left out', () {
+    final fields = fillableFields(
+      formOf([
+        widget('empty', PdfFieldKind.comboBox, options: [' ', '']),
+        widget('none', PdfFieldKind.listBox, index: 1, top: 650),
+        widget(
+          'one',
+          PdfFieldKind.comboBox,
+          index: 2,
+          top: 600,
+          options: ['A'],
+        ),
+      ]),
+    );
+    expect(fields.map((f) => f.name), ['one']);
+  });
+
   group('FormFillingController', () {
     late ProviderContainer container;
     late OpenedDocument document;
@@ -190,6 +207,28 @@ void main() {
     }
 
     FormFillingState state() => container.read(formFillingProvider(document));
+
+    test('Undo passes over typing that was taken back by hand', () {
+      final forms = controller();
+      forms.setForm(
+        formOf([
+          widget('name', PdfFieldKind.text, top: 700),
+          widget('pets', PdfFieldKind.checkBox, index: 1, top: 600),
+        ]),
+      );
+      forms.start();
+      forms.setText('name', 'A', sameChange: false);
+      forms.setText('name', '', sameChange: true);
+      expect(state().canUndo, isFalse);
+
+      forms.toggle(state().fields.last.first);
+      forms.setText('name', 'B', sameChange: false);
+      forms.setText('name', '', sameChange: true);
+      expect(state().canUndo, isTrue);
+      forms.undo();
+      expect(state().values.checks[(1, 1)], isFalse);
+      expect(state().canUndo, isFalse);
+    });
 
     test('counts, typing as one change, undo and stop', () {
       final forms = controller();

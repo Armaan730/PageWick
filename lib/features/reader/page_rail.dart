@@ -27,6 +27,7 @@ class PageRail extends StatefulWidget {
     required this.onScrubStart,
     required this.onScrub,
     required this.preview,
+    this.onDarkPages = false,
     this.throttle = const Duration(milliseconds: 200),
   });
 
@@ -42,6 +43,10 @@ class PageRail extends StatefulWidget {
 
   /// A small picture of a page, for the bubble.
   final Widget Function(BuildContext context, int page) preview;
+
+  /// The pages are dark (Night or Black), which the dark tab needs an
+  /// outline on.
+  final bool onDarkPages;
 
   final Duration throttle;
 
@@ -235,6 +240,7 @@ class _PageRailState extends State<PageRail> {
     height: _tabHeight,
     decoration: BoxDecoration(
       color: decor.railTab,
+      border: widget.onDarkPages ? Border.all(color: decor.railGrip) : null,
       borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
       boxShadow: const [
         BoxShadow(

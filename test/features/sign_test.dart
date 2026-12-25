@@ -277,6 +277,23 @@ void main() {
       expect(state().placed, isEmpty);
     });
 
+    test('typed text stays on the page as it grows', () {
+      signing.startTyping();
+      // The fake page 1 is Letter.
+      const page = Size(612, 792);
+      signing.put(1, page, const Offset(560, 780), TextStamp(''));
+      signing.setText('Riverside library');
+      Rect shown() => state().placed.single.rect;
+      expect(shown().right, lessThanOrEqualTo(page.width + 0.01));
+      expect(shown().bottom, lessThanOrEqualTo(page.height + 0.01));
+      for (var i = 0; i < 6; i++) {
+        signing.resizeText(2);
+      }
+      expect(shown().left, greaterThanOrEqualTo(-0.01));
+      expect(shown().right, lessThanOrEqualTo(page.width + 0.01));
+      expect(shown().bottom, lessThanOrEqualTo(page.height + 0.01));
+    });
+
     test('stopping drops what was placed, not what was drawn', () {
       signing.remember(testSignature());
       signing.hold(SignatureStamp(testSignature()));

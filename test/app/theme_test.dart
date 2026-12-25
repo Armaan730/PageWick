@@ -106,6 +106,16 @@ void main() {
           expect(contrast(decor.onBarMark, decor.barMark), greaterThan(4.5));
           expect(contrast(decor.railTab, Colors.white), greaterThan(3));
           expect(contrast(decor.railGrip, decor.railTab), greaterThan(3));
+          // On dark pages the tab or its outline, in the grip's colour.
+          for (final page in [PageColour.night, PageColour.black]) {
+            expect(
+              math.max(
+                contrast(decor.railGrip, page.paper!),
+                contrast(decor.railTab, page.paper!),
+              ),
+              greaterThan(3),
+            );
+          }
         });
 
         test('dock tools and icon badges meet the contrast targets', () {

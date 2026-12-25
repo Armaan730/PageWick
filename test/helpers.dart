@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -330,6 +331,9 @@ class FakeDocumentSource implements DocumentSource {
   /// Holds the files back on their way to the trash until it completes.
   Completer<void>? trashGate;
 
+  /// Files that can't be moved to the trash.
+  Set<String> trashRefuses = {};
+
   /// Told which files went to the trash, so a test can update its folders.
   void Function(List<String> paths)? onTrashed;
 
@@ -338,6 +342,10 @@ class FakeDocumentSource implements DocumentSource {
     trashRequests.add(paths);
     if (!allowTrash) return const [];
     await trashGate?.future;
+    paths = [
+      for (final path in paths)
+        if (!trashRefuses.contains(path)) path,
+    ];
     onTrashed?.call(paths);
     pdfsOnDevice = [
       for (final pdf in pdfsOnDevice)
@@ -620,6 +628,26 @@ class FakePdfService implements PdfService {
     _written[path] = _written[sourcePath] ?? pageCount;
     await File(path).writeAsString('%PDF-1.7 filled ${entries.length}');
   }
+}
+
+/// A small PDF made of [objects], the first of them its catalog.
+Uint8List pdfOf(List<String> objects) {
+  final out = StringBuffer('%PDF-1.7\n');
+  final starts = <int>[];
+  for (final (i, object) in objects.indexed) {
+    starts.add(out.length);
+    out.write('${i + 1} 0 obj\n$object\nendobj\n');
+  }
+  final xref = out.length;
+  out.write('xref\n0 ${objects.length + 1}\n0000000000 65535 f \n');
+  for (final start in starts) {
+    out.write('${'$start'.padLeft(10, '0')} 00000 n \n');
+  }
+  out.write(
+    'trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n'
+    'startxref\n$xref\n%%EOF\n',
+  );
+  return latin1.encode(out.toString());
 }
 
 class FakePdfDocument extends Fake implements PdfDocument {

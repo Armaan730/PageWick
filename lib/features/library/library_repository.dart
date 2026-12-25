@@ -539,6 +539,10 @@ class LibraryRepository {
   /// [hash] again (a backup was restored over it), in place of the data of
   /// [replacedHash], the file it replaced.
   ///
+  /// The file may have been gone when it was put back. The document that was
+  /// at [path] then keeps its data, but leaves Recent and Favourites to this
+  /// one: it would only be listed there as missing.
+  ///
   /// With [asCopy] the file is a copy of the backup somewhere new: it isn't
   /// in Recent or the favourites until the user puts it there.
   Future<void> restoreSnapshot(
@@ -550,10 +554,12 @@ class LibraryRepository {
     required DateTime mtime,
     bool asCopy = false,
   }) => _db.transaction(() async {
-    final replaced = await findByHash(replacedHash);
+    final replaced =
+        await findByHash(replacedHash) ??
+        (asCopy ? null : await findByPath(path));
     if (replacedHash != hash) await _deleteDocument(replacedHash);
     await _deleteDocument(hash);
-    await leavePath(path);
+    await (asCopy ? leavePath(path) : putAway(path));
     final document = snapshot.document;
     if (document != null) {
       await _db
@@ -567,8 +573,12 @@ class LibraryRepository {
                   sizeBytes: Value(sizeBytes),
                   mtime: Value(mtime),
                   thumbPath: const Value(null),
-                  // A copy is named after its own file.
-                  displayName: asCopy ? Value(p.basename(path)) : null,
+                  // A copy is named after its own file, and so is a file
+                  // that was given another name when it was moved. One from
+                  // another app keeps the name it came with.
+                  displayName: asCopy || document.sourceKind == SourceKind.path
+                      ? Value(p.basename(path))
+                      : null,
                   // Still where the user left it, as a favourite or not.
                   lastOpenedAt: Value(
                     asCopy

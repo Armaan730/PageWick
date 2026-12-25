@@ -8,6 +8,7 @@ import '../features/library/all_pdfs.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
 import '../features/library/library_repository.dart';
+import '../features/library/recent_list.dart' show recentFileExistsProvider;
 import '../features/library/storage_access.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/opening/open_document.dart';
@@ -43,6 +44,7 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
         ref.invalidate(storageAccessProvider);
         ref.invalidate(folderContentsProvider);
         ref.invalidate(allPdfsProvider);
+        ref.invalidate(recentFileExistsProvider);
         // Back from Android's "install apps" setting, or a day later.
         ref.read(updateControllerProvider.notifier).onResume();
       },
