@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — The reader comes in quicker than other screens
+
+The first page took longer to appear than in v1.7.0, and more frames were slow while scrolling (noted in the entry after reviewing the Expressive upgrade). Both were looked into on the user's phone, in profile mode, with a build where each suspect could be switched off.
+
+- **The first page was slow because of the screen change.** Desk blotter had one of its own, 280 ms long. With it gone, every screen uses Flutter's standard one, 450 ms long, and pdfrx has the page fully drawn only near the end. From the reader appearing to the page being ready took about 410 ms with that, 225 ms with the old one.
+- **`ReaderRoute` brings the reader in with the standard movement in 200 ms** (`Tokens.readerEnter`). The first page then took 1.64 to 1.73 s, against 1.79 to 1.81 s without it and 1.62 to 1.79 s in v1.7.0 (3 runs each). Leaving the reader, Android's back preview and every other screen are as they were.
+- **The slow frames come from having bars over the page at all.** 8 to 10% of frames were over budget in hard flings, against 3 to 5% in v1.7.0; 2 to 4% with the bars off. The top bar, the dock and the rail each add a little. Switching off the shadows or the fade under the status bar made no clear difference, and neither did a `RepaintBoundary` round the bars. Left as it is: only hiding the bars during a fling would help, and that changes the design.
+
 ## 2026-12-25 — Moves and saves that are interrupted or overlap
 
 Two points from an outside audit, both checked against the code first.
@@ -51,7 +59,7 @@ A review of the whole app after the switch-over found four bugs, all older than 
 - **Dialogs with typing use `TypingDialog`** (`lib/app/parts/typing_dialog.dart`). It scrolls, and brings the typed line back into sight when its room changes. On a phone on its side the number keys leave about 90 dp, so there the buttons go beside the field, not under it.
 - **First pages are saved 360 pixels wide, not 160** (`thumbnailWidth`), for the larger cards. Older pictures are drawn again: in All PDFs because the width is part of their key, for opened PDFs when they're next opened (`ThumbnailCache.isSharp`).
 - **A move shows its progress only after 0.3 seconds**, as within one storage it's over at once.
-- **The first page is about 0.2 seconds slower than in v1.7.0, and more frames are slow to draw.** Measured on the user's phone in profile mode, versions taken in turns: the first page took 1.84 to 2.07 s now (5 runs), 1.59 to 1.71 s in v1.7.0 (5 runs) and 1.75 to 1.77 s in v1.0.0 (3 runs). While scrolling, 5 to 14% of frames were over budget now, against 4 to 5% in v1.7.0. The time goes into drawing, not into building widgets. The cause isn't known yet; the shadows of the floating bars are the first thing to try.
+- **The first page is about 0.2 seconds slower than in v1.7.0, and more frames are slow to draw.** Measured on the user's phone in profile mode, versions taken in turns: the first page took 1.84 to 2.07 s now (5 runs), 1.59 to 1.71 s in v1.7.0 (5 runs) and 1.75 to 1.77 s in v1.0.0 (3 runs). While scrolling, 5 to 14% of frames were over budget now, against 4 to 5% in v1.7.0. The time goes into drawing, not into building widgets. Found since: see "The reader comes in quicker than other screens".
 - **The 0.7 s noted for v1.0.0 can't be compared with these numbers:** v1.0.0 itself takes about 1.8 s on that phone now, so the phone or the conditions changed. Compare versions only when they're measured on the same day.
 - **Checked on the user's phone:** a new PDF at a deleted one's path opens without its bookmarks, and the old PDF, put back, has them; *Go to page*, a note and the password dialog with the phone on its side; Contents opening at the section being read; first pages saved 360 pixels wide. Only covered by tests: the progress of a move to an SD card, and Back while deleting.
 

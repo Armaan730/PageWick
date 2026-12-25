@@ -93,7 +93,7 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
         return;
       }
       _route.replaceWith(
-        MaterialPageRoute<void>(
+        ReaderRoute(
           builder: (_) =>
               ReaderScreen(document: opened, startWith: widget.startWith),
         ),
@@ -164,6 +164,16 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
       ),
     );
   }
+}
+
+/// Brings the reader in the way every screen comes in, only quicker, as the
+/// PDF is what everyone is waiting for (docs/decisions.md, 2026-12-25).
+/// Leaving it is like leaving any other.
+class ReaderRoute extends MaterialPageRoute<void> {
+  ReaderRoute({required super.builder});
+
+  @override
+  Duration get transitionDuration => Tokens.readerEnter;
 }
 
 /// The user-facing explanation for each way opening can fail.

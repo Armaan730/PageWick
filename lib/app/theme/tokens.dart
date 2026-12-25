@@ -86,6 +86,10 @@ abstract final class Tokens {
   // Off when the system's "Remove animations" setting is on.
 
   static const Duration pageEnter = Duration(milliseconds: 280);
+
+  /// The reader coming in once a PDF is open. Quicker than other screens:
+  /// the page is only drawn in full near the end of it.
+  static const Duration readerEnter = Duration(milliseconds: 200);
   static const Duration themeChange = Duration(milliseconds: 300);
 
   /// The reader's bars sliding in and out on a tap.

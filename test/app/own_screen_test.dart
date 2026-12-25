@@ -5,14 +5,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/app/own_screen.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/util/logger.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
-import 'package:pdfrx/pdfrx.dart' show PdfPasswordProvider;
+import 'package:pdfrx/pdfrx.dart' show PdfDocument, PdfPasswordProvider;
 
 import '../helpers.dart';
+
+/// Remembers the last screen that took another's place.
+class _Replacements extends NavigatorObserver {
+  Route<dynamic>? last;
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      last = newRoute;
+}
 
 /// Finishes opening when the test says so.
 class _SlowOpening implements OpenDocumentUseCase {
@@ -121,9 +132,42 @@ void main() {
     });
   });
 
-  testWidgets('Back just as a PDF finishes opening goes Home', (tester) async {
-    final opening = _SlowOpening();
+  testWidgets('the reader comes in quickly and leaves like other screens', (
+    tester,
+  ) async {
     final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(AppStyle.expressive, Brightness.light),
+        navigatorKey: navigator,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    final other = MaterialPageRoute<void>(builder: (_) => const Text('Other'));
+    unawaited(navigator.currentState!.push(other));
+    await tester.pumpAndSettle();
+    // Read now: a screen that was replaced can't tell any more.
+    final usual = other.transitionDuration;
+    final usualBack = other.reverseTransitionDuration;
+    final reader = ReaderRoute(builder: (_) => const Text('Reader'));
+    unawaited(navigator.currentState!.pushReplacement(reader));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 199));
+    expect(reader.animation!.isCompleted, isFalse);
+    await tester.pump(const Duration(milliseconds: 2));
+    expect(reader.animation!.isCompleted, isTrue);
+
+    expect(reader.transitionDuration, lessThan(usual));
+    expect(reader.reverseTransitionDuration, usualBack);
+  });
+
+  /// Opens Invoice.pdf over Home, which goes on until [opening] is told.
+  Future<void> openInvoice(
+    WidgetTester tester,
+    _SlowOpening opening,
+    GlobalKey<NavigatorState> navigator, {
+    List<NavigatorObserver> observers = const [],
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -134,6 +178,7 @@ void main() {
         ],
         child: MaterialApp(
           navigatorKey: navigator,
+          navigatorObservers: observers,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -152,24 +197,43 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+  }
+
+  OpenedDocument invoice(PdfDocument document) => OpenedDocument(
+    hash: 'invoice',
+    path: '/a/Invoice.pdf',
+    displayName: 'Invoice.pdf',
+    pdf: OpenedPdf(
+      document,
+      pageCount: 3,
+      isEncrypted: false,
+      hasTextLayer: true,
+    ),
+  );
+
+  testWidgets('a PDF that is open comes in on the quick route', (tester) async {
+    final opening = _SlowOpening();
+    final screens = _Replacements();
+    await openInvoice(tester, opening, GlobalKey(), observers: [screens]);
+
+    opening.opened.complete(invoice(_ClosableDocument()));
+    await tester.idle();
+
+    expect(screens.last, isA<ReaderRoute>());
+    // The reader itself needs PDFium: gone before it's built.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Back just as a PDF finishes opening goes Home', (tester) async {
+    final opening = _SlowOpening();
+    final navigator = GlobalKey<NavigatorState>();
+    await openInvoice(tester, opening, navigator);
 
     navigator.currentState!.pop();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.byType(OpenDocumentScreen), findsOneWidget); // going
     final document = _ClosableDocument();
-    opening.opened.complete(
-      OpenedDocument(
-        hash: 'invoice',
-        path: '/a/Invoice.pdf',
-        displayName: 'Invoice.pdf',
-        pdf: OpenedPdf(
-          document,
-          pageCount: 3,
-          isEncrypted: false,
-          hasTextLayer: true,
-        ),
-      ),
-    );
+    opening.opened.complete(invoice(document));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
