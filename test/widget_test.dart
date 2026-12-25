@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -137,7 +138,7 @@ void main() {
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(AppBar, 'Download'), findsOneWidget);
+      expect(find.byType(FolderBrowserScreen), findsOneWidget);
     });
 
     testWidgets('"Allow access" on the no-access view requests it', (
@@ -301,6 +302,8 @@ void recentTests() {
       );
 
       // Its card in Favourites on Home.
+      await tester.tap(find.text('Favourites'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gone').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
@@ -524,7 +527,7 @@ void allPdfsTests() {
     FakeDocumentSource source,
   ) async {
     await pumpApp(tester, source: source, startOnFolders: false);
-    await tester.tap(find.text('All PDFs'));
+    await tester.tap(find.byTooltip('All PDFs'));
     await tester.pumpAndSettle();
   }
 

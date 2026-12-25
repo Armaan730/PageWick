@@ -108,7 +108,9 @@ class _LetterRailState extends State<LetterRail> {
     decoration: on
         ? BoxDecoration(
             // On a black bar's colour the letter's tab wouldn't show.
-            color: decor.barLine == null ? decor.barBackground : decor.tabPill,
+            color: decor.barLine == null
+                ? decor.barBackground
+                : scheme.secondaryContainer,
             borderRadius: BorderRadius.circular(4),
           )
         : null,

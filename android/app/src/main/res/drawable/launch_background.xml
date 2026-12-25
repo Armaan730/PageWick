@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The start-up screen on Android 11 (API 30): plain paper. Android 12 and
+<!-- The start-up screen on Android 11 (API 30): the app's background, plain. Android 12 and
      later draw their own splash screen from values-v31/styles.xml. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />

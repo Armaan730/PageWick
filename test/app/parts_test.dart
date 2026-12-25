@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/shape_badge.dart';
 import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/parts/grouped_row.dart';
 import 'package:pagewick/app/parts/joined_buttons.dart';
@@ -180,7 +181,7 @@ void main() {
               return ToolTiles(
                 tools: [
                   for (final name in ['Sign', 'Print', 'Share'])
-                    ToolTile(Icons.edit, name, () {}),
+                    ToolTile(Icons.edit, name, () {}, BadgeShape.cookie),
                 ],
               );
             },

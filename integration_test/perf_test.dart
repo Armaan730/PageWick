@@ -70,7 +70,7 @@ void main() {
         ],
         child: MaterialApp(
           // The app's default look: the reader needs the theme's extension.
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: const [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,

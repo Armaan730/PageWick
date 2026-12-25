@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,29 +17,16 @@ class CardMetrics {
     // At the names' size: Android enlarges big text less than small.
     final textScale = scaler.scale(12) / 12;
     largeText = textScale >= 1.5;
-    // Where bars float, Recent and Favourites are covers and little else.
-    final base = PageWickDecor.of(context).floatingBars ? 100.0 : baseWidth;
-    width = base * textScale.clamp(1.0, 1.5);
+    width = baseWidth * textScale.clamp(1.0, 1.5);
   }
 
-  static const baseWidth = 88.0;
+  static const baseWidth = 100.0;
   static const gap = Tokens.space2;
   static const edge = Tokens.space4;
 
-  /// Continue reading, open: the page and a panel beside it (224 at
-  /// normal text size, growing with the cards).
-  double get continueWidth => width * 224 / baseWidth;
-
-  /// How far the row slides while Continue reading shrinks to a card.
-  double get shrinkDistance => continueWidth - width;
-
-  /// The words beside the page in Continue reading.
-  double get panelWidth => continueWidth - width;
-
   final TextScaler scaler;
 
-  /// From 150% text, Continue reading is an ordinary card and Tools has two
-  /// to a row.
+  /// From 150% text: folders and tools then have fewer to a row.
   late final bool largeText;
 
   late final double width;
@@ -50,16 +36,11 @@ class CardMetrics {
   /// One line of 12/16 text (card names and the line under them).
   double get line => scaler.scale(12) * 16 / 12;
 
-  /// A row of [documents]' cards: the page, the progress line (Recent
-  /// only), the name and the line under it. Names take two lines only when
-  /// one of them needs it, so a row of short names isn't followed by an
-  /// empty line; nothing is cut off at any text size.
-  double rowHeight(
-    BuildContext context,
-    List<Document> documents, {
-    required bool progress,
-    bool continueCard = false,
-  }) {
+  /// A row of [documents]' cards: the page, the name and the line under it.
+  /// Names take two lines only when one of them needs it, so a row of short
+  /// names isn't followed by an empty line; nothing is cut off at any text
+  /// size.
+  double rowHeight(BuildContext context, List<Document> documents) {
     final style = cardNameStyle(context);
     final direction = Directionality.of(context);
     var nameLines = 1;
@@ -80,18 +61,8 @@ class CardMetrics {
         break;
       }
     }
-    // Continue reading, open, has its name in one line of 14/20.
-    final name = math.max(
-      nameLines * line,
-      continueCard ? scaler.scale(14) * 20 / 14 : 0.0,
-    );
     // A little room for rounding in the text's line heights.
-    return pageHeight +
-        (progress ? 3 + Tokens.space2 : 0) +
-        Tokens.space2 +
-        name +
-        line +
-        2;
+    return pageHeight + Tokens.space2 + (nameLines + 1) * line + 2;
   }
 
   /// The distance from one card's start to the next.
@@ -136,7 +107,7 @@ String cardName(
       .join(' ');
 }
 
-/// Card names: Literata 12/16 in the blotter style.
+/// Card names, 12/16.
 TextStyle cardNameStyle(BuildContext context) =>
     PageWickDecor.of(context).documentTitle
         .copyWith(fontSize: 12, height: 16 / 12);
@@ -177,7 +148,7 @@ class CardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(this.radius ?? decor.cardRadius);
+    final radius = BorderRadius.circular(this.radius ?? Tokens.radius);
     final placeholder = Center(
       child: Icon(Icons.picture_as_pdf_outlined, color: scheme.outline),
     );
@@ -210,15 +181,14 @@ class CardPage extends StatelessWidget {
   }
 }
 
-/// Reading progress as a thin brass line.
+/// Reading progress as a thin line.
 class CardProgress extends StatelessWidget {
   const CardProgress({super.key, required this.document});
 
   final Document document;
 
-  /// How thick it is in this style.
-  static double heightIn(BuildContext context) =>
-      PageWickDecor.of(context).floatingBars ? 5 : 3;
+  /// How thick it is.
+  static const height = 5.0;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +201,7 @@ class CardProgress extends StatelessWidget {
         borderRadius: BorderRadius.circular(3),
         child: LinearProgressIndicator(
           value: pages < 1 ? 0 : document.lastPage.clamp(1, pages) / pages,
-          minHeight: heightIn(context),
+          minHeight: height,
           color: decor.progressFill,
           backgroundColor: decor.progressTrack,
         ),
@@ -329,28 +299,20 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
 enum _CardAction { favourite, remove }
 
-/// A document on Home: its first page, a progress line (in Recent), its
-/// name on two lines and when it was opened.
+/// A document on Home: its first page, its name on two lines and when it was
+/// opened.
 class DocumentCard extends ConsumerStatefulWidget {
   const DocumentCard({
     super.key,
     required this.document,
     required this.metrics,
     required this.now,
-    this.showProgress = true,
-    this.pageLine = false,
     this.onRemove,
   });
 
   final Document document;
   final CardMetrics metrics;
   final DateTime now;
-  final bool showProgress;
-
-  /// "Page 48 of 212" as the second line instead of when it was opened
-  /// (Continue reading at large text sizes).
-  final bool pageLine;
-
   final void Function(Document)? onRemove;
 
   @override
@@ -369,14 +331,11 @@ class _DocumentCardState extends ConsumerState<DocumentCard>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final metrics = widget.metrics;
-    final pages = document.pageCount ?? 0;
     final openedAt = document.lastOpenedAt;
     final missing = this.missing;
     final nameStyle = cardNameStyle(context);
     final second = missing
         ? l10n.recentMissing
-        : widget.pageLine && pages > 0
-        ? l10n.recentProgress(document.lastPage.clamp(1, pages), pages)
         : openedAt == null
         ? null
         : openedAgo(l10n, openedAt, widget.now);
@@ -400,10 +359,6 @@ class _DocumentCardState extends ConsumerState<DocumentCard>
                 width: metrics.width,
                 faded: missing,
               ),
-              if (widget.showProgress && !missing && pages > 0) ...[
-                const SizedBox(height: Tokens.space2),
-                CardProgress(document: document),
-              ],
               const SizedBox(height: Tokens.space2),
               Text(
                 cardName(
@@ -424,220 +379,6 @@ class _DocumentCardState extends ConsumerState<DocumentCard>
                   overflow: TextOverflow.ellipsis,
                   style: cardLineStyle(context, error: missing),
                 ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Continue reading, the first card in Recent: open, it shows the page
-/// with a panel beside it ("Page 48 of 212"); [shrink] from 0 to 1 narrows
-/// it to an ordinary card as the row slides.
-class ContinueCard extends ConsumerStatefulWidget {
-  const ContinueCard({
-    super.key,
-    required this.document,
-    required this.metrics,
-    required this.now,
-    required this.shrink,
-    required this.onRemove,
-  });
-
-  final Document document;
-  final CardMetrics metrics;
-  final DateTime now;
-  final double shrink;
-  final void Function(Document) onRemove;
-
-  @override
-  ConsumerState<ContinueCard> createState() => _ContinueCardState();
-}
-
-class _ContinueCardState extends ConsumerState<ContinueCard>
-    with CardActions<ContinueCard> {
-  @override
-  Document get document => widget.document;
-
-  @override
-  void Function(Document)? get onRemove => widget.onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final metrics = widget.metrics;
-    final shrink = widget.shrink.clamp(0.0, 1.0);
-    final width = metrics.continueWidth - metrics.shrinkDistance * shrink;
-    // The panel's words go over the first half; the card's own name comes
-    // in over the second.
-    final openFade = (1 - shrink * 2).clamp(0.0, 1.0);
-    final cardFade = (shrink * 2 - 1).clamp(0.0, 1.0);
-    final pages = document.pageCount ?? 0;
-    final page = document.lastPage.clamp(1, math.max(pages, 1)).toInt();
-    final openedAt = document.lastOpenedAt;
-    final when = openedAt == null ? '' : openedAgo(l10n, openedAt, widget.now);
-    final nameStyle = cardNameStyle(context);
-    final wideNameStyle = nameStyle.copyWith(fontSize: 14, height: 20 / 14);
-    final lineStyle = cardLineStyle(context);
-
-    final panel = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        Tokens.space4,
-        Tokens.space3,
-        Tokens.space3,
-        Tokens.space3,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            l10n.homeContinueReading,
-            maxLines: 2,
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontSize: 12,
-              height: 16 / 12,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          if (pages > 0) ...[
-            const SizedBox(height: Tokens.space1),
-            Text(
-              l10n.homePage(page),
-              maxLines: 1,
-              style: theme.textTheme.titleLarge,
-            ),
-            Text(
-              l10n.homePageOf(pages),
-              maxLines: 1,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    // One card: the page at its start, the words beside it, one outline
-    // round both. Shrunk to the page's width, it's an ordinary card.
-    final radius = BorderRadius.circular(PageWickDecor.of(context).cardRadius);
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: pages > 0
-          ? l10n.homeContinueLabel(document.displayName, page, pages)
-          : describe(l10n, widget.now),
-      onTap: open,
-      onLongPress: showActions,
-      child: GestureDetector(
-        onTap: open,
-        onLongPress: showActions,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: width,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: metrics.pageHeight,
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLowest,
-                    borderRadius: radius,
-                  ),
-                  foregroundDecoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: Border.all(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      CardPage(
-                        path: document.thumbPath,
-                        width: metrics.width,
-                        outlined: false,
-                      ),
-                      if (width > metrics.width)
-                        Expanded(
-                          // Laid out at its full width and cut off, so its
-                          // words don't rewrap as the card narrows.
-                          child: ClipRect(
-                            child: OverflowBox(
-                              alignment: AlignmentDirectional.centerStart,
-                              minWidth: metrics.panelWidth,
-                              maxWidth: metrics.panelWidth,
-                              child: Opacity(opacity: openFade, child: panel),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              if (pages > 0) ...[
-                const SizedBox(height: Tokens.space2),
-                CardProgress(document: document),
-              ],
-              const SizedBox(height: Tokens.space2),
-              Stack(
-                children: [
-                  if (openFade > 0)
-                    Opacity(
-                      opacity: openFade,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            cardName(
-                              document.displayName,
-                              wideNameStyle,
-                              width,
-                              metrics.scaler,
-                              Directionality.of(context),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: wideNameStyle,
-                          ),
-                          Text(when, maxLines: 1, style: lineStyle),
-                        ],
-                      ),
-                    ),
-                  if (cardFade > 0)
-                    Opacity(
-                      opacity: cardFade,
-                      child: SizedBox(
-                        width: metrics.width,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              cardName(
-                                document.displayName,
-                                nameStyle,
-                                metrics.width,
-                                metrics.scaler,
-                                Directionality.of(context),
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: nameStyle,
-                            ),
-                            Text(
-                              when,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: lineStyle,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
             ],
           ),
         ),

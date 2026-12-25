@@ -90,11 +90,7 @@ void main() {
     final a = pdf(download, 'a.pdf');
     final gone = p.join(download.path, 'gone.pdf');
 
-    final moves = await mover.moveTo([
-      here.path,
-      gone,
-      a.path,
-    ], documents.path);
+    final moves = await mover.moveTo([here.path, gone, a.path], documents.path);
 
     expect(moves, [(from: a.path, to: p.join(documents.path, 'a.pdf'))]);
     expect(here.existsSync(), isTrue);

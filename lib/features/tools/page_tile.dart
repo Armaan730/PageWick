@@ -4,35 +4,28 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/shape_badge.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Pages side by side, as many as fit: each at most [maxPageWidth] wide, as
-/// tall as an A4 page, with its number underneath at any text size. Where
-/// bars float each is on a card, whose margins count too.
+/// tall as an A4 page, with its number underneath at any text size. Each is
+/// on a card, whose margins count too.
 class PageGridDelegate extends SliverGridDelegate {
   PageGridDelegate(BuildContext context, {this.maxPageWidth = 132})
-    : _label = PageTile.labelGap + MediaQuery.textScalerOf(context).scale(16),
-      _margin = PageWickDecor.of(context).floatingBars
-          ? PageTile.cardMargin
-          : 0;
+    : _label = PageTile.labelGap + MediaQuery.textScalerOf(context).scale(16);
 
-  double get gap => _margin > 0 ? Tokens.space2 : Tokens.space3;
+  static const gap = Tokens.space2;
 
   final double maxPageWidth;
   final double _label;
-
-  /// Round the page, on its card.
-  final double _margin;
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
     final width = constraints.crossAxisExtent;
     final columns = math.max(1, ((width + gap) / (maxPageWidth + gap)).ceil());
     final tile = math.max(0.0, (width - (columns - 1) * gap) / columns);
-    final page = math.max(0.0, tile - 2 * _margin);
-    final height = page * 1.415 + _label + 2 * _margin;
+    final page = math.max(0.0, tile - 2 * PageTile.cardMargin);
+    final height = page * 1.415 + _label + 2 * PageTile.cardMargin;
     return SliverGridRegularTileLayout(
       crossAxisCount: columns,
       mainAxisStride: height + gap,
@@ -45,93 +38,27 @@ class PageGridDelegate extends SliverGridDelegate {
 
   @override
   bool shouldRelayout(PageGridDelegate old) =>
-      old.maxPageWidth != maxPageWidth ||
-      old._label != _label ||
-      old._margin != _margin;
+      old.maxPageWidth != maxPageWidth || old._label != _label;
 }
 
-/// A white page with its edge and shadow, shaped [aspectRatio] (width over
-/// height). A selected one has a thick outline and a tick on its corner;
-/// where bars float, its card shows that instead.
+/// A white page, shaped [aspectRatio] (width over height).
 class PageSheet extends StatelessWidget {
-  const PageSheet({
-    super.key,
-    required this.aspectRatio,
-    this.selected = false,
-    required this.child,
-  });
+  const PageSheet({super.key, required this.aspectRatio, required this.child});
 
   final double aspectRatio;
-  final bool selected;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final colours = Theme.of(context).colorScheme;
-    final decor = PageWickDecor.of(context);
-    if (decor.floatingBars) {
-      final radius = BorderRadius.circular(Tokens.space2);
-      return Center(
-        child: AspectRatio(
-          aspectRatio: aspectRatio,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: radius,
-            ),
-            child: ClipRRect(borderRadius: radius, child: child),
-          ),
-        ),
-      );
-    }
+    final radius = BorderRadius.circular(Tokens.space2);
     return Center(
       child: AspectRatio(
         aspectRatio: aspectRatio,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [?decor.pageShadow],
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: selected
-                        ? Border.all(color: colours.primary, width: 3)
-                        : Border.all(color: decor.thumbnailBorder, width: 0.5),
-                  ),
-                  position: DecorationPosition.foreground,
-                  child: child,
-                ),
-              ),
-            ),
-            if (selected)
-              const PositionedDirectional(top: -6, end: -6, child: PageTick()),
-          ],
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
+          child: ClipRRect(borderRadius: radius, child: child),
         ),
       ),
-    );
-  }
-}
-
-/// The tick on a selected page: `primary`, ringed so it shows on any page.
-class PageTick extends StatelessWidget {
-  const PageTick({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = Theme.of(context).colorScheme;
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colours.primary,
-        border: Border.all(color: colours.surface, width: 2),
-      ),
-      child: Icon(Icons.check, size: 16, color: colours.onPrimary),
     );
   }
 }
@@ -158,7 +85,7 @@ class PageTile<T extends Object> extends StatelessWidget {
   /// Between a page and its number.
   static const labelGap = Tokens.space1;
 
-  /// Round the page on its card, where bars float.
+  /// Round the page on its card.
   static const cardMargin = 10.0;
 
   /// Tells the pages apart while dragging.
@@ -188,8 +115,7 @@ class PageTile<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colours = Theme.of(context).colorScheme;
-    final floating = PageWickDecor.of(context).floatingBars;
-    final onCard = floating && selected ? colours.onPrimaryContainer : null;
+    final onCard = selected ? colours.onPrimaryContainer : null;
     final style = Theme.of(context).textTheme.labelMedium!.copyWith(
       height: 16 / 12,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -223,20 +149,11 @@ class PageTile<T extends Object> extends StatelessWidget {
         label,
       ],
     );
-    if (floating) {
-      column = Padding(
-        padding: const EdgeInsets.all(cardMargin),
-        child: column,
-      );
-    }
+
+    column = Padding(padding: const EdgeInsets.all(cardMargin), child: column);
+
     // One TalkBack stop per page: "Page 3 of 5", selected or not.
-    final corners = BorderRadius.circular(
-      !floating
-          ? Tokens.space1
-          : selected
-          ? 28
-          : Tokens.space4,
-    );
+    final corners = BorderRadius.circular(selected ? 28 : Tokens.space4);
     Widget tile = MergeSemantics(
       child: Semantics(
         selected: selected,
@@ -248,34 +165,34 @@ class PageTile<T extends Object> extends StatelessWidget {
         ),
       ),
     );
-    if (floating) {
-      tile = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: Material(
-              color: selected
-                  ? colours.primaryContainer
-                  : colours.surfaceContainer,
-              shape: RoundedRectangleBorder(borderRadius: corners),
-              child: tile,
-            ),
+
+    tile = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: Material(
+            color: selected
+                ? colours.primaryContainer
+                : colours.surfaceContainer,
+            shape: RoundedRectangleBorder(borderRadius: corners),
+            child: tile,
           ),
-          if (selected)
-            const PositionedDirectional(
-              top: -4,
-              end: -4,
-              child: IgnorePointer(
-                child: ShapeBadge(
-                  icon: Icons.check,
-                  shape: BadgeShape.bright,
-                  size: 34,
-                ),
+        ),
+        if (selected)
+          const PositionedDirectional(
+            top: -4,
+            end: -4,
+            child: IgnorePointer(
+              child: ShapeBadge(
+                icon: Icons.check,
+                shape: BadgeShape.bright,
+                size: 34,
               ),
             ),
-        ],
-      );
-    }
+          ),
+      ],
+    );
+
     final over = onDragOver;
     if (over == null) return tile;
     return LayoutBuilder(

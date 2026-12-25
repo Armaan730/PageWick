@@ -31,7 +31,7 @@ class DrawTools extends ConsumerWidget {
 
   final AnnotationHistory history;
 
-  /// Whether the colours and widths stand over the dock, where bars float.
+  /// Whether the colours and widths stand over the dock.
   /// The reader folds them away when the page is touched, and the pen
   /// brings them back.
   final ValueNotifier<bool> optionsOpen;
@@ -100,83 +100,12 @@ class DrawTools extends ConsumerWidget {
     ),
   );
 
-  /// Seven buttons and the bar's edges.
-  static const _fullWidth = 7 * 48.0 + 2 * Tokens.space1;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
     final pen = ref.watch(penProvider);
     final pens = ref.read(penProvider.notifier);
-    if (decor.floatingBars) return _dock(context, l10n, pen, pens);
-    final mark = decor.barMark;
-    final tools = [
-      IconButton(
-        isSelected: pen.tool == PenTool.pen,
-        icon: const Icon(Icons.edit_outlined),
-        selectedIcon: Icon(Icons.edit, color: mark),
-        tooltip: l10n.penTool,
-        onPressed: () => pens.setTool(PenTool.pen),
-      ),
-      IconButton(
-        isSelected: pen.tool == PenTool.eraser,
-        icon: EraserIcon(color: decor.onBar),
-        selectedIcon: EraserIcon(color: mark, filled: true),
-        tooltip: l10n.eraserTool,
-        onPressed: () => pens.setTool(PenTool.eraser),
-      ),
-    ];
-    final choices = [
-      _Choice<PenColour>(
-        tooltip: l10n.penColourLabel(pen.colour.label(l10n)),
-        values: PenColour.values,
-        selected: pen.colour,
-        label: (c) => c.label(l10n),
-        picture: (c, outline) => _Swatch(color: c.color, outline: outline),
-        onSelected: pens.setColour,
-      ),
-      _Choice<PenWidth>(
-        tooltip: l10n.penWidthLabel(pen.width.label(l10n)),
-        values: PenWidth.values,
-        selected: pen.width,
-        label: (w) => w.label(l10n),
-        picture: (w, outline) => _Line(width: w, color: outline),
-        onSelected: pens.setWidth,
-      ),
-    ];
-    final undoRedo = UndoRedoButtons(
-      history: history,
-      onUndo: onUndo,
-      onRedo: onRedo,
-    );
-    return LayoutBuilder(
-      builder: (context, box) => Row(
-        children: [
-          const SizedBox(width: Tokens.space1),
-          if (box.maxWidth >= _fullWidth) ...[
-            ...tools,
-            const Spacer(),
-            ...choices,
-            const Spacer(),
-            undoRedo,
-          ] else
-            // A narrow screen: the tools slide sideways, Done stays put.
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [...tools, ...choices, undoRedo]),
-              ),
-            ),
-          IconButton(
-            icon: const Icon(Icons.check),
-            tooltip: l10n.drawDone,
-            onPressed: onDone,
-          ),
-          const SizedBox(width: Tokens.space1),
-        ],
-      ),
-    );
+    return _dock(context, l10n, pen, pens);
   }
 }
 
@@ -336,44 +265,6 @@ class _ChosenDot extends StatelessWidget {
   );
 }
 
-/// Undo and Redo, each greyed out while there's nothing to take back or
-/// make again.
-class UndoRedoButtons extends StatelessWidget {
-  const UndoRedoButtons({
-    super.key,
-    required this.history,
-    required this.onUndo,
-    required this.onRedo,
-  });
-
-  final AnnotationHistory history;
-  final VoidCallback onUndo;
-  final VoidCallback onRedo;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ListenableBuilder(
-      listenable: history,
-      builder: (context, _) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.undo),
-            tooltip: l10n.undo,
-            onPressed: history.canUndo ? onUndo : null,
-          ),
-          IconButton(
-            icon: const Icon(Icons.redo),
-            tooltip: l10n.redo,
-            onPressed: history.canRedo ? onRedo : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// The bottom bar's row while a highlight, underline, strikethrough or pen
 /// stroke is selected: what it is, its colour, its comment (marked text
 /// only), Delete and Done. Follows the row in the database, so a change
@@ -417,141 +308,52 @@ class SelectionTools extends ConsumerWidget {
       ...listed,
     ];
     final hasComment = row.note?.trim().isNotEmpty ?? false;
-    if (decor.floatingBars) {
-      return FloatingDock(
-        label: annotationKindName(l10n, row.kind),
-        tools: [
-          if (colours.length > 1)
-            DockTool(
-              icon: Builder(
-                builder: (context) => _Swatch(
-                  color: Color(row.color),
-                  outline: IconTheme.of(context).color ?? decor.onBar,
-                ),
-              ),
-              label: l10n.dockColour,
-              onPressed: () => showAboveDock<void>(
-                context,
-                builder: (panel) => _ColourDots(
-                  colours: colours,
-                  selected: Color(row.color),
-                  label: l10n.annotationColour,
-                  onSelected: (colour) {
-                    Navigator.of(panel).pop();
-                    onColour(row, colour);
-                  },
-                ),
-              ),
-            ),
-          if (textMarkKinds.contains(row.kind))
-            DockTool(
-              icon: Icon(
-                hasComment
-                    ? Icons.comment_outlined
-                    : Icons.add_comment_outlined,
-              ),
-              label: l10n.commentTitle,
-              onPressed: () => onComment(row),
-            ),
-          DockTool(
-            icon: const Icon(Icons.delete_outline),
-            label: l10n.noteDelete,
-            onPressed: () => onDelete(row),
-          ),
-        ],
-        button: MainButton(
-          icon: Icons.check,
-          label: l10n.selectionDone,
-          name: MainButtonName.under,
-          round: true,
-          onPressed: onDone,
-        ),
-      );
-    }
-    return Row(
-      children: [
-        const SizedBox(width: Tokens.space4),
-        Expanded(
-          child: Text(
-            annotationKindName(l10n, row.kind),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: decor.onBar),
-          ),
-        ),
+
+    return FloatingDock(
+      label: annotationKindName(l10n, row.kind),
+      tools: [
         if (colours.length > 1)
-          _Choice<NamedColour>(
-            tooltip: l10n.annotationColour(colourName(l10n, Color(row.color))),
-            values: colours,
-            selected: current ?? colours.first,
-            label: (c) => c.name(l10n),
-            picture: (c, outline) => _Swatch(color: c.color, outline: outline),
-            onSelected: (c) => onColour(row, c.color),
+          DockTool(
+            icon: Builder(
+              builder: (context) => _Swatch(
+                color: Color(row.color),
+                outline: IconTheme.of(context).color ?? decor.onBar,
+              ),
+            ),
+            label: l10n.dockColour,
+            onPressed: () => showAboveDock<void>(
+              context,
+              builder: (panel) => _ColourDots(
+                colours: colours,
+                selected: Color(row.color),
+                label: l10n.annotationColour,
+                onSelected: (colour) {
+                  Navigator.of(panel).pop();
+                  onColour(row, colour);
+                },
+              ),
+            ),
           ),
         if (textMarkKinds.contains(row.kind))
-          IconButton(
+          DockTool(
             icon: Icon(
               hasComment ? Icons.comment_outlined : Icons.add_comment_outlined,
             ),
-            tooltip: hasComment ? l10n.commentEdit : l10n.commentAdd,
+            label: l10n.commentTitle,
             onPressed: () => onComment(row),
           ),
-        IconButton(
+        DockTool(
           icon: const Icon(Icons.delete_outline),
-          tooltip: l10n.noteDelete,
+          label: l10n.noteDelete,
           onPressed: () => onDelete(row),
         ),
-        IconButton(
-          icon: const Icon(Icons.check),
-          tooltip: l10n.selectionDone,
-          onPressed: onDone,
-        ),
-        const SizedBox(width: Tokens.space1),
       ],
-    );
-  }
-}
-
-/// A button showing the current choice that opens a menu of all of them.
-class _Choice<T> extends StatelessWidget {
-  const _Choice({
-    required this.tooltip,
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.picture,
-    required this.onSelected,
-  });
-
-  final String tooltip;
-  final List<T> values;
-  final T selected;
-  final String Function(T) label;
-
-  /// The choice drawn small, in [ink] where it needs one (against the bar
-  /// or the menu).
-  final Widget Function(T value, Color ink) picture;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final onBar = PageWickDecor.of(context).onBar;
-    final onMenu = Theme.of(context).colorScheme.onSurface;
-    return MenuAnchor(
-      menuChildren: [
-        for (final value in values)
-          MenuItemButton(
-            leadingIcon: picture(value, onMenu),
-            trailingIcon: value == selected ? const Icon(Icons.check) : null,
-            onPressed: () => onSelected(value),
-            child: Text(label(value)),
-          ),
-      ],
-      builder: (context, menu, _) => IconButton(
-        icon: picture(selected, onBar),
-        tooltip: tooltip,
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      button: MainButton(
+        icon: Icons.check,
+        label: l10n.selectionDone,
+        name: MainButtonName.under,
+        round: true,
+        onPressed: onDone,
       ),
     );
   }

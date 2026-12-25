@@ -125,11 +125,11 @@ class _SignedPage extends ConsumerWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+            borderRadius: BorderRadius.circular(Tokens.radiusSmall),
           ),
           foregroundDecoration: BoxDecoration(
             border: Border.all(color: decor.thumbnailBorder),
-            borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+            borderRadius: BorderRadius.circular(Tokens.radiusSmall),
           ),
           child: FutureBuilder(
             future: picture,
@@ -155,11 +155,11 @@ class _SignedPage extends ConsumerWidget {
         constraints: const BoxConstraints(maxWidth: 93, maxHeight: 93),
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+          borderRadius: BorderRadius.circular(Tokens.radiusSmall),
         ),
         foregroundDecoration: BoxDecoration(
           border: Border.all(color: decor.thumbnailBorder),
-          borderRadius: BorderRadius.circular(decor.thumbnailRadius),
+          borderRadius: BorderRadius.circular(Tokens.radiusSmall),
         ),
         child: AspectRatio(
           aspectRatio: size.aspectRatio,

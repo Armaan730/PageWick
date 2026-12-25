@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/joined_buttons.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -138,26 +139,26 @@ void main() {
       'Pages',
       'Sign',
       'Organise pages',
-      'Extract or split pages',
-      'Combine with other PDFs',
+      'Extract or split',
+      'Combine PDFs',
       'Share and save',
       'Share PDF',
       'Print',
-      'Save page as image',
+      'Page as image',
     ]) {
       expect(_inSheet(label), findsOneWidget, reason: label);
     }
     for (final label in [
       'Recognise text',
       'Earlier versions',
-      'Save a copy with annotations',
-      'Save a searchable copy',
+      'Copy with annotations',
+      'Searchable copy',
       'Two pages side by side',
     ]) {
       expect(_inSheet(label), findsNothing, reason: label);
     }
-    expect(find.byTooltip('Undo'), findsNothing);
-    expect(find.byTooltip('Redo'), findsNothing);
+    expect(_inSheet('Undo'), findsNothing);
+    expect(_inSheet('Redo'), findsNothing);
   });
 
   testWidgets('the rest appear when they apply, and nearly fit a phone', (
@@ -174,8 +175,8 @@ void main() {
     for (final label in [
       'Recognise text',
       'Earlier versions',
-      'Save a copy with annotations',
-      'Save a searchable copy',
+      'Copy with annotations',
+      'Searchable copy',
     ]) {
       expect(_inSheet(label), findsOneWidget, reason: label);
     }
@@ -202,15 +203,15 @@ void main() {
     for (final (label, name) in [
       ('Sign', 'sign'),
       ('Organise pages', 'organise'),
-      ('Extract or split pages', 'extract'),
-      ('Combine with other PDFs', 'combine'),
+      ('Extract or split', 'extract'),
+      ('Combine PDFs', 'combine'),
       ('Earlier versions', 'earlier'),
       ('Recognise text', 'recognise'),
       ('Share PDF', 'share'),
       ('Print', 'print'),
-      ('Save page as image', 'image'),
-      ('Save a copy with annotations', 'annotated'),
-      ('Save a searchable copy', 'searchable'),
+      ('Page as image', 'image'),
+      ('Copy with annotations', 'annotated'),
+      ('Searchable copy', 'searchable'),
     ]) {
       final ran = await _open(
         tester,
@@ -255,11 +256,14 @@ void main() {
       ),
     );
     final ran = await _open(tester, history: history);
-    final redo = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.redo),
+    final redo = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: _inSheet('Redo'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      ),
     );
     expect(redo.onPressed, isNull); // nothing undone yet
-    await tester.tap(find.byTooltip('Undo'));
+    await tester.tap(_inSheet('Undo'));
     await tester.pumpAndSettle();
     expect(_sheet, findsNothing);
     expect(ran, ['undo']);
@@ -294,11 +298,11 @@ void main() {
     await tester.tap(_inSheet('One page'));
     await tester.pumpAndSettle();
     expect(state().mode, ScrollMode.paged);
-    final fit = tester.widget<SegmentedButton<ReaderFit>>(
-      find.byType(SegmentedButton<ReaderFit>),
+    final fit = tester.widget<JoinedButtons<ReaderFit>>(
+      find.byType(JoinedButtons<ReaderFit>),
     );
-    expect(fit.selected, {ReaderFit.page});
-    expect(fit.onSelectionChanged, isNull);
+    expect(fit.chosen, ReaderFit.page);
+    expect(fit.onChosen, isNull);
 
     await tester.tap(_inSheet('Scroll'));
     await tester.pumpAndSettle();

@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/parts/joined_buttons.dart';
 import 'package:pagewick/app/parts/shape_badge.dart';
+import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/saving/document_saver.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
@@ -18,7 +19,6 @@ import 'package:pagewick/features/organise/organise_pages_screen.dart';
 import 'package:pagewick/features/split/extract_pages_screen.dart';
 import 'package:pagewick/features/tools/floating_tool.dart';
 import 'package:pagewick/features/tools/page_tile.dart';
-import 'package:pagewick/features/tools/tool_bar.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers.dart';
@@ -337,15 +337,14 @@ void main() {
     await _open(
       tester,
       Scaffold(
-        bottomNavigationBar: ToolBarProgress(
-          label: 'Page 2 of 5',
+        bottomNavigationBar: DockProgress(
+          'Page 2 of 5',
           value: 0.4,
           canCancel: true,
           onCancel: () => cancelled = true,
         ),
       ),
     );
-    expect(find.byType(DockProgress), findsOneWidget);
     expect(
       tester
           .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
@@ -364,7 +363,7 @@ void main() {
       await _settings(tester);
       expect(find.byType(ShapeBadge), findsWidgets);
       final name = tester.getRect(find.text('Style'));
-      final value = tester.getRect(find.text('Expressive'));
+      final value = tester.getRect(find.text('Expressive, green'));
       expect(value.top, greaterThanOrEqualTo(name.bottom));
       expect(value.left, name.left);
     });
@@ -389,35 +388,9 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
 
-      // Away and back: the sheet changes its shape under the finger.
       await _tapRow(tester, 'Style');
-      await tester.tap(find.text('Desk blotter').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(ShapeBadge), findsNothing);
-      await tester.tap(find.text('Expressive').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(ShapeBadge), findsWidgets);
+      expect(find.byType(JoinedButtons<AppStyle>), findsOneWidget);
     });
-  });
-
-  testWidgets('the other styles keep their bars', (tester) async {
-    for (final screen in [
-      OrganisePagesScreen(document: _book()),
-      ExtractPagesScreen(document: _book()),
-      CombineScreen(first: _book()),
-      const PhotosToPdfScreen(photos: ['/cache/photos/1.jpg']),
-    ]) {
-      if (find.byType(Scaffold).evaluate().isEmpty) {
-        await _pump(tester, style: 'material');
-      }
-      await _open(tester, screen);
-      expect(find.byType(FloatingDock), findsNothing);
-      expect(find.byType(MainButton), findsNothing);
-      expect(find.byType(ToolHeader), findsNothing);
-      expect(find.byType(ToolBar), findsOneWidget);
-      Navigator.of(tester.element(find.byType(ToolBar))).pop();
-      await tester.pumpAndSettle();
-    }
   });
 
   // States the accessibility test doesn't open. Anything too wide or tall

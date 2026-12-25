@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/parts/floating_panel.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -17,55 +16,24 @@ Future<T?> showToolSheet<T>(
   bool dim = true,
   required List<Widget> Function(BuildContext context) children,
 }) {
-  if (PageWickDecor.of(context).floatingBars) {
-    return showFloatingSheet<T>(
-      context,
-      dim: dim,
-      builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          Tokens.space6,
-          Tokens.space4,
-          Tokens.space6,
-          Tokens.space6,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitle(title),
-            const SizedBox(height: Tokens.space2),
-            ...children(context),
-          ],
-        ),
+  return showFloatingSheet<T>(
+    context,
+    dim: dim,
+    builder: (context) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Tokens.space6,
+        Tokens.space4,
+        Tokens.space6,
+        Tokens.space6,
       ),
-    );
-  }
-  return showModalBottomSheet<T>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space6,
-            0,
-            Tokens.space6,
-            Tokens.space6,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: Tokens.space2),
-              ...children(context),
-            ],
-          ),
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetTitle(title),
+          const SizedBox(height: Tokens.space2),
+          ...children(context),
+        ],
       ),
     ),
   );

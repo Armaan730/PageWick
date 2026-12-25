@@ -16,9 +16,6 @@ import '../search/search_status.dart';
 import 'page_colour_sheet.dart';
 import 'reader_controller.dart';
 
-/// The reader's bars in the styles where bars float
-/// ([PageWickDecor.floatingBars]); `reader_bars.dart` has the others.
-
 /// The reader's top bar as pills over the page: a round button to leave
 /// with, a title or the search box, and more buttons at the end. The page
 /// can be touched between them.

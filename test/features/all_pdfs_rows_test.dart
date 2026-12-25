@@ -165,7 +165,7 @@ void main() {
         hashFile: hashFile,
         prefsValues: {'onboardingDone': true, ...prefs},
       );
-      await tester.tap(find.text('All PDFs'));
+      await tester.tap(find.byTooltip('All PDFs'));
       await tester.pumpAndSettle();
       return prefsOut;
     }

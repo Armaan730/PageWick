@@ -1,17 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
-import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/opening/open_document.dart';
-import 'package:pagewick/features/reader/reader_bars.dart';
+import 'package:pagewick/features/reader/floating_bars.dart';
 import 'package:pagewick/features/reader/reader_controller.dart';
 import 'package:pagewick/features/reader/selection_menu.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
-import 'package:pagewick/l10n/app_localizations_en.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
@@ -20,8 +19,8 @@ const _screen = Size(411, 914);
 
 /// The status bar.
 const _statusBar = 24.0;
-const _barsTop = _statusBar + kToolbarHeight;
-final _barsBottom = _screen.height - ReaderBottomBar.height;
+const _barsTop = _statusBar + FloatingTopBar.height;
+final _barsBottom = _screen.height - 2 * Tokens.space3 - dockHeight;
 
 final _document = OpenedDocument(
   hash: 'guide',
@@ -35,68 +34,10 @@ final _document = OpenedDocument(
   ),
 );
 
-List<ContextMenuButtonItem> _items({
-  bool hasSelection = true,
-  bool allowsCopying = true,
-  bool everythingSelected = false,
-  List<String>? ran,
-}) => selectionMenuItems(
-  AppLocalizationsEn(),
-  hasSelection: hasSelection,
-  allowsCopying: allowsCopying,
-  onSelectAll: everythingSelected ? null : () => ran?.add('select all'),
-  onCopy: () => ran?.add('copy'),
-  onShare: () => ran?.add('share'),
-  onMark: (kind, {comment = false}) =>
-      ran?.add(comment ? '${kind.name} with comment' : kind.name),
-);
-
 void main() {
-  group('what the menu offers', () {
-    test('every item, each running its own command', () {
-      final ran = <String>[];
-      for (final item in _items(ran: ran)) {
-        item.onPressed!();
-      }
-      expect(ran, [
-        AnnotationKind.highlight.name,
-        'copy',
-        'select all',
-        '${AnnotationKind.highlight.name} with comment',
-        'share',
-        AnnotationKind.underline.name,
-        AnnotationKind.strikeout.name,
-      ]);
-    });
-
-    test('no Copy or Share when the PDF forbids copying', () {
-      final ran = <String>[];
-      for (final item in _items(allowsCopying: false, ran: ran)) {
-        item.onPressed!();
-      }
-      expect(ran, hasLength(5));
-      expect(ran, isNot(contains('copy')));
-      expect(ran, isNot(contains('share')));
-    });
-
-    test('no Select all once everything is selected', () {
-      expect(
-        _items(everythingSelected: true).map((item) => item.type),
-        isNot(contains(ContextMenuButtonType.selectAll)),
-      );
-    });
-
-    test('only Select all when nothing is selected', () {
-      expect(_items(hasSelection: false).map((item) => item.type), [
-        ContextMenuButtonType.selectAll,
-      ]);
-      expect(_items(hasSelection: false, everythingSelected: true), isEmpty);
-    });
-  });
-
   group('where the menu goes', () {
-    /// Shows the menu for a selection and returns its Highlight button's
-    /// place, or null when there's no menu.
+    /// Shows the menu for a selection and returns its place,
+    /// or null when there's no menu.
     Future<Rect?> place(
       WidgetTester tester,
       Offset start,
@@ -121,7 +62,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: buildTheme(AppStyle.blotter, Brightness.light),
+            theme: buildTheme(AppStyle.expressive, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Align(
               alignment: Alignment.topLeft,
@@ -129,18 +70,23 @@ void main() {
                 document: _document,
                 start: start,
                 end: end,
-                items: _items(),
+                dock: SelectionDock(
+                  hasSelection: true,
+                  allowsCopying: true,
+                  onSelectAll: () {},
+                  onCopy: () {},
+                  onShare: () {},
+                  onMark: (_, {comment = false}) {},
+                ),
               ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final button = find.widgetWithText(
-        TextSelectionToolbarTextButton,
-        'Highlight',
-      );
-      return button.evaluate().isEmpty ? null : tester.getRect(button);
+      final menu = find.byType(SelectionDock);
+      // A dock keeps 12 clear around itself.
+      return menu.evaluate().isEmpty ? null : tester.getRect(menu).deflate(12);
     }
 
     testWidgets('above the selection when there is room', (tester) async {
@@ -156,10 +102,10 @@ void main() {
     testWidgets('below a selection just under the top bar', (tester) async {
       final menu = (await place(
         tester,
-        const Offset(60, 100),
-        const Offset(200, 130),
+        const Offset(60, 130),
+        const Offset(200, 160),
       ))!;
-      expect(menu.top, greaterThanOrEqualTo(130));
+      expect(menu.top, greaterThanOrEqualTo(160));
     });
 
     testWidgets('above it once the bars are hidden and there is room', (
@@ -167,11 +113,11 @@ void main() {
     ) async {
       final menu = (await place(
         tester,
-        const Offset(60, 100),
-        const Offset(200, 130),
+        const Offset(60, 130),
+        const Offset(200, 160),
         barsVisible: false,
       ))!;
-      expect(menu.bottom, lessThanOrEqualTo(100));
+      expect(menu.bottom, lessThanOrEqualTo(130));
       expect(menu.top, greaterThanOrEqualTo(_statusBar));
     });
 

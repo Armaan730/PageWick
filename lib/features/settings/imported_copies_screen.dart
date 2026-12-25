@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
@@ -50,14 +49,11 @@ class ImportedCopiesScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-            if (PageWickDecor.of(context).floatingBars)
-              SettingsGroup(
-                title: null,
-                badge: BadgeShape.circle,
-                children: [for (final copy in list) _CopyTile(copy: copy)],
-              )
-            else
-              for (final copy in list) _CopyTile(copy: copy),
+            SettingsGroup(
+              title: null,
+              badge: BadgeShape.circle,
+              children: [for (final copy in list) _CopyTile(copy: copy)],
+            ),
           ],
         ),
         AsyncError() => Center(child: Text(l10n.errorTitle)),

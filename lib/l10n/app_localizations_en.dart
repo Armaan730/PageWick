@@ -210,9 +210,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepScreenOnLabel => 'Keep the screen on';
 
   @override
-  String get contentsTooltip => 'Contents and bookmarks';
-
-  @override
   String get contentsTitle => 'Contents';
 
   @override
@@ -277,9 +274,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pagesTooltip => 'Pages';
-
-  @override
   String get pagesTitle => 'Pages';
 
   @override
@@ -293,9 +287,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareFailed => 'Couldn\'t share this file.';
-
-  @override
-  String get savePageImage => 'Save page as image';
 
   @override
   String pageImageSaved(String name) {
@@ -372,22 +363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchClose => 'Close search';
 
   @override
-  String get searchPrevious => 'Previous match';
-
-  @override
-  String get searchNext => 'Next match';
-
-  @override
-  String searchCounter(int current, int total) {
-    return '$current / $total';
-  }
-
-  @override
-  String searchCounterMore(int current, int total) {
-    return '$current / $total+';
-  }
-
-  @override
   String searchFound(int total) {
     return '$total found';
   }
@@ -423,9 +398,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markFailed => 'Couldn\'t save that. Try again.';
 
   @override
-  String get noteAdd => 'Add note';
-
-  @override
   String get notePlaceHint => 'Tap where the note goes';
 
   @override
@@ -450,9 +422,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drawStart => 'Draw';
-
-  @override
-  String get drawDone => 'Done drawing';
 
   @override
   String get drawCancel => 'Cancel drawing';
@@ -551,12 +520,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commentHint => 'Write a comment';
-
-  @override
-  String get commentAdd => 'Add comment';
-
-  @override
-  String get commentEdit => 'Edit comment';
 
   @override
   String annotationDeleted(String kind) {
@@ -1126,36 +1089,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get styleLabel => 'Style';
 
   @override
-  String get styleBlotter => 'Desk blotter';
-
-  @override
   String get styleMaterial => 'Material';
 
   @override
   String get styleExpressive => 'Expressive';
 
   @override
-  String get leatherLabel => 'Leather';
-
-  @override
-  String get leatherGreen => 'Green and brass';
-
-  @override
-  String get leatherOxblood => 'Oxblood and brass';
-
-  @override
-  String get leatherNavy => 'Navy and silver';
-
-  @override
-  String get leatherWalnut => 'Walnut and copper';
-
-  @override
-  String get leatherBlack => 'Black and pewter';
-
-  @override
-  String leatherNamed(String name) {
-    return 'Leather: $name';
+  String styleWithColour(String style, String colour) {
+    return '$style, $colour';
   }
+
+  @override
+  String get expressiveGreen => 'Green';
+
+  @override
+  String get expressiveOxblood => 'Oxblood';
+
+  @override
+  String get expressiveNavy => 'Navy';
+
+  @override
+  String get expressiveWalnut => 'Walnut';
+
+  @override
+  String get expressiveTeal => 'Teal';
+
+  @override
+  String get expressiveDusk => 'Dusk';
+
+  @override
+  String get expressiveBlack => 'Black';
 
   @override
   String get materialColourLabel => 'Colour';
@@ -1430,9 +1393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newPdfCreate => 'Create PDF';
-
-  @override
   String newPdfProgress(int done, int total) {
     return 'Creating PDF, $done of $total pages';
   }
@@ -1569,16 +1529,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There isn\'t enough free space to save. Free up some space and try again.';
 
   @override
-  String get extractMenu => 'Extract or split pages';
-
-  @override
   String get extractTitle => 'Extract or split';
 
   @override
   String get extractModeExtract => 'Extract pages';
-
-  @override
-  String get extractModeSplit => 'Split';
 
   @override
   String get extractPagesLabel => 'Pages';
@@ -1636,9 +1590,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String extractSavedMany(int count) {
     return 'Saved $count PDFs in Documents/PageWick';
   }
-
-  @override
-  String get combineMenu => 'Combine with other PDFs';
 
   @override
   String get newPdfCombine => 'Combine PDFs';
@@ -1906,9 +1857,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Search works once the first page is recognised.';
 
   @override
-  String get searchableCopyMenu => 'Save a searchable copy';
-
-  @override
   String get searchableCopySaving => 'Saving a searchable copy…';
 
   @override
@@ -1934,39 +1882,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTools => 'Tools';
 
   @override
-  String get homeWelcome => 'Welcome to your PDF library';
-
-  @override
-  String homePdfCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count PDFs on this phone',
-      one: '1 PDF on this phone',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get homeContinueReading => 'Continue reading';
-
-  @override
-  String homePage(int page) {
-    return 'Page $page';
-  }
-
-  @override
-  String homePageOf(int count) {
-    return 'of $count';
-  }
 
   @override
   String homeContinueLabel(String name, int page, int count) {
     return 'Continue reading $name, page $page of $count';
   }
-
-  @override
-  String get toolPhotosToPdf => 'Photos to PDF';
 
   @override
   String get toolExtract => 'Extract or split';
@@ -1981,12 +1902,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pickNoScanned =>
       'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.';
-
-  @override
-  String get homeHideFavourites => 'Hide favourites';
-
-  @override
-  String get homeShowFavourites => 'Show favourites';
 
   @override
   String foldersPdfCount(int count, String date) {
@@ -2142,15 +2057,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap pages, or type their numbers. Hold a page to take every page up to it.';
 
   @override
-  String get extractNothing => 'No pages chosen';
-
-  @override
-  String get extractNothingDetail => 'The PDF itself stays as it is';
-
-  @override
-  String get splitNothing => 'No ranges yet';
-
-  @override
   String get splitRangesHint => 'Each range becomes its own PDF.';
 
   @override
@@ -2205,15 +2111,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get combineAddPdfs => 'Add PDFs';
-
-  @override
-  String get combineNothing => 'Nothing to combine yet';
-
-  @override
-  String get combineOneMore => 'Add one more PDF';
-
-  @override
-  String get combineStay => 'The PDFs themselves stay as they are';
 
   @override
   String get combineLocked => 'Has a password';
@@ -2371,22 +2268,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signKeepDetail => 'In PageWick, on this phone only.';
 
   @override
-  String get signKept => 'Kept for next time';
-
-  @override
   String get signKeepShort => 'Keep';
-
-  @override
-  String get signNothingDrawn => 'Nothing drawn yet';
-
-  @override
-  String get signSignatureReady => 'Signature ready';
-
-  @override
-  String get signInitialsReady => 'Initials ready';
-
-  @override
-  String get signNext => 'Next, tap where it goes';
 
   @override
   String get signUse => 'Use it';
@@ -2398,27 +2280,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signTapTitle => 'Tap where it goes';
 
   @override
-  String get signTapDetail => 'You can move it after';
-
-  @override
-  String get signBack => 'Back';
-
-  @override
-  String get signMoveHint => 'Drag to move it';
-
-  @override
-  String get signResizeHint => 'Pull the corner to resize';
-
-  @override
   String signAdded(int count) {
     return '$count added';
   }
-
-  @override
-  String get signTapOneHint => 'Tap one to change it';
-
-  @override
-  String get signAddMore => 'Add more';
 
   @override
   String get signSave => 'Save';
@@ -2518,9 +2382,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formCardNotNow => 'Not now';
 
   @override
-  String get formTitle => 'Fill in';
-
-  @override
   String get formStop => 'Stop filling in';
 
   @override
@@ -2567,9 +2428,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get formDone => 'Done';
-
-  @override
-  String get formChoicesNote => 'The choices come from the form.';
 
   @override
   String get formSignTitle => 'Sign here';

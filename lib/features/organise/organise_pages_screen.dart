@@ -8,7 +8,6 @@ import '../../app/parts/floating_dock.dart';
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/grouped_row.dart';
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/saving/document_saver.dart';
@@ -19,7 +18,6 @@ import '../opening/open_document.dart';
 import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
 import '../tools/page_tile.dart';
-import '../tools/tool_bar.dart';
 import '../tools/tool_sheets.dart';
 
 /// What became of the pages once [OrganisePagesScreen] closed.
@@ -389,7 +387,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     }
   }
 
-  /// Where bars float Save asks which way, in a panel over the dock.
+  /// Save asks which way, in a panel over the dock.
   Future<void> _askSave() async {
     final l10n = AppLocalizations.of(context);
     final copy = await showAboveDock<bool>(
@@ -450,7 +448,6 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     final l10n = AppLocalizations.of(context);
     final count = _slots.length;
     final changed = _changed;
-    final floating = PageWickDecor.of(context).floatingBars;
     final steps = [
       IconButton(
         icon: const Icon(Icons.undo),
@@ -499,30 +496,20 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        extendBody: floating,
-        appBar: floating
-            ? floatingToolTop(
-                context,
-                title: l10n.organiseTitle,
-                selected: _selected.length,
-                onStop: _unselect,
-                actions: steps,
-              )
-            : AppBar(
-                toolbarHeight: ToolTitle.height(context),
-                title: ToolTitle(
-                  title: l10n.organiseTitle,
-                  subtitle: widget.document.displayName,
-                ),
-                actions: steps,
-              ),
+        extendBody: true,
+        appBar: floatingToolTop(
+          context,
+          title: l10n.organiseTitle,
+          selected: _selected.length,
+          onStop: _unselect,
+          actions: steps,
+        ),
         body: _body(l10n),
         bottomNavigationBar: _pdf == null
             ? null
             : _saving
-            ? ToolBarProgress(label: l10n.organiseSaving)
-            : floating
-            ? FloatingDock(
+            ? DockProgress(l10n.organiseSaving)
+            : FloatingDock(
                 label: l10n.pageToolsLabel,
                 tools: dockTools(
                   tools,
@@ -536,28 +523,6 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
                   name: MainButtonName.under,
                   onPressed: changed ? _askSave : null,
                 ),
-              )
-            : _selected.isEmpty
-            ? ToolBar(
-                title: l10n.newPdfPageCount(count),
-                detail: _summary(l10n),
-                actions: [
-                  ToolBarButton(
-                    label: l10n.organiseSaveCopy,
-                    main: false,
-                    onPressed: changed ? () => _save(copy: true) : null,
-                  ),
-                  ToolBarButton(
-                    label: l10n.organiseSave,
-                    onPressed: changed ? () => _save(copy: false) : null,
-                  ),
-                ],
-              )
-            : SelectionActionsBar(
-                count: _selected.length,
-                onStop: _unselect,
-                tall: true,
-                actions: tools,
               ),
       ),
     );
@@ -581,29 +546,25 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
-          if (PageWickDecor.of(context).floatingBars)
-            SliverPadding(
-              padding: readableInsets(
-                context,
-                const EdgeInsets.fromLTRB(
-                  Tokens.space4,
-                  Tokens.space2,
-                  Tokens.space4,
-                  Tokens.space2,
-                ),
-              ),
-              sliver: SliverToBoxAdapter(
-                child: ToolHeader(
-                  title: l10n.organiseTitle,
-                  subtitle: _changed
-                      ? '${l10n.newPdfPageCount(count)}: ${_summary(l10n)}'
-                      : l10n.extractSubtitle(
-                          widget.document.displayName,
-                          count,
-                        ),
-                ),
+          SliverPadding(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space2,
+                Tokens.space4,
+                Tokens.space2,
               ),
             ),
+            sliver: SliverToBoxAdapter(
+              child: ToolHeader(
+                title: l10n.organiseTitle,
+                subtitle: _changed
+                    ? '${l10n.newPdfPageCount(count)}: ${_summary(l10n)}'
+                    : l10n.extractSubtitle(widget.document.displayName, count),
+              ),
+            ),
+          ),
           SliverPadding(
             padding: readableInsets(
               context,
@@ -644,7 +605,6 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
                     aspectRatio: slot.turns.isOdd
                         ? page.height / page.width
                         : page.width / page.height,
-                    selected: selected,
                     child: thumbnail(pdf.document, slot.source, rotation),
                   ),
                   number: index + 1,

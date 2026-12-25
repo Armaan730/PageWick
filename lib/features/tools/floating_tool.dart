@@ -4,10 +4,9 @@ import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
-import 'tool_bar.dart';
 
-/// The pieces of a page tool (Organise pages, Extract or split, Combine PDFs,
-/// New PDF) where bars float.
+/// The pieces of a page tool: Organise pages, Extract or split, Combine PDFs,
+/// New PDF.
 
 /// The top: ✕ and the tool's own buttons, with [ToolHeader] in the list
 /// under it. On a short screen the title is here instead. [option] is a
@@ -144,6 +143,23 @@ class ToolNameCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Something to do with what's selected.
+class BarAction {
+  const BarAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.disabledReason,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// Why it can't be used yet; null when it can.
+  final String? disabledReason;
 }
 
 /// [actions] as tools on a dock, all off with [offReason] when there is one.

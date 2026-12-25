@@ -16,7 +16,7 @@ import 'home_cards.dart';
 import 'home_tab.dart';
 import 'home_tools.dart';
 
-/// Home where bars float: Continue reading as one big card, then a row of
+/// Home: Continue reading as one big card, then a row of
 /// covers that is either Recent or Favourites, then Tools.
 class HomeFeed extends ConsumerStatefulWidget {
   const HomeFeed({
@@ -115,7 +115,6 @@ class _HomeFeedState extends ConsumerState<HomeFeed> {
               documents: shown,
               now: now,
               start: edges.left,
-              showProgress: false,
               onRemove: _favourites ? null : widget.onRemove,
             )
           else

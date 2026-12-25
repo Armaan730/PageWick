@@ -12,7 +12,6 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -42,7 +41,6 @@ import '../forms/filled_copy.dart';
 import '../forms/form_bars.dart';
 import '../forms/form_filling.dart';
 import '../forms/form_overlays.dart';
-import '../forms/form_sheets.dart';
 import '../forms/type_on_page_bar.dart';
 import '../library/library_repository.dart';
 import '../library/thumbnail_cache.dart';
@@ -241,7 +239,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The drawing hint shows until the first touch.
   final _drawHint = ValueNotifier<bool>(false);
 
-  /// Whether the pen's colours and widths are open, where bars float.
+  /// Whether the pen's colours and widths are open.
   final _penOptions = ValueNotifier<bool>(false);
 
   /// Read once, in initState: a change can finish after the reader has
@@ -468,7 +466,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     _selectionColour = Theme.of(context).colorScheme.primary;
-    final floating = PageWickDecor.of(context).floatingBars;
     ref.listen(
       readerProvider(widget.document).select((s) => s.selected),
       (_, _) => _repaint(),
@@ -589,14 +586,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               bottom: ReaderInsets.of(context).bottom + Tokens.space4,
               child: ReaderNoteHint(document: widget.document),
             ),
-            // Where bars float, the pen's colours stand over the dock.
+            // The pen's colours stand over the dock.
             Positioned(
               left: Tokens.space4,
               right: Tokens.space4,
-              top: floating ? ReaderInsets.of(context).top : null,
-              bottom: floating
-                  ? null
-                  : ReaderInsets.of(context).bottom + Tokens.space4,
+              top: ReaderInsets.of(context).top,
               child: ReaderDrawHint(
                 document: widget.document,
                 untouched: _drawHint,
@@ -670,30 +664,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               right: 0,
               child: _UnlessSigning(
                 document: widget.document,
-                signing: floating
-                    ? FloatingSigningTopBar(
-                        document: widget.document,
-                        title: AppLocalizations.of(context).signMenu,
-                        closeTooltip: AppLocalizations.of(context).signStop,
-                        onClose: _leaveSigning,
-                      )
-                    : SigningTopBar(
-                        displayName: widget.document.displayName,
-                        onClose: _leaveSigning,
-                      ),
-                typing: floating
-                    ? FloatingSigningTopBar(
-                        document: widget.document,
-                        title: AppLocalizations.of(context).formMenu,
-                        closeTooltip: AppLocalizations.of(context).formStop,
-                        onClose: _leaveSigning,
-                      )
-                    : SigningTopBar(
-                        displayName: widget.document.displayName,
-                        onClose: _leaveSigning,
-                        title: AppLocalizations.of(context).formTitle,
-                        closeTooltip: AppLocalizations.of(context).formStop,
-                      ),
+                signing: SigningTopBar(
+                  document: widget.document,
+                  title: AppLocalizations.of(context).signMenu,
+                  closeTooltip: AppLocalizations.of(context).signStop,
+                  onClose: _leaveSigning,
+                ),
+                typing: SigningTopBar(
+                  document: widget.document,
+                  title: AppLocalizations.of(context).formMenu,
+                  closeTooltip: AppLocalizations.of(context).formStop,
+                  onClose: _leaveSigning,
+                ),
                 filling: FormTopBar(
                   document: widget.document,
                   onClose: _leaveForm,
@@ -722,13 +704,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onSaveSearchable: _saveSearchableCopy,
                   ),
                   searchBar: ReaderSearchBar(
-                    searcher: _searcher,
                     document: widget.document,
                     onRecogniseText: _recogniseText,
                     onQuery: _onSearchQuery,
-                    onPrevious: () => _stepMatch(forward: false),
-                    onNext: () => _stepMatch(forward: true),
-                    onClose: _closeSearch,
                   ),
                 ),
               ),

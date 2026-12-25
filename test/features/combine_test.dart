@@ -92,7 +92,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
@@ -179,7 +179,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('6 pages, in Documents/PageWick'), findsOneWidget);
+    expect(find.text('Holiday papers.pdf'), findsOneWidget);
 
     await tester.tap(button('Combine'));
     await pumpUntilFound(tester, find.byType(OpenDocumentScreen));

@@ -102,7 +102,6 @@
   "menuPages": "Pages",
   "menuShareAndSave": "Share and save",
   "keepScreenOnLabel": "Keep the screen on",
-  "contentsTooltip": "Contents and bookmarks",
   "contentsTitle": "Contents",
   "contentsEmpty": "This document has no table of contents.",
   "contentsExpand": "Show sections",
@@ -146,13 +145,11 @@
       }
     }
   },
-  "pagesTooltip": "Pages",
   "pagesTitle": "Pages",
   "moreTooltip": "More options",
   "documentInfo": "Document info",
   "sharePdf": "Share PDF",
   "shareFailed": "Couldn't share this file.",
-  "savePageImage": "Save page as image",
   "pageImageSaved": "Saved to Downloads as {name}",
   "@pageImageSaved": {
     "placeholders": {
@@ -184,30 +181,6 @@
   "searchTooltip": "Search",
   "searchHint": "Search in document",
   "searchClose": "Close search",
-  "searchPrevious": "Previous match",
-  "searchNext": "Next match",
-  "searchCounter": "{current} / {total}",
-  "@searchCounter": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "searchCounterMore": "{current} / {total}+",
-  "@searchCounterMore": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "searchFound": "{total} found",
   "@searchFound": {
     "description": "Matches found while none is picked yet; Previous and Next start from the page being read.",
@@ -233,7 +206,6 @@
   "markUnderline": "Underline",
   "markStrikeout": "Strikethrough",
   "markFailed": "Couldn't save that. Try again.",
-  "noteAdd": "Add note",
   "notePlaceHint": "Tap where the note goes",
   "notePlaceCancel": "Cancel adding a note",
   "noteTitle": "Note",
@@ -247,7 +219,6 @@
     }
   },
   "drawStart": "Draw",
-  "drawDone": "Done drawing",
   "drawCancel": "Cancel drawing",
   "drawKeepDrawing": "Keep drawing",
   "drawDiscardBody": "Everything you drew or erased since you picked up the pen will be undone.",
@@ -296,8 +267,6 @@
     "description": "In the text selection menu: highlight the text and write a comment on it. Also the comment editor's title."
   },
   "commentHint": "Write a comment",
-  "commentAdd": "Add comment",
-  "commentEdit": "Edit comment",
   "annotationDeleted": "{kind} deleted",
   "@annotationDeleted": {
     "placeholders": {
@@ -640,23 +609,27 @@
   "backupTooNew": "This backup was made by a newer version of PageWick. Update the app, then try again.",
   "backupDamaged": "This backup is damaged and couldn't be read.",
   "styleLabel": "Style",
-  "styleBlotter": "Desk blotter",
   "styleMaterial": "Material",
   "styleExpressive": "Expressive",
-  "leatherLabel": "Leather",
-  "leatherGreen": "Green and brass",
-  "leatherOxblood": "Oxblood and brass",
-  "leatherNavy": "Navy and silver",
-  "leatherWalnut": "Walnut and copper",
-  "leatherBlack": "Black and pewter",
-  "leatherNamed": "Leather: {name}",
-  "@leatherNamed": {
+  "styleWithColour": "{style}, {colour}",
+  "@styleWithColour": {
+    "description": "The chosen style and its colour in Settings: Expressive, green.",
     "placeholders": {
-      "name": {
+      "style": {
+        "type": "String"
+      },
+      "colour": {
         "type": "String"
       }
     }
   },
+  "expressiveGreen": "Green",
+  "expressiveOxblood": "Oxblood",
+  "expressiveNavy": "Navy",
+  "expressiveWalnut": "Walnut",
+  "expressiveTeal": "Teal",
+  "expressiveDusk": "Dusk",
+  "expressiveBlack": "Black",
   "materialColourLabel": "Colour",
   "materialColourBrown": "Candle-wood brown",
   "materialColourSlate": "Slate blue",
@@ -836,7 +809,6 @@
       }
     }
   },
-  "newPdfCreate": "Create PDF",
   "newPdfProgress": "Creating PDF, {done} of {total} pages",
   "@newPdfProgress": {
     "placeholders": {
@@ -912,10 +884,8 @@
   "saveFailed": "Couldn't save the changes. The file is as it was.",
   "saveFailedNoAccess": "PageWick can't change files in this folder. Use Save as copy instead.",
   "saveFailedNoSpace": "There isn't enough free space to save. Free up some space and try again.",
-  "extractMenu": "Extract or split pages",
   "extractTitle": "Extract or split",
   "extractModeExtract": "Extract pages",
-  "extractModeSplit": "Split",
   "extractPagesLabel": "Pages",
   "pageRangesExample": "For example 1-3, 7, 10-12",
   "pageRangesNotUnderstood": "Type page numbers or ranges, separated by commas: 1-3, 7",
@@ -961,7 +931,6 @@
       }
     }
   },
-  "combineMenu": "Combine with other PDFs",
   "newPdfCombine": "Combine PDFs",
   "combineTitle": "Combine PDFs",
   "combineEmpty": "Add the PDFs to combine. Their pages go into one new PDF, in the order listed.",
@@ -1147,10 +1116,6 @@
   "@searchWaitForText": {
     "description": "Hint in the search box of a scanned PDF while its text is being recognised."
   },
-  "searchableCopyMenu": "Save a searchable copy",
-  "@searchableCopyMenu": {
-    "description": "Reader ⋮ menu, for a scanned PDF whose text has been recognised: saves a new PDF in Documents/PageWick with the recognised text written in as invisible text, so other apps can search and copy it."
-  },
   "searchableCopySaving": "Saving a searchable copy…",
   "@searchableCopySaving": {
     "description": "Shown while the searchable copy is being written."
@@ -1183,40 +1148,9 @@
   "@homeTools": {
     "description": "Heading of the Tools block on Home."
   },
-  "homeWelcome": "Welcome to your PDF library",
-  "@homeWelcome": {
-    "description": "Line under PageWick on Home before the first PDF is opened."
-  },
-  "homePdfCount": "{count, plural, =1{1 PDF on this phone} other{{count} PDFs on this phone}}",
-  "@homePdfCount": {
-    "description": "Line under PageWick on Home: how many PDFs All PDFs lists.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "homeContinueReading": "Continue reading",
   "@homeContinueReading": {
     "description": "Label on the first Recent card, for the last PDF read."
-  },
-  "homePage": "Page {page}",
-  "@homePage": {
-    "description": "Large page number on the Continue reading card.",
-    "placeholders": {
-      "page": {
-        "type": "int"
-      }
-    }
-  },
-  "homePageOf": "of {count}",
-  "@homePageOf": {
-    "description": "Under the page number on the Continue reading card.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "homeContinueLabel": "Continue reading {name}, page {page} of {count}",
   "@homeContinueLabel": {
@@ -1233,10 +1167,6 @@
       }
     }
   },
-  "toolPhotosToPdf": "Photos to PDF",
-  "@toolPhotosToPdf": {
-    "description": "Tool on Home: choose photos to make a new PDF."
-  },
   "toolExtract": "Extract or split",
   "@toolExtract": {
     "description": "Tool on Home: extract or split pages of a PDF."
@@ -1252,14 +1182,6 @@
   "pickNoScanned": "No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.",
   "@pickNoScanned": {
     "description": "Recognise text on Home when no recent PDF needs it."
-  },
-  "homeHideFavourites": "Hide favourites",
-  "@homeHideFavourites": {
-    "description": "Arrow beside Favourites on Home: folds the block down to its heading."
-  },
-  "homeShowFavourites": "Show favourites",
-  "@homeShowFavourites": {
-    "description": "Arrow beside Favourites on Home, when folded: shows its cards again."
   },
   "foldersPdfCount": "{count, plural, =1{1 PDF, newest {date}} other{{count} PDFs, newest {date}}}",
   "@foldersPdfCount": {
@@ -1316,7 +1238,7 @@
   "foldersAll": "All folders",
   "folderSubfolders": "Folders",
   "@folderSubfolders": {
-    "description": "Heading inside a folder, over its subfolders (the PDFs follow under foldersLoosePdfs)."
+    "description": "Heading inside a folder, over its subfolders (the PDFs follow under how many there are)."
   },
   "folderPathLabel": "Where you are",
   "@folderPathLabel": {
@@ -1410,9 +1332,6 @@
     }
   },
   "extractTapHint": "Tap pages, or type their numbers. Hold a page to take every page up to it.",
-  "extractNothing": "No pages chosen",
-  "extractNothingDetail": "The PDF itself stays as it is",
-  "splitNothing": "No ranges yet",
   "splitRangesHint": "Each range becomes its own PDF.",
   "splitNewPdfs": "{count, plural, =1{1 new PDF} other{{count} new PDFs}}",
   "@splitNewPdfs": {
@@ -1459,9 +1378,6 @@
     }
   },
   "combineAddPdfs": "Add PDFs",
-  "combineNothing": "Nothing to combine yet",
-  "combineOneMore": "Add one more PDF",
-  "combineStay": "The PDFs themselves stay as they are",
   "combineLocked": "Has a password",
   "combineAddCount": "{count, plural, =1{Add 1 PDF} other{Add {count} PDFs}}",
   "@combineAddCount": {
@@ -1545,22 +1461,13 @@
   "signTurnPhone": "Turn the phone sideways for more room.",
   "signKeep": "Keep it for next time",
   "signKeepDetail": "In PageWick, on this phone only.",
-  "signKept": "Kept for next time",
   "signKeepShort": "Keep",
   "@signKeepShort": {
     "description": "Short name for signKeep, on a floating bar."
   },
-  "signNothingDrawn": "Nothing drawn yet",
-  "signSignatureReady": "Signature ready",
-  "signInitialsReady": "Initials ready",
-  "signNext": "Next, tap where it goes",
   "signUse": "Use it",
   "signDiscardDrawing": "Discard this drawing?",
   "signTapTitle": "Tap where it goes",
-  "signTapDetail": "You can move it after",
-  "signBack": "Back",
-  "signMoveHint": "Drag to move it",
-  "signResizeHint": "Pull the corner to resize",
   "signAdded": "{count} added",
   "@signAdded": {
     "placeholders": {
@@ -1569,8 +1476,6 @@
       }
     }
   },
-  "signTapOneHint": "Tap one to change it",
-  "signAddMore": "Add more",
   "signSave": "Save",
   "signSaving": "Saving the signed copy…",
   "signSavedTitle": "Signed copy saved",
@@ -1612,7 +1517,6 @@
   "formCardBody": "Fill it in here, then save a copy.",
   "formCardFillIn": "Fill in",
   "formCardNotNow": "Not now",
-  "formTitle": "Fill in",
   "formStop": "Stop filling in",
   "formFilledCount": "{filled} of {total} filled",
   "@formFilledCount": {
@@ -1666,7 +1570,6 @@
   "formPreviousField": "Previous field",
   "formNextField": "Next field",
   "formDone": "Done",
-  "formChoicesNote": "The choices come from the form.",
   "formSignTitle": "Sign here",
   "formSignNote": "Your saved signatures from Sign. It goes into the signature box, sized to fit.",
   "formSignRemove": "Take the signature out",

@@ -9,7 +9,7 @@ import '../../l10n/app_localizations.dart';
 /// The ways to make a new PDF.
 enum NewPdf { scan, photos, combine }
 
-/// The New PDF menu where bars float: the library fades back and the ways
+/// The New PDF menu: the library fades back and the ways
 /// to make a PDF stand over [dock], whose button closes it again. Back or a
 /// tap beside them closes it too.
 Future<NewPdf?> showNewPdfMenu(

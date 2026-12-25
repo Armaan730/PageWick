@@ -19,7 +19,7 @@ Open source, private by design, built with Flutter and PDFium.
 <br>
 
 <a id="look-inside"></a>
-<img src="docs/images/showcase.png" width="100%" alt="Three PageWick screens: Home with Continue reading, Favourites and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
+<img src="docs/images/showcase.png" width="100%" alt="Three PageWick screens: Home with Continue reading, recent PDFs and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
 
 <sub><i>Home with Continue reading and tools · Highlights, notes and drawing · Night reading in the dark theme</i></sub>
 
@@ -36,9 +36,9 @@ Open source, private by design, built with Flutter and PDFium.
 - **Find your way** — Table of contents, a page grid, *Go to page*, a page scrubber, and working links.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
 - **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
-- **Easy on the eyes** — Light, dark, and fully black themes; six page colours, from *Normal* and *Sepia* to *Night* and *Black*; and two styles, *Desk blotter* in five leathers and *Material* in six colours.
+- **Easy on the eyes** — Light, dark, and fully black themes; six page colours, from *Normal* and *Sepia* to *Night* and *Black*; and two styles, *Expressive* in seven colours and *Material* in six.
 
-<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Desk blotter's five leathers; and the six page colours, from Normal to Black"></p>
+<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the six page colours, from Normal to Black"></p>
 
 ### ✍️ Highlights, Notes & Drawing
 - **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change, or cancel an edit with ✕.

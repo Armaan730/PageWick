@@ -69,8 +69,7 @@ void main() {
   });
 
   group('fillableFields', () {
-    test('reading order: page, then down, then across; read-only left out',
-        () {
+    test('reading order: page, then down, then across; read-only left out', () {
       final form = formOf([
         widget('b', PdfFieldKind.text, page: 2, top: 700),
         widget('right', PdfFieldKind.text, top: 600, left: 300),
@@ -159,10 +158,7 @@ void main() {
       );
       final entries = changedEntries(fields, original, now);
       expect(entries, hasLength(3));
-      expect(
-        entries.whereType<PdfTextEntry>().single.text,
-        'Ada Lovelace',
-      );
+      expect(entries.whereType<PdfTextEntry>().single.text, 'Ada Lovelace');
       final checks = entries.whereType<PdfCheckEntry>().toList();
       expect(checks.map((e) => (e.index, e.checked)), [(1, true), (3, true)]);
     });
@@ -297,8 +293,11 @@ void main() {
       );
       forms.toggle(state().fields.single.widgets.last);
       final entry =
-          changedEntries(state().fields, state().original, state().values)
-                  .single
+          changedEntries(
+                state().fields,
+                state().original,
+                state().values,
+              ).single
               as PdfCheckEntry;
       expect((entry.index, entry.checked), (2, false));
     });
@@ -479,11 +478,13 @@ void main() {
       expect(file.readAsStringSync(), '%PDF v1');
     });
 
-    test('a PDF that forbids filling in says so, and nothing is saved',
-        () async {
-      pdf.fillError = const FillingNotAllowed();
-      await expectLater(save(), throwsA(isA<FillingNotAllowed>()));
-      expect(source.documents, isEmpty);
-    });
+    test(
+      'a PDF that forbids filling in says so, and nothing is saved',
+      () async {
+        pdf.fillError = const FillingNotAllowed();
+        await expectLater(save(), throwsA(isA<FillingNotAllowed>()));
+        expect(source.documents, isEmpty);
+      },
+    );
   });
 }

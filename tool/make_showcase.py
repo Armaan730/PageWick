@@ -1,4 +1,4 @@
-"""Composes the README showcase pictures: three phones on green leather.
+"""Composes the README showcase pictures: three phones on deep green.
 
 Usage (needs Pillow):
 
@@ -19,11 +19,11 @@ OUT = Path(sys.argv[3])
 W, H = 1600, 940
 BG_EDGE = (24, 40, 33)
 BG_MID = (44, 70, 59)
-BRASS = (201, 162, 74)
+HONEY = (248, 199, 105)
 INK = (240, 234, 216)
 SUB = (196, 205, 196)
 
-title_font = ImageFont.truetype(str(FONTS / "Literata-SemiBold.ttf"), 30)
+title_font = ImageFont.truetype(str(FONTS / "AtkinsonHyperlegible-Bold.ttf"), 30)
 sub_font = ImageFont.truetype(str(FONTS / "AtkinsonHyperlegible-Regular.ttf"), 19)
 
 
@@ -37,13 +37,13 @@ def background():
             t = min(1.0, (dx * dx * 0.7 + dy * dy) ** 0.5)
             px[x, y] = tuple(int(BG_MID[i] + (BG_EDGE[i] - BG_MID[i]) * t) for i in range(3))
     bg = small.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(6))
-    # rounded card with a thin brass rule inside
+    # rounded card with a thin honey rule inside
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, W - 1, H - 1), 36, fill=255)
     card = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     card.paste(bg, (0, 0), mask)
     d = ImageDraw.Draw(card)
-    d.rounded_rectangle((14, 14, W - 15, H - 15), 26, outline=BRASS + (150,), width=2)
+    d.rounded_rectangle((14, 14, W - 15, H - 15), 26, outline=HONEY + (120,), width=2)
     return card
 
 
@@ -86,7 +86,7 @@ def compose(items, out_path, screen_h=700, middle_lift=18):
         d.text((cx, ty + 44), sub, font=sub_font, fill=SUB, anchor="mt")
         if i < n - 1:
             dx = int(slot * (i + 1))
-            d.ellipse((dx - 3, ty + 30, dx + 3, ty + 36), fill=BRASS)
+            d.ellipse((dx - 3, ty + 30, dx + 3, ty + 36), fill=HONEY)
     card.save(out_path, optimize=True)
     print(out_path, card.size)
 
@@ -104,6 +104,6 @@ compose([
 ], OUT / "showcase-tools.png")
 compose([
     ("home-material.png", "Material style", "Six colours, six schemes"),
-    ("style-dark.png", "Desk blotter", "Five leathers, light, dark or black"),
+    ("style-dark.png", "Expressive style", "Seven colours, light, dark or black"),
     ("pagecolour.png", "Page colours", "Normal, Grey, Sepia, Green, Night, Black"),
 ], OUT / "showcase-styles.png")

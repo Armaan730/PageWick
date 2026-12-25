@@ -82,10 +82,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String title(WidgetTester tester) =>
-      (tester.widget<AppBar>(find.byType(AppBar)).title! as Text).data!;
+  /// The folder's name, large above the path.
+  String title(WidgetTester tester) => tester
+      .widget<Text>(
+        find.byWidgetPredicate((w) => w is Text && w.style?.fontSize == 34),
+      )
+      .data!;
 
-  testWidgets('shows the path, then subfolders and PDFs under headings', (
+  testWidgets('shows the path, then subfolders, then PDFs, under headings', (
     tester,
   ) async {
     await open(tester);
@@ -99,8 +103,8 @@ void main() {
 
     double top(String text) => tester.getTopLeft(find.text(text).last).dy;
     expect(top('Folders'), lessThan(top('Bills')));
-    expect(top('Bills'), lessThan(top('PDFs')));
-    expect(top('PDFs'), lessThan(top('a.pdf')));
+    expect(top('Bills'), lessThan(top('2 PDFs')));
+    expect(top('2 PDFs'), lessThan(top('a.pdf')));
     // A subfolder without PDFs is still there, and opens.
     expect(find.text('No PDFs'), findsOneWidget);
     expect(
@@ -194,12 +198,21 @@ void main() {
     final prefs = await open(tester);
     await openDownload(tester);
 
+    // An empty folder has no pin.
+    await tester.tap(find.text('Empty'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Pin Empty'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bills'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Pin Bills'));
     await tester.pumpAndSettle();
     expect(prefs.getStringList('pinnedFolders'), [_bills]);
-    // An empty folder has no pin.
-    expect(find.byTooltip('Pin Empty'), findsNothing);
 
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Pinned'), findsOneWidget);
@@ -303,14 +316,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
     await tester.pumpAndSettle();
 
     expect(source.trashRequests, [
       [b.path],
     ]);
     expect(find.byType(FolderBrowserScreen), findsNothing);
-    expect(find.byType(FolderRow), findsWidgets);
+    expect(find.byType(FoldersTab), findsOneWidget);
   });
 
   testWidgets('an empty folder says so', (tester) async {

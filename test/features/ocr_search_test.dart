@@ -187,17 +187,13 @@ void main() {
                   .overrideWith(() => _RunningJob(document)),
           ],
           child: MaterialApp(
-            theme: buildTheme(AppStyle.blotter, Brightness.light),
+            theme: buildTheme(AppStyle.expressive, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Scaffold(
               body: ReaderSearchBar(
-                searcher: ValueNotifier(null),
                 document: document,
                 onRecogniseText: () => asked.add(1),
                 onQuery: (_) {},
-                onPrevious: () {},
-                onNext: () {},
-                onClose: () {},
               ),
             ),
           ),
@@ -279,7 +275,7 @@ void main() {
               .overrideWith((ref) => Stream.value(0)),
         ],
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(
             body: Column(
@@ -288,13 +284,9 @@ void main() {
                   valueListenable: searching,
                   builder: (context, on, _) => on
                       ? ReaderSearchBar(
-                          searcher: ValueNotifier(null),
                           document: document,
                           onRecogniseText: () {},
                           onQuery: (_) {},
-                          onPrevious: () {},
-                          onNext: () {},
-                          onClose: () {},
                         )
                       : const SizedBox(),
                 ),

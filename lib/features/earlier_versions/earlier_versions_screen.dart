@@ -10,7 +10,6 @@ import '../../app/own_screen.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
@@ -413,14 +412,11 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
                     ],
                   ),
                 ),
-                if (PageWickDecor.of(context).floatingBars)
-                  SettingsGroup(
-                    title: null,
-                    badge: BadgeShape.circle,
-                    children: rows(list),
-                  )
-                else
-                  ...rows(list),
+                SettingsGroup(
+                  title: null,
+                  badge: BadgeShape.circle,
+                  children: rows(list),
+                ),
               ],
             ),
             AsyncError() => Center(child: Text(l10n.errorTitle)),

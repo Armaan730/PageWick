@@ -83,7 +83,6 @@ class _PartsGalleryState extends State<PartsGallery> {
                 JoinedButtons(
                   fill: true,
                   choices: const [
-                    (AppStyle.blotter, 'Desk blotter'),
                     (AppStyle.material, 'Material'),
                     (AppStyle.expressive, 'Expressive'),
                   ],

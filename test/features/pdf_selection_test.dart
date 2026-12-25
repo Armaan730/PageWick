@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/features/library/library_dock.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/tables.dart';
@@ -82,7 +83,7 @@ void main() {
         }),
       ],
     );
-    await tester.tap(find.text('All PDFs'));
+    await tester.tap(find.byTooltip('All PDFs'));
     await tester.pumpAndSettle();
     return source;
   }
@@ -109,7 +110,7 @@ void main() {
       expect(find.text('1 selected'), findsOneWidget);
       expect(stopSelecting, findsOneWidget);
       // The tabs are gone, and so are the stars.
-      expect(find.text('Folders'), findsNothing);
+      expect(find.byType(LibraryDock), findsNothing);
       expect(find.byTooltip('Add to favourites'), findsNothing);
       expect(find.byTooltip('Remove from favourites'), findsNothing);
       expect(find.byIcon(Icons.check), findsOneWidget);
@@ -127,7 +128,7 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     await tap(tester, 'Atlas.pdf');
     expect(stopSelecting, findsNothing);
-    expect(find.text('Folders'), findsOneWidget);
+    expect(find.byType(LibraryDock), findsOneWidget);
     // Not selecting any more: a tap opens the PDF again.
     await tester.tap(find.text('Menu.pdf'));
     await tester.pump();
@@ -207,7 +208,7 @@ void main() {
       // PageWick asks first: Android's own trash request won't take PDFs.
       expect(find.text('Delete 2 PDFs?'), findsOneWidget);
       expect(source.trashRequests, isEmpty);
-      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
       await tester.pumpAndSettle();
 
       expect(source.trashRequests, [
@@ -248,7 +249,7 @@ void main() {
     await hold(tester, 'Menu.pdf');
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.tap(find.widgetWithText(TextButton, 'Delete').last);
     await tester.pumpAndSettle();
     expect(source.trashRequests, hasLength(1));
     expect(find.text("Couldn't move the PDFs to the trash."), findsOneWidget);

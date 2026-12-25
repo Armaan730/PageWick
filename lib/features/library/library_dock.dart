@@ -4,7 +4,19 @@ import '../../app/parts/floating_dock.dart';
 import '../../app/parts/pressed_shape.dart';
 import '../../app/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
-import 'library_tab_bar.dart';
+
+/// One tab of [LibraryDock].
+class LibraryTab {
+  const LibraryTab({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
 
 /// The library's tabs on a floating dock, with [button] (New PDF, or Close
 /// while its menu is open) beside them. The selected tab is a pill with its

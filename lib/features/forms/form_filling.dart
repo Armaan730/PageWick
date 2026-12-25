@@ -304,8 +304,8 @@ class FormFillingState {
   /// The reader's bars make way for filling in's.
   final bool active;
 
-  /// The text field being typed in, by name. Where bars float it can also
-  /// be a list, whose choices then show over the dock.
+  /// The text field being typed in, by name, or the
+  /// list whose choices show over the dock.
   final String? typing;
 
   /// The box tapped to type in it, when the field has several.
@@ -352,7 +352,7 @@ class FormFillingState {
   ];
 
   /// The text fields and lists, in order: previous and next go through
-  /// these where bars float.
+  /// these.
   List<FillableField> get textFieldsAndLists => [
     for (final field in fields)
       if (field.isText || field.isChoice) field,

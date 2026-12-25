@@ -30,15 +30,7 @@ class BrowseForPdf extends PdfsToAdd {}
 /// Combine → Add PDFs: every PDF on the phone, in All PDFs' order, to
 /// search and tick. Null when the user leaves it.
 Future<PdfsToAdd?> askPdfsToAdd(BuildContext context) =>
-    PageWickDecor.of(context).floatingBars
-    ? showFloatingSheet<PdfsToAdd>(context, builder: (_) => const _AddPdfs())
-    : showModalBottomSheet<PdfsToAdd>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (_) => const _AddPdfs(),
-      );
+    showFloatingSheet<PdfsToAdd>(context, builder: (_) => const _AddPdfs());
 
 class _AddPdfs extends ConsumerStatefulWidget {
   const _AddPdfs();
@@ -68,23 +60,16 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     const sides = EdgeInsets.symmetric(horizontal: Tokens.space6);
-    final floating = PageWickDecor.of(context).floatingBars;
     final header = Material(
       color:
           theme.bottomSheetTheme.backgroundColor ??
           theme.colorScheme.surfaceContainerLow,
       child: Padding(
-        padding: sides.copyWith(
-          top: floating ? Tokens.space4 : 0,
-          bottom: Tokens.space2,
-        ),
+        padding: sides.copyWith(top: Tokens.space4, bottom: Tokens.space2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (floating)
-              SheetTitle(l10n.combineAddPdfs)
-            else
-              Text(l10n.combineAddPdfs, style: theme.textTheme.titleLarge),
+            SheetTitle(l10n.combineAddPdfs),
             const SizedBox(height: Tokens.space3),
             PdfSearchField(
               controller: _search,
@@ -96,77 +81,70 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
     );
     // Sideways there isn't room to keep the search field in view.
     final tall = MediaQuery.sizeOf(context).height >= 600;
-    return Padding(
-      // A floating sheet is above the keyboard already.
-      padding: EdgeInsets.only(
-        bottom: floating ? 0 : MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      // One height, so it doesn't jump while searching.
-      child: FractionallySizedBox(
-        heightFactor: 0.94,
-        child: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  if (tall)
-                    PinnedHeaderSliver(child: header)
-                  else
-                    SliverToBoxAdapter(child: header),
-                  _list(l10n),
-                ],
-              ),
+    // One height, so it doesn't jump while searching.
+    return FractionallySizedBox(
+      heightFactor: 0.94,
+      child: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                if (tall)
+                  PinnedHeaderSliver(child: header)
+                else
+                  SliverToBoxAdapter(child: header),
+                _list(l10n),
+              ],
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Tokens.space4,
-                  Tokens.space2,
-                  Tokens.space6,
-                  Tokens.space3,
-                ),
-                // As wide as the sheet, so the two sit at its edges.
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: Tokens.space2,
-                    children: [
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(64, 48),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Tokens.space2,
-                          ),
-                        ),
-                        onPressed: () =>
-                            Navigator.of(context).pop(BrowseForPdf()),
-                        icon: const Icon(Icons.folder_open),
-                        label: Text(l10n.combineBrowse),
-                      ),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(64, 48),
-                        ),
-                        onPressed: _ticked.isEmpty
-                            ? null
-                            : () =>
-                                  Navigator.of(context).pop(AddPaths(_ticked)),
-                        child: Text(
-                          _ticked.isEmpty
-                              ? l10n.combineAddNone
-                              : l10n.combineAddCount(_ticked.length),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Tokens.space4,
+                Tokens.space2,
+                Tokens.space6,
+                Tokens.space3,
+              ),
+              // As wide as the sheet, so the two sit at its edges.
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: Tokens.space2,
+                  children: [
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Tokens.space2,
                         ),
                       ),
-                    ],
-                  ),
+                      onPressed: () =>
+                          Navigator.of(context).pop(BrowseForPdf()),
+                      icon: const Icon(Icons.folder_open),
+                      label: Text(l10n.combineBrowse),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                      ),
+                      onPressed: _ticked.isEmpty
+                          ? null
+                          : () => Navigator.of(context).pop(AddPaths(_ticked)),
+                      child: Text(
+                        _ticked.isEmpty
+                            ? l10n.combineAddNone
+                            : l10n.combineAddCount(_ticked.length),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

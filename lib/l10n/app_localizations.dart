@@ -460,12 +460,6 @@ abstract class AppLocalizations {
   /// **'Keep the screen on'**
   String get keepScreenOnLabel;
 
-  /// No description provided for @contentsTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Contents and bookmarks'**
-  String get contentsTooltip;
-
   /// No description provided for @contentsTitle.
   ///
   /// In en, this message translates to:
@@ -580,12 +574,6 @@ abstract class AppLocalizations {
   /// **'Page {page} of {count}'**
   String recentProgress(int page, int count);
 
-  /// No description provided for @pagesTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Pages'**
-  String get pagesTooltip;
-
   /// No description provided for @pagesTitle.
   ///
   /// In en, this message translates to:
@@ -615,12 +603,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t share this file.'**
   String get shareFailed;
-
-  /// No description provided for @savePageImage.
-  ///
-  /// In en, this message translates to:
-  /// **'Save page as image'**
-  String get savePageImage;
 
   /// No description provided for @pageImageSaved.
   ///
@@ -766,30 +748,6 @@ abstract class AppLocalizations {
   /// **'Close search'**
   String get searchClose;
 
-  /// No description provided for @searchPrevious.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous match'**
-  String get searchPrevious;
-
-  /// No description provided for @searchNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next match'**
-  String get searchNext;
-
-  /// No description provided for @searchCounter.
-  ///
-  /// In en, this message translates to:
-  /// **'{current} / {total}'**
-  String searchCounter(int current, int total);
-
-  /// No description provided for @searchCounterMore.
-  ///
-  /// In en, this message translates to:
-  /// **'{current} / {total}+'**
-  String searchCounterMore(int current, int total);
-
   /// Matches found while none is picked yet; Previous and Next start from the page being read.
   ///
   /// In en, this message translates to:
@@ -850,12 +808,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save that. Try again.'**
   String get markFailed;
 
-  /// No description provided for @noteAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add note'**
-  String get noteAdd;
-
   /// No description provided for @notePlaceHint.
   ///
   /// In en, this message translates to:
@@ -903,12 +855,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draw'**
   String get drawStart;
-
-  /// No description provided for @drawDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done drawing'**
-  String get drawDone;
 
   /// No description provided for @drawCancel.
   ///
@@ -1089,18 +1035,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write a comment'**
   String get commentHint;
-
-  /// No description provided for @commentAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add comment'**
-  String get commentAdd;
-
-  /// No description provided for @commentEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit comment'**
-  String get commentEdit;
 
   /// No description provided for @annotationDeleted.
   ///
@@ -1942,12 +1876,6 @@ abstract class AppLocalizations {
   /// **'Style'**
   String get styleLabel;
 
-  /// No description provided for @styleBlotter.
-  ///
-  /// In en, this message translates to:
-  /// **'Desk blotter'**
-  String get styleBlotter;
-
   /// No description provided for @styleMaterial.
   ///
   /// In en, this message translates to:
@@ -1960,47 +1888,53 @@ abstract class AppLocalizations {
   /// **'Expressive'**
   String get styleExpressive;
 
-  /// No description provided for @leatherLabel.
+  /// The chosen style and its colour in Settings: Expressive, green.
   ///
   /// In en, this message translates to:
-  /// **'Leather'**
-  String get leatherLabel;
+  /// **'{style}, {colour}'**
+  String styleWithColour(String style, String colour);
 
-  /// No description provided for @leatherGreen.
+  /// No description provided for @expressiveGreen.
   ///
   /// In en, this message translates to:
-  /// **'Green and brass'**
-  String get leatherGreen;
+  /// **'Green'**
+  String get expressiveGreen;
 
-  /// No description provided for @leatherOxblood.
+  /// No description provided for @expressiveOxblood.
   ///
   /// In en, this message translates to:
-  /// **'Oxblood and brass'**
-  String get leatherOxblood;
+  /// **'Oxblood'**
+  String get expressiveOxblood;
 
-  /// No description provided for @leatherNavy.
+  /// No description provided for @expressiveNavy.
   ///
   /// In en, this message translates to:
-  /// **'Navy and silver'**
-  String get leatherNavy;
+  /// **'Navy'**
+  String get expressiveNavy;
 
-  /// No description provided for @leatherWalnut.
+  /// No description provided for @expressiveWalnut.
   ///
   /// In en, this message translates to:
-  /// **'Walnut and copper'**
-  String get leatherWalnut;
+  /// **'Walnut'**
+  String get expressiveWalnut;
 
-  /// No description provided for @leatherBlack.
+  /// No description provided for @expressiveTeal.
   ///
   /// In en, this message translates to:
-  /// **'Black and pewter'**
-  String get leatherBlack;
+  /// **'Teal'**
+  String get expressiveTeal;
 
-  /// No description provided for @leatherNamed.
+  /// No description provided for @expressiveDusk.
   ///
   /// In en, this message translates to:
-  /// **'Leather: {name}'**
-  String leatherNamed(String name);
+  /// **'Dusk'**
+  String get expressiveDusk;
+
+  /// No description provided for @expressiveBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get expressiveBlack;
 
   /// No description provided for @materialColourLabel.
   ///
@@ -2458,12 +2392,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 page} other{{count} pages}}'**
   String newPdfPageCount(int count);
 
-  /// No description provided for @newPdfCreate.
-  ///
-  /// In en, this message translates to:
-  /// **'Create PDF'**
-  String get newPdfCreate;
-
   /// No description provided for @newPdfProgress.
   ///
   /// In en, this message translates to:
@@ -2710,12 +2638,6 @@ abstract class AppLocalizations {
   /// **'There isn\'t enough free space to save. Free up some space and try again.'**
   String get saveFailedNoSpace;
 
-  /// No description provided for @extractMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'Extract or split pages'**
-  String get extractMenu;
-
   /// No description provided for @extractTitle.
   ///
   /// In en, this message translates to:
@@ -2727,12 +2649,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Extract pages'**
   String get extractModeExtract;
-
-  /// No description provided for @extractModeSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Split'**
-  String get extractModeSplit;
 
   /// No description provided for @extractPagesLabel.
   ///
@@ -2817,12 +2733,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved {count} PDFs in Documents/PageWick'**
   String extractSavedMany(int count);
-
-  /// No description provided for @combineMenu.
-  ///
-  /// In en, this message translates to:
-  /// **'Combine with other PDFs'**
-  String get combineMenu;
 
   /// No description provided for @newPdfCombine.
   ///
@@ -3166,12 +3076,6 @@ abstract class AppLocalizations {
   /// **'Search works once the first page is recognised.'**
   String get searchWaitForText;
 
-  /// Reader ⋮ menu, for a scanned PDF whose text has been recognised: saves a new PDF in Documents/PageWick with the recognised text written in as invisible text, so other apps can search and copy it.
-  ///
-  /// In en, this message translates to:
-  /// **'Save a searchable copy'**
-  String get searchableCopyMenu;
-
   /// Shown while the searchable copy is being written.
   ///
   /// In en, this message translates to:
@@ -3220,47 +3124,17 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get homeTools;
 
-  /// Line under PageWick on Home before the first PDF is opened.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to your PDF library'**
-  String get homeWelcome;
-
-  /// Line under PageWick on Home: how many PDFs All PDFs lists.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 PDF on this phone} other{{count} PDFs on this phone}}'**
-  String homePdfCount(int count);
-
   /// Label on the first Recent card, for the last PDF read.
   ///
   /// In en, this message translates to:
   /// **'Continue reading'**
   String get homeContinueReading;
 
-  /// Large page number on the Continue reading card.
-  ///
-  /// In en, this message translates to:
-  /// **'Page {page}'**
-  String homePage(int page);
-
-  /// Under the page number on the Continue reading card.
-  ///
-  /// In en, this message translates to:
-  /// **'of {count}'**
-  String homePageOf(int count);
-
   /// What TalkBack reads for the Continue reading card.
   ///
   /// In en, this message translates to:
   /// **'Continue reading {name}, page {page} of {count}'**
   String homeContinueLabel(String name, int page, int count);
-
-  /// Tool on Home: choose photos to make a new PDF.
-  ///
-  /// In en, this message translates to:
-  /// **'Photos to PDF'**
-  String get toolPhotosToPdf;
 
   /// Tool on Home: extract or split pages of a PDF.
   ///
@@ -3285,18 +3159,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No scanned PDFs yet. Recognise text reads PDFs made from photos or scans.'**
   String get pickNoScanned;
-
-  /// Arrow beside Favourites on Home: folds the block down to its heading.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide favourites'**
-  String get homeHideFavourites;
-
-  /// Arrow beside Favourites on Home, when folded: shows its cards again.
-  ///
-  /// In en, this message translates to:
-  /// **'Show favourites'**
-  String get homeShowFavourites;
 
   /// Under a folder's name on Folders: how many PDFs it holds, counting its subfolders, and when the newest was last changed.
   ///
@@ -3490,24 +3352,6 @@ abstract class AppLocalizations {
   /// **'Tap pages, or type their numbers. Hold a page to take every page up to it.'**
   String get extractTapHint;
 
-  /// No description provided for @extractNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'No pages chosen'**
-  String get extractNothing;
-
-  /// No description provided for @extractNothingDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The PDF itself stays as it is'**
-  String get extractNothingDetail;
-
-  /// No description provided for @splitNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'No ranges yet'**
-  String get splitNothing;
-
   /// No description provided for @splitRangesHint.
   ///
   /// In en, this message translates to:
@@ -3579,24 +3423,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add PDFs'**
   String get combineAddPdfs;
-
-  /// No description provided for @combineNothing.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to combine yet'**
-  String get combineNothing;
-
-  /// No description provided for @combineOneMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Add one more PDF'**
-  String get combineOneMore;
-
-  /// No description provided for @combineStay.
-  ///
-  /// In en, this message translates to:
-  /// **'The PDFs themselves stay as they are'**
-  String get combineStay;
 
   /// No description provided for @combineLocked.
   ///
@@ -3850,41 +3676,11 @@ abstract class AppLocalizations {
   /// **'In PageWick, on this phone only.'**
   String get signKeepDetail;
 
-  /// No description provided for @signKept.
-  ///
-  /// In en, this message translates to:
-  /// **'Kept for next time'**
-  String get signKept;
-
   /// Short name for signKeep, on a floating bar.
   ///
   /// In en, this message translates to:
   /// **'Keep'**
   String get signKeepShort;
-
-  /// No description provided for @signNothingDrawn.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing drawn yet'**
-  String get signNothingDrawn;
-
-  /// No description provided for @signSignatureReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Signature ready'**
-  String get signSignatureReady;
-
-  /// No description provided for @signInitialsReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Initials ready'**
-  String get signInitialsReady;
-
-  /// No description provided for @signNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next, tap where it goes'**
-  String get signNext;
 
   /// No description provided for @signUse.
   ///
@@ -3904,47 +3700,11 @@ abstract class AppLocalizations {
   /// **'Tap where it goes'**
   String get signTapTitle;
 
-  /// No description provided for @signTapDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'You can move it after'**
-  String get signTapDetail;
-
-  /// No description provided for @signBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Back'**
-  String get signBack;
-
-  /// No description provided for @signMoveHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag to move it'**
-  String get signMoveHint;
-
-  /// No description provided for @signResizeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pull the corner to resize'**
-  String get signResizeHint;
-
   /// No description provided for @signAdded.
   ///
   /// In en, this message translates to:
   /// **'{count} added'**
   String signAdded(int count);
-
-  /// No description provided for @signTapOneHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one to change it'**
-  String get signTapOneHint;
-
-  /// No description provided for @signAddMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Add more'**
-  String get signAddMore;
 
   /// No description provided for @signSave.
   ///
@@ -4126,12 +3886,6 @@ abstract class AppLocalizations {
   /// **'Not now'**
   String get formCardNotNow;
 
-  /// No description provided for @formTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill in'**
-  String get formTitle;
-
   /// No description provided for @formStop.
   ///
   /// In en, this message translates to:
@@ -4209,12 +3963,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get formDone;
-
-  /// No description provided for @formChoicesNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The choices come from the form.'**
-  String get formChoicesNote;
 
   /// No description provided for @formSignTitle.
   ///

@@ -8,7 +8,6 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
-import '../tools/tool_bar.dart';
 import 'signature.dart';
 import 'signature_pad.dart';
 
@@ -102,7 +101,6 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
       hint: signing ? l10n.signPadSignature : l10n.signPadInitials,
       onStroke: (stroke) => setState(() => _strokes = [..._strokes, stroke]),
     );
-    final floating = PageWickDecor.of(context).floatingBars;
     final close = CloseButton(
       onPressed: () => Navigator.of(context).maybePop(),
     );
@@ -115,28 +113,12 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
         if (!didPop) _leave();
       },
       child: Scaffold(
-        appBar: floating
-            ? largeAppBar(
-                context,
-                leading: close,
-                title: FittedBox(fit: BoxFit.scaleDown, child: title),
-                actions: [
-                  if (sideways) SizedBox(width: 240, child: _kinds(l10n)),
-                ],
-              )
-            : AppBar(
-                leading: close,
-                title: title,
-                actions: [
-                  if (sideways)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: Tokens.space4,
-                      ),
-                      child: _kinds(l10n),
-                    ),
-                ],
-              ),
+        appBar: largeAppBar(
+          context,
+          leading: close,
+          title: FittedBox(fit: BoxFit.scaleDown, child: title),
+          actions: [if (sideways) SizedBox(width: 240, child: _kinds(l10n))],
+        ),
         body: SafeArea(
           bottom: false,
           child: sideways
@@ -151,31 +133,12 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
                 )
               : _upright(l10n, pad),
         ),
-        bottomNavigationBar: floating
-            ? _dock(l10n, sideways: sideways)
-            : ToolBar(
-                leading: sideways ? _tools(l10n, onBar: true) : null,
-                leadingWidth: _toolsWidth,
-                title: _blank
-                    ? l10n.signNothingDrawn
-                    : signing
-                    ? l10n.signSignatureReady
-                    : l10n.signInitialsReady,
-                // Sideways there's no room for the switch, so say how it's
-                // set.
-                detail: sideways && _keep ? l10n.signKept : l10n.signNext,
-                actions: [
-                  ToolBarButton(
-                    label: l10n.signUse,
-                    onPressed: _blank ? null : _use,
-                  ),
-                ],
-              ),
+        bottomNavigationBar: _dock(l10n, sideways: sideways),
       ),
     );
   }
 
-  /// Undo and Clear with *Use it* beside them, where bars float. Sideways
+  /// Undo and Clear with *Use it* beside them. Sideways
   /// the pen's choices and the switch are on it too.
   Widget _dock(AppLocalizations l10n, {required bool sideways}) => FloatingDock(
     label: l10n.drawToolsLabel,
@@ -217,7 +180,6 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
   Widget _upright(AppLocalizations l10n, Widget pad) {
     final theme = Theme.of(context);
     final quiet = theme.colorScheme.onSurfaceVariant;
-    final floating = PageWickDecor.of(context).floatingBars;
     return SingleChildScrollView(
       padding: readableInsets(
         context,
@@ -236,22 +198,19 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
             ),
           ),
           const SizedBox(height: Tokens.space2),
-          if (floating)
-            Center(
-              child: Material(
-                color: theme.colorScheme.surfaceContainer,
-                shape: const StadiumBorder(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: _inksAndPens(l10n, onBar: false),
-                  ),
+          Center(
+            child: Material(
+              color: theme.colorScheme.surfaceContainer,
+              shape: const StadiumBorder(),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: _inksAndPens(l10n, onBar: false),
                 ),
               ),
-            )
-          else
-            _tools(l10n, onBar: false),
+            ),
+          ),
           const SizedBox(height: Tokens.space2),
           Row(
             children: [
@@ -266,16 +225,11 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
             ],
           ),
           const SizedBox(height: Tokens.space4),
-          if (floating)
-            GroupedRow(
-              index: 0,
-              count: 1,
-              child: _keepSwitch(l10n, Tokens.space4),
-            )
-          else ...[
-            const Divider(height: 1),
-            _keepSwitch(l10n, 0),
-          ],
+          GroupedRow(
+            index: 0,
+            count: 1,
+            child: _keepSwitch(l10n, Tokens.space4),
+          ),
           const SizedBox(height: Tokens.space2),
         ],
       ),
@@ -296,49 +250,12 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
       (SignatureKind.signature, l10n.signSignature),
       (SignatureKind.initials, l10n.signInitials),
     ];
-    if (PageWickDecor.of(context).floatingBars) {
-      return JoinedButtons(
-        fill: true,
-        choices: kinds,
-        chosen: _kind,
-        onChosen: choose,
-      );
-    }
-    return SegmentedButton<SignatureKind>(
-      showSelectedIcon: false,
-      segments: [
-        for (final (kind, name) in kinds)
-          ButtonSegment(value: kind, label: Text(name)),
-      ],
-      selected: {_kind},
-      onSelectionChanged: (kind) => choose(kind.single),
-    );
-  }
 
-  /// Seven buttons and the gap between the inks and the pens.
-  static const _toolsWidth = 7 * 48.0 + Tokens.space2;
-
-  /// Ink, pen width, Undo and Clear.
-  Widget _tools(AppLocalizations l10n, {required bool onBar}) {
-    final scheme = Theme.of(context).colorScheme;
-    final plain = onBar ? PageWickDecor.of(context).onBar : scheme.onSurface;
-    Widget button(IconData icon, String name, VoidCallback onPressed) =>
-        IconButton(
-          icon: Icon(icon),
-          tooltip: name,
-          style: IconButton.styleFrom(
-            foregroundColor: onBar ? plain : scheme.primary,
-            disabledForegroundColor: plain.withValues(alpha: 0.38),
-          ),
-          onPressed: _blank ? null : onPressed,
-        );
-    return Row(
-      children: [
-        ..._inksAndPens(l10n, onBar: onBar),
-        if (!onBar) const Spacer(),
-        button(Icons.undo, l10n.undo, _undo),
-        button(Icons.delete_outline, l10n.signClear, _clear),
-      ],
+    return JoinedButtons(
+      fill: true,
+      choices: kinds,
+      chosen: _kind,
+      onChosen: choose,
     );
   }
 
@@ -391,9 +308,7 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: i == _pen ? chosen : null,
-              borderRadius: BorderRadius.circular(
-                decor.floatingBars ? 18 : Tokens.space2,
-              ),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Container(
               width: 20,

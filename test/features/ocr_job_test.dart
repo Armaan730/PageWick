@@ -418,7 +418,7 @@ void main() {
       ProviderScope(
         overrides: [ocrJobProvider(document).overrideWith(() => job)],
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(body: OcrProgressCard(document: document)),
         ),

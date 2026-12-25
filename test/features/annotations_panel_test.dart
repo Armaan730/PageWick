@@ -170,7 +170,7 @@ void main() {
     pump(
       WidgetTester tester,
       List<Annotation> rows, {
-      AppStyle style = AppStyle.blotter,
+      AppStyle style = AppStyle.expressive,
       Brightness brightness = Brightness.light,
     }) async {
       final selected = <AnnotationEntry>[];

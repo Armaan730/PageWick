@@ -22,113 +22,68 @@ import 'folder_view.dart' show pickPdf;
 import 'recent_list.dart';
 import 'storage_access.dart';
 
-/// Home's tools, each a rounded square with its name under it: making a new
-/// PDF on the first row, working on one on the second. Everything is shown;
-/// nothing slides. Where bars float, making a PDF is New PDF's menu instead,
-/// and the shapes tell apart writing on a PDF, changing its pages, and
-/// sending it on.
+/// Home's tools, each an icon on a shape with its name under it. The shapes
+/// tell apart writing on a PDF, changing its pages, and sending it on.
+/// Everything is shown; nothing slides. Making a PDF is in New PDF's menu.
 class ToolsPanel extends ConsumerWidget {
   const ToolsPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Only with Google Play services (PLAN.md, rule 10); the others move up.
-    final canScan = ref.watch(scannerAvailableProvider).value ?? false;
     void open(ReaderStart start) => _onChosenPdf(context, ref, start);
     void combine() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const CombineScreen()));
-    final floating = PageWickDecor.of(context).floatingBars;
-    final tools = floating
-        ? [
-            ToolTile(
-              Icons.gesture,
-              l10n.signMenu,
-              () => open(ReaderStart.sign),
-              BadgeShape.cookie,
-            ),
-            ToolTile(
-              Icons.edit_note,
-              l10n.formMenu,
-              () => open(ReaderStart.fillIn),
-              BadgeShape.cookie,
-            ),
-            ToolTile(
-              Icons.text_snippet_outlined,
-              l10n.ocrMenu,
-              () => open(ReaderStart.recogniseText),
-              BadgeShape.cookie,
-            ),
-            ToolTile(
-              Icons.dashboard_customize_outlined,
-              l10n.organiseMenu,
-              () => open(ReaderStart.organise),
-              BadgeShape.clover,
-            ),
-            ToolTile(
-              Icons.call_split,
-              l10n.toolExtract,
-              () => open(ReaderStart.extract),
-              BadgeShape.clover,
-            ),
-            ToolTile(
-              Icons.library_add_outlined,
-              l10n.newPdfCombine,
-              combine,
-              BadgeShape.clover,
-            ),
-            ToolTile(
-              Icons.print_outlined,
-              l10n.printDocument,
-              () => open(ReaderStart.print),
-              BadgeShape.circle,
-            ),
-            ToolTile(
-              Icons.share_outlined,
-              l10n.sharePdf,
-              () => _share(context, ref),
-              BadgeShape.circle,
-            ),
-          ]
-        : [
-            if (canScan)
-              ToolTile(
-                Icons.document_scanner_outlined,
-                l10n.newPdfScan,
-                () => startPhotosToPdf(context, ref, scan: true),
-              ),
-            ToolTile(
-              Icons.photo_library_outlined,
-              l10n.toolPhotosToPdf,
-              () => startPhotosToPdf(context, ref),
-            ),
-            ToolTile(Icons.library_add_outlined, l10n.newPdfCombine, combine),
-            ToolTile(
-              Icons.call_split,
-              l10n.toolExtract,
-              () => open(ReaderStart.extract),
-            ),
-            ToolTile(
-              Icons.dashboard_customize_outlined,
-              l10n.organiseMenu,
-              () => open(ReaderStart.organise),
-            ),
-            ToolTile(
-              Icons.text_snippet_outlined,
-              l10n.ocrMenu,
-              () => open(ReaderStart.recogniseText),
-            ),
-            ToolTile(
-              Icons.print_outlined,
-              l10n.printDocument,
-              () => open(ReaderStart.print),
-            ),
-            ToolTile(
-              Icons.share_outlined,
-              l10n.sharePdf,
-              () => _share(context, ref),
-            ),
-          ];
+    final tools = [
+      ToolTile(
+        Icons.gesture,
+        l10n.signMenu,
+        () => open(ReaderStart.sign),
+        BadgeShape.cookie,
+      ),
+      ToolTile(
+        Icons.edit_note,
+        l10n.formMenu,
+        () => open(ReaderStart.fillIn),
+        BadgeShape.cookie,
+      ),
+      ToolTile(
+        Icons.text_snippet_outlined,
+        l10n.ocrMenu,
+        () => open(ReaderStart.recogniseText),
+        BadgeShape.cookie,
+      ),
+      ToolTile(
+        Icons.dashboard_customize_outlined,
+        l10n.organiseMenu,
+        () => open(ReaderStart.organise),
+        BadgeShape.clover,
+      ),
+      ToolTile(
+        Icons.call_split,
+        l10n.toolExtract,
+        () => open(ReaderStart.extract),
+        BadgeShape.clover,
+      ),
+      ToolTile(
+        Icons.library_add_outlined,
+        l10n.newPdfCombine,
+        combine,
+        BadgeShape.clover,
+      ),
+      ToolTile(
+        Icons.print_outlined,
+        l10n.printDocument,
+        () => open(ReaderStart.print),
+        BadgeShape.circle,
+      ),
+      ToolTile(
+        Icons.share_outlined,
+        l10n.sharePdf,
+        () => _share(context, ref),
+        BadgeShape.circle,
+      ),
+    ];
     return Padding(
       padding: readableInsets(
         context,

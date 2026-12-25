@@ -5,14 +5,14 @@ import 'shape_badge.dart';
 
 /// A command with a picture: an icon on a shape, and its name under it.
 class ToolTile {
-  const ToolTile(this.icon, this.label, this.onTap, [this.shape]);
+  const ToolTile(this.icon, this.label, this.onTap, this.shape);
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  /// Behind the icon; a rounded square when null.
-  final BadgeShape? shape;
+  /// Behind the icon.
+  final BadgeShape shape;
 }
 
 /// Tools in rows, [perRow] to a row, or two from 150% text. Everything is
@@ -63,15 +63,13 @@ class _ToolButton extends StatelessWidget {
 
   final ToolTile tool;
 
-  static const _square = 56.0;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return InkWell(
       onTap: tool.onTap,
-      borderRadius: BorderRadius.circular(Tokens.blotterRadiusLarge),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Tokens.space1,
@@ -79,20 +77,7 @@ class _ToolButton extends StatelessWidget {
         ),
         child: Column(
           children: [
-            if (tool.shape case final shape?)
-              ShapeBadge(icon: tool.icon, shape: shape, size: _square)
-            else
-              Ink(
-                width: _square,
-                height: _square,
-                decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(
-                    Tokens.blotterRadiusLarge,
-                  ),
-                ),
-                child: Icon(tool.icon, color: scheme.onSecondaryContainer),
-              ),
+            ShapeBadge(icon: tool.icon, shape: tool.shape, size: 56),
             const SizedBox(height: Tokens.space2),
             Text(
               tool.label,

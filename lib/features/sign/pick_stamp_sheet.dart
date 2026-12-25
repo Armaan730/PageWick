@@ -7,7 +7,6 @@ import '../../app/theme/tokens.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
-import '../tools/dashed_page.dart';
 import '../tools/tool_sheets.dart';
 import 'signature.dart';
 import 'signature_store.dart';
@@ -227,9 +226,7 @@ class _Cell extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onHold,
-        borderRadius: BorderRadius.circular(
-          PageWickDecor.of(context).floatingBars ? 18 : Tokens.space1,
-        ),
+        borderRadius: BorderRadius.circular(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -255,9 +252,7 @@ class _Paper extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: decor.thumbnailBorder),
-        borderRadius: BorderRadius.circular(
-          decor.floatingBars ? 18 : decor.thumbnailRadius,
-        ),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -278,7 +273,6 @@ class _NewDrawing extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final plus = Center(child: Icon(Icons.add, color: scheme.primary));
-    if (!PageWickDecor.of(context).floatingBars) return DashedPage(child: plus);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,

@@ -15,7 +15,7 @@ void main() {
     ValueChanged<int>? onLetter,
   }) => tester.pumpWidget(
     MaterialApp(
-      theme: buildTheme(AppStyle.blotter, Brightness.light),
+      theme: buildTheme(AppStyle.expressive, Brightness.light),
       home: Align(
         alignment: Alignment.topLeft,
         child: SizedBox(

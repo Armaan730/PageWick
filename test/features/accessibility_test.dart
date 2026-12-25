@@ -15,7 +15,6 @@ import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/forms/form_bars.dart';
 import 'package:pagewick/features/forms/form_filling.dart';
-import 'package:pagewick/features/forms/form_sheets.dart';
 import 'package:pagewick/features/forms/type_on_page_bar.dart';
 import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
@@ -503,28 +502,6 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
       ..setTool(TypeTool.tick);
     await tester.pumpAndSettle();
   },
-  // The reader's top bar while drawing or changing a mark.
-  for (final (title, close) in [
-    ('Draw', 'Cancel drawing'),
-    ('Edit annotation', 'Cancel changes'),
-  ])
-    'the bar with "$close"': (tester) async {
-      _push(
-        tester,
-        Scaffold(
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(kToolbarHeight),
-            child: SigningTopBar(
-              displayName: 'A field guide to the birds of the seaboard.pdf',
-              title: title,
-              closeTooltip: close,
-              onClose: () {},
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-    },
   // The reader's bars while filling in a form.
   'filling in, the card': (tester) async {
     _pushForm(tester);
@@ -534,6 +511,12 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     _pushForm(tester)
       ..start()
       ..choose('moving', 1);
+    await tester.pumpAndSettle();
+  },
+  'filling in, a list': (tester) async {
+    _pushForm(tester)
+      ..start()
+      ..type('moving');
     await tester.pumpAndSettle();
   },
   'filling in, typing': (tester) async {
@@ -589,10 +572,10 @@ SigningController _pushTyping(WidgetTester tester) {
     tester,
     Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
+        preferredSize: const Size.fromHeight(FloatingTopBar.height),
         child: SigningTopBar(
-          displayName: 'Cookbook.pdf',
-          title: 'Fill in',
+          document: _opened,
+          title: 'Fill in form',
           closeTooltip: 'Stop filling in',
           onClose: () {},
         ),
@@ -616,9 +599,11 @@ SigningController _pushSigning(WidgetTester tester) {
     tester,
     Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
+        preferredSize: const Size.fromHeight(FloatingTopBar.height),
         child: SigningTopBar(
-          displayName: 'A field guide to the birds of the seaboard.pdf',
+          document: _opened,
+          title: 'Sign',
+          closeTooltip: 'Stop signing',
           onClose: () {},
         ),
       ),
@@ -752,14 +737,6 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onSaveAnnotated: () {},
         onSaveSearchable: () {},
       ),
-    );
-    await tester.pumpAndSettle();
-  },
-  'a form field\'s choices': (tester) async {
-    showFieldChoices(
-      _context(tester),
-      field: fillableFields(_form).last,
-      chosen: 1,
     );
     await tester.pumpAndSettle();
   },
@@ -903,7 +880,7 @@ Future<void> _start(
   WidgetTester tester, {
   required Screen screen,
   required double textScale,
-  String style = 'blotter',
+  String style = 'expressive',
   String theme = 'light',
   bool onboarding = false,
 }) async {
@@ -998,8 +975,7 @@ Future<void> _throughList(
 /// Flutter's contrast check reads the screen 4 px around each text and
 /// ignores the list's clipping, so a line half under the top bar is weighed
 /// against the bar's colour, and passes or fails by a pixel or two of
-/// scrolling (it failed only on the CI runner when the blotter bars turned
-/// paper). On a real screen the hidden half isn't there to read. A dock
+/// scrolling. On a real screen the hidden half isn't there to read. A dock
 /// floating over the list ends it, in the same way.
 Future<void> _clearEdges(WidgetTester tester, Finder list) async {
   final position = tester.state<ScrollableState>(list).position;
@@ -1059,7 +1035,7 @@ void main() {
         scrolls ? _throughList(tester, body) : body();
 
     group(name, () {
-      for (final style in ['blotter', 'material', 'expressive']) {
+      for (final style in ['expressive', 'material']) {
         for (final theme in ['light', 'dark', 'black']) {
           testWidgets('$style $theme: labels, 48 dp targets, contrast', (
             tester,
@@ -1089,16 +1065,10 @@ void main() {
         }
       }
 
-      for (final (style, screen) in [
-        for (final screen in [phone, phoneLandscape, tablet, tabletLandscape])
-          ('blotter', screen),
-        // The layout with floating bars.
-        for (final screen in [phone, phoneLandscape]) ('expressive', screen),
-      ]) {
-        testWidgets('$style: fits at 200% text on a ${screen.name}', (
-          tester,
-        ) async {
-          await _start(tester, screen: screen, textScale: 2, style: style);
+      // Both styles have the same layout.
+      for (final screen in [phone, phoneLandscape, tablet, tabletLandscape]) {
+        testWidgets('fits at 200% text on a ${screen.name}', (tester) async {
+          await _start(tester, screen: screen, textScale: 2);
           await open(tester);
           await check(tester, () async {
             expect(tester.takeException(), isNull);

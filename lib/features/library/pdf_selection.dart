@@ -6,14 +6,12 @@ import '../../app/action_message.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
-import '../../app/theme/app_theme.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../reader/page_export.dart' show sharePdfs;
 import '../tools/floating_tool.dart';
-import '../tools/tool_bar.dart';
 import 'all_pdfs.dart' show allPdfsProvider;
 import 'folder_listing.dart' show folderContentsProvider;
 import 'folder_view.dart' show formatBytes;
@@ -65,38 +63,21 @@ void tapPdf(WidgetRef ref, PdfFileInfo pdf, {required VoidCallback open}) {
 void holdPdf(WidgetRef ref, PdfFileInfo pdf) =>
     ref.read(pdfSelectionProvider.notifier).toggle(pdf);
 
-/// Covers a selected PDF's first page: `primary`, with a check. Where bars
-/// float, only the check on its shape, as the row or card changes colour.
+/// On a selected PDF's first page: a check. The row or card changes colour.
 class SelectedCover extends StatelessWidget {
-  const SelectedCover({super.key, required this.radius});
-
-  final double radius;
+  const SelectedCover({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (PageWickDecor.of(context).floatingBars) {
-      return const Center(
-        child: ShapeBadge(
-          icon: Icons.check,
-          shape: BadgeShape.bright,
-          size: 32,
-        ),
-      );
-    }
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      child: Center(child: Icon(Icons.check, color: scheme.onPrimary)),
+    return const Center(
+      child: ShapeBadge(icon: Icons.check, shape: BadgeShape.bright, size: 32),
     );
   }
 }
 
-/// The top of the screen while selecting, where bars float: Stop selecting,
-/// how many PDFs are selected and how big they are, and Select all, which
-/// picks what [all] gives.
+/// The top of the screen while selecting: Stop selecting, how many PDFs are
+/// selected and how big they are, and Select all, which picks what [all]
+/// gives.
 AppBar selectionAppBar(
   BuildContext context,
   WidgetRef ref, {
@@ -144,7 +125,7 @@ AppBar selectionAppBar(
   );
 }
 
-/// Takes the tab bar's place while selecting (All PDFs, Folders, inside a
+/// Takes the dock's place while selecting (All PDFs, Folders, inside a
 /// folder): Stop selecting, how many are selected, then Combine, Share,
 /// Move and Delete.
 class SelectionBar extends ConsumerWidget {
@@ -158,7 +139,6 @@ class SelectionBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(pdfSelectionProvider);
-    final selection = ref.read(pdfSelectionProvider.notifier);
     final actions = [
       BarAction(
         icon: Icons.library_add_outlined,
@@ -185,16 +165,10 @@ class SelectionBar extends ConsumerWidget {
         onTap: () => _delete(context, ref, selected),
       ),
     ];
-    if (PageWickDecor.of(context).floatingBars) {
-      return FloatingDock(
-        label: l10n.selectionToolsLabel,
-        tools: dockTools(actions),
-      );
-    }
-    return SelectionActionsBar(
-      count: selected.length,
-      onStop: selection.clear,
-      actions: actions,
+
+    return FloatingDock(
+      label: l10n.selectionToolsLabel,
+      tools: dockTools(actions),
     );
   }
 

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/parts/floating_panel.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -108,22 +107,14 @@ Future<bool?> showUpdateQuestion(BuildContext context) {
 }
 
 /// The release, its notes, and the button that downloads and installs it.
-Future<void> showUpdateSheet(BuildContext context) =>
-    PageWickDecor.of(context).floatingBars
-    ? showFloatingSheet<void>(
-        context,
-        // Where the other sheet has its handle.
-        builder: (_) => const Padding(
-          padding: EdgeInsets.only(top: Tokens.space6),
-          child: _UpdateSheet(),
-        ),
-      )
-    : showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => const _UpdateSheet(),
-      );
+Future<void> showUpdateSheet(BuildContext context) => showFloatingSheet<void>(
+  context,
+  // Where the other sheet has its handle.
+  builder: (_) => const Padding(
+    padding: EdgeInsets.only(top: Tokens.space6),
+    child: _UpdateSheet(),
+  ),
+);
 
 class _UpdateSheet extends ConsumerWidget {
   const _UpdateSheet();
@@ -479,43 +470,11 @@ Future<void> _showWhatsNew(
   BuildContext context,
   String version,
   String notes,
-) => PageWickDecor.of(context).floatingBars
-    ? showToolSheet<void>(
-        context,
-        title: AppLocalizations.of(context).updatesWhatsNewTitle(version),
-        children: (_) => [ReleaseNotes(notes)],
-      )
-    : showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                Tokens.space6,
-                0,
-                Tokens.space6,
-                Tokens.space6,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    AppLocalizations.of(context).updatesWhatsNewTitle(version),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: Tokens.space4),
-                  ReleaseNotes(notes),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
+) => showToolSheet<void>(
+  context,
+  title: AppLocalizations.of(context).updatesWhatsNewTitle(version),
+  children: (_) => [ReleaseNotes(notes)],
+);
 
 Future<void> _openPage(BuildContext context, Uri page) async {
   final messenger = ScaffoldMessenger.of(context);

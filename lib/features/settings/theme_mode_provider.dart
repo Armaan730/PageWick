@@ -51,21 +51,6 @@ final appStyleProvider = NotifierProvider<AppStyleNotifier, AppStyle>(
   AppStyleNotifier.new,
 );
 
-/// Desk blotter's leather (the Style sheet, with Desk blotter chosen).
-class LeatherNotifier extends Notifier<Leather> {
-  @override
-  Leather build() => ref.watch(settingsStoreProvider).leather;
-
-  Future<void> set(Leather leather) async {
-    state = leather;
-    await ref.read(settingsStoreProvider).setLeather(leather);
-  }
-}
-
-final leatherProvider = NotifierProvider<LeatherNotifier, Leather>(
-  LeatherNotifier.new,
-);
-
 /// The Material style's colour (the Style sheet, with Material chosen).
 class MaterialColourNotifier extends Notifier<MaterialColour> {
   @override
@@ -82,7 +67,23 @@ final materialColourProvider =
       MaterialColourNotifier.new,
     );
 
-/// How that colour becomes a palette.
+/// The Expressive style's colours (the Style sheet, with Expressive chosen).
+class ExpressiveColourNotifier extends Notifier<ExpressiveColour> {
+  @override
+  ExpressiveColour build() => ref.watch(settingsStoreProvider).expressiveColour;
+
+  Future<void> set(ExpressiveColour colour) async {
+    state = colour;
+    await ref.read(settingsStoreProvider).setExpressiveColour(colour);
+  }
+}
+
+final expressiveColourProvider =
+    NotifierProvider<ExpressiveColourNotifier, ExpressiveColour>(
+      ExpressiveColourNotifier.new,
+    );
+
+/// How the Material colour becomes a palette.
 class MaterialSchemeNotifier extends Notifier<MaterialScheme> {
   @override
   MaterialScheme build() => ref.watch(settingsStoreProvider).materialScheme;

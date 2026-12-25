@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
@@ -85,7 +86,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
@@ -109,8 +110,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder save() => find.ancestor(
-    of: find.text('Save'),
+  /// The one button at the bottom.
+  Finder save() => find.descendant(
+    of: find.byType(MainButton),
     matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
   );
 
@@ -158,7 +160,8 @@ void main() {
   ) async {
     await pumpExtract(tester);
     expect(find.text('Book.pdf, 12 pages'), findsOneWidget);
-    expect(find.text('No pages chosen'), findsOneWidget);
+    expect(find.text('Extract'), findsOneWidget);
+    expect(canSave(tester), isFalse);
 
     await tester.tap(tile(2));
     await tester.pumpAndSettle();
@@ -173,7 +176,7 @@ void main() {
     await tester.tap(tile(4));
     await tester.pumpAndSettle();
     expect(typed(tester), '2-3, 5');
-    expect(find.text('3 pages, in Documents/PageWick'), findsOneWidget);
+    expect(find.text('Extract 3 pages'), findsOneWidget);
   });
 
   testWidgets('a tap keeps the pages when what\'s typed is half done', (
@@ -195,7 +198,7 @@ void main() {
 
   testWidgets('the pages in each PDF step up and down', (tester) async {
     await pumpExtract(tester);
-    await tester.tap(find.text('Split'));
+    await tester.tap(find.text('Every few pages'));
     await tester.pumpAndSettle();
     expect(find.text('Pages 1-10'), findsOneWidget);
     expect(find.text('Pages 11-12'), findsOneWidget);
@@ -220,8 +223,10 @@ void main() {
     expect(canSave(tester), isFalse);
 
     await type(tester, '1-3, 7');
-    expect(find.text('Book (pages 1-3, 7).pdf'), findsOneWidget);
-    expect(find.text('4 pages, in Documents/PageWick'), findsOneWidget);
+    expect(
+      find.text('Book (pages 1-3, 7).pdf\n4 pages, in Documents/PageWick'),
+      findsOneWidget,
+    );
     expect(selected(tester), [1, 2, 3, 7], reason: 'the grid follows');
     await tapSave(tester);
 
@@ -256,16 +261,16 @@ void main() {
 
   testWidgets('splits every few pages', (tester) async {
     await pumpExtract(tester);
-    await tester.tap(find.text('Split'));
+    await tester.tap(find.text('Every few pages'));
     await tester.pumpAndSettle();
 
     // Ten pages each to start with, for a document this long.
-    expect(find.text('2 new PDFs'), findsWidgets);
+    expect(find.text('Split into 2'), findsOneWidget);
     await type(tester, '0');
     expect(find.text('Type a whole number, 1 or more.'), findsOneWidget);
     expect(canSave(tester), isFalse);
     await type(tester, '5');
-    expect(find.text('3 new PDFs'), findsWidgets);
+    expect(find.text('Split into 3'), findsOneWidget);
     await tapSave(tester);
 
     expect([for (final call in pdf.arranged) call.$1.length], [5, 5, 2]);
@@ -279,13 +284,11 @@ void main() {
 
   testWidgets('splits by the ranges typed', (tester) async {
     await pumpExtract(tester);
-    await tester.tap(find.text('Split'));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('By ranges'));
     await tester.pumpAndSettle();
 
     await type(tester, '1-4; 12');
-    expect(find.text('2 new PDFs'), findsWidgets);
+    expect(find.text('Split into 2'), findsOneWidget);
     await tapSave(tester);
 
     expect(source.documents.keys, [
@@ -297,10 +300,10 @@ void main() {
   testWidgets('a short document splits a page each', (tester) async {
     pdf = FakePdfService(pageCount: 3);
     await pumpExtract(tester, opened: book(pages: 3));
-    await tester.tap(find.text('Split'));
+    await tester.tap(find.text('Every few pages'));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 new PDFs'), findsWidgets);
+    expect(find.text('Split into 3'), findsOneWidget);
   });
 
   testWidgets('a protected document passes on its password', (tester) async {

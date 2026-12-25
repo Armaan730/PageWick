@@ -442,7 +442,6 @@ void main() {
               document: _document,
               start: start,
               end: end,
-              items: const [],
               dock: SelectionDock(
                 hasSelection: hasSelection,
                 allowsCopying: allowsCopying,

@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
@@ -80,7 +81,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Builder(
             builder: (context) => Scaffold(
@@ -118,15 +119,24 @@ void main() {
     matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
   );
 
-  bool enabled(WidgetTester tester, String label) =>
-      tester.widget<ButtonStyleButton>(button(label)).onPressed != null;
+  bool canSave(WidgetTester tester) =>
+      tester.widget<MainButton>(find.byType(MainButton)).onPressed != null;
+
+  /// Save, then which way.
+  Future<void> save(WidgetTester tester, {bool copy = false}) async {
+    await tester.tap(find.byType(MainButton));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(ListTile, copy ? 'Save as copy' : 'Save'),
+    );
+  }
 
   Future<void> select(WidgetTester tester, String page) async {
     await tester.tap(find.text(page));
     await tester.pumpAndSettle();
   }
 
-  /// Taps a tool in the selection bar, by its name.
+  /// Taps a tool on the dock, by its name.
   Future<void> tool(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
@@ -142,7 +152,7 @@ void main() {
     await tool(tester, 'Move');
     await tester.enterText(find.byType(TextField), '$page');
     await tester.pumpAndSettle();
-    await tester.tap(button('Move'));
+    await tester.tap(button('Move').last); // the sheet's, not the dock's
     await tester.pumpAndSettle();
   }
 
@@ -152,12 +162,9 @@ void main() {
     await pumpOrganise(tester);
 
     expect(find.text('Organise pages'), findsOneWidget);
-    expect(find.text('Book.pdf'), findsOneWidget);
-    expect(find.text('3 pages'), findsOneWidget);
-    expect(find.text('No changes yet'), findsOneWidget);
+    expect(find.text('Book.pdf, 3 pages'), findsOneWidget);
     expect(pages(tester), ['p1', 'p2', 'p3']);
-    expect(enabled(tester, 'Save'), isFalse);
-    expect(enabled(tester, 'Save as copy'), isFalse);
+    expect(canSave(tester), isFalse);
   });
 
   testWidgets('moves, duplicates and deletes pages, with Undo and Redo', (
@@ -169,7 +176,7 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     await moveAfter(tester, 2);
     expect(pages(tester), ['p2', 'p1', 'p3']);
-    expect(find.text('1 moved'), findsOneWidget);
+    expect(find.text('3 pages: 1 moved'), findsOneWidget);
     expect(find.textContaining('was 1', findRichText: true), findsOneWidget);
 
     await select(tester, 'p1');
@@ -178,19 +185,21 @@ void main() {
     await select(tester, 'p3');
     await tool(tester, 'Delete');
     expect(pages(tester), ['p2', 'p1', 'p1']);
-    expect(find.text('1 deleted, 1 moved, 1 duplicated'), findsOneWidget);
+    expect(
+      find.text('3 pages: 1 deleted, 1 moved, 1 duplicated'),
+      findsOneWidget,
+    );
 
     await tip(tester, 'Undo');
     expect(pages(tester), ['p2', 'p1', 'p1', 'p3']);
     await tip(tester, 'Undo');
     await tip(tester, 'Undo');
     expect(pages(tester), ['p1', 'p2', 'p3']);
-    expect(find.text('No changes yet'), findsOneWidget);
-    expect(enabled(tester, 'Save'), isFalse);
+    expect(canSave(tester), isFalse);
 
     await tip(tester, 'Redo');
     expect(pages(tester), ['p2', 'p1', 'p3']);
-    expect(enabled(tester, 'Save'), isTrue);
+    expect(canSave(tester), isTrue);
   });
 
   testWidgets('several pages at once, to the start and the end', (
@@ -209,7 +218,7 @@ void main() {
     await tool(tester, 'To the start');
     expect(pages(tester), ['p2', 'p3', 'p1']);
     // Page 1 was pushed along; only the two were moved.
-    expect(find.text('2 rotated, 2 moved'), findsOneWidget);
+    expect(find.text('3 pages: 2 rotated, 2 moved'), findsOneWidget);
 
     await select(tester, 'p2');
     await tool(tester, 'Move');
@@ -221,10 +230,7 @@ void main() {
     await pumpOrganise(tester);
     await select(tester, 'p1');
     await tool(tester, 'Move');
-    final go = find.descendant(
-      of: find.byType(BottomSheet),
-      matching: button('Move'),
-    );
+    final go = button('Move').last; // the sheet's
     bool ready() => tester.widget<ButtonStyleButton>(go).onPressed != null;
     expect(ready(), isFalse);
     await tester.enterText(find.byType(TextField), '4');
@@ -292,7 +298,7 @@ void main() {
     await select(tester, 'p3');
     await tool(tester, 'Rotate');
     await moveAfter(tester, 1);
-    await tester.tap(button('Save'));
+    await save(tester);
     await pumpUntil(tester, () => closed);
     await tester.pumpAndSettle();
 
@@ -329,7 +335,7 @@ void main() {
 
     await select(tester, 'p2');
     await tool(tester, 'Delete');
-    await tester.tap(button('Save as copy'));
+    await save(tester, copy: true);
     await pumpUntil(tester, () => closed);
     await tester.pumpAndSettle();
 
@@ -350,13 +356,13 @@ void main() {
 
     await select(tester, 'p1');
     await moveAfter(tester, 2);
-    await tester.tap(button('Save'));
+    await save(tester);
     await pumpUntilFound(tester, find.textContaining("can't change files"));
 
     expect(closed, isFalse);
     expect(pages(tester), ['p2', 'p1', 'p3']);
     expect(file.readAsStringSync(), '%PDF v1');
-    expect(enabled(tester, 'Save'), isTrue);
+    expect(canSave(tester), isTrue);
   });
 
   testWidgets('Back asks before throwing changes away', (tester) async {

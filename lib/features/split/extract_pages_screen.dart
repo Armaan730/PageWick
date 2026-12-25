@@ -21,7 +21,6 @@ import '../opening/open_document.dart';
 import '../organise/organise_pages_screen.dart' show pageThumbnailProvider;
 import '../tools/floating_tool.dart';
 import '../tools/page_tile.dart';
-import '../tools/tool_bar.dart';
 import 'page_ranges.dart';
 import 'picked_pages.dart';
 
@@ -237,23 +236,11 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final saving = _progress != null;
-    final floating = PageWickDecor.of(context).floatingBars;
     return PopScope(
       canPop: !saving,
       child: Scaffold(
-        extendBody: floating,
-        appBar: floating
-            ? floatingToolTop(context, title: l10n.extractTitle)
-            : AppBar(
-                toolbarHeight: ToolTitle.height(context),
-                title: ToolTitle(
-                  title: l10n.extractTitle,
-                  subtitle: l10n.extractSubtitle(
-                    widget.document.displayName,
-                    _pageCount,
-                  ),
-                ),
-              ),
+        extendBody: true,
+        appBar: floatingToolTop(context, title: l10n.extractTitle),
         body: AbsorbPointer(
           absorbing: saving,
           child: CustomScrollView(
@@ -268,42 +255,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
                     Tokens.space3,
                   ),
                 ),
-                sliver: SliverList.list(
-                  children: floating
-                      ? _floatingControls(l10n)
-                      : [
-                          SegmentedButton<ExtractMode>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(
-                                value: ExtractMode.extract,
-                                label: Text(l10n.extractModeExtract),
-                              ),
-                              ButtonSegment(
-                                value: ExtractMode.split,
-                                label: Text(l10n.extractModeSplit),
-                              ),
-                            ],
-                            selected: {_mode},
-                            onSelectionChanged: (selection) =>
-                                setState(() => _mode = selection.single),
-                          ),
-                          const SizedBox(height: Tokens.space4),
-                          ...switch (_mode) {
-                            ExtractMode.extract => [
-                              _rangeField(
-                                l10n,
-                                _pages,
-                                label: l10n.extractPagesLabel,
-                                example: l10n.pageRangesExample,
-                                hint: l10n.extractTapHint,
-                                onChanged: _typed,
-                              ),
-                            ],
-                            ExtractMode.split => _splitControls(l10n),
-                          },
-                        ],
-                ),
+                sliver: SliverList.list(children: _controls(l10n)),
               ),
               SliverPadding(
                 padding: readableInsets(
@@ -321,16 +273,24 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: floating && !saving
-            ? _floatingSave(l10n)
-            : _bar(l10n),
+        bottomNavigationBar: switch (_progress) {
+          null => _saveButton(l10n),
+          (final done, final total) => DockProgress(
+            l10n.extractProgress(done, total),
+            value: done / total,
+            canCancel: total > 1,
+            onCancel: _cancelled
+                ? null
+                : () => setState(() => _cancelled = true),
+          ),
+        },
       ),
     );
   }
 
-  /// The top of the list where bars float: the three ways side by side, then
+  /// The top of the list: the three ways side by side, then
   /// the pages to type, or how many go in each PDF.
-  List<Widget> _floatingControls(AppLocalizations l10n) {
+  List<Widget> _controls(AppLocalizations l10n) {
     const ways = [
       (ExtractMode.extract, SplitBy.everyN),
       (ExtractMode.split, SplitBy.everyN),
@@ -391,8 +351,8 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
     ];
   }
 
-  /// The one button where bars float, which says what it will do.
-  Widget _floatingSave(AppLocalizations l10n) {
+  /// The one button, which says what it will do.
+  Widget _saveButton(AppLocalizations l10n) {
     final groups = _groups;
     final extracts = _mode == ExtractMode.extract;
     return Padding(
@@ -439,42 +399,6 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
     onSubmitted: (_) => _submit(),
   );
 
-  List<Widget> _splitControls(AppLocalizations l10n) => [
-    Wrap(
-      spacing: Tokens.space2,
-      children: [
-        for (final (by, label) in [
-          (SplitBy.everyN, l10n.splitEveryN),
-          (SplitBy.ranges, l10n.splitByRanges),
-        ])
-          ChoiceChip(
-            label: Text(label),
-            showCheckmark: false,
-            selected: _splitBy == by,
-            onSelected: (_) => setState(() => _splitBy = by),
-          ),
-      ],
-    ),
-    const SizedBox(height: Tokens.space3),
-    if (_splitBy == SplitBy.everyN)
-      _PagesEach(
-        controller: _size,
-        error: _sizeError(l10n),
-        onChanged: () => setState(() {}),
-        onSubmitted: _submit,
-        onStep: _step,
-      )
-    else
-      _rangeField(
-        l10n,
-        _ranges,
-        label: l10n.splitRangesLabel,
-        example: l10n.splitRangesExample,
-        hint: l10n.splitRangesHint,
-        onChanged: () => setState(() {}),
-      ),
-  ];
-
   /// Extract: every page, to tap.
   Widget _grid() {
     final pdf = _pdf;
@@ -482,10 +406,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
     final picked = _picked.toSet();
     final thumbnail = ref.watch(pageThumbnailProvider);
     return SliverGrid.builder(
-      gridDelegate: PageGridDelegate(
-        context,
-        maxPageWidth: PageWickDecor.of(context).floatingBars ? 132 : 96,
-      ),
+      gridDelegate: PageGridDelegate(context, maxPageWidth: 132),
       itemCount: _pageCount,
       itemBuilder: (context, index) {
         final number = index + 1;
@@ -495,7 +416,6 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
           id: number,
           page: PageSheet(
             aspectRatio: page.width / page.height,
-            selected: selected,
             child: thumbnail(pdf.document, number, page.rotation),
           ),
           number: number,
@@ -514,7 +434,6 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
     final theme = Theme.of(context);
     final saved = _progress?.$1 ?? 0;
     if (groups.isEmpty) return const SliverToBoxAdapter();
-    final floating = PageWickDecor.of(context).floatingBars;
     final scaler = MediaQuery.textScalerOf(context);
     return SliverMainAxisGroup(
       slivers: [
@@ -529,187 +448,41 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
                   header: true,
                   child: Text(
                     l10n.splitNewPdfs(groups.length),
-                    style: floating
-                        ? theme.textTheme.titleMedium?.copyWith(fontSize: 18)
-                        : theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(fontSize: 18),
                   ),
                 ),
-                // The bar says it in the other styles.
-                if (floating)
-                  Text(
-                    l10n.splitWhere,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                Text(
+                  l10n.splitWhere,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
+                ),
               ],
             ),
           ),
         ),
-        if (floating)
-          SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              // One to a row once large text needs the width.
-              maxCrossAxisExtent: scaler.scale(16) > 16 * 1.3 ? 600 : 260,
-              mainAxisExtent:
-                  _PartCard.roomForPages +
-                  scaler.scale(16) * 1.3 +
-                  scaler.scale(13) * 1.4,
-              mainAxisSpacing: Tokens.space2,
-              crossAxisSpacing: Tokens.space2,
-            ),
-            itemCount: groups.length,
-            itemBuilder: (context, index) => _PartCard(
-              pdf: _pdf,
-              pages: groups[index],
-              saved: index < saved,
-            ),
-          )
-        else
-          SliverList.builder(
-            itemCount: groups.length,
-            itemBuilder: (context, index) =>
-                _Part(pdf: _pdf, pages: groups[index], saved: index < saved),
+        SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            // One to a row once large text needs the width.
+            maxCrossAxisExtent: scaler.scale(16) > 16 * 1.3 ? 600 : 260,
+            mainAxisExtent:
+                _PartCard.roomForPages +
+                scaler.scale(16) * 1.3 +
+                scaler.scale(13) * 1.4,
+            mainAxisSpacing: Tokens.space2,
+            crossAxisSpacing: Tokens.space2,
           ),
-      ],
-    );
-  }
-
-  Widget _bar(AppLocalizations l10n) {
-    if (_progress case (final done, final total)) {
-      return ToolBarProgress(
-        label: l10n.extractProgress(done, total),
-        value: done / total,
-        canCancel: total > 1,
-        onCancel: _cancelled ? null : () => setState(() => _cancelled = true),
-      );
-    }
-    final groups = _groups;
-    final (title, detail) = switch (_mode) {
-      _ when groups.isEmpty => (
-        _mode == ExtractMode.extract ? l10n.extractNothing : l10n.splitNothing,
-        l10n.extractNothingDetail,
-      ),
-      ExtractMode.extract => (
-        extractedPdfName(widget.document.displayName, groups.single),
-        l10n.pagesWhere(groups.single.length),
-      ),
-      ExtractMode.split => (l10n.splitNewPdfs(groups.length), l10n.splitWhere),
-    };
-    return ToolBar(
-      title: title,
-      detail: detail,
-      aboveKeyboard: true,
-      actions: [
-        ToolBarButton(
-          label: l10n.organiseSave,
-          onPressed: groups.isEmpty ? null : _save,
+          itemCount: groups.length,
+          itemBuilder: (context, index) =>
+              _PartCard(pdf: _pdf, pages: groups[index], saved: index < saved),
         ),
       ],
     );
   }
 }
 
-/// "Pages in each PDF", with a number to type or step up and down.
-class _PagesEach extends StatelessWidget {
-  const _PagesEach({
-    required this.controller,
-    required this.error,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onStep,
-  });
-
-  final TextEditingController controller;
-  final String? error;
-  final VoidCallback onChanged;
-  final VoidCallback onSubmitted;
-  final ValueChanged<int> onStep;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLowest,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(
-          PageWickDecor.of(context).cardRadius,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          Tokens.space4,
-          Tokens.space2,
-          Tokens.space1,
-          Tokens.space2,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  // The field says it to TalkBack.
-                  child: ExcludeSemantics(
-                    child: Text(
-                      l10n.splitSizeLabel,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.remove),
-                  tooltip: l10n.splitFewer,
-                  onPressed: () => onStep(-1),
-                ),
-                SizedBox(
-                  width: math.max(48, scaler.scale(16) * 3),
-                  child: Semantics(
-                    label: l10n.splitSizeLabel,
-                    child: TextField(
-                      controller: controller,
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(4),
-                      ],
-                      style: theme.textTheme.titleMedium,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        constraints: BoxConstraints(minHeight: 48),
-                      ),
-                      onChanged: (_) => onChanged(),
-                      onSubmitted: (_) => onSubmitted(),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  tooltip: l10n.splitMore,
-                  onPressed: () => onStep(1),
-                ),
-              ],
-            ),
-            if (error case final error?)
-              Text(
-                error,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// [_PagesEach] where bars float: the number, large, between two round
+/// How many pages go in each PDF: the number, large, between two round
 /// buttons. It can still be typed.
 class _BigPagesEach extends StatelessWidget {
   const _BigPagesEach({
@@ -849,9 +622,7 @@ class _PartPages extends ConsumerWidget {
     final decor = PageWickDecor.of(context);
     final thumbnail = ref.watch(pageThumbnailProvider);
     final shown = pages.take(3).toList();
-    final radius = decor.floatingBars
-        ? BorderRadius.circular(5)
-        : BorderRadius.zero;
+    final radius = BorderRadius.circular(5);
     return ExcludeSemantics(
       child: SizedBox(
         width: _pageSize.width + 2 * _step + Tokens.space1,
@@ -902,7 +673,7 @@ String _partName(AppLocalizations l10n, List<int> pages) {
       : l10n.splitPart(described);
 }
 
-/// [_Part] where bars float: a card, which turns green once it's [saved].
+/// One new PDF: a card, which turns green once it's [saved].
 class _PartCard extends StatelessWidget {
   const _PartCard({
     required this.pdf,
@@ -977,59 +748,6 @@ class _PartCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One of the PDFs Split will make: its first pages, which pages it has and
-/// how many; ticked once it's [saved].
-class _Part extends StatelessWidget {
-  const _Part({required this.pdf, required this.pages, required this.saved});
-
-  final OpenedPdf? pdf;
-  final List<int> pages;
-  final bool saved;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final decor = PageWickDecor.of(context);
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
-        child: Row(
-          children: [
-            _PartPages(pdf: pdf, pages: pages),
-            const SizedBox(width: Tokens.space4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _partName(l10n, pages),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: decor.documentTitle,
-                  ),
-                  Text(
-                    l10n.newPdfPageCount(pages.length),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (saved)
-              Icon(
-                Icons.check_circle,
-                color: theme.colorScheme.primary,
-                semanticLabel: l10n.splitPartSaved,
-              ),
-          ],
         ),
       ),
     );

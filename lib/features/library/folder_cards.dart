@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 import 'folder_overview.dart';
 import 'folders_tab.dart' show FolderFan, folderDetails;
 
-/// A folder where bars float: a badge or its first pages, its name, and how
+/// A folder: a badge or its first pages, its name, and how
 /// many PDFs it holds with when the newest changed. Goes on a grouped row
 /// or a card, whose colours [onColour] is for.
 class FolderTile extends StatelessWidget {

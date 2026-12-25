@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../readable_width.dart';
-import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'floating_panel.dart';
 
@@ -9,14 +8,10 @@ import 'floating_panel.dart';
 bool isShortScreen(BuildContext context) =>
     MediaQuery.sizeOf(context).height < 480;
 
-/// Room to leave under a list for the dock floating over its end; none when
-/// the bars don't float. The screen's [Scaffold] needs `extendBody`.
-double dockInset(BuildContext context) => PageWickDecor.of(context).floatingBars
-    ? MediaQuery.paddingOf(context).bottom
-    : 0;
+/// Room to leave under a list for the dock floating over its end. The screen's [Scaffold] needs `extendBody`.
+double dockInset(BuildContext context) => MediaQuery.paddingOf(context).bottom;
 
-/// The top of a screen where bars float: a large title, and round buttons
-/// at the end.
+/// The top of a screen: a large title, and round buttons at the end.
 AppBar largeAppBar(
   BuildContext context, {
   Widget? title,
@@ -57,22 +52,19 @@ AppBar largeAppBar(
   );
 }
 
-/// The top of an ordinary screen: Back, [title] and [actions], large where
-/// bars float.
+/// The top of an ordinary screen: Back, [title] and [actions].
 AppBar titleAppBar(
   BuildContext context,
   String title, {
   List<Widget> actions = const [],
   PreferredSizeWidget? bottom,
-}) => PageWickDecor.of(context).floatingBars
-    ? largeAppBar(
-        context,
-        leading: const BackButton(),
-        title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
-        actions: actions,
-        bottom: bottom,
-      )
-    : AppBar(title: Text(title), actions: actions, bottom: bottom);
+}) => largeAppBar(
+  context,
+  leading: const BackButton(),
+  title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+  actions: actions,
+  bottom: bottom,
+);
 
 TextStyle largeTitleStyle(BuildContext context, {bool small = false}) {
   final theme = Theme.of(context);

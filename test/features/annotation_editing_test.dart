@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
@@ -388,7 +389,7 @@ void main() {
 
       reader.setDrawing(true);
       await tester.pumpAndSettle();
-      expect(find.text('Draw'), findsOneWidget);
+      expect(find.textContaining('Draw on page'), findsOneWidget);
       expect(find.byTooltip('Search'), findsNothing);
       expect(
         tester.getSize(find.byType(ReaderTopBar)).height,
@@ -521,19 +522,16 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: buildTheme(AppStyle.blotter, Brightness.light),
+            theme: buildTheme(AppStyle.expressive, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Scaffold(
-              bottomNavigationBar: SizedBox(
-                height: 56,
-                child: SelectionTools(
-                  documentHash: _hash,
-                  id: row.id,
-                  onColour: (_, colour) => coloured.add(colour),
-                  onComment: (row) => commented.add(row.id),
-                  onDelete: (row) => deleted.add(row.id),
-                  onDone: () {},
-                ),
+              bottomNavigationBar: SelectionTools(
+                documentHash: _hash,
+                id: row.id,
+                onColour: (_, colour) => coloured.add(colour),
+                onComment: (row) => commented.add(row.id),
+                onDelete: (row) => deleted.add(row.id),
+                onDone: () {},
               ),
             ),
           ),
@@ -548,10 +546,10 @@ void main() {
     ) async {
       final calls = await pump(tester, _row(1, AnnotationKind.highlight));
       await pumpUntilFound(tester, find.text('Highlight'));
-      await tester.tap(find.byTooltip('Colour: Yellow'));
+      await tester.tap(find.text('Colour'));
       await tester.pumpAndSettle();
-      expect(find.text('Pink'), findsOneWidget);
-      await tester.tap(find.text('Green'));
+      expect(find.byTooltip('Colour: Pink'), findsOneWidget);
+      await tester.tap(find.byTooltip('Colour: Green'));
       await tester.pumpAndSettle();
       expect(calls.coloured.single.toARGB32(), _lightGreen);
     });
@@ -560,16 +558,17 @@ void main() {
       tester,
     ) async {
       final calls = await pump(tester, _row(4, AnnotationKind.underline));
-      await pumpUntilFound(tester, find.byTooltip('Add comment'));
-      await tester.tap(find.byTooltip('Add comment'));
-      await tester.tap(find.byTooltip('Delete'));
+      await pumpUntilFound(tester, find.text('Comment'));
+      expect(find.byIcon(Icons.add_comment_outlined), findsOneWidget);
+      await tester.tap(find.text('Comment'));
+      await tester.tap(find.text('Delete'));
       expect(calls.commented, [4]);
       expect(calls.deleted, [4]);
     });
 
     testWidgets('an existing comment is edited', (tester) async {
       await pump(tester, _row(1, AnnotationKind.highlight, note: 'Why?'));
-      await pumpUntilFound(tester, find.byTooltip('Edit comment'));
+      await pumpUntilFound(tester, find.byIcon(Icons.comment_outlined));
     });
 
     testWidgets('a stroke has the pen colours and no comment', (tester) async {
@@ -577,18 +576,22 @@ void main() {
         tester,
         _row(2, AnnotationKind.ink, color: PenColour.red.color.toARGB32()),
       );
-      await pumpUntilFound(tester, find.byTooltip('Colour: Red'));
-      expect(find.byTooltip('Add comment'), findsNothing);
-      await tester.tap(find.byTooltip('Colour: Red'));
+      await pumpUntilFound(tester, find.text('Colour'));
+      expect(find.text('Comment'), findsNothing);
+      await tester.tap(find.text('Colour'));
       await tester.pumpAndSettle();
-      expect(find.text('Black'), findsOneWidget);
+      expect(find.byTooltip('Colour: Red'), findsOneWidget);
+      expect(find.byTooltip('Colour: Black'), findsOneWidget);
     });
 
     testWidgets('a colour not on the list is named and kept on it', (
       tester,
     ) async {
       await pump(tester, _row(1, AnnotationKind.highlight, color: 0xFF123456));
-      await pumpUntilFound(tester, find.byTooltip('Colour: Other colour'));
+      await pumpUntilFound(tester, find.text('Colour'));
+      await tester.tap(find.text('Colour'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Colour: Other colour'), findsOneWidget);
     });
   });
 
@@ -598,19 +601,24 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     final history = AnnotationHistory(AnnotationsRepository(db));
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: UndoRedoButtons(history: history, onUndo: () {}, onRedo: () {}),
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: DrawTools(
+              history: history,
+              optionsOpen: ValueNotifier(false),
+              onUndo: () {},
+              onRedo: () {},
+              onDone: () {},
+            ),
+          ),
         ),
       ),
     );
-    IconButton button(String tooltip) => tester.widget<IconButton>(
-      find.widgetWithIcon(
-        IconButton,
-        tooltip == 'Undo' ? Icons.undo : Icons.redo,
-      ),
-    );
+    DockTool button(String label) =>
+        tester.widget<DockTool>(find.widgetWithText(DockTool, label));
     expect(button('Undo').onPressed, isNull);
     expect(button('Redo').onPressed, isNull);
 
@@ -653,7 +661,7 @@ void main() {
             annotationsProvider.overrideWith((ref, hash) => Stream.value(rows)),
           ],
           child: MaterialApp(
-            theme: buildTheme(AppStyle.blotter, Brightness.light),
+            theme: buildTheme(AppStyle.expressive, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: Scaffold(
               body: AnnotationsList(

@@ -228,7 +228,7 @@ class _PageRailState extends State<PageRail> {
     );
   }
 
-  /// A small leather tab on the edge, with a brass grip line.
+  /// A small tab on the edge, with a grip line.
   Widget _tab(PageWickDecor decor) => Container(
     key: const ValueKey('page-rail-tab'),
     width: _tabWidth,
@@ -279,7 +279,7 @@ class _PageRailState extends State<PageRail> {
       elevation: 3,
       shape: RoundedRectangleBorder(
         side: PageWickDecor.of(context).barEdge,
-        borderRadius: BorderRadius.circular(Tokens.blotterRadius),
+        borderRadius: BorderRadius.circular(Tokens.radiusSmall),
       ),
       // At least the preview's width; wider when large text needs it, so
       // "Page 57 of 120" is never cut off.

@@ -71,9 +71,9 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: buildTheme(AppStyle.blotter, Brightness.light),
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: const Scaffold(body: PageColourChooser()),
+          home: const Scaffold(body: PageColourPanel()),
         ),
       ),
     );

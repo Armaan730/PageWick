@@ -357,11 +357,4 @@ void main() {
     await _tap(tester, find.byTooltip('Select all'));
     expect(_title('$pdfs selected'), findsOneWidget);
   });
-
-  for (final style in ['blotter', 'material']) {
-    testWidgets('$style keeps its bars', (tester) async {
-      await _start(tester, prefs: {'appStyle': style});
-      expect(find.byType(FloatingDock), findsNothing);
-    });
-  }
 }

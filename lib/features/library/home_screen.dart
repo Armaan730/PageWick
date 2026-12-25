@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
-import '../../app/theme/app_theme.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
@@ -15,11 +14,8 @@ import 'folder_view.dart';
 import 'folders_tab.dart';
 import 'home_tab.dart';
 import 'library_dock.dart';
-import 'library_tab_bar.dart';
 import 'new_pdf_menu.dart';
 import 'pdf_selection.dart';
-import 'recent_list.dart';
-import 'storage_access.dart';
 
 /// The library: Home, All PDFs and Folders, with the tabs along the bottom.
 /// The app opens on Home. Each tab keeps its place while another is shown.
@@ -79,7 +75,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _openSettings() => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
-  /// The top where bars float: the tab's name, or how many are selected.
+  /// The top: the tab's name, or how many are selected.
   PreferredSizeWidget _largeTop(AppLocalizations l10n, bool selecting) {
     if (selecting) {
       return selectionAppBar(
@@ -119,7 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  /// The New PDF menu where bars float, over the same dock.
+  /// The New PDF menu, over the same dock.
   Future<void> _newPdf(List<LibraryTab> tabs) async {
     _searchFocus.unfocus();
     final choice = await showNewPdfMenu(
@@ -147,10 +143,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final floating = PageWickDecor.of(context).floatingBars;
     // Known by the time the menu asks.
-    if (floating) ref.watch(scannerAvailableProvider);
+    ref.watch(scannerAvailableProvider);
     final tabs = [
       LibraryTab(
         icon: Icons.home_outlined,
@@ -170,16 +164,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final fade = still ? Duration.zero : const Duration(milliseconds: 200);
-    final onHome = _tab == _homeTab;
-    final scaler = MediaQuery.textScalerOf(context);
-    // The name and the line under it, centred together; the bar grows
-    // with larger text rather than cut them off.
-    final toolbarHeight = onHome
-        ? (scaler.scale(28) + scaler.scale(16) + 16).clamp(
-            64.0,
-            double.infinity,
-          )
-        : 64.0;
 
     Widget tab(int index, Widget child) => NotificationListener(
       onNotification: (ScrollNotification n) => _onScroll(index, n),
@@ -197,57 +181,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (!didPop) ref.read(pdfSelectionProvider.notifier).clear();
       },
       child: Scaffold(
-        extendBody: floating,
-        appBar: floating
-            ? _largeTop(l10n, selecting)
-            : AppBar(
-                toolbarHeight: toolbarHeight,
-                title: AnimatedSwitcher(
-                  duration: fade,
-                  child: onHome
-                      ? const _HomeTitle(key: ValueKey('home'))
-                      : Text(l10n.appTitle, key: const ValueKey('plain')),
-                ),
-                actions: [
-                  AnimatedSwitcher(
-                    duration: fade,
-                    child: Row(
-                      key: ValueKey(_tab),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (onHome)
-                          IconButton(
-                            icon: const Icon(Icons.search),
-                            tooltip: l10n.searchTooltip,
-                            onPressed: _search,
-                          ),
-                        if (_tab == _foldersTab) const SortButton(),
-                        if (!onHome) const _NewPdfButton(),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.settings_outlined),
-                    tooltip: l10n.settingsTooltip,
-                    onPressed: _openSettings,
-                  ),
-                ],
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(1),
-                  child: ValueListenableBuilder(
-                    valueListenable: _scrolled[_tab],
-                    builder: (context, scrolled, _) => AnimatedContainer(
-                      duration: fade,
-                      height: 1,
-                      color: scrolled
-                          ? theme.colorScheme.outlineVariant
-                          : theme.colorScheme.outlineVariant.withValues(
-                              alpha: 0,
-                            ),
-                    ),
-                  ),
-                ),
-              ),
+        extendBody: true,
+        appBar: _largeTop(l10n, selecting),
         body: Column(
           children: [
             const UpdateArea(),
@@ -270,8 +205,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           duration: fade,
           child: selecting
               ? const SelectionBar(key: ValueKey('selecting'))
-              : floating
-              ? LibraryDock(
+              : LibraryDock(
                   key: const ValueKey('tabs'),
                   tabs: tabs,
                   selected: _tab,
@@ -281,102 +215,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     label: l10n.newPdfTooltip,
                     onPressed: () => _newPdf(tabs),
                   ),
-                )
-              : LibraryTabBar(
-                  key: const ValueKey('tabs'),
-                  selected: _tab,
-                  onSelected: _show,
-                  tabs: tabs,
                 ),
         ),
       ),
-    );
-  }
-}
-
-/// PageWick, and under it a line about the library: a welcome before the
-/// first PDF is opened, then how many PDFs All PDFs finds on the phone.
-class _HomeTitle extends ConsumerWidget {
-  const _HomeTitle({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final opened =
-        ref
-            .watch(recentDocumentsProvider)
-            .value
-            ?.any((d) => d.lastOpenedAt != null || d.isFavorite) ??
-        false;
-    final count = opened && (ref.watch(storageAccessProvider).value ?? false)
-        ? ref.watch(allPdfsProvider).value?.length
-        : null;
-    final line = !opened
-        ? l10n.homeWelcome
-        : count == null
-        ? null
-        : l10n.homePdfCount(count);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.appTitle, maxLines: 1),
-        if (line != null)
-          Text(
-            line,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The ways to make a new PDF, on the All PDFs and Folders tabs (Home has
-/// them in Tools).
-class _NewPdfButton extends ConsumerWidget {
-  const _NewPdfButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final canScan = ref.watch(scannerAvailableProvider).value ?? false;
-    return PopupMenuButton<NewPdf>(
-      icon: const Icon(Icons.note_add_outlined),
-      tooltip: l10n.newPdfTooltip,
-      onSelected: (choice) => _startNewPdf(context, ref, choice),
-      itemBuilder: (_) => [
-        // Only with Google Play services (PLAN.md, rule 10).
-        if (canScan)
-          PopupMenuItem(
-            value: NewPdf.scan,
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: Text(l10n.newPdfScan),
-            ),
-          ),
-        PopupMenuItem(
-          value: NewPdf.photos,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(l10n.newPdfChoosePhotos),
-          ),
-        ),
-        PopupMenuItem(
-          value: NewPdf.combine,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.library_add_outlined),
-            title: Text(l10n.newPdfCombine),
-          ),
-        ),
-      ],
     );
   }
 }

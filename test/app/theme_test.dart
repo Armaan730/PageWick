@@ -15,12 +15,8 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  // Desk blotter in every leather, Material in every colour and scheme, then
-  // Expressive.
+  // Expressive in every colour, and Material in every colour and scheme.
   final looks = {
-    for (final leather in Leather.values)
-      'blotter ${leather.name}': (Brightness b, bool black) =>
-          buildTheme(AppStyle.blotter, b, leather: leather, black: black),
     for (final colour in MaterialColour.values)
       for (final scheme in MaterialScheme.values)
         'material ${colour.name} ${scheme.name}': (Brightness b, bool black) =>
@@ -31,8 +27,9 @@ void main() {
               scheme: scheme,
               black: black,
             ),
-    'expressive': (Brightness b, bool black) =>
-        buildTheme(AppStyle.expressive, b, black: black),
+    for (final colour in ExpressiveColour.values)
+      'expressive ${colour.name}': (Brightness b, bool black) =>
+          buildTheme(AppStyle.expressive, b, expressive: colour, black: black),
   };
   for (final MapEntry(key: name, value: build) in looks.entries) {
     for (final (mode, brightness, black) in [
@@ -91,16 +88,14 @@ void main() {
           if (rule != null) expect(contrast(rule, bar), greaterThan(3));
         });
 
-        // Home's tab bar: unselected names, and the selected one on its pill.
-        test('the tab bar meets the contrast targets', () {
+        // The dock's tools that aren't chosen.
+        test('the dock meets the contrast targets', () {
           final bar = decor.barBackground;
           final unselected = Color.alphaBlend(
             decor.onBar.withValues(alpha: 0.72),
             bar,
           );
-          final pill = Color.alphaBlend(decor.tabPill, bar);
           expect(contrast(unselected, bar), greaterThan(4.5));
-          expect(contrast(decor.onBar, pill), greaterThan(4.5));
         });
 
         // The reader: bar text and icons, the progress line, and the page
@@ -136,27 +131,60 @@ void main() {
             );
           }
         });
+
+        // Most things are on cards.
+        test('words on cards can be read', () {
+          for (final card in [
+            scheme.surfaceContainerLowest,
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainerHighest,
+          ]) {
+            expect(contrast(scheme.onSurface, card), greaterThan(4.5));
+            expect(contrast(scheme.onSurfaceVariant, card), greaterThan(4.5));
+          }
+          for (final card in [
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+          ]) {
+            expect(contrast(scheme.primary, card), greaterThan(4.5));
+            expect(contrast(scheme.error, card), greaterThan(4.5));
+          }
+          expect(contrast(scheme.onError, scheme.error), greaterThan(4.5));
+          expect(
+            contrast(scheme.onInverseSurface, scheme.inverseSurface),
+            greaterThan(4.5),
+          );
+          expect(
+            contrast(scheme.inversePrimary, scheme.inverseSurface),
+            greaterThan(4.5),
+          );
+        });
+
+        // A sheet's buttons and rows are cards on it.
+        test('a card shows on a sheet', () {
+          for (final under in [scheme.surface, scheme.surfaceContainerLow]) {
+            expect(contrast(scheme.surfaceContainer, under), greaterThan(1.1));
+          }
+        });
+
+        // Boxes to fill in and stamps, drawn on the page itself.
+        test('marks show on every page', () {
+          for (final page in PageColour.values) {
+            expect(
+              contrast(
+                page.isDark ? decor.darkPageMark : decor.pageMark,
+                page.apply(Colors.white),
+              ),
+              greaterThan(3),
+              reason: page.name,
+            );
+          }
+        });
       });
     }
   }
-
-  test('the blotter uses its green, and brass for marks', () {
-    final light = buildTheme(AppStyle.blotter, Brightness.light);
-    final dark = buildTheme(AppStyle.blotter, Brightness.dark);
-    expect(light.colorScheme.primary, Tokens.blotterGreen);
-    expect(
-      light.extension<PageWickDecor>()!.progressFill,
-      Tokens.blotterBrassDeep,
-    );
-    expect(dark.extension<PageWickDecor>()!.progressFill, Tokens.blotterBrass);
-    expect(light.textTheme.titleLarge!.fontFamily, Tokens.serif);
-    // The frame is Home's tab bar and the reader's bars; top bars are paper.
-    expect(
-      light.extension<PageWickDecor>()!.barBackground,
-      Tokens.blotterGreen,
-    );
-    expect(light.appBarTheme.backgroundColor, Leather.green.light.paper);
-  });
 
   for (final style in AppStyle.values) {
     test('${style.name}: black backgrounds are black, in dark mode only', () {
@@ -199,7 +227,24 @@ void main() {
     }
   });
 
-  test('Expressive: green, honey on the bars, bold names, big corners', () {
+  test('Expressive: each colour is its own, green by default', () {
+    for (final brightness in Brightness.values) {
+      expect({
+        for (final colour in ExpressiveColour.values)
+          buildTheme(
+            AppStyle.expressive,
+            brightness,
+            expressive: colour,
+          ).colorScheme.primary,
+      }, hasLength(ExpressiveColour.values.length));
+    }
+    expect(
+      buildTheme(AppStyle.expressive, Brightness.light).colorScheme.primary,
+      ExpressiveColour.green.light.primary,
+    );
+  });
+
+  test('Expressive: green, honey on the bars, bold names', () {
     for (final (brightness, palette) in [
       (Brightness.light, ExpressivePalette.greenLight),
       (Brightness.dark, ExpressivePalette.greenDark),
@@ -208,22 +253,30 @@ void main() {
       final decor = theme.extension<PageWickDecor>()!;
       expect(theme.colorScheme.primary, palette.primary);
       expect(decor.barMark, palette.honey);
-      expect(decor.documentTitle.fontFamily, Tokens.materialFont);
+      expect(decor.documentTitle.fontFamily, Tokens.font);
       expect(decor.documentTitle.fontWeight, FontWeight.w700);
       expect(theme.textTheme.titleLarge!.fontWeight, FontWeight.w700);
-      expect(decor.cardRadius, Tokens.expressiveRadius);
-    }
-    // The other two styles keep the corners they had.
-    for (final style in [AppStyle.blotter, AppStyle.material]) {
-      final decor = buildTheme(
-        style,
-        Brightness.light,
-      ).extension<PageWickDecor>()!;
-      expect(decor.cardRadius, Tokens.blotterRadius);
     }
   });
 
-  test('Material sets all its text in Atkinson Hyperlegible', () {
+  test('Material looks like Expressive but for its colours', () {
+    for (final brightness in Brightness.values) {
+      final material = buildTheme(AppStyle.material, brightness);
+      final expressive = buildTheme(AppStyle.expressive, brightness);
+      expect(material.cardTheme.shape, expressive.cardTheme.shape);
+      expect(material.dialogTheme.shape, expressive.dialogTheme.shape);
+      expect(
+        material.textTheme.titleLarge!.fontWeight,
+        expressive.textTheme.titleLarge!.fontWeight,
+      );
+      expect(
+        material.extension<PageWickDecor>()!.documentTitle.fontWeight,
+        FontWeight.w700,
+      );
+    }
+  });
+
+  test('all text is in Atkinson Hyperlegible', () {
     final theme = buildTheme(AppStyle.material, Brightness.light);
     for (final style in [
       theme.textTheme.titleLarge,
@@ -231,7 +284,7 @@ void main() {
       theme.textTheme.labelLarge,
       theme.extension<PageWickDecor>()!.documentTitle,
     ]) {
-      expect(style!.fontFamily, Tokens.materialFont);
+      expect(style!.fontFamily, Tokens.font);
     }
     // Atkinson is wide already; Material's extra spacing is taken off.
     expect(theme.textTheme.bodyLarge!.letterSpacing, 0);

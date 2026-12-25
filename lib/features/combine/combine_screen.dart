@@ -22,9 +22,7 @@ import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../opening/password_dialog.dart';
-import '../tools/dashed_page.dart';
 import '../tools/floating_tool.dart';
-import '../tools/tool_bar.dart';
 import '../tools/tool_sheets.dart';
 import 'add_pdfs_sheet.dart';
 
@@ -355,11 +353,9 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     if (discard == true && mounted) navigator.pop();
   }
 
-  /// A row of the list, on a card where bars float.
+  /// A row of the list, on a card.
   Widget _inGroup(int index, Widget row) =>
-      PageWickDecor.of(context).floatingBars
-      ? GroupedRow(index: index, count: _items.length, child: row)
-      : row;
+      GroupedRow(index: index, count: _items.length, child: row);
 
   @override
   Widget build(BuildContext context) {
@@ -370,10 +366,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     final soft = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final floating = PageWickDecor.of(context).floatingBars;
-    final sides = floating
-        ? const EdgeInsets.symmetric(horizontal: Tokens.space4)
-        : EdgeInsets.zero;
+    final sides = const EdgeInsets.symmetric(horizontal: Tokens.space4);
     final summary = _items.isEmpty
         ? l10n.combineSubtitleEmpty
         : l10n.combineSummary(_items.length, pages);
@@ -390,13 +383,8 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        extendBody: floating,
-        appBar: floating
-            ? floatingToolTop(context, title: l10n.combineTitle)
-            : AppBar(
-                toolbarHeight: ToolTitle.height(context),
-                title: ToolTitle(title: l10n.combineTitle, subtitle: summary),
-              ),
+        extendBody: true,
+        appBar: floatingToolTop(context, title: l10n.combineTitle),
         body: AbsorbPointer(
           absorbing: _saving,
           child: CustomScrollView(
@@ -413,13 +401,11 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                 ),
                 sliver: SliverList.list(
                   children: [
-                    if (floating) ...[
-                      ToolHeader(title: l10n.combineTitle, subtitle: summary),
+                    ToolHeader(title: l10n.combineTitle, subtitle: summary),
+                    const SizedBox(height: Tokens.space4),
+                    if (_items.length > 1) ...[
+                      ToolNameCard(name: _name, onTap: _rename),
                       const SizedBox(height: Tokens.space4),
-                      if (_items.length > 1) ...[
-                        ToolNameCard(name: _name, onTap: _rename),
-                        const SizedBox(height: Tokens.space4),
-                      ],
                     ],
                     Text(
                       _items.length < 2
@@ -438,7 +424,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                   proxyDecorator: (child, _, _) => Material(
                     color: theme.colorScheme.surfaceContainerHigh,
                     elevation: 3,
-                    borderRadius: floating ? BorderRadius.circular(28) : null,
+                    borderRadius: BorderRadius.circular(28),
                     child: child,
                   ),
                   onReorderItem: (from, to) =>
@@ -466,7 +452,6 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                 padding: readableInsets(context, EdgeInsets.zero),
                 sliver: SliverList.list(
                   children: [
-                    if (!floating) _AddRow(busy: _adding, onTap: _add),
                     if (protected)
                       Padding(
                         padding: const EdgeInsets.all(Tokens.space4),
@@ -492,9 +477,8 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
           ),
         ),
         bottomNavigationBar: _saving
-            ? ToolBarProgress(label: l10n.combineSaving)
-            : floating
-            ? FloatingDock(
+            ? DockProgress(l10n.combineSaving)
+            : FloatingDock(
                 label: l10n.combineTitle,
                 tools: [
                   DockTool(
@@ -520,23 +504,6 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                   name: MainButtonName.under,
                   onPressed: _items.length < 2 || _adding ? null : _combine,
                 ),
-              )
-            : ToolBar(
-                title: switch (_items.length) {
-                  0 => l10n.combineNothing,
-                  1 => l10n.combineOneMore,
-                  _ => _name,
-                },
-                detail: _items.length < 2
-                    ? l10n.combineStay
-                    : l10n.pagesWhere(pages),
-                onEditTitle: _items.length < 2 ? null : _rename,
-                actions: [
-                  ToolBarButton(
-                    label: l10n.combineAction,
-                    onPressed: _items.length < 2 || _adding ? null : _combine,
-                  ),
-                ],
               ),
       ),
     );
@@ -570,9 +537,7 @@ class CombineRow extends StatelessWidget {
     final soft = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final radius = BorderRadius.circular(
-      decor.floatingBars ? decor.thumbnailRadius : 0,
-    );
+    final radius = BorderRadius.circular(Tokens.radiusSmall);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Tokens.space2),
       child: Row(
@@ -658,62 +623,6 @@ class CombineRow extends StatelessWidget {
           ),
           const SizedBox(width: Tokens.space2),
         ],
-      ),
-    );
-  }
-}
-
-/// Add PDFs, as a dashed page under the list.
-class _AddRow extends StatelessWidget {
-  const _AddRow({required this.busy, required this.onTap});
-
-  final bool busy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colour = theme.colorScheme.primary;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: !busy,
-        child: InkWell(
-          onTap: busy ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              48,
-              Tokens.space2,
-              Tokens.space4,
-              Tokens.space2,
-            ),
-            child: Row(
-              children: [
-                DashedPage(
-                  child: SizedBox.fromSize(
-                    size: _pageSize,
-                    child: Center(
-                      child: busy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(Icons.add, color: colour),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Tokens.space4),
-                Expanded(
-                  child: Text(
-                    l10n.combineAddPdfs,
-                    style: theme.textTheme.titleMedium?.copyWith(color: colour),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

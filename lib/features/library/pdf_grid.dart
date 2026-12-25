@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/shape_badge.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
@@ -67,7 +66,7 @@ class GridMetrics {
   static const _progressGap = Tokens.space2;
   static const _nameGap = 6.0;
 
-  /// How thick the progress line is ([CardProgress.heightIn]).
+  /// How thick the progress line is ([CardProgress.height]).
   final double progress;
 
   late final int columns;
@@ -115,7 +114,6 @@ class PdfGridCard extends ConsumerWidget {
     final selected = ref.watch(
       pdfSelectionProvider.select((picked) => picked.contains(pdf)),
     );
-    final decor = PageWickDecor.of(context);
     final document = this.document;
     final pages = document?.pageCount ?? 0;
     final favourite = document?.isFavorite ?? false;
@@ -167,8 +165,8 @@ class PdfGridCard extends ConsumerWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                // Selected, where bars float: the card's page lies on green.
-                if (selected && decor.floatingBars)
+                // Selected: the card's page lies on green.
+                if (selected)
                   Positioned.fill(
                     left: -4,
                     top: -4,
@@ -177,9 +175,7 @@ class PdfGridCard extends ConsumerWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: scheme.primary,
-                        borderRadius: BorderRadius.circular(
-                          decor.cardRadius + 4,
-                        ),
+                        borderRadius: BorderRadius.circular(Tokens.radius + 4),
                       ),
                     ),
                   ),
@@ -189,36 +185,17 @@ class PdfGridCard extends ConsumerWidget {
                   builder: (path) =>
                       CardPage(path: path, width: metrics.cardWidth),
                 ),
-                if (selected)
-                  Positioned.fill(
-                    child: SelectedCover(
-                      radius: PageWickDecor.of(context).cardRadius,
-                    ),
-                  ),
+                if (selected) const Positioned.fill(child: SelectedCover()),
                 // Stars hide while selecting.
                 if (favourite && !selecting)
                   PositionedDirectional(
                     top: Tokens.space1,
                     end: Tokens.space1,
-                    child: decor.floatingBars
-                        ? const ShapeBadge(
-                            icon: Icons.star,
-                            shape: BadgeShape.bright,
-                            size: 28,
-                          )
-                        : Container(
-                            width: 22,
-                            height: 22,
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerLowest,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.star,
-                              size: 14,
-                              color: decor.progressFill,
-                            ),
-                          ),
+                    child: const ShapeBadge(
+                      icon: Icons.star,
+                      shape: BadgeShape.bright,
+                      size: 28,
+                    ),
                   ),
               ],
             ),

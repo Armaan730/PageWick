@@ -4,14 +4,15 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
-### Looks
-- A third style, *Expressive*, in Settings → Style: green with honey, bold headings and big round corners, in light, dark and black.
-- In *Expressive*, Home, All PDFs and Folders have a new layout: the tabs float over the list with a New PDF button beside them, titles are large, and rows and folders are cards.
-- Its reader has floating bars too: tools with their names at the bottom, the page showing between the buttons, and the page colours, pen colours and text tools right where you use them. Contents shows the section you're in, and search has *Previous* and *Next* at the bottom.
-- *Sign* and *Fill in form* have floating bars there as well: *Signature*, *Initials* and *Date* are one tap away, and a form shows how much is filled in, with *Previous* and *Next* to go from field to field.
-- *Organise pages*, *Extract or split*, *Combine PDFs* and *New PDF* have large pages on cards and floating bars there. *Extract or split* shows its three ways side by side, and its button says how many PDFs or pages you'll get.
-- Settings there has larger rows with an icon each, and its sheets leave the screen bright, so you see a choice at once.
-- Its Home has *Sign* and *Fill in form* among the tools. While selecting, it says how big the PDFs are together, and *Select all* takes every PDF listed.
+### A new look
+- PageWick has a new style, *Expressive*: bold headings, big round corners and three colours that go together, in light, dark and black. Choose from Green, Oxblood, Navy, Walnut, Teal, Dusk and Black in Settings → Style.
+- It takes the place of *Desk blotter*. If you had a leather, you get the colour of the same name. *Material* stays, with its colours and schemes, and has the new layout too.
+- Home, All PDFs and Folders have a new layout: the tabs float over the list with a New PDF button beside them, titles are large, and rows and folders are cards.
+- The reader has floating bars too: tools with their names at the bottom, the page showing between the buttons, and the page colours, pen colours and text tools right where you use them. Contents shows the section you're in, and search has *Previous* and *Next* at the bottom.
+- *Sign* and *Fill in form* have floating bars as well: *Signature*, *Initials* and *Date* are one tap away, and a form shows how much is filled in, with *Previous* and *Next* to go from field to field.
+- *Organise pages*, *Extract or split*, *Combine PDFs* and *New PDF* have large pages on cards and floating bars. *Extract or split* shows its three ways side by side, and its button says how many PDFs or pages you'll get.
+- Settings has larger rows with an icon each, and its sheets leave the screen bright, so you see a choice at once.
+- Home has *Sign* and *Fill in form* among the tools. While selecting, it says how big the PDFs are together, and *Select all* takes every PDF listed.
 
 ### Fixes
 - With very large text, Home's cards and tools now get the room they need, instead of breaking names in the middle of a word.

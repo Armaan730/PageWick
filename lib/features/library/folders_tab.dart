@@ -122,88 +122,53 @@ class FoldersTab extends ConsumerWidget {
         ),
     ];
 
-    final floating = PageWickDecor.of(context).floatingBars;
-    final rows = floating
-        ? <Widget>[
-            if (pinned.isNotEmpty) ...[
-              PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
-              _PinnedCards(
-                cards: [
-                  for (final (i, folder) in pinned.indexed)
-                    PinnedFolderCard(
-                      folder: folder,
-                      parent: parentOf(folder.path),
-                      library: library,
-                      lilac: i.isOdd,
-                      onTap: () => open(folder.path, folder.name),
-                      onUnpin: () => togglePin(folder.path),
-                    ),
-                ],
-              ),
-              PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
-            ],
-            for (final (i, tile) in [
-              for (final (i, folder) in folders.indexed)
-                FolderTile(
-                  leading: FolderBadge(index: i),
-                  title: folder.name,
-                  details: folderDetails(context, folder),
-                  onTap: () => open(folder.path, folder.name),
-                ),
-              for (final storage in storages)
-                FolderTile(
-                  leading: ShapeBadge(
-                    icon: storage.icon,
-                    shape: BadgeShape.circle,
-                    size: 48,
-                  ),
-                  title: storage.title,
-                  details: folderDetails(context, storage.folder),
-                  onTap: () => open(storage.folder.path, storage.title),
-                ),
-            ].indexed)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-                child: GroupedRow(
-                  index: i,
-                  count: folders.length + storages.length,
-                  child: tile,
-                ),
-              ),
-          ]
-        : <Widget>[
-            if (pinned.isNotEmpty) ...[
-              PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
-              for (final folder in pinned)
-                FolderRow(
-                  folder: folder,
-                  title: folder.name,
-                  parent: parentOf(folder.path),
-                  library: library,
-                  pinned: true,
-                  onPin: () => togglePin(folder.path),
-                  onTap: () => open(folder.path, folder.name),
-                ),
-              PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
-            ],
-            for (final folder in folders)
-              FolderRow(
+    final rows = <Widget>[
+      if (pinned.isNotEmpty) ...[
+        PdfGroupHeading(label: l10n.foldersPinned, metrics: metrics),
+        _PinnedCards(
+          cards: [
+            for (final (i, folder) in pinned.indexed)
+              PinnedFolderCard(
                 folder: folder,
-                title: folder.name,
+                parent: parentOf(folder.path),
                 library: library,
-                pinned: false,
-                onPin: () => togglePin(folder.path),
+                lilac: i.isOdd,
                 onTap: () => open(folder.path, folder.name),
+                onUnpin: () => togglePin(folder.path),
               ),
-            for (final storage in storages)
-              FolderRow(
-                folder: storage.folder,
-                title: storage.title,
-                icon: storage.icon,
-                library: library,
-                onTap: () => open(storage.folder.path, storage.title),
-              ),
-          ];
+          ],
+        ),
+        PdfGroupHeading(label: l10n.foldersAll, metrics: metrics),
+      ],
+      for (final (i, tile) in [
+        for (final (i, folder) in folders.indexed)
+          FolderTile(
+            leading: FolderBadge(index: i),
+            title: folder.name,
+            details: folderDetails(context, folder),
+            onTap: () => open(folder.path, folder.name),
+          ),
+        for (final storage in storages)
+          FolderTile(
+            leading: ShapeBadge(
+              icon: storage.icon,
+              shape: BadgeShape.circle,
+              size: 48,
+            ),
+            title: storage.title,
+            details: folderDetails(context, storage.folder),
+            onTap: () => open(storage.folder.path, storage.title),
+          ),
+      ].indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+          child: GroupedRow(
+            index: i,
+            count: folders.length + storages.length,
+            child: tile,
+          ),
+        ),
+    ];
     if (loose.isNotEmpty) {
       rows.add(PdfGroupHeading(label: l10n.foldersLoosePdfs, metrics: metrics));
       for (final (i, pdf) in loose.indexed) {
@@ -225,10 +190,7 @@ class FoldersTab extends ConsumerWidget {
       child: ListView(
         padding: readableInsets(
           context,
-          EdgeInsets.only(
-            top: floating ? 0 : Tokens.space2,
-            bottom: floating ? Tokens.space4 + dockInset(context) : 0,
-          ),
+          EdgeInsets.only(bottom: Tokens.space4 + dockInset(context)),
         ),
         children: rows,
       ),
@@ -288,118 +250,6 @@ class _PinnedCards extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// A folder: its three newest first pages fanned, its name, how many PDFs
-/// it holds with when the newest changed, and a pin. Without PDFs: a plain
-/// icon and "No PDFs".
-class FolderRow extends StatelessWidget {
-  const FolderRow({
-    super.key,
-    required this.folder,
-    required this.title,
-    required this.library,
-    required this.onTap,
-    this.parent,
-    this.pinned,
-    this.onPin,
-    this.icon = Icons.folder_outlined,
-  });
-
-  final PdfFolder folder;
-  final String title;
-  final Map<String, List<Document>> library;
-  final VoidCallback? onTap;
-
-  /// The folder it's in, for a pinned subfolder; null just under the top.
-  final String? parent;
-
-  /// Whether it's pinned; null for no pin (Storage, an SD card).
-  final bool? pinned;
-  final VoidCallback? onPin;
-
-  /// Shown in place of the pages when there are none.
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final soft = theme.colorScheme.onSurfaceVariant;
-    final details = folderDetails(context, folder, parent: parent);
-    final pinned = this.pinned;
-    final row = MergeSemantics(
-      child: Semantics(
-        button: onTap != null,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              Tokens.space4,
-              Tokens.space2,
-              pinned == null ? Tokens.space6 : Tokens.space2,
-              Tokens.space2,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: FolderFan.width,
-                  height: FolderFan.height,
-                  child: folder.pdfs.isEmpty
-                      ? Icon(icon, color: soft)
-                      : FolderFan(
-                          pdfs: folder.pdfs.take(3).toList(),
-                          library: library,
-                        ),
-                ),
-                const SizedBox(width: Tokens.space4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: folder.pdfs.isEmpty && onTap == null
-                              ? soft
-                              : theme.colorScheme.onSurface,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        details,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: soft,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (pinned == null) return row;
-    return Row(
-      children: [
-        Expanded(child: row),
-        IconButton(
-          isSelected: pinned,
-          icon: Icon(
-            Icons.push_pin_outlined,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          selectedIcon: Icon(Icons.push_pin, color: theme.colorScheme.primary),
-          tooltip: pinned ? l10n.foldersUnpin(title) : l10n.foldersPin(title),
-          onPressed: onPin,
-        ),
-        const SizedBox(width: Tokens.space4),
-      ],
     );
   }
 }
@@ -482,7 +332,7 @@ class _FanPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(decor.thumbnailRadius);
+    final radius = BorderRadius.circular(Tokens.radiusSmall);
     final path = this.path;
     return Container(
       width: FolderFan._pageWidth,

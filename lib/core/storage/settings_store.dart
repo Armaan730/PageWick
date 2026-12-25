@@ -25,32 +25,23 @@ class SettingsStore {
 
   static const _appStyleKey = 'appStyle';
 
-  /// Desk blotter (the default), Material or Expressive.
+  /// Expressive (the default) or Material. Before 1.8 there was a third,
+  /// Desk blotter, the default then; it opens as Expressive now.
   AppStyle get appStyle =>
       AppStyle.values.asNameMap()[_prefs.getString(_appStyleKey)] ??
-      AppStyle.blotter;
+      AppStyle.expressive;
 
   Future<void> setAppStyle(AppStyle style) =>
       _prefs.setString(_appStyleKey, style.name);
 
   static const _blackBackgroundsKey = 'blackBackgrounds';
 
-  /// True black instead of dark paper while the theme is dark. Off by
+  /// True black instead of dark grey while the theme is dark. Off by
   /// default.
   bool get blackBackgrounds => _prefs.getBool(_blackBackgroundsKey) ?? false;
 
   Future<void> setBlackBackgrounds(bool value) =>
       _prefs.setBool(_blackBackgroundsKey, value);
-
-  static const _leatherKey = 'leather';
-
-  /// The Desk blotter style's leather. Green by default.
-  Leather get leather =>
-      Leather.values.asNameMap()[_prefs.getString(_leatherKey)] ??
-      Leather.green;
-
-  Future<void> setLeather(Leather leather) =>
-      _prefs.setString(_leatherKey, leather.name);
 
   static const _materialColourKey = 'materialColour';
 
@@ -61,6 +52,24 @@ class SettingsStore {
 
   Future<void> setMaterialColour(MaterialColour colour) =>
       _prefs.setString(_materialColourKey, colour.name);
+
+  static const _expressiveColourKey = 'expressiveColour';
+
+  /// Desk blotter's leather, saved before 1.8. Each has a colour of the same
+  /// name here.
+  static const _oldLeatherKey = 'leather';
+
+  /// The Expressive style's colours. Green by default, or the one closest to
+  /// the leather chosen before.
+  ExpressiveColour get expressiveColour =>
+      ExpressiveColour.values.asNameMap()[_prefs.getString(
+            _expressiveColourKey,
+          ) ??
+          _prefs.getString(_oldLeatherKey)] ??
+      ExpressiveColour.green;
+
+  Future<void> setExpressiveColour(ExpressiveColour colour) =>
+      _prefs.setString(_expressiveColourKey, colour.name);
 
   static const _materialSchemeKey = 'materialScheme';
 
@@ -87,14 +96,6 @@ class SettingsStore {
 
   Future<void> setKeepScreenOn(bool value) =>
       _prefs.setBool(_keepScreenOnKey, value);
-
-  static const _favouritesFoldedKey = 'homeFavouritesFolded';
-
-  /// Favourites on Home folded down to its heading. Open by default.
-  bool get favouritesFolded => _prefs.getBool(_favouritesFoldedKey) ?? false;
-
-  Future<void> setFavouritesFolded(bool value) =>
-      _prefs.setBool(_favouritesFoldedKey, value);
 
   static const _defaultModeKey = 'defaultScrollMode';
   static const _pageColourKey = 'pageColour';

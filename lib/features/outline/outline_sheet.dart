@@ -54,16 +54,10 @@ Future<ContentsChoice?> showContentsSheet(
   required int currentPage,
   ContentsTab initialTab = ContentsTab.contents,
 }) {
-  final floating = PageWickDecor.of(context).floatingBars;
   Widget sheet(BuildContext context) => SizedBox(
     // Tall enough for a long outline; each tab scrolls on its own.
     height:
-        MediaQuery.sizeOf(context).height *
-        (!floating
-            ? 0.7
-            : isShortScreen(context)
-            ? 1
-            : 0.8),
+        MediaQuery.sizeOf(context).height * (isShortScreen(context) ? 1 : 0.8),
     child: ContentsTabs(
       outline: outline,
       documentHash: documentHash,
@@ -72,15 +66,8 @@ Future<ContentsChoice?> showContentsSheet(
       onChoose: (choice) => Navigator.of(context).pop(choice),
     ),
   );
-  if (floating) {
-    return showFloatingSheet<ContentsChoice>(context, builder: sheet);
-  }
-  return showModalBottomSheet<ContentsChoice>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: sheet,
-  );
+
+  return showFloatingSheet<ContentsChoice>(context, builder: sheet);
 }
 
 class ContentsTabs extends StatelessWidget {
@@ -96,7 +83,7 @@ class ContentsTabs extends StatelessWidget {
   final Future<List<PdfOutlineNode>> outline;
   final String documentHash;
 
-  /// The page being read, whose section stands out where bars float.
+  /// The page being read, whose section stands out.
   final int currentPage;
   final ValueChanged<ContentsChoice> onChoose;
   final ContentsTab initialTab;
@@ -104,9 +91,6 @@ class ContentsTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final decor = PageWickDecor.of(context);
-    final mark = decor.progressFill;
     final labels = [
       l10n.contentsTitle,
       l10n.bookmarksTitle,
@@ -117,32 +101,7 @@ class ContentsTabs extends StatelessWidget {
       initialIndex: initialTab.index,
       child: Column(
         children: [
-          // The theme's tabs are drawn for the green frame; these sit on
-          // the sheet's paper, so take the paper's colours.
-          if (decor.floatingBars)
-            _SheetTop(labels: labels)
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Equal tabs while the names fit; with large text they scroll
-                // rather than cut a name off.
-                final fit = _labelsFit(context, labels, constraints.maxWidth);
-                return TabBar(
-                  isScrollable: !fit,
-                  tabAlignment: fit ? TabAlignment.fill : TabAlignment.start,
-                  labelColor: scheme.onSurface,
-                  unselectedLabelColor: scheme.onSurfaceVariant,
-                  indicator: UnderlineTabIndicator(
-                    borderSide: BorderSide(color: mark, width: 2),
-                  ),
-                  dividerColor: scheme.outlineVariant,
-                  overlayColor: WidgetStatePropertyAll(
-                    scheme.onSurface.withValues(alpha: 0.08),
-                  ),
-                  tabs: [for (final label in labels) Tab(text: label)],
-                );
-              },
-            ),
+          _SheetTop(labels: labels),
           Expanded(
             child: TabBarView(
               children: [
@@ -151,7 +110,7 @@ class ContentsTabs extends StatelessWidget {
                   builder: (context, snapshot) => switch (snapshot) {
                     AsyncSnapshot(:final data?) => OutlineList(
                       nodes: data,
-                      currentPage: decor.floatingBars ? currentPage : null,
+                      currentPage: currentPage,
                       onSelect: (node) => onChoose(GoToDest(node.dest!)),
                     ),
                     // A broken outline is treated like a missing one.
@@ -181,7 +140,7 @@ class ContentsTabs extends StatelessWidget {
   }
 }
 
-/// Where bars float: a large heading with Close, and the tabs as joined
+/// The top of the sheet: a large heading with Close, and the tabs as joined
 /// buttons.
 class _SheetTop extends StatelessWidget {
   const _SheetTop({required this.labels});
@@ -242,29 +201,6 @@ class _SheetTop extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Whether every tab name fits in an equal share of [width].
-bool _labelsFit(BuildContext context, List<String> labels, double width) {
-  final theme = Theme.of(context);
-  final style =
-      theme.tabBarTheme.labelStyle ??
-      theme.textTheme.titleSmall ??
-      const TextStyle();
-  final scaler = MediaQuery.textScalerOf(context);
-  const padding = 2 * 16.0; // a tab's own padding, each side
-  final share = width / labels.length;
-  return labels.every((label) {
-    final painter = TextPainter(
-      text: TextSpan(text: label, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout();
-    final fits = painter.width + padding <= share;
-    painter.dispose();
-    return fits;
-  });
 }
 
 /// The outline as an expandable tree. Tapping an entry selects it; the arrow

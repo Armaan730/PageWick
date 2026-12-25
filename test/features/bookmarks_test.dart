@@ -16,7 +16,6 @@ import 'package:pagewick/features/library/library_repository.dart';
 import 'package:pagewick/features/outline/outline_sheet.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
 
-import '../app/theme_test.dart' show contrast;
 import '../helpers.dart';
 
 const hash = 'book';
@@ -73,7 +72,7 @@ void main() {
     Future<List<ContentsChoice>> pumpSheet(
       WidgetTester tester, {
       ContentsTab initialTab = ContentsTab.contents,
-      AppStyle style = AppStyle.blotter,
+      AppStyle style = AppStyle.expressive,
       Brightness brightness = Brightness.light,
       double textScale = 1,
     }) async {
@@ -111,18 +110,8 @@ void main() {
       expect((chosen.single as GoToDest).dest.pageNumber, 5);
     });
 
-    testWidgets('equal tabs at normal text; with large text they scroll', (
-      tester,
-    ) async {
-      // The test font draws every letter as a square, wider than real
-      // type, so this uses the test's 800-wide screen; the emulator checks
-      // a phone.
-      await pumpSheet(tester);
-      expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isFalse);
-      expect(find.text('Annotations'), findsOneWidget);
-
+    testWidgets('the tabs fit at large text', (tester) async {
       await pumpSheet(tester, textScale: 2);
-      expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isTrue);
       await tester.tap(find.text('Annotations'));
       await tester.pumpAndSettle();
       expect(find.textContaining('No highlights'), findsOneWidget);
@@ -196,30 +185,6 @@ void main() {
           );
           await pumpSheet(tester, style: style, brightness: brightness);
           await pumpUntilFound(tester, find.text('Chapter 1'));
-          // Flutter's contrast guideline skips tab labels, so check the
-          // colour each is drawn in against the sheet's paper.
-          final context = tester.element(find.byType(ContentsTabs));
-          final theme = Theme.of(context);
-          final floating = PageWickDecor.of(context).floatingBars;
-          final paper =
-              theme.bottomSheetTheme.backgroundColor ??
-              theme.colorScheme.surfaceContainerLow;
-          // Joined buttons aren't tabs, so the guideline does check them.
-          for (final label in [
-            if (!floating) ...['Contents', 'Bookmarks', 'Annotations'],
-          ]) {
-            final text = tester.widget<RichText>(
-              find.descendant(
-                of: find.widgetWithText(Tab, label),
-                matching: find.byType(RichText),
-              ),
-            );
-            expect(
-              contrast(text.text.style!.color!, paper),
-              greaterThan(4.5),
-              reason: '"$label" tab',
-            );
-          }
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

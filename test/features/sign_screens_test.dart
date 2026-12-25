@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
+import 'package:pagewick/features/reader/floating_bars.dart';
 import 'package:pagewick/features/sign/draw_signature_screen.dart';
 import 'package:pagewick/features/sign/pick_stamp_sheet.dart';
 import 'package:pagewick/features/sign/signature.dart';
@@ -76,7 +77,6 @@ void main() {
 
       await draw(tester);
       expect(find.text('Sign here with your finger'), findsNothing);
-      expect(find.text('Signature ready'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Blue ink'));
       await tester.tap(find.bySemanticsLabel('Bold pen'));
       await tester.pumpAndSettle();
@@ -104,13 +104,12 @@ void main() {
       await draw(tester, const Offset(-40, -40));
       await draw(tester, const Offset(-20, 10));
       expect(pad(tester).strokes, hasLength(3));
-      await tester.tap(find.byTooltip('Undo'));
+      await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(pad(tester).strokes, hasLength(2));
-      await tester.tap(find.byTooltip('Clear'));
+      await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       expect(pad(tester).strokes, isEmpty);
-      expect(find.text('Nothing drawn yet'), findsOneWidget);
     });
 
     testWidgets("drawing doesn't scroll the screen", (tester) async {
@@ -124,7 +123,7 @@ void main() {
       await finger.up();
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.byType(SignaturePad)), before);
-      expect(find.text('Signature ready'), findsOneWidget);
+      expect(pad(tester).strokes, hasLength(1));
     });
 
     testWidgets('initials, not kept', (tester) async {
@@ -150,7 +149,7 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.byType(SignaturePad), findsOneWidget);
-      await tester.tap(find.byTooltip('Clear'));
+      await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -170,9 +169,9 @@ void main() {
         tester.getSize(find.byType(SignaturePad)).width,
         greaterThan(upright.width * 2),
       );
-      // The tools moved to the bar, and the switch is said in words.
-      expect(find.byTooltip('Undo'), findsOneWidget);
-      expect(find.text('Kept for next time'), findsOneWidget);
+      // The pens and the switch are on the dock now.
+      expect(find.text('Undo'), findsOneWidget);
+      expect(find.text('Keep'), findsOneWidget);
       await draw(tester, const Offset(20, 0));
       await tester.tap(find.text('Use it'));
       await tester.pumpAndSettle();
@@ -405,9 +404,9 @@ void main() {
       await tester.pumpAndSettle();
       final close = tester.getCenter(find.byIcon(Icons.close));
       final corner = tester.getCenter(find.byIcon(Icons.open_in_full));
-      expect(close.dx, greaterThanOrEqualTo(14));
-      expect(close.dy, greaterThanOrEqualTo(80 + 14));
-      // They're 28 across.
+      expect(close.dx, greaterThanOrEqualTo(17));
+      expect(close.dy, greaterThanOrEqualTo(80 + 17));
+      // They're 34 across.
       expect((corner - close).dx, greaterThan(36));
     });
 
@@ -417,10 +416,11 @@ void main() {
       signing().moveTo(0, const Rect.fromLTWH(10, 10, 590, 177));
       view.at = const Offset(-50, -20); // its top is under the top bar
       await tester.pumpAndSettle();
-      expect(tester.getCenter(find.byIcon(Icons.close)), const Offset(14, 94));
+      // They're 34 across.
+      expect(tester.getCenter(find.byIcon(Icons.close)), const Offset(17, 97));
       expect(
         tester.getCenter(find.byIcon(Icons.open_in_full)).dx,
-        lessThanOrEqualTo(411 - 14),
+        lessThanOrEqualTo(411 - 17),
       );
       view.at = const Offset(0, -300);
       await tester.pumpAndSettle();
@@ -450,15 +450,11 @@ void main() {
 
     testWidgets('the bar says what to do next', (tester) async {
       await pump(tester);
-      expect(find.text('Drag to move it'), findsOneWidget);
-      signing().select(null);
-      await tester.pumpAndSettle();
-      expect(find.text('1 added'), findsOneWidget);
-      expect(find.text('Tap one to change it'), findsOneWidget);
+      expect(find.text('Tap where it goes'), findsNothing);
+      expect(find.text('Save'), findsOneWidget);
       signing().hold(DateStamp('20 December 2026'));
       await tester.pumpAndSettle();
       expect(find.text('Tap where it goes'), findsOneWidget);
-      expect(find.text('Save'), findsNothing);
       signing()
         ..letGo()
         ..setSaving(true);
@@ -473,7 +469,7 @@ void main() {
 
   // The contrast check in accessibility_test can't see these: TalkBack reads
   // them as one label.
-  for (final style in ['blotter', 'material']) {
+  for (final style in ['expressive', 'material']) {
     testWidgets('the bars\' text is in the bars\' own colour ($style)', (
       tester,
     ) async {
@@ -486,8 +482,13 @@ void main() {
         MaterialPageRoute<void>(
           builder: (_) => Scaffold(
             appBar: PreferredSize(
-              preferredSize: const Size.fromHeight(kToolbarHeight),
-              child: SigningTopBar(displayName: 'Form.pdf', onClose: () {}),
+              preferredSize: const Size.fromHeight(FloatingTopBar.height),
+              child: SigningTopBar(
+                document: formDocument(),
+                title: 'Sign',
+                closeTooltip: 'Stop signing',
+                onClose: () {},
+              ),
             ),
             bottomNavigationBar: SigningBottomBar(
               document: formDocument(),
@@ -500,12 +501,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final text in [
-        'Sign',
-        'Form.pdf',
-        '0 added',
-        'Tap one to change it',
-      ]) {
+      for (final text in ['Signature', 'Initials', 'Date']) {
         final found = find.text(text);
         final onBar = PageWickDecor.of(tester.element(found)).onBar;
         final shown = tester.renderObject<RenderParagraph>(

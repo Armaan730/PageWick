@@ -24,7 +24,7 @@ import re
 
 RES = pathlib.Path(__file__).resolve().parent.parent / "android/app/src/main/res"
 
-# Colours: the desk blotter's green and brass, a white page.
+# Colours: a deep green and brass, a white page.
 GREEN = "#29443A"
 PAGE_WHITE = "#FFFFFF"
 FOLD = "#D8D4C7"

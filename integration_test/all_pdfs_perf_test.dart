@@ -74,7 +74,7 @@ void main() {
     }
 
     await wait(const Duration(seconds: 2));
-    await tester.tap(find.text('All PDFs'));
+    await tester.tap(find.byTooltip('All PDFs'));
     // Until the list has rows.
     for (var i = 0; i < 300 && find.byType(PdfRow).evaluate().isEmpty; i++) {
       await wait(const Duration(milliseconds: 100));
@@ -82,9 +82,10 @@ void main() {
     await wait(const Duration(seconds: 1));
     final count = binding.rootElement == null
         ? 0
-        : ProviderScope.containerOf(
-                tester.element(find.byType(AllPdfsTab)),
-              ).read(allPdfsProvider).value?.length ??
+        : ProviderScope.containerOf(tester.element(find.byType(AllPdfsTab)))
+                  .read(allPdfsProvider)
+                  .value
+                  ?.length ??
               0;
 
     final list = find
@@ -121,11 +122,7 @@ void main() {
       }
       for (var i = 0; i < 12; i++) {
         step('fling$i');
-        await tester.flingFrom(
-          centre,
-          Offset(0, i < 8 ? -600 : 600),
-          3000,
-        );
+        await tester.flingFrom(centre, Offset(0, i < 8 ? -600 : 600), 3000);
         await wait(const Duration(milliseconds: 700));
       }
       // The engine reports frame timings in batches, about once a second.
@@ -140,6 +137,7 @@ void main() {
         }
         return name;
       }
+
       return {
         'slow': [
           for (final frame in frames)

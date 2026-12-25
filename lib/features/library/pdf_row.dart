@@ -47,30 +47,18 @@ class PdfListMetrics {
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
-    final floating = PageWickDecor.of(context).floatingBars;
-    final page = floating ? const Size(48, 66) : const Size(40, 56);
+    final page = const Size(48, 66);
     final title = base.merge(PageWickDecor.of(context).documentTitle);
     final details = base.merge(
-      theme.textTheme.bodyMedium?.copyWith(
-        fontSize: floating ? 13 : null,
-        color: soft,
-      ),
+      theme.textTheme.bodyMedium?.copyWith(fontSize: 13, color: soft),
     );
     final progress = base.merge(
       theme.textTheme.bodySmall?.copyWith(color: soft),
     );
-    // 12/16 medium; 18/22 bold where bars float.
     final headingStyle = base.merge(
-      floating
-          ? theme.textTheme.titleLarge?.copyWith(fontSize: 18, height: 22 / 18)
-          : theme.textTheme.labelMedium?.copyWith(
-              fontSize: 12,
-              height: 16 / 12,
-              fontWeight: FontWeight.w500,
-              color: soft,
-            ),
+      theme.textTheme.titleLarge?.copyWith(fontSize: 18, height: 22 / 18),
     );
-    final headingGap = floating ? Tokens.space2 : Tokens.space1;
+    final headingGap = Tokens.space2;
     double line(TextStyle style) {
       final painter = TextPainter(
         text: TextSpan(text: 'Ag', style: style),
@@ -85,12 +73,10 @@ class PdfListMetrics {
     }
 
     final words = line(title) + line(details);
-    // The page (56) or the star (48) when the words are shorter, and 8
-    // above and below, as in a list tile (11 on a grouped row). Rounded up,
-    // so nothing is cut.
+    // The page (66) or the star (48) when the words are shorter, and 11
+    // above and below. Rounded up, so nothing is cut.
     double row(double words) =>
-        math.max(page.height, words).ceilToDouble() +
-        2 * (floating ? 11 : Tokens.space2);
+        math.max(page.height, words).ceilToDouble() + 2 * 11;
     return PdfListMetrics._(
       title: title,
       details: details,
@@ -132,11 +118,7 @@ class PdfListMetrics {
     BuildContext context, {
     required bool opened,
     required int index,
-  }) =>
-      (opened ? threeLines : twoLines) +
-      (index > 0 && PageWickDecor.of(context).floatingBars
-          ? GroupedRow.gap
-          : 0);
+  }) => (opened ? threeLines : twoLines) + (index > 0 ? GroupedRow.gap : 0);
 }
 
 /// A heading over a group of rows: a date, a letter or a size.
@@ -209,7 +191,6 @@ class PdfRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!PageWickDecor.of(context).floatingBars) return _row(context, ref);
     return Padding(
       padding: EdgeInsetsDirectional.only(start: Tokens.space4, end: beside),
       child: GroupedRow(index: index, count: count, child: _row(context, ref)),
@@ -243,13 +224,9 @@ class PdfRow extends ConsumerWidget {
     // Laid out like a list tile, but exactly as tall as the list expects.
     return SizedBox(
       height: metrics.row(context, opened: pages > 0, index: 0),
-      // A selected row turns paper-high, or green where bars float.
+      // A selected row turns green.
       child: Material(
-        color: !selected
-            ? Colors.transparent
-            : decor.floatingBars
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHigh,
+        color: !selected ? Colors.transparent : scheme.primaryContainer,
         child: Semantics(
           button: true,
           selected: selecting ? selected : null,
@@ -272,8 +249,8 @@ class PdfRow extends ConsumerWidget {
             onLongPress: () => holdPdf(ref, pdf),
             child: Padding(
               padding: EdgeInsetsDirectional.only(
-                start: decor.floatingBars ? 12 : Tokens.space4,
-                end: decor.floatingBars ? Tokens.space2 : Tokens.space6,
+                start: 12,
+                end: Tokens.space2,
               ),
               child: Row(
                 children: [
@@ -284,10 +261,7 @@ class PdfRow extends ConsumerWidget {
                         saved: document?.thumbPath,
                         size: metrics.page,
                       ),
-                      if (selected)
-                        Positioned.fill(
-                          child: SelectedCover(radius: decor.thumbnailRadius),
-                        ),
+                      if (selected) Positioned.fill(child: SelectedCover()),
                     ],
                   ),
                   const SizedBox(width: Tokens.space4),
@@ -321,9 +295,7 @@ class PdfRow extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(3),
                                       child: LinearProgressIndicator(
                                         value: page / pages,
-                                        minHeight: CardProgress.heightIn(
-                                          context,
-                                        ),
+                                        minHeight: CardProgress.height,
                                         color: decor.progressFill,
                                         backgroundColor: decor.progressTrack,
                                       ),
@@ -350,13 +322,11 @@ class PdfRow extends ConsumerWidget {
                     IconButton(
                       isSelected: favourite,
                       icon: const Icon(Icons.star_border),
-                      selectedIcon: decor.floatingBars
-                          ? const ShapeBadge(
-                              icon: Icons.star,
-                              shape: BadgeShape.bright,
-                              size: 32,
-                            )
-                          : Icon(Icons.star, color: decor.progressFill),
+                      selectedIcon: const ShapeBadge(
+                        icon: Icons.star,
+                        shape: BadgeShape.bright,
+                        size: 32,
+                      ),
                       tooltip: favourite
                           ? l10n.favouriteRemove
                           : l10n.favouriteAdd,

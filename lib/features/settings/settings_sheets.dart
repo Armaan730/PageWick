@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/joined_buttons.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/parts/shape_badge.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
@@ -14,42 +14,12 @@ import 'theme_mode_provider.dart';
 /// (which Settings opens too), they don't dim the screen, so a new style or
 /// theme can be seen on it before closing the sheet.
 Future<void> _showChoice(BuildContext context, String title, Widget choice) =>
-    PageWickDecor.of(context).floatingBars
-    ? showToolSheet<void>(
-        context,
-        title: title,
-        dim: false,
-        children: (_) => [const SizedBox(height: Tokens.space2), choice],
-      )
-    : showModalBottomSheet<void>(
-        context: context,
-        barrierColor: Colors.transparent,
-        showDragHandle: true,
-        // As tall as it needs: large text in landscape fills more than the
-        // usual 9/16 of the screen.
-        isScrollControlled: true,
-        useSafeArea: true,
-        builder: (context) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              Tokens.space6,
-              0,
-              Tokens.space6,
-              Tokens.space6,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: Tokens.space4),
-                choice,
-              ],
-            ),
-          ),
-        ),
-      );
+    showToolSheet<void>(
+      context,
+      title: title,
+      dim: false,
+      children: (_) => [const SizedBox(height: Tokens.space2), choice],
+    );
 
 Future<void> showStyleSheet(BuildContext context) => _showChoice(
   context,
@@ -76,7 +46,6 @@ String themeModeName(AppLocalizations l10n, ThemeMode mode) => switch (mode) {
 };
 
 String appStyleName(AppLocalizations l10n, AppStyle style) => switch (style) {
-  AppStyle.blotter => l10n.styleBlotter,
   AppStyle.material => l10n.styleMaterial,
   AppStyle.expressive => l10n.styleExpressive,
 };
@@ -118,28 +87,15 @@ class _ThemePicker extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (PageWickDecor.of(context).floatingBars)
-          JoinedButtons(
-            fill: true,
-            choices: [
-              for (final mode in ThemeMode.values)
-                (mode, themeModeName(l10n, mode)),
-            ],
-            chosen: chosen,
-            onChosen: choose,
-          )
-        else
-          SegmentedButton<ThemeMode>(
-            segments: [
-              for (final mode in ThemeMode.values)
-                ButtonSegment(
-                  value: mode,
-                  label: Text(themeModeName(l10n, mode)),
-                ),
-            ],
-            selected: {chosen},
-            onSelectionChanged: (choice) => choose(choice.single),
-          ),
+        JoinedButtons(
+          fill: true,
+          choices: [
+            for (final mode in ThemeMode.values)
+              (mode, themeModeName(l10n, mode)),
+          ],
+          chosen: chosen,
+          onChosen: choose,
+        ),
         const SizedBox(height: Tokens.space2),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -174,72 +130,27 @@ class _OpenWithPicker extends ConsumerWidget {
         ),
       ),
     ];
-    if (PageWickDecor.of(context).floatingBars) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          JoinedButtons(
-            fill: true,
-            choices: [
-              (ScrollMode.continuous, l10n.menuScroll),
-              (ScrollMode.paged, l10n.menuOnePage),
-            ],
-            chosen: mode,
-            onChosen: ref.read(defaultModeProvider.notifier).set,
-          ),
-          const SizedBox(height: Tokens.space2),
-          JoinedButtons(
-            fill: true,
-            choices: [(true, l10n.menuFitWidth), (false, l10n.menuFitPage)],
-            chosen: scrolls && fitWidth,
-            // One page always shows the whole page.
-            onChosen: scrolls
-                ? ref.read(defaultFitWidthProvider.notifier).set
-                : null,
-          ),
-          ...note,
-        ],
-      );
-    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<ScrollMode>(
-          segments: [
-            ButtonSegment(
-              value: ScrollMode.continuous,
-              icon: const Icon(Icons.swap_vert),
-              label: Text(l10n.menuScroll),
-            ),
-            ButtonSegment(
-              value: ScrollMode.paged,
-              icon: const Icon(Icons.crop_portrait),
-              label: Text(l10n.menuOnePage),
-            ),
+        JoinedButtons(
+          fill: true,
+          choices: [
+            (ScrollMode.continuous, l10n.menuScroll),
+            (ScrollMode.paged, l10n.menuOnePage),
           ],
-          selected: {mode},
-          onSelectionChanged: (choice) =>
-              ref.read(defaultModeProvider.notifier).set(choice.single),
+          chosen: mode,
+          onChosen: ref.read(defaultModeProvider.notifier).set,
         ),
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(
-              value: true,
-              icon: const Icon(Icons.swap_horiz),
-              label: Text(l10n.menuFitWidth),
-            ),
-            ButtonSegment(
-              value: false,
-              icon: const Icon(Icons.fit_screen_outlined),
-              label: Text(l10n.menuFitPage),
-            ),
-          ],
-          selected: {scrolls && fitWidth},
+        const SizedBox(height: Tokens.space2),
+        JoinedButtons(
+          fill: true,
+          choices: [(true, l10n.menuFitWidth), (false, l10n.menuFitPage)],
+          chosen: scrolls && fitWidth,
           // One page always shows the whole page.
-          onSelectionChanged: scrolls
-              ? (choice) => ref
-                    .read(defaultFitWidthProvider.notifier)
-                    .set(choice.single)
+          onChosen: scrolls
+              ? ref.read(defaultFitWidthProvider.notifier).set
               : null,
         ),
         ...note,
@@ -248,8 +159,7 @@ class _OpenWithPicker extends ConsumerWidget {
   }
 }
 
-/// The styles, each shown as a small preview drawn with its real colours in
-/// the current light or dark mode.
+/// The styles, with the chosen one's own choices under them.
 class _StylePicker extends ConsumerWidget {
   const _StylePicker();
 
@@ -257,54 +167,20 @@ class _StylePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selected = ref.watch(appStyleProvider);
-    if (PageWickDecor.of(context).floatingBars) {
-      // Only green so far, so there's nothing more to choose.
-      return JoinedButtons(
-        choices: [
-          for (final style in AppStyle.values)
-            (style, appStyleName(l10n, style)),
-        ],
-        chosen: selected,
-        onChosen: ref.read(appStyleProvider.notifier).set,
-      );
-    }
-    final leather = ref.watch(leatherProvider);
-    final black = ref.watch(blackBackgroundsProvider);
-    final colour = ref.watch(materialColourProvider);
-    final scheme = ref.watch(materialSchemeProvider);
-    final brightness = Theme.of(context).brightness;
-    final styles = Row(
-      children: [
-        for (final (style, label) in [
-          (AppStyle.blotter, l10n.styleBlotter),
-          (AppStyle.material, l10n.styleMaterial),
-          (AppStyle.expressive, l10n.styleExpressive),
-        ]) ...[
-          if (style != AppStyle.blotter) const SizedBox(width: Tokens.space3),
-          Expanded(
-            child: _StyleOption(
-              preview: buildTheme(
-                style,
-                brightness,
-                leather: leather,
-                colour: colour,
-                scheme: scheme,
-                black: black,
-              ),
-              label: label,
-              selected: style == selected,
-              onTap: () => ref.read(appStyleProvider.notifier).set(style),
-            ),
-          ),
-        ],
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        styles,
-        // Each style's own choices. Material has more, so the sheet grows
-        // for it and shrinks back.
+        JoinedButtons(
+          fill: true,
+          choices: [
+            for (final style in AppStyle.values)
+              (style, appStyleName(l10n, style)),
+          ],
+          chosen: selected,
+          onChosen: ref.read(appStyleProvider.notifier).set,
+        ),
+        const SizedBox(height: Tokens.space6),
+        // The two aren't the same height, so the sheet grows or shrinks.
         AnimatedSize(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -312,10 +188,8 @@ class _StylePicker extends ConsumerWidget {
           curve: Tokens.enterCurve,
           alignment: Alignment.topCenter,
           child: switch (selected) {
-            AppStyle.blotter => const _LeatherPicker(),
+            AppStyle.expressive => const _ExpressivePicker(),
             AppStyle.material => const _MaterialPicker(),
-            // The picker above, once the theme has changed.
-            AppStyle.expressive => const SizedBox(width: double.infinity),
           },
         ),
       ],
@@ -323,17 +197,180 @@ class _StylePicker extends ConsumerWidget {
   }
 }
 
-String _leatherName(AppLocalizations l10n, Leather leather) =>
-    switch (leather) {
-      Leather.green => l10n.leatherGreen,
-      Leather.oxblood => l10n.leatherOxblood,
-      Leather.navy => l10n.leatherNavy,
-      Leather.walnut => l10n.leatherWalnut,
-      Leather.black => l10n.leatherBlack,
+String _expressiveName(AppLocalizations l10n, ExpressiveColour colour) =>
+    switch (colour) {
+      ExpressiveColour.green => l10n.expressiveGreen,
+      ExpressiveColour.oxblood => l10n.expressiveOxblood,
+      ExpressiveColour.navy => l10n.expressiveNavy,
+      ExpressiveColour.walnut => l10n.expressiveWalnut,
+      ExpressiveColour.teal => l10n.expressiveTeal,
+      ExpressiveColour.dusk => l10n.expressiveDusk,
+      ExpressiveColour.black => l10n.expressiveBlack,
     };
 
-/// A heading in the Style sheet, with what's chosen after it: the swatches
-/// under it have no names.
+/// The style, with its colour where that's part of the choice: "Expressive,
+/// green".
+String styleSummary(
+  AppLocalizations l10n,
+  AppStyle style,
+  ExpressiveColour colour,
+) => style == AppStyle.expressive
+    ? l10n.styleWithColour(
+        appStyleName(l10n, style),
+        _expressiveName(l10n, colour).toLowerCase(),
+      )
+    : appStyleName(l10n, style);
+
+/// Expressive's colours, each a shape in the main one with its other two on
+/// it.
+class _ExpressivePicker extends ConsumerWidget {
+  const _ExpressivePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.watch(expressiveColourProvider);
+    // Three to a row once large text needs the width.
+    final columns = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3
+        ? 3
+        : 4;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ChoiceHeading(l10n.materialColourLabel),
+        const SizedBox(height: Tokens.space3),
+        LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            runSpacing: Tokens.space3,
+            children: [
+              for (final colour in ExpressiveColour.values)
+                SizedBox(
+                  width: constraints.maxWidth / columns,
+                  child: _ExpressiveSwatch(
+                    colours: colour.light,
+                    name: _expressiveName(l10n, colour),
+                    selected: colour == current,
+                    onTap: () =>
+                        ref.read(expressiveColourProvider.notifier).set(colour),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExpressiveSwatch extends StatelessWidget {
+  const _ExpressiveSwatch({
+    required this.colours,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  static const double _size = 68;
+
+  final ExpressivePalette colours;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: AppLocalizations.of(context).annotationColour(name),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Tokens.space1),
+          child: Column(
+            children: [
+              SizedBox.square(
+                dimension: _size,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: colours.primary,
+                        shape: selected ? cookieShape() : const CircleBorder(),
+                      ),
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 2,
+                          children: [
+                            _dot(colours.honey, 23, 12),
+                            _dot(colours.lilac, 19, 7),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      PositionedDirectional(
+                        end: -5,
+                        top: -5,
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: scheme.onSurface,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: scheme.surfaceContainerLow,
+                              width: 3,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.check,
+                            size: 18,
+                            color: scheme.surface,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(Color colour, double width, double radius) => Container(
+    width: width,
+    height: 23,
+    decoration: BoxDecoration(
+      color: colour,
+      borderRadius: BorderRadius.circular(radius),
+    ),
+  );
+}
+
+/// A heading in the Style sheet, with what's chosen after it where the
+/// choices under it have no names.
 class _ChoiceHeading extends StatelessWidget {
   const _ChoiceHeading(this.title, {this.chosen});
 
@@ -343,109 +380,21 @@ class _ChoiceHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Text.rich(
-      TextSpan(
-        text: title,
-        style: theme.textTheme.titleSmall,
-        children: [
-          if (chosen != null)
-            TextSpan(
-              text: '  $chosen',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Desk blotter's leather, each a swatch with its metal on it.
-class _LeatherPicker extends ConsumerWidget {
-  const _LeatherPicker();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final current = ref.watch(leatherProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: Tokens.space4),
-        _ChoiceHeading(l10n.leatherLabel, chosen: _leatherName(l10n, current)),
-        const SizedBox(height: Tokens.space2),
-        Row(
+    return Semantics(
+      header: true,
+      child: Text.rich(
+        TextSpan(
+          text: title,
+          style: theme.textTheme.titleMedium?.copyWith(fontSize: 18),
           children: [
-            for (final leather in Leather.values) ...[
-              if (leather != Leather.values.first)
-                const SizedBox(width: Tokens.space2),
-              Expanded(
-                child: _LeatherSwatch(
-                  leather: leather,
-                  label: l10n.leatherNamed(_leatherName(l10n, leather)),
-                  selected: leather == current,
-                  onTap: () => ref.read(leatherProvider.notifier).set(leather),
+            if (chosen != null)
+              TextSpan(
+                text: '  $chosen',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-            ],
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _LeatherSwatch extends StatelessWidget {
-  const _LeatherSwatch({
-    required this.leather,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final Leather leather;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(Tokens.blotterRadius);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        // A ring round the chosen one, with a gap so it shows on any leather.
-        child: Container(
-          height: 56,
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              width: 2,
-              color: selected ? scheme.primary : Colors.transparent,
-            ),
-          ),
-          child: Container(
-            alignment: Alignment.bottomCenter,
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
-            decoration: BoxDecoration(
-              color: leather.light.leather,
-              borderRadius: BorderRadius.circular(Tokens.blotterRadius - 4),
-              // Dark leather on a dark sheet needs an edge.
-              border: dark ? Border.all(color: scheme.outlineVariant) : null,
-            ),
-            child: Container(height: 3, color: leather.light.metal),
-          ),
         ),
       ),
     );
@@ -508,7 +457,6 @@ class _MaterialPicker extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: Tokens.space4),
         _ChoiceHeading(
           l10n.materialColourLabel,
           chosen: usesColour ? _colourName(l10n, colour) : null,
@@ -600,168 +548,4 @@ class _ColourCircle extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _StyleOption extends StatelessWidget {
-  const _StyleOption({
-    required this.preview,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  /// The theme this choice gives.
-  final ThemeData preview;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final current = Theme.of(context);
-    final scheme = preview.colorScheme;
-    final decor = preview.extension<PageWickDecor>()!;
-    final radius = BorderRadius.circular(Tokens.blotterRadius);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: label,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Column(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              height: 88,
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: radius,
-                border: Border.all(
-                  color: selected
-                      ? current.colorScheme.primary
-                      : current.colorScheme.outlineVariant,
-                  width: selected ? 2 : 1,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _MiniScreen(scheme: scheme, decor: decor, theme: preview),
-            ),
-            const SizedBox(height: Tokens.space2),
-            Text(
-              label,
-              style: current.textTheme.labelLarge?.copyWith(
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A few strokes of the style: its top bar, a list row with a
-/// reading-progress line, and the tab bar with the selected tab's mark.
-class _MiniScreen extends StatelessWidget {
-  const _MiniScreen({
-    required this.scheme,
-    required this.decor,
-    required this.theme,
-  });
-
-  final ColorScheme scheme;
-  final PageWickDecor decor;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget bar(double width, Color color, {double height = 4}) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(height / 2),
-      ),
-    );
-    final barColor = theme.appBarTheme.backgroundColor ?? scheme.surface;
-    final onBar = theme.appBarTheme.foregroundColor ?? scheme.onSurface;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          color: barColor,
-          padding: const EdgeInsets.fromLTRB(
-            Tokens.space2,
-            Tokens.space2,
-            Tokens.space2,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppLocalizations.of(context).appTitle,
-                maxLines: 1,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontFamily: theme.textTheme.titleLarge?.fontFamily,
-                  color: onBar,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(Tokens.space2),
-            child: Row(
-              children: [
-                Container(
-                  width: 14,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLowest,
-                    border: Border.all(color: decor.thumbnailBorder),
-                    borderRadius: BorderRadius.circular(
-                      decor.thumbnailRadius / 2,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Tokens.space2),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      bar(48, scheme.onSurface.withValues(alpha: 0.7)),
-                      const SizedBox(height: Tokens.space1),
-                      Stack(
-                        children: [
-                          bar(double.infinity, decor.progressTrack, height: 2),
-                          bar(22, decor.progressFill, height: 2),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        // Home's tab bar, with the selected tab's pill.
-        Container(
-          height: 10,
-          color: decor.barBackground,
-          alignment: AlignmentDirectional.centerStart,
-          padding: const EdgeInsetsDirectional.only(start: Tokens.space2),
-          child: bar(14, decor.tabPill, height: 6),
-        ),
-      ],
-    );
-  }
 }

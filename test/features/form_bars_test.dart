@@ -119,7 +119,8 @@ void main() {
       ..type('applicant.name');
     await tester.pumpAndSettle();
     expect(find.text('Full name'), findsOneWidget);
-    expect(find.text('1 of 2'), findsOneWidget);
+    // Lists are in the count: Next goes to them too.
+    expect(find.text('1 of 3'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Ada Lovelace');
     await tester.pumpAndSettle();
     expect(state().values.texts['applicant.name'], 'Ada Lovelace');
@@ -128,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(state().typing, 'applicant.phone');
     expect(find.text('Phone'), findsOneWidget);
-    expect(find.text('2 of 2'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '0123');
     await tester.pumpAndSettle();
 
@@ -300,19 +301,23 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the choices sheet leaves out the blank one', (tester) async {
+  testWidgets('the choices of a list leave out the blank one', (tester) async {
     await pump(tester);
-    int? picked = -1;
-    showFieldChoices(
-      _home(tester),
-      field: state().field('moving')!,
-      chosen: null,
-    ).then((option) => picked = option);
+    int? picked;
+    Navigator.of(_home(tester)).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          body: FieldChoicesPanel(
+            field: state().field('moving')!,
+            chosen: null,
+            onChosen: (option) => picked = option,
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('January'), findsOneWidget);
-    expect(find.text('February'), findsOneWidget);
     await tester.tap(find.text('February'));
-    await tester.pumpAndSettle();
     expect(picked, 2);
   });
 }

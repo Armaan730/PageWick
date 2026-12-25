@@ -9,7 +9,7 @@ The user liked the Material Expressive designs (floating bars, three colours) an
 - **It should replace Desk blotter in the last step, not before.** Three styles would mean checking every screen three times for good. Until then Desk blotter stays the default and unchanged; Material stays for good. Each leather will move to its nearest colour.
 - **Step 1 is colours, lettering and corners only** (`ExpressivePalette` in `tokens.dart`, `_expressive` in `app_theme.dart`). The layout is the same as in the other styles, so the bars don't float yet.
 - **Three colours with one job each:** green for most things, honey for the main button and marks on the bars, lilac for a third group. Lilac has no place until the new layouts.
-- **Green only for now,** so the Style sheet shows no colour choice under it. Black backgrounds work, as the switch is shared by every style.
+- **Green only at first;** the other colours came in step 7.
 - **Atkinson Hyperlegible Bold for headings,** which the app has already. The designs used the heavier Atkinson Hyperlegible Next; adding it can wait until the big titles are built.
 - **Step 2 is the shared parts** (`lib/app/parts/`): `FloatingDock` with `DockTool` and `MainButton`, `JoinedButtons`, `GroupedRow`, `ShapeBadge` and `Wick`. They take every colour from the theme, so Material can use the same ones. The new colours are in `PageWickDecor`: `barChosen` for a chosen tool, `badge` for the third kind of icon badge.
 - **Names on a dock grow with the text size up to 1.3 times,** and one that still doesn't fit is drawn smaller, never cut off. Holding a tool shows its name at full size. A bar that grew to 200% would cover the page.
@@ -42,8 +42,21 @@ The user liked the Material Expressive designs (floating bars, three colours) an
 - **Extract or split has its three ways side by side** instead of Split hiding two more, and the button says what it will do ("Split into 12"). The name of an extracted PDF is under the page field, as there's no bar to show it on.
 - **Each page is on a card** (`PageTile`), so a selected one shows by its colour, rounder corners and a tick. Pages are wider for that: two in a row in New PDF, three in the other tools.
 - **Settings' rows have their value under the name,** and each group's icons their own shape (`SettingsGroup.badge`, `SettingsIcon`). Its sheets don't darken the screen, so a style, theme or page colour is seen on it.
-- **Different from the drawings:** a saved part turns green in Split, not the first one; Combine PDFs, Crop photo and Settings' own screens weren't drawn and follow the others. The Style sheet has no colours until step 7.
+- **Step 7 is the other six colours** (2026-12-25): Oxblood, Navy, Walnut, Teal, Dusk and Black (`ExpressiveColour` in `tokens.dart`, the `expressiveColour` setting), each with its own main button and third colour. They're in the Style sheet, and Settings says "Expressive, navy".
+- **Only their light sets were drawn.** The dark sets, and the few light shades the drawings leave out, have green's lightness step by step with the colour's own hue, so what can be read in green can be read in all of them. The theme test checks each in light, dark and black.
+- **Black backgrounds keep the colour here:** the screen and the bars are black, and cards and sheets are one step darker than in ordinary dark mode. The greys Desk blotter and Material use (`Blacks`) left a sheet's buttons almost invisible.
+- **Marks on the page follow the colour** (`pageMark` and `darkPageMark` in `PageWickDecor`); still blue in the other two styles.
+- **Different from the drawings:** a saved part turns green in Split, not the first one; Combine PDFs, Crop photo and Settings' own screens weren't drawn and follow the others.
 - The page grid, Go to page, Document info, *See all* and *Move to* only have the new colours so far.
+- **Step 8 is the switch-over** (2026-12-25): Expressive is the default, Desk blotter is gone, and Material has the floating bars. A phone still set to Desk blotter opens in Expressive, in the colour named like its leather (green, oxblood, navy, walnut, black); nothing is asked or lost.
+- **Both styles share everything but their colours** (`_build` in `app_theme.dart`): lettering, corners, layout. So the switch (`floatingBars`) and every old bar, sheet and card are deleted, about 5,000 lines, and a screen is checked once instead of three times.
+- **Material's bars are dark in both modes too,** from its own scheme (`inverseSurface` in light, `surfaceContainerHighest` in dark), with the scheme's third colour for the main button.
+- **Material's cards are one step stronger than its usual ones,** or they hardly show on a sheet. Its marks on the page take the scheme's colour instead of blue, which was too faint on the Night page. The theme test found both, and checks all 36 looks in light, dark and black.
+- **Literata stays for one thing,** the "Aa" on the page colours, which stand for a page of a book.
+- **Gone with the old Home:** the count of PDFs under the title, folding Favourites away (Recent and Favourites are now two sides of one row) and Continue reading shrinking as the row slides.
+- **The start-up screen has Expressive green's background** in light and dark. It can't follow another colour or Material: Android draws it before the app runs.
+- **What the floating bars cost, measured on the phone** (`perf_test.dart`, hard flings through the 1000-page book with the bars showing): about 7–9% of frames took longer than 16.7 ms to draw, against 4% in v1.7.0; the average is 7.3 ms against 6.3. Building frames is as fast as before. The round pills aren't clipped, which saves a little; the rest is simply having bars over the page (without them, about 2%). Runs differ a lot, so compare several of each in mixed order.
+- **The first page of that book takes 1.8–1.9 s** in the same test. v1.7.0 took 1.7 s and v1.0.0 0.7 s, so most of it came in between those two. Not looked into yet.
 
 ## 2026-12-23 — A ✕ to cancel drawing and changing a mark
 

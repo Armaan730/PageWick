@@ -12,7 +12,6 @@ import '../opening/open_document.dart';
 import '../reader/floating_bars.dart';
 import '../reader/reader_controller.dart';
 import '../sign/signing.dart';
-import '../tools/tool_bar.dart';
 import 'form_filling.dart';
 import 'form_sheets.dart';
 import 'panel_size.dart';
@@ -20,23 +19,14 @@ import 'panel_size.dart';
 /// The reader's top bar while filling in a form: a way out, what's going
 /// on, and Undo.
 class FormTopBar extends ConsumerWidget {
-  const FormTopBar({
-    super.key,
-    required this.document,
-    required this.onClose,
-    this.title,
-  });
+  const FormTopBar({super.key, required this.document, required this.onClose});
 
   final OpenedDocument document;
   final VoidCallback onClose;
 
-  /// "Fill in" unless said otherwise.
-  final String? title;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
     final provider = formFillingProvider(document);
     final canUndo = ref.watch(
       provider.select((s) => s.history.isNotEmpty && !s.saving),
@@ -51,47 +41,17 @@ class FormTopBar extends ConsumerWidget {
       tooltip: l10n.undo,
       onPressed: canUndo ? ref.read(provider.notifier).undo : null,
     );
-    if (decor.floatingBars) {
-      return FloatingTopBar(
-        leading: close,
-        title: l10n.formMenu,
-        actions: [undo],
-      );
-    }
-    return AppBar(
-      backgroundColor: decor.barBackground,
-      foregroundColor: decor.onBar,
-      shape: Border(bottom: decor.barEdge),
+
+    return FloatingTopBar(
       leading: close,
-      // As high as the reader's own bar, so the pages don't move.
-      title: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title ?? l10n.formTitle,
-              style: TextStyle(height: 1.2, color: decor.onBar),
-            ),
-            Text(
-              document.displayName,
-              maxLines: 1,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: decor.onBar),
-            ),
-          ],
-        ),
-      ),
+      title: l10n.formMenu,
       actions: [undo],
     );
   }
 }
 
-/// The reader's bottom bar while filling in a form: how much is filled in
-/// and Save, or, while a field is typed in, the typing panel. Where bars
-/// float it also goes from field to field, and shows a list's choices.
+/// The reader's bottom bar while filling in a form: a dock to go from field
+/// to field and save, or, while a field is typed in, the typing panel.
 class FormBottomBar extends ConsumerWidget {
   const FormBottomBar({
     super.key,
@@ -111,42 +71,21 @@ class FormBottomBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = formFillingProvider(document);
-    final floating = PageWickDecor.of(context).floatingBars;
     final saving = ref.watch(provider.select((s) => s.saving));
-    if (saving) return ToolBarProgress(label: l10n.formSaving);
-    final typing = ref.watch(provider.select((s) => s.typing));
-    if (floating) {
-      final field = ref.watch(provider.select((s) => s.field(s.typing)));
-      if (field == null || field.isChoice) {
-        return _FormDock(
-          document: document,
-          choosing: field,
-          onSave: onSave,
-          onPanelSize: onPanelSize,
-        );
-      }
-    }
-    if (typing != null) {
-      return FormTypingPanel(
+    if (saving) return DockProgress(l10n.formSaving);
+    final field = ref.watch(provider.select((s) => s.field(s.typing)));
+    if (field == null || field.isChoice) {
+      return _FormDock(
         document: document,
-        name: typing,
-        onSize: onPanelSize,
+        choosing: field,
+        onSave: onSave,
+        onPanelSize: onPanelSize,
       );
     }
-    final (filled, total, ticked, changed) = ref.watch(
-      provider.select(
-        (s) => (s.filledCount, s.answerable, s.tickedCount, s.changed),
-      ),
-    );
-    return ToolBar(
-      // Only tick boxes: there's nothing to be "0 of 0" of.
-      title: total == 0
-          ? l10n.formTickedCount(ticked)
-          : l10n.formFilledCount(filled, total),
-      detail: l10n.formTapField,
-      actions: [
-        ToolBarButton(label: l10n.formSave, onPressed: changed ? onSave : null),
-      ],
+    return FormTypingPanel(
+      document: document,
+      name: field.name,
+      onSize: onPanelSize,
     );
   }
 }
@@ -368,9 +307,7 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
     final state = ref.watch(formFillingProvider(widget.document));
     final field = state.field(widget.name);
     if (field == null) return const SizedBox.shrink();
-    final fields = PageWickDecor.of(context).floatingBars
-        ? state.textFieldsAndLists
-        : state.textFields;
+    final fields = state.textFieldsAndLists;
     final at = fields.indexWhere((f) => f.name == widget.name);
     final last = at == fields.length - 1;
     void go(int by) => _form.type(fields[at + by].name);

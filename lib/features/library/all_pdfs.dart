@@ -8,7 +8,6 @@ import 'package:path/path.dart' as p;
 import '../../app/error_view.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
@@ -263,10 +262,9 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
     final library = ref.watch(libraryByPathProvider).value ?? const {};
     final folders = pdfFolders(pdfs.value ?? const []);
     final show = _chipOn(ref.watch(allPdfsShowProvider), folders);
-    // Where bars float, Sort and the view switch are beside the title, or
-    // here on a short screen, which has none.
-    final floating = PageWickDecor.of(context).floatingBars;
-    final buttonsHere = !floating || isShortScreen(context);
+    // Sort and the view switch are beside the title, or here on a short
+    // screen, which has none.
+    final buttonsHere = isShortScreen(context);
     // The search field, Sort and the chips stay put; only the list scrolls.
     return Column(
       children: [
@@ -274,10 +272,10 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
           padding: readableInsets(
             context,
             EdgeInsets.fromLTRB(
-              floating ? Tokens.space4 : Tokens.space3,
-              floating && !buttonsHere ? 0 : Tokens.space2,
+              Tokens.space4,
+              !buttonsHere ? 0 : Tokens.space2,
               buttonsHere ? Tokens.space1 : Tokens.space4,
-              floating ? Tokens.space2 : Tokens.space1,
+              Tokens.space2,
             ),
           ),
           child: Row(
@@ -287,7 +285,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
                   controller: _search,
                   focusNode: widget.searchFocus,
                   onChanged: _searchChanged,
-                  count: floating ? pdfs.value?.length : null,
+                  count: pdfs.value?.length,
                 ),
               ),
               if (buttonsHere) ...const [AllPdfsSortButton(), PdfViewSwitch()],
@@ -375,7 +373,7 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
       final metrics = GridMetrics(
         width: width - start - end,
         scaler: MediaQuery.textScalerOf(context),
-        progress: CardProgress.heightIn(context),
+        progress: CardProgress.height,
       );
       final cards = EdgeInsetsDirectional.fromSTEB(
         insets.left + start,
@@ -552,8 +550,6 @@ class _ShowChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final decor = PageWickDecor.of(context);
-    final floating = decor.floatingBars;
     final chips = [
       (AllPdfsShow.all, l10n.allPdfsShowAll),
       (AllPdfsShow.favourites, l10n.favouritesTitle),
@@ -561,10 +557,9 @@ class _ShowChips extends StatelessWidget {
       for (final folder in folders)
         (AllPdfsShow.folder(folder), p.basename(folder)),
     ];
-    // Where bars float, the one that's on is a full pill in the primary colour.
-    BorderRadius corners(bool on) =>
-        BorderRadius.circular(floating ? (on ? 24 : 14) : decor.cardRadius);
-    final onColour = floating ? scheme.onPrimary : scheme.onSecondaryContainer;
+    // The one that's on is a full pill in the primary colour.
+    BorderRadius corners(bool on) => BorderRadius.circular(on ? 24 : 14);
+    final onColour = scheme.onPrimary;
     return Semantics(
       container: true,
       label: l10n.allPdfsShowLabel,
@@ -589,26 +584,19 @@ class _ShowChips extends StatelessWidget {
               child: ChoiceChip(
                 label: Text(label),
                 selected: on,
-                showCheckmark: !floating,
-                padding: floating
-                    ? const EdgeInsets.symmetric(horizontal: 8, vertical: 11)
-                    : null,
+                showCheckmark: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 11,
+                ),
                 onSelected: (_) => onShow(value),
                 shape: RoundedRectangleBorder(borderRadius: corners(on)),
-                side: floating || on
-                    ? BorderSide.none
-                    : BorderSide(color: scheme.outlineVariant),
-                color: WidgetStatePropertyAll(switch ((floating, on)) {
-                  (true, true) => scheme.primary,
-                  (true, false) => scheme.surfaceContainer,
-                  (false, true) => scheme.secondaryContainer,
-                  (false, false) => Colors.transparent,
-                }),
-                checkmarkColor: scheme.onSecondaryContainer,
+                side: BorderSide.none,
+                color: WidgetStatePropertyAll(
+                  on ? scheme.primary : scheme.surfaceContainer,
+                ),
                 labelStyle: TextStyle(
-                  fontWeight: floating && on
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                   color: on ? onColour : scheme.onSurface,
                 ),
               ),
@@ -692,12 +680,9 @@ class PdfSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    // A full pill without an outline where bars float.
-    final floating = PageWickDecor.of(context).floatingBars;
+    // A full pill, outlined only while it's typed in.
     OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(
-        floating ? 28 : PageWickDecor.of(context).cardRadius,
-      ),
+      borderRadius: BorderRadius.circular(28),
       borderSide: BorderSide(color: color, width: width),
     );
     return TextField(
@@ -721,17 +706,12 @@ class PdfSearchField extends StatelessWidget {
                 },
               ),
         filled: true,
-        fillColor: floating
-            ? scheme.surfaceContainer
-            : scheme.surfaceContainerHighest,
-        // 48 high, like the design's field (56 where bars float).
-        constraints: BoxConstraints(minHeight: floating ? 56 : 48),
-        contentPadding: EdgeInsets.symmetric(vertical: floating ? 16 : 12),
+        fillColor: scheme.surfaceContainer,
+        constraints: BoxConstraints(minHeight: 56),
+        contentPadding: EdgeInsets.symmetric(vertical: 16),
         isDense: true,
         border: edge(scheme.outline, 1),
-        enabledBorder: floating
-            ? edge(Colors.transparent, 0)
-            : edge(scheme.outline, 1),
+        enabledBorder: edge(Colors.transparent, 0),
         focusedBorder: edge(scheme.primary, 2),
       ),
       onChanged: (_) => onChanged(),

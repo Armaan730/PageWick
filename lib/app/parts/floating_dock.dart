@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'pressed_shape.dart';
@@ -339,13 +340,20 @@ class DockHint extends StatelessWidget {
 /// Takes a dock's place while something is being saved. [value] is how much
 /// is done, 0-1; null when that isn't known.
 class DockProgress extends StatelessWidget {
-  const DockProgress(this.label, {super.key, this.value, this.cancel});
+  const DockProgress(
+    this.label, {
+    super.key,
+    this.value,
+    this.canCancel = false,
+    this.onCancel,
+  });
 
   final String label;
   final double? value;
 
-  /// A button beside the words.
-  final Widget? cancel;
+  /// Shows Cancel; null [onCancel] then means it was tapped already.
+  final bool canCancel;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +398,23 @@ class DockProgress extends StatelessWidget {
                           ),
                         ),
                       ),
-                      ?cancel,
+                      if (canCancel)
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(64, 48),
+                            foregroundColor: decor.onBar,
+                            disabledForegroundColor: decor.onBar.withValues(
+                              alpha: 0.5,
+                            ),
+                            side: BorderSide(
+                              color: decor.onBar.withValues(
+                                alpha: onCancel == null ? 0.4 : 1,
+                              ),
+                            ),
+                          ),
+                          onPressed: onCancel,
+                          child: Text(AppLocalizations.of(context).cancel),
+                        ),
                     ],
                   ),
                   // The words above say the same, and better.

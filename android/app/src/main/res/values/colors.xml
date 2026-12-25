@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The desk blotter's paper (light), behind the app while it starts.
-         Matches Tokens.blotterLight.paper in lib/app/theme/tokens.dart. -->
-    <color name="launch_background">#F3F0E8</color>
+    <!-- Expressive green's background (light), behind the app while it starts.
+         Matches ExpressivePalette.greenLight.surface in lib/app/theme/tokens.dart. -->
+    <color name="launch_background">#F0F5EE</color>
 </resources>

@@ -730,8 +730,11 @@ Future<void> pumpUntilGone(WidgetTester tester, Finder finder) =>
     pumpUntil(tester, () => finder.evaluate().isEmpty);
 
 /// The home screen opens on Recent; most tests want the folder browser.
-Future<void> openFoldersTab(WidgetTester tester) async {
-  await tester.tap(find.text('Folders'));
+Future<void> openFoldersTab(WidgetTester tester) => openTab(tester, 'Folders');
+
+/// Goes to another tab of the library, which the dock shows as an icon.
+Future<void> openTab(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip(name));
   await tester.pumpAndSettle();
 }
 
@@ -846,7 +849,7 @@ Future<SharedPreferences> pumpApp(
   );
   if (!settle) return prefs;
   await tester.pumpAndSettle();
-  if (startOnFolders && find.text('Folders').evaluate().isNotEmpty) {
+  if (startOnFolders && find.byTooltip('Folders').evaluate().isNotEmpty) {
     await openFoldersTab(tester);
   }
   return prefs;

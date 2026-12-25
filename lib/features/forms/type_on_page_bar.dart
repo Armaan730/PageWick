@@ -2,12 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
-import '../../app/theme/app_theme.dart';
-import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../sign/signing.dart';
-import '../tools/tool_bar.dart';
 import 'panel_size.dart';
 
 /// The reader's bottom bar while typing on a form without fields: what a
@@ -28,15 +25,12 @@ class TypeOnPageBar extends ConsumerWidget {
   /// in sight.
   final ValueChanged<Size> onPanelSize;
 
-  static const _switchWidth = 184.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final provider = signingProvider(document);
     final saving = ref.watch(provider.select((s) => s.saving));
-    final floating = PageWickDecor.of(context).floatingBars;
-    if (saving) return ToolBarProgress(label: l10n.formSaving);
+    if (saving) return DockProgress(l10n.formSaving);
     final editing = ref.watch(
       provider.select((s) => s.editing == null ? null : s.selected),
     );
@@ -53,134 +47,39 @@ class TypeOnPageBar extends ConsumerWidget {
     final hint = tool == TypeTool.text
         ? l10n.formFlatTapText
         : l10n.formFlatTapTick;
-    if (floating) {
-      final signing = ref.read(provider.notifier);
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (count == 0) DockHint(hint),
-          FloatingDock(
-            label: l10n.formFlatTools,
-            tools: [
-              DockTool(
-                icon: const Icon(Icons.title),
-                label: l10n.formFlatText,
-                roomy: true,
-                chosen: tool == TypeTool.text,
-                onPressed: () => signing.setTool(TypeTool.text),
-              ),
-              DockTool(
-                icon: const Icon(Icons.check_box_outlined),
-                label: l10n.formFlatTick,
-                roomy: true,
-                chosen: tool == TypeTool.tick,
-                onPressed: () => signing.setTool(TypeTool.tick),
-              ),
-            ],
-            button: MainButton(
-              icon: Icons.check,
-              label: l10n.formSave,
-              name: MainButtonName.under,
-              round: true,
-              onPressed: count > 0 ? onSave : null,
+
+    final signing = ref.read(provider.notifier);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (count == 0) DockHint(hint),
+        FloatingDock(
+          label: l10n.formFlatTools,
+          tools: [
+            DockTool(
+              icon: const Icon(Icons.title),
+              label: l10n.formFlatText,
+              roomy: true,
+              chosen: tool == TypeTool.text,
+              onPressed: () => signing.setTool(TypeTool.text),
             ),
+            DockTool(
+              icon: const Icon(Icons.check_box_outlined),
+              label: l10n.formFlatTick,
+              roomy: true,
+              chosen: tool == TypeTool.tick,
+              onPressed: () => signing.setTool(TypeTool.tick),
+            ),
+          ],
+          button: MainButton(
+            icon: Icons.check,
+            label: l10n.formSave,
+            name: MainButtonName.under,
+            round: true,
+            onPressed: count > 0 ? onSave : null,
           ),
-        ],
-      );
-    }
-    return ToolBar(
-      leading: _ToolSwitch(document: document, tool: tool),
-      leadingWidth: _switchWidth,
-      title: hint,
-      detail: l10n.signAdded(count),
-      actions: [
-        ToolBarButton(
-          label: l10n.formSave,
-          onPressed: count > 0 ? onSave : null,
         ),
       ],
-    );
-  }
-}
-
-/// Text or Tick: what the next tap on the page adds.
-class _ToolSwitch extends ConsumerWidget {
-  const _ToolSwitch({required this.document, required this.tool});
-
-  final OpenedDocument document;
-  final TypeTool tool;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
-    Widget option(TypeTool value, IconData icon, String label) {
-      final on = value == tool;
-      return Expanded(
-        child: Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: on,
-          button: true,
-          excludeSemantics: true,
-          label: label,
-          onTap: () =>
-              ref.read(signingProvider(document).notifier).setTool(value),
-          child: Material(
-            color: on ? decor.barMark : Colors.transparent,
-            child: InkWell(
-              onTap: () =>
-                  ref.read(signingProvider(document).notifier).setTool(value),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Tokens.space2,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          icon,
-                          size: 20,
-                          color: on ? decor.onBarMark : decor.onBar,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: on ? decor.onBarMark : decor.onBar,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Semantics(
-      label: l10n.formFlatTools,
-      container: true,
-      child: Container(
-        // 48 inside the border, for each option's tap target.
-        height: 50,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          border: Border.all(color: decor.onBar),
-          borderRadius: BorderRadius.circular(Tokens.space2 + 2),
-        ),
-        child: Row(
-          children: [
-            option(TypeTool.text, Icons.title, l10n.formFlatText),
-            option(TypeTool.tick, Icons.check, l10n.formFlatTick),
-          ],
-        ),
-      ),
     );
   }
 }

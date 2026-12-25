@@ -80,7 +80,6 @@ import '../test/features/settings_test.dart' as settings;
 import '../test/features/sign_screens_test.dart' as sign_screens;
 import '../test/features/sign_test.dart' as sign;
 import '../test/features/thumbnails_test.dart' as thumbnails;
-import '../test/features/tool_bar_test.dart' as tool_bar;
 import '../test/features/turned_text_test.dart' as turned_text;
 import '../test/features/update_controller_test.dart' as update_controller;
 import '../test/features/update_source_test.dart' as update_source;
@@ -161,7 +160,6 @@ void main() {
   group('sign', sign.main);
   group('sign_screens', sign_screens.main);
   group('thumbnails', thumbnails.main);
-  group('tool bar', tool_bar.main);
   group('turned_text', turned_text.main);
   group('update_controller', update_controller.main);
   group('update_source', update_source.main);

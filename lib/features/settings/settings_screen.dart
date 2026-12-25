@@ -51,7 +51,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsRow(
                 icon: Icons.palette_outlined,
                 title: l10n.styleLabel,
-                value: appStyleName(l10n, ref.watch(appStyleProvider)),
+                value: styleSummary(
+                  l10n,
+                  ref.watch(appStyleProvider),
+                  ref.watch(expressiveColourProvider),
+                ),
                 onTap: () => showStyleSheet(context),
               ),
               SettingsRow(

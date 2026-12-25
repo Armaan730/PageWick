@@ -62,7 +62,7 @@ void main() {
         openedAt: DateTime(2026, 12, 1),
       );
 
-  testWidgets('Desk blotter is the default style; Material can be chosen', (
+  testWidgets('Expressive green is the default style; Material can be chosen', (
     tester,
   ) async {
     usePhoneSize(tester);
@@ -71,69 +71,99 @@ void main() {
         Theme.of(tester.element(find.byType(Scaffold).first))
             .colorScheme
             .primary;
-    expect(primary(), Tokens.blotterGreen);
+    expect(primary(), ExpressivePalette.greenLight.primary);
 
     await openSettings(tester);
-    expect(rowValue('Style', 'Desk blotter'), findsOneWidget);
+    expect(rowValue('Style', 'Expressive, green'), findsOneWidget);
     await tester.tap(find.text('Style'));
     await tester.pumpAndSettle();
+    expect(find.text('Scheme'), findsNothing);
     await tester.tap(find.text('Material'));
     await tester.pumpAndSettle();
 
     expect(prefs.getString('appStyle'), 'material');
-    expect(primary(), isNot(Tokens.blotterGreen));
+    expect(primary(), isNot(ExpressivePalette.greenLight.primary));
     // The sheet stays open, so the other style can be compared.
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(rowValue('Style', 'Material'), findsOneWidget);
-  });
 
-  testWidgets('Expressive can be chosen, and is kept', (tester) async {
-    usePhoneSize(tester);
-    final prefs = await pumpApp(tester);
-    await openSettings(tester);
-    await tester.tap(find.text('Style'));
+    await tester.tap(find.text('Expressive').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Expressive'));
-    await tester.pumpAndSettle();
-
     expect(prefs.getString('appStyle'), 'expressive');
-    expect(
-      Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
-      ExpressivePalette.greenLight.primary,
-    );
-    expect(rowValue('Style', 'Expressive'), findsOneWidget);
-    // Neither of the other styles' choices.
-    expect(find.text('Leather'), findsNothing);
-    expect(find.text('Scheme'), findsNothing);
+    expect(primary(), ExpressivePalette.greenLight.primary);
   });
 
-  testWidgets('Desk blotter can be another leather', (tester) async {
+  // Desk blotter was the default until 1.7, and had five leathers.
+  for (final (saved, colour) in [
+    (<String, Object>{}, ExpressiveColour.green),
+    ({'appStyle': 'blotter'}, ExpressiveColour.green),
+    for (final name in ['green', 'oxblood', 'navy', 'walnut', 'black'])
+      ({'leather': name}, ExpressiveColour.values.byName(name)),
+    // A colour chosen since counts, not the leather from before.
+    (
+      {'appStyle': 'blotter', 'leather': 'navy', 'expressiveColour': 'teal'},
+      ExpressiveColour.teal,
+    ),
+  ]) {
+    testWidgets('from an earlier version, with $saved: ${colour.name}', (
+      tester,
+    ) async {
+      await pumpApp(tester, prefsValues: {'onboardingDone': true, ...saved});
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold).first))
+            .colorScheme
+            .primary,
+        colour.light.primary,
+      );
+    });
+  }
+
+  testWidgets('Expressive can be another colour, and is kept', (tester) async {
     usePhoneSize(tester);
-    final prefs = await pumpApp(tester);
-    ThemeData theme() => Theme.of(tester.element(find.byType(Scaffold).first));
+    final handle = tester.ensureSemantics();
+    final prefs = await pumpApp(
+      tester,
+      prefsValues: {'onboardingDone': true, 'appStyle': 'expressive'},
+    );
     await openSettings(tester);
     await tester.tap(find.text('Style'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Green and brass'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Leather: Navy and silver'));
-    await tester.pumpAndSettle();
-    expect(prefs.getString('leather'), 'navy');
-    expect(find.textContaining('Navy and silver'), findsOneWidget);
-    expect(theme().colorScheme.primary, Leather.navy.light.leather);
     expect(
-      theme().extension<PageWickDecor>()!.barBackground,
-      Leather.navy.light.leather,
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Leather: Navy and silver')),
+      tester.getSemantics(find.bySemanticsLabel('Colour: Green')),
       isSemantics(isSelected: true, isButton: true),
     );
+    for (final colour in ExpressiveColour.values) {
+      final name = '${colour.name[0].toUpperCase()}${colour.name.substring(1)}';
+      await tester.tap(find.bySemanticsLabel('Colour: $name'));
+      await tester.pumpAndSettle();
+      expect(prefs.getString('expressiveColour'), colour.name);
+      expect(rowValue('Style', 'Expressive, ${colour.name}'), findsOneWidget);
+      // The sheet is still open, and what's behind it has changed.
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold).first))
+            .colorScheme
+            .primary,
+        colour.light.primary,
+      );
+    }
+    handle.dispose();
+  });
 
-    // Material has its own colours instead.
-    await tester.tap(find.text('Material'));
-    await tester.pumpAndSettle();
-    expect(find.text('Leather'), findsNothing);
+  testWidgets('a saved Expressive colour is used on the next launch', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      prefsValues: {
+        'onboardingDone': true,
+        'appStyle': 'expressive',
+        'expressiveColour': 'navy',
+      },
+    );
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold).first)).colorScheme.primary,
+      ExpressiveColour.navy.light.primary,
+    );
   });
 
   testWidgets('dark mode can have black backgrounds', (tester) async {
@@ -152,7 +182,7 @@ void main() {
     expect(prefs.getBool('blackBackgrounds'), isTrue);
     expect(rowValue('Theme', 'System, black'), findsOneWidget);
     // The test's system theme is light, so nothing is black yet.
-    expect(surface(), Leather.green.light.paper);
+    expect(surface(), ExpressivePalette.greenLight.surface);
 
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
@@ -235,19 +265,18 @@ void main() {
     );
   });
 
-  testWidgets('a saved leather and black backgrounds are used on the next '
-      'launch', (tester) async {
+  testWidgets('black backgrounds are used on the next launch', (tester) async {
     await pumpApp(
       tester,
       prefsValues: {
         'onboardingDone': true,
-        'leather': 'walnut',
+        'expressiveColour': 'walnut',
         'blackBackgrounds': true,
         'themeMode': 'dark',
       },
     );
     final theme = Theme.of(tester.element(find.byType(Scaffold).first));
-    expect(theme.colorScheme.primary, Leather.walnut.dark.primary);
+    expect(theme.colorScheme.primary, ExpressiveColour.walnut.dark.primary);
     expect(theme.colorScheme.surface, const Color(0xFF000000));
   });
 
@@ -321,7 +350,7 @@ void main() {
 
     final row = find.widgetWithText(ListTile, 'Style');
     expect(tester.widget<ListTile>(row).trailing, isNull);
-    expect(rowValue('Style', 'Desk blotter'), findsOneWidget);
+    expect(rowValue('Style', 'Expressive, green'), findsOneWidget);
   });
 
   testWidgets('clearing the Recent list asks first', (tester) async {

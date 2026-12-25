@@ -33,7 +33,7 @@ void main() {
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        theme: buildTheme(AppStyle.blotter, Brightness.light),
+        theme: buildTheme(AppStyle.expressive, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Stack(

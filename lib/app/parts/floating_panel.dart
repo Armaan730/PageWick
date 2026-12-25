@@ -24,7 +24,9 @@ class FloatingPanel extends StatelessWidget {
           ? theme.colorScheme.surface
           : decor.barBackground,
       elevation: 4,
-      clipBehavior: Clip.antiAlias,
+      // A round one holds only buttons and a line of text, which fit, and is
+      // cheaper to draw over a scrolling page without a clip.
+      clipBehavior: radius == null ? Clip.none : Clip.antiAlias,
       shape: switch (radius) {
         final radius? => RoundedRectangleBorder(
           side: decor.barEdge,

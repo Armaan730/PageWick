@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/features/library/library_dock.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/features/library/folder_browser.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
@@ -100,6 +100,16 @@ void main() {
       );
     }
 
+    /// Opens [folder], pins it from its own screen and comes back.
+    Future<void> pin(WidgetTester tester, String folder) async {
+      await tester.tap(find.text(folder));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Pin $folder'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('lists the folders that hold PDFs, with count and newest', (
       tester,
     ) async {
@@ -159,7 +169,8 @@ void main() {
 
       await tester.tap(find.text('Download'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Download'), findsOneWidget);
+      expect(find.byType(FolderBrowserScreen), findsOneWidget);
+      expect(find.byTooltip('Pin Download'), findsOneWidget);
     });
 
     testWidgets('PDFs outside any folder come last, under PDFs', (
@@ -197,7 +208,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Stop selecting'));
       await tester.pumpAndSettle();
-      expect(find.text('Folders'), findsOneWidget);
+      expect(find.byType(SelectionBar), findsNothing);
+      expect(find.byType(LibraryDock), findsOneWidget);
     });
 
     testWidgets('a pinned folder moves up under Pinned, and is remembered', (
@@ -209,8 +221,7 @@ void main() {
       ]);
       expect(find.text('Pinned'), findsNothing);
 
-      await tester.tap(find.byTooltip('Pin Download'));
-      await tester.pumpAndSettle();
+      await pin(tester, 'Download');
 
       expect(find.text('Pinned'), findsOneWidget);
       expect(find.text('All folders'), findsOneWidget);
@@ -282,7 +293,6 @@ void main() {
 
       await tester.tap(find.text('Storage'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Storage'), findsOneWidget);
       // Inside the phone's storage, with every folder in it.
       expect(find.byType(FolderBrowserScreen), findsOneWidget);
       expect(find.text('Download'), findsWidgets);
@@ -303,14 +313,13 @@ void main() {
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
       expect(top('Storage'), lessThan(top('SD card')));
 
-      await tester.tap(find.byTooltip('Pin Download'));
-      await tester.pumpAndSettle();
+      await pin(tester, 'Download');
       expect(top('Download'), lessThan(top('All folders')));
       expect(top('All folders'), lessThan(top('Storage')));
 
       await tester.tap(find.text('SD card'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'SD card'), findsOneWidget);
+      expect(find.byType(FolderBrowserScreen), findsOneWidget);
     });
   });
 }

@@ -83,7 +83,7 @@ void main() {
     var database = await startApp(tester);
 
     // Open by path: Folders → Download → the samples folder → the book.
-    await tester.tap(await _find(tester, find.text('Folders')));
+    await tester.tap(await _find(tester, find.byTooltip('Folders')));
     await tester.tap(await _find(tester, find.text('Download')));
     await tester.tap(await _find(tester, find.text(samplesFolder)));
     await tester.tap(await _find(tester, find.text(sample)));

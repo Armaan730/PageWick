@@ -145,9 +145,8 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
   ) {
     final frame = rect.inflate(_gap);
     final decor = PageWickDecor.of(context);
-    final floating = decor.floatingBars;
     final mark = pageMark(context, ref.watch(pageColourProvider));
-    final knob = floating ? 34.0 : 28.0;
+    const knob = 34.0;
     final edge = knob / 2;
     final page = widget.pageSize(placed.page);
     // The corner buttons stay between the reader's bars, however large the
@@ -186,9 +185,9 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
         child: IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: floating ? mark.withValues(alpha: 0.12) : null,
+              color: mark.withValues(alpha: 0.12),
               border: Border.all(color: mark, width: 2),
-              borderRadius: BorderRadius.circular(floating ? 14 : 4),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
         ),
@@ -235,8 +234,8 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
                     Icons.open_in_full,
                     across: knob,
                     size: 16,
-                    colour: floating ? decor.barMark : mark,
-                    onColour: floating ? decor.onBarMark : Colors.white,
+                    colour: decor.barMark,
+                    onColour: decor.onBarMark,
                   ),
                 ),
               ),
@@ -259,8 +258,8 @@ class _SigningLayerState extends ConsumerState<SigningLayer> {
                   Icons.close,
                   across: knob,
                   size: 18,
-                  colour: floating ? decor.barBackground : mark,
-                  onColour: floating ? decor.onBar : Colors.white,
+                  colour: decor.barBackground,
+                  onColour: decor.onBar,
                 ),
               ),
             ),

@@ -13,10 +13,8 @@ import '../annotations/annotation_history.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
-import '../sign/signing_bars.dart';
 import 'draw_tools.dart';
 import 'floating_bars.dart';
-import 'page_colour_sheet.dart';
 import 'page_rail.dart';
 import 'reader_controller.dart';
 import 'reader_menu.dart';
@@ -38,13 +36,10 @@ class ReaderInsets {
     final top = view.viewPadding.top / ratio;
     final bottom = view.viewPadding.bottom / ratio;
     // A FloatingDock keeps 12 clear on every side.
-    if (PageWickDecor.of(context).floatingBars) {
-      return ReaderInsets(
-        top + FloatingTopBar.height,
-        math.max(bottom, Tokens.space3) + dockHeight + Tokens.space3,
-      );
-    }
-    return ReaderInsets(top + kToolbarHeight, bottom + ReaderBottomBar.height);
+    return ReaderInsets(
+      top + FloatingTopBar.height,
+      math.max(bottom, Tokens.space3) + dockHeight + Tokens.space3,
+    );
   }
 }
 
@@ -114,7 +109,6 @@ class ReaderTopBar extends ConsumerWidget {
         drawing || ref.watch(provider.select((s) => s.selected != null));
     final l10n = AppLocalizations.of(context);
     final closeTooltip = drawing ? l10n.drawCancel : l10n.annotationCancelEdit;
-    final floating = PageWickDecor.of(context).floatingBars;
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, -1),
@@ -125,11 +119,9 @@ class ReaderTopBar extends ConsumerWidget {
           Visibility(
             visible: !editing,
             maintainState: true,
-            child: floating
-                ? _pills(context, searching: searching)
-                : _bar(context, searching: searching),
+            child: _pills(context, searching: searching),
           ),
-          if (editing && floating)
+          if (editing)
             FloatingTopBar(
               leading: IconButton(
                 icon: const Icon(Icons.close),
@@ -141,39 +133,9 @@ class ReaderTopBar extends ConsumerWidget {
                       ref.watch(provider.select((s) => s.pageNumber)),
                     )
                   : l10n.annotationEdit,
-            )
-          else if (editing)
-            SigningTopBar(
-              displayName: document.displayName,
-              title: drawing ? l10n.drawStart : l10n.annotationEdit,
-              closeTooltip: closeTooltip,
-              onClose: onCancelEdit,
             ),
         ],
       ),
-    );
-  }
-
-  Widget _bar(BuildContext context, {required bool searching}) {
-    final decor = PageWickDecor.of(context);
-    return AppBar(
-      backgroundColor: decor.barBackground,
-      foregroundColor: decor.onBar,
-      shape: Border(bottom: decor.barEdge),
-      automaticallyImplyLeading: !searching,
-      titleSpacing: searching ? 0 : null,
-      title: searching
-          ? searchBar
-          : Text(
-              document.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: decor.documentTitle.copyWith(
-                fontSize: 18,
-                color: decor.onBar,
-              ),
-            ),
-      actions: searching ? null : _actions(context),
     );
   }
 
@@ -208,7 +170,7 @@ class ReaderTopBar extends ConsumerWidget {
   ];
 }
 
-/// Bookmarks the page being read, or removes its bookmark. Filled in brass
+/// Bookmarks the page being read, or removes its bookmark. Filled in
 /// while the page is bookmarked.
 class _BookmarkButton extends ConsumerWidget {
   const _BookmarkButton({required this.document});
@@ -225,16 +187,13 @@ class _BookmarkButton extends ConsumerWidget {
     final marked = ref.watch(
       provider.select((pages) => pages.value?.contains(page) ?? false),
     );
-    final decor = PageWickDecor.of(context);
     return IconButton(
       isSelected: marked,
       icon: const Icon(Icons.bookmark_border),
       selectedIcon: Icon(
         Icons.bookmark,
         // Honey would hardly show on a pale pill.
-        color: decor.floatingBars
-            ? Theme.of(context).colorScheme.primary
-            : decor.barMark,
+        color: Theme.of(context).colorScheme.primary,
       ),
       tooltip: marked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
       onPressed: () => ref.read(provider.notifier).toggle(page),
@@ -265,10 +224,6 @@ class ReaderBottomBar extends ConsumerWidget {
   /// navigation bar below it).
   static const height = _ProgressLine.height + 56;
 
-  /// Each side of the bar: the gap and three 48 dp buttons (the right side
-  /// has three; the left is kept as wide so the page number stays centred).
-  static const _sideWidth = Tokens.space1 + 48.0 * 3;
-
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
@@ -284,17 +239,14 @@ class ReaderBottomBar extends ConsumerWidget {
   /// The row shown while the annotation [id] is selected.
   final Widget Function(int id) selectionTools;
 
-  /// Whether the pen's colours and widths are open, where bars float.
+  /// Whether the pen's colours and widths are open.
   final ValueNotifier<bool> penOptions;
 
-  /// Where bars float, the matches are down here; elsewhere they're in the
-  /// search bar.
+  /// Shown while searching: the matches, with Previous and Next.
   final Widget searchDock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
     final visible = ref.watch(
       readerProvider(document).select((s) => s.barsVisible),
     );
@@ -314,133 +266,32 @@ class ReaderBottomBar extends ConsumerWidget {
       onDone: () =>
           ref.read(readerProvider(document).notifier).setDrawing(false),
     );
-    if (decor.floatingBars) {
-      final searching = ref.watch(
-        readerProvider(document).select((s) => s.searchOpen),
-      );
-      return _SlidingBar(
-        visible: visible,
-        hiddenOffset: const Offset(0, 1),
-        child: drawing
-            ? drawTools
-            : selected != null
-            ? selectionTools(selected)
-            : searching
-            ? searchDock
-            : ReadingDock(
-                document: document,
-                onGoToPage: onGoToPage,
-                onShowContents: onShowContents,
-                onShowThumbnails: onShowThumbnails,
-                onAddNote: onAddNote,
-                onDraw: onDraw,
-              ),
-      );
-    }
+
+    final searching = ref.watch(
+      readerProvider(document).select((s) => s.searchOpen),
+    );
     return _SlidingBar(
       visible: visible,
       hiddenOffset: const Offset(0, 1),
-      child: Material(
-        color: decor.barBackground,
-        child: SafeArea(
-          top: false,
-          child: IconButtonTheme(
-            data: IconButtonThemeData(
-              style: IconButton.styleFrom(
-                foregroundColor: decor.onBar,
-                disabledForegroundColor: decor.onBar.withValues(alpha: 0.38),
-              ),
+      child: drawing
+          ? drawTools
+          : selected != null
+          ? selectionTools(selected)
+          : searching
+          ? searchDock
+          : ReadingDock(
+              document: document,
+              onGoToPage: onGoToPage,
+              onShowContents: onShowContents,
+              onShowThumbnails: onShowThumbnails,
+              onAddNote: onAddNote,
+              onDraw: onDraw,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _ProgressLine(document: document),
-                SizedBox(
-                  height: height - _ProgressLine.height,
-                  child: drawing
-                      ? drawTools
-                      : selected != null
-                      ? selectionTools(selected)
-                      : Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const SizedBox(width: Tokens.space1),
-                                  IconButton(
-                                    icon: const Icon(Icons.toc),
-                                    tooltip: l10n.contentsTooltip,
-                                    onPressed: onShowContents,
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.grid_view),
-                                    tooltip: l10n.pagesTooltip,
-                                    onPressed: onShowThumbnails,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Centred, but never under the buttons on either side:
-                            // at 200% text on a narrow phone "1000 / 1000" would
-                            // reach them, so then it shrinks to fit instead.
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: _sideWidth,
-                              ),
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: _PageIndicator(
-                                    document: document,
-                                    onTap: onGoToPage,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: Tokens.space1,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.draw_outlined),
-                                      tooltip: l10n.drawStart,
-                                      onPressed: onDraw,
-                                    ),
-                                    _AddNoteButton(
-                                      document: document,
-                                      onPressed: onAddNote,
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.contrast),
-                                      tooltip: l10n.pageColourTitle,
-                                      onPressed: () =>
-                                          showPageColourSheet(context),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// How far through the document the reader is: the same brass line as in
+/// How far through the document the reader is: the same line as in
 /// Recent. Rebuilds on page changes, but only itself.
 class _ProgressLine extends ConsumerWidget {
   const _ProgressLine({required this.document});
@@ -460,40 +311,6 @@ class _ProgressLine extends ConsumerWidget {
       progress: count == 0 ? 0 : page / count,
       fill: decor.barMark,
       track: decor.onBar.withValues(alpha: 0.16),
-    );
-  }
-}
-
-/// "12 / 240". Tapping it opens Go to page.
-class _PageIndicator extends ConsumerWidget {
-  const _PageIndicator({required this.document, required this.onTap});
-
-  final OpenedDocument document;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
-    final page = ref.watch(
-      readerProvider(document).select((s) => s.pageNumber),
-    );
-    return Tooltip(
-      message: l10n.goToPageTitle,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          foregroundColor: decor.onBar,
-          minimumSize: const Size(88, 48),
-          textStyle: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-        ),
-        onPressed: onTap,
-        child: Text(
-          l10n.pageIndicator(page, document.pdf.pageCount),
-          // "Page 12 of 240", not "12 slash 240".
-          semanticsLabel: l10n.pageOfCount(page, document.pdf.pageCount),
-        ),
-      ),
     );
   }
 }
@@ -537,34 +354,6 @@ class ReaderRail extends ConsumerWidget {
         }
         return preview;
       },
-    );
-  }
-}
-
-/// Starts placing a sticky note, or cancels it. Highlighted while the reader
-/// waits for the tap that places the note.
-class _AddNoteButton extends ConsumerWidget {
-  const _AddNoteButton({required this.document, required this.onPressed});
-
-  final OpenedDocument document;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final provider = readerProvider(document);
-    final placing = ref.watch(provider.select((s) => s.placingNote));
-    return IconButton(
-      isSelected: placing,
-      icon: const Icon(Icons.sticky_note_2_outlined),
-      selectedIcon: Icon(
-        Icons.sticky_note_2,
-        color: PageWickDecor.of(context).barMark,
-      ),
-      tooltip: placing ? l10n.notePlaceCancel : l10n.noteAdd,
-      onPressed: placing
-          ? () => ref.read(provider.notifier).setPlacingNote(false)
-          : onPressed,
     );
   }
 }

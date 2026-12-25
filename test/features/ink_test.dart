@@ -491,7 +491,7 @@ void main() {
 
     Future<void> pump(
       WidgetTester tester, {
-      AppStyle style = AppStyle.blotter,
+      AppStyle style = AppStyle.expressive,
       Brightness brightness = Brightness.light,
     }) => tester.pumpWidget(
       ProviderScope(
@@ -508,16 +508,12 @@ void main() {
                     data: IconButtonThemeData(
                       style: IconButton.styleFrom(foregroundColor: decor.onBar),
                     ),
-                    child: SizedBox(
-                      // A dock is as tall as it needs.
-                      height: decor.floatingBars ? null : 56,
-                      child: DrawTools(
-                        optionsOpen: ValueNotifier(false),
-                        history: history,
-                        onUndo: () {},
-                        onRedo: () {},
-                        onDone: () {},
-                      ),
+                    child: DrawTools(
+                      optionsOpen: ValueNotifier(true),
+                      history: history,
+                      onUndo: () {},
+                      onRedo: () {},
+                      onDone: () {},
                     ),
                   ),
                 ),
@@ -528,26 +524,6 @@ void main() {
       ),
     );
 
-    testWidgets('a colour is chosen from its menu', (tester) async {
-      await pump(tester);
-      await tester.tap(find.byTooltip('Pen colour: Black'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Red'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Pen colour: Red'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Eraser'));
-      await tester.pump();
-      await tester.tap(find.byTooltip('Line width: Medium'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Bold'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Line width: Bold'), findsOneWidget);
-      final context = tester.element(find.byType(DrawTools));
-      final pen = ProviderScope.containerOf(context).read(penProvider);
-      expect(pen.tool, PenTool.pen, reason: 'choosing a width picks it up');
-    });
-
     for (final width in [240.0, 320.0]) {
       testWidgets('fits a screen $width wide', (tester) async {
         tester.view.physicalSize = Size(width, 640);
@@ -555,14 +531,9 @@ void main() {
         addTearDown(tester.view.reset);
         await pump(tester);
         expect(tester.takeException(), isNull);
-        // Done is always there; the rest slides.
-        expect(find.byTooltip('Done drawing').hitTestable(), findsOneWidget);
-        await tester.scrollUntilVisible(
-          find.byTooltip('Redo'),
-          48,
-          scrollable: find.byType(Scrollable),
-        );
-        expect(find.byTooltip('Redo').hitTestable(), findsOneWidget);
+        for (final tool in ['Pen', 'Eraser', 'Undo', 'Redo', 'Done']) {
+          expect(find.text(tool).hitTestable(), findsOneWidget, reason: tool);
+        }
       });
     }
 

@@ -99,8 +99,6 @@ flutter:
     - family: Literata
       fonts:
         - asset: assets/fonts/Literata-Regular.ttf
-        - asset: assets/fonts/Literata-SemiBold.ttf
-          weight: 600
     - family: Atkinson Hyperlegible
       fonts:
         - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf

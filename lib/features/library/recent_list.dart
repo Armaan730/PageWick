@@ -500,7 +500,7 @@ class ListThumbnail extends StatelessWidget {
     );
     if (path == null) return icon;
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(decor.thumbnailRadius);
+    final radius = BorderRadius.circular(Tokens.radiusSmall);
     return Opacity(
       opacity: faded ? 0.4 : 1,
       child: Container(

@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/page_colour.dart';
 import '../../core/storage/tables.dart';
-import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
 import 'page_layouts.dart';
@@ -284,16 +283,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       widget.onMarkText(selection, kind, comment: comment);
     }
 
-    final items = selectionMenuItems(
-      AppLocalizations.of(context),
-      hasSelection: hasSelection,
-      allowsCopying: allowsCopying,
-      onSelectAll: onSelectAll,
-      onCopy: copy,
-      onShare: share,
-      onMark: mark,
-    );
-    if (items.isEmpty) return null;
+    if (!hasSelection && onSelectAll == null) return null;
     // pdfrx takes the menu as it is, and adds no placing of its own, only
     // when it's an Align or a Positioned.
     return Align(
@@ -302,7 +292,6 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
         document: widget.document,
         start: params.anchorA,
         end: params.anchorB ?? params.anchorA,
-        items: items,
         dock: SelectionDock(
           hasSelection: hasSelection,
           allowsCopying: allowsCopying,

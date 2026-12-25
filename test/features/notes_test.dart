@@ -41,7 +41,7 @@ Annotation _row(int id, int page, AnnotationKind kind, String geometry) =>
     );
 
 Widget _app(Widget home) => MaterialApp(
-  theme: buildTheme(AppStyle.blotter, Brightness.light),
+  theme: buildTheme(AppStyle.expressive, Brightness.light),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   home: home,
 );

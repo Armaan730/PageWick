@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/links.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'logs_screen.dart';
@@ -78,12 +77,7 @@ class AboutScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (PageWickDecor.of(context).floatingBars)
-            SettingsGroup(title: null, children: rows)
-          else ...[
-            const Divider(),
-            ...rows,
-          ],
+          SettingsGroup(title: null, children: rows),
         ],
       ),
     );

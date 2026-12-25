@@ -8,14 +8,12 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
-import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import 'all_pdfs.dart';
 import 'folder_cards.dart';
 import 'folder_listing.dart';
 import 'folder_overview.dart';
 import 'folder_view.dart' show SortButton;
-import 'folders_tab.dart' show FolderRow;
 import 'home_cards.dart' show CardProgress;
 import 'pdf_grid.dart';
 import 'pdf_groups.dart' show compareNames;
@@ -83,8 +81,8 @@ class _FolderBrowserScreenState extends ConsumerState<FolderBrowserScreen> {
     }
   }
 
-  /// The top where bars float: Back, pin, Sort and the view switch, with
-  /// the folder's name under them, or between them on a short screen.
+  /// The top: Back, pin, Sort and the view switch, with the folder's name
+  /// under them, or between them on a short screen.
   PreferredSizeWidget _largeTop(
     AppLocalizations l10n,
     String title, {
@@ -140,7 +138,6 @@ class _FolderBrowserScreenState extends ConsumerState<FolderBrowserScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final roots = ref.watch(storageRootsProvider).value ?? const [];
-    final floating = PageWickDecor.of(context).floatingBars;
     final selecting = ref.watch(pdfSelectionProvider).isNotEmpty;
     final title = folderLabel(l10n, roots, _path);
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -156,18 +153,16 @@ class _FolderBrowserScreenState extends ConsumerState<FolderBrowserScreen> {
         }
       },
       child: Scaffold(
-        extendBody: floating,
-        appBar: floating
-            ? _largeTop(
-                l10n,
-                title,
-                selecting: selecting,
-                storage: storageRootOf(roots, _path)?.path == _path,
-              )
-            : AppBar(title: Text(title), actions: const [SortButton()]),
+        extendBody: true,
+        appBar: _largeTop(
+          l10n,
+          title,
+          selecting: selecting,
+          storage: storageRootOf(roots, _path)?.path == _path,
+        ),
         body: Column(
           children: [
-            if (floating && !isShortScreen(context))
+            if (!isShortScreen(context))
               Padding(
                 padding: readableInsets(
                   context,
@@ -191,18 +186,7 @@ class _FolderBrowserScreenState extends ConsumerState<FolderBrowserScreen> {
                   ),
                 ),
               ),
-            _PathRow(
-              path: _path,
-              roots: roots,
-              onGo: _go,
-              trailing: floating ? null : const PdfViewSwitch(),
-            ),
-            if (!floating)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+            _PathRow(path: _path, roots: roots, onGo: _go),
             Expanded(
               child: ClipRect(
                 child: AnimatedSwitcher(
@@ -242,7 +226,7 @@ class _FolderBrowserScreenState extends ConsumerState<FolderBrowserScreen> {
   }
 }
 
-/// A part of the path where bars float: a pill, green for this folder.
+/// A part of the path: a pill, green for this folder.
 class _PathPill extends StatelessWidget {
   const _PathPill({required this.here, required this.child});
 
@@ -251,7 +235,6 @@ class _PathPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!PageWickDecor.of(context).floatingBars) return child;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -274,17 +257,11 @@ class _PathPill extends StatelessWidget {
 /// starts at its end. With an SD card, the first part is a menu choosing
 /// the storage.
 class _PathRow extends StatefulWidget {
-  const _PathRow({
-    required this.path,
-    required this.roots,
-    required this.onGo,
-    required this.trailing,
-  });
+  const _PathRow({required this.path, required this.roots, required this.onGo});
 
   final String path;
   final List<StorageRoot> roots;
   final ValueChanged<String> onGo;
-  final Widget? trailing;
 
   @override
   State<_PathRow> createState() => _PathRowState();
@@ -320,7 +297,6 @@ class _PathRowState extends State<_PathRow> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final floating = PageWickDecor.of(context).floatingBars;
     final root = storageRootOf(widget.roots, widget.path);
     // Each folder from the storage's top down to this one.
     final parts = <(String, String)>[];
@@ -360,7 +336,7 @@ class _PathRowState extends State<_PathRow> {
         child: Padding(
           padding: readableInsets(
             context,
-            EdgeInsets.only(left: floating ? Tokens.space4 : Tokens.space2),
+            const EdgeInsets.only(left: Tokens.space4),
           ),
           child: Row(
             children: [
@@ -394,16 +370,14 @@ class _PathRowState extends State<_PathRow> {
                           TextButton(
                             onPressed: () => widget.onGo(parts[i].$1),
                             style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: floating ? 0 : Tokens.space2,
-                              ),
+                              padding: EdgeInsets.zero,
                               minimumSize: const Size(48, 48),
                             ),
                             child: _PathPill(
                               here: false,
                               child: Padding(
                                 padding: EdgeInsets.symmetric(
-                                  horizontal: floating ? Tokens.space2 : 0,
+                                  horizontal: Tokens.space2,
                                 ),
                                 child: Text(parts[i].$2, style: linkStyle),
                               ),
@@ -414,7 +388,6 @@ class _PathRowState extends State<_PathRow> {
                   ),
                 ),
               ),
-              ?widget.trailing,
             ],
           ),
         ),
@@ -457,19 +430,14 @@ class _StorageMenu extends StatelessWidget {
       ],
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: PageWickDecor.of(context).floatingBars ? 0 : Tokens.space2,
-          ),
-          child: _PathPill(
-            here: here,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: style),
-                Icon(Icons.arrow_drop_down, color: style?.color),
-              ],
-            ),
+        child: _PathPill(
+          here: here,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: style),
+              Icon(Icons.arrow_drop_down, color: style?.color),
+            ],
           ),
         ),
       ),
@@ -537,14 +505,12 @@ class _FolderContents extends ConsumerWidget {
     final library = ref.watch(libraryByPathProvider).value ?? const {};
     final sort = ref.watch(folderSortProvider);
     final grid = ref.watch(allPdfsGridProvider);
-    final pinnedPaths = ref.watch(pinnedFoldersProvider);
 
     final folders = sortFolders([
       for (final entry in entries)
         if (entry.isDirectory) PdfFolder.within(entry.path, indexed),
     ], sort);
     final pdfs = folderPdfs(entries, indexed, sort);
-    final floating = PageWickDecor.of(context).floatingBars;
     final metrics = PdfListMetrics.of(context);
     final insets = readableInsets(context);
 
@@ -585,7 +551,7 @@ class _FolderContents extends ConsumerWidget {
       final cards = GridMetrics(
         width: width - 2 * Tokens.space4,
         scaler: MediaQuery.textScalerOf(context),
-        progress: CardProgress.heightIn(context),
+        progress: CardProgress.height,
       );
       return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
@@ -624,29 +590,25 @@ class _FolderContents extends ConsumerWidget {
                     ),
                     SliverList.builder(
                       itemCount: folders.length,
-                      itemBuilder: (context, i) => floating
-                          ? Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                Tokens.space4,
-                                i == 0 ? 0 : Tokens.space2,
-                                Tokens.space4,
-                                0,
-                              ),
-                              child: SubfolderCard(
-                                folder: folders[i],
-                                library: library,
-                                onTap: () => onOpenFolder(folders[i].path),
-                              ),
-                            )
-                          : _subfolder(ref, folders[i], library, pinnedPaths),
+                      itemBuilder: (context, i) => Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          Tokens.space4,
+                          i == 0 ? 0 : Tokens.space2,
+                          Tokens.space4,
+                          0,
+                        ),
+                        child: SubfolderCard(
+                          folder: folders[i],
+                          library: library,
+                          onTap: () => onOpenFolder(folders[i].path),
+                        ),
+                      ),
                     ),
                   ],
                   if (pdfs.isNotEmpty) ...[
                     SliverToBoxAdapter(
                       child: PdfGroupHeading(
-                        label: floating
-                            ? l10n.pdfCount(pdfs.length)
-                            : l10n.foldersLoosePdfs,
+                        label: l10n.pdfCount(pdfs.length),
                         metrics: metrics,
                       ),
                     ),
@@ -660,20 +622,4 @@ class _FolderContents extends ConsumerWidget {
       ),
     );
   }
-
-  /// A subfolder, as on Folders: pinnable when it holds PDFs, and it opens
-  /// even without (this is where every folder can be reached).
-  Widget _subfolder(
-    WidgetRef ref,
-    PdfFolder folder,
-    Map<String, List<Document>> library,
-    List<String> pinnedPaths,
-  ) => FolderRow(
-    folder: folder,
-    title: folder.name,
-    library: library,
-    pinned: folder.pdfs.isEmpty ? null : pinnedPaths.contains(folder.path),
-    onPin: () => ref.read(pinnedFoldersProvider.notifier).toggle(folder.path),
-    onTap: () => onOpenFolder(folder.path),
-  );
 }

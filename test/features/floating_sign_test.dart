@@ -106,7 +106,7 @@ Future<SigningController> _sign(
   );
   await _show(
     tester,
-    FloatingSigningTopBar(
+    SigningTopBar(
       document: _document,
       title: 'Sign',
       closeTooltip: 'Stop signing',
@@ -172,7 +172,7 @@ Future<SigningController> _type(
     ..startTyping();
   await _show(
     tester,
-    FloatingSigningTopBar(
+    SigningTopBar(
       document: _document,
       title: 'Fill in form',
       closeTooltip: 'Stop filling in',
