@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
+import '../../app/parts/large_app_bar.dart' show isShortScreen;
 import '../../app/parts/wick.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -325,7 +326,11 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
         // Or Flutter moves the focus elsewhere at "next".
         onEditingComplete: () {},
         obscureText: field.first.secret,
-        maxLines: field.first.multiline ? 4 : 1,
+        maxLines: !field.first.multiline
+            ? 1
+            : isShortScreen(context)
+            ? 2
+            : 4,
         minLines: 1,
         keyboardType: field.first.multiline
             ? TextInputType.multiline

@@ -21,6 +21,7 @@ class FloatingDock extends StatelessWidget {
     required this.label,
     required this.tools,
     this.button,
+    this.fillsWidth = true,
   });
 
   /// What TalkBack calls the group: "Reading", "Drawing tools".
@@ -29,6 +30,10 @@ class FloatingDock extends StatelessWidget {
   /// Mostly [DockTool]s.
   final List<Widget> tools;
   final MainButton? button;
+
+  /// Takes the whole width, with the dock in the middle of it. False for a
+  /// dock that goes beside something.
+  final bool fillsWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +46,7 @@ class FloatingDock extends StatelessWidget {
         explicitChildNodes: true,
         label: label,
         child: Row(
+          mainAxisSize: fillsWidth ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
@@ -130,7 +136,9 @@ class DockTool extends StatelessWidget {
               ),
               backgroundColor: pill ? decor.barChosen : null,
               foregroundColor: pill ? decor.onBarChosen : decor.onBar,
-              disabledForegroundColor: decor.onBar.withValues(alpha: 0.5),
+              disabledForegroundColor: pill
+                  ? decor.onBarChosen.withValues(alpha: 0.6)
+                  : decor.onBar.withValues(alpha: 0.5),
               animationDuration: pressDuration(context),
             ).copyWith(shape: pressedShape(BorderRadius.circular(26))),
             onPressed: onPressed,

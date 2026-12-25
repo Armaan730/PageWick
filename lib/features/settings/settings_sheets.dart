@@ -262,6 +262,11 @@ class _ExpressivePicker extends ConsumerWidget {
   }
 }
 
+/// Round a dark colour on a dark sheet, which it hardly shows on.
+BorderSide _edge(ColorScheme scheme) => scheme.brightness == Brightness.dark
+    ? BorderSide(color: scheme.outline)
+    : BorderSide.none;
+
 class _ExpressiveSwatch extends StatelessWidget {
   const _ExpressiveSwatch({
     required this.colours,
@@ -302,7 +307,9 @@ class _ExpressiveSwatch extends StatelessWidget {
                     DecoratedBox(
                       decoration: ShapeDecoration(
                         color: colours.primary,
-                        shape: selected ? cookieShape() : const CircleBorder(),
+                        shape: selected
+                            ? cookieShape(side: _edge(scheme))
+                            : CircleBorder(side: _edge(scheme)),
                       ),
                       child: Center(
                         child: Row(
@@ -453,6 +460,7 @@ class _MaterialPicker extends ConsumerWidget {
     final colour = ref.watch(materialColourProvider);
     final scheme = ref.watch(materialSchemeProvider);
     final usesColour = scheme != MaterialScheme.monochrome;
+    const margin = (48 - _ColourCircle.size) / 2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,7 +471,10 @@ class _MaterialPicker extends ConsumerWidget {
         ),
         // Moved by the circles' own margin, so they line up with the heading.
         Transform.translate(
-          offset: const Offset(-(48 - _ColourCircle.size) / 2, 0),
+          offset: Offset(
+            Directionality.of(context) == TextDirection.ltr ? -margin : margin,
+            0,
+          ),
           child: Wrap(
             children: [
               for (final c in MaterialColour.values)
@@ -538,7 +549,10 @@ class _ColourCircle extends StatelessWidget {
             child: Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+              decoration: ShapeDecoration(
+                color: colour,
+                shape: CircleBorder(side: _edge(Theme.of(context).colorScheme)),
+              ),
               child: selected
                   ? const Icon(Icons.check, size: 20, color: Colors.white)
                   : null,

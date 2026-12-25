@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -281,6 +282,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PageColourPanel), findsNothing);
     });
+
+    for (final (width, scale) in [(320.0, 1.0), (360.0, 1.3)]) {
+      testWidgets('colour names stay whole on $width dp at ${scale}x', (
+        tester,
+      ) async {
+        await _open(tester, screen: Size(width, 800), textScale: scale);
+        await tester.tap(find.text('Colour'));
+        await tester.pumpAndSettle();
+        for (final name in ['Normal', 'Grey', 'Sepia', 'Green', 'Night']) {
+          final text = tester.renderObject<RenderParagraph>(find.text(name));
+          expect(
+            text.size.width,
+            greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+            reason: name,
+          );
+        }
+      });
+    }
   });
 
   group('the top bar', () {
@@ -363,6 +382,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Contents'), findsOneWidget, reason: 'reading again');
     });
+
+    for (final width in [411.0, 320.0]) {
+      testWidgets('its options fit a split screen $width wide', (tester) async {
+        final reader = await _open(tester, screen: Size(width, 420));
+        reader.controller.setDrawing(true);
+        reader.penOptions.value = true;
+        await tester.pumpAndSettle();
+        for (final option in ['Pen colour: Orange', 'Line width: Bold']) {
+          final rect = tester.getRect(find.byTooltip(option));
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(width));
+        }
+      });
+    }
   });
 
   group('a selected mark', () {
@@ -432,8 +465,9 @@ void main() {
       bool allowsCopying = true,
       Offset start = const Offset(60, 500),
       Offset end = const Offset(200, 530),
+      Size screen = _phone,
     }) async {
-      await _open(tester);
+      await _open(tester, screen: screen);
       final ran = <String>[];
       Navigator.of(tester.element(find.byType(ReaderBottomBar))).push(
         MaterialPageRoute<void>(
@@ -509,6 +543,18 @@ void main() {
       await show(tester);
       expect(tester.getRect(find.text('Highlight')).bottom, lessThan(500));
       expect(tester.getRect(find.text('Highlight')).top, greaterThan(400));
+    });
+
+    testWidgets('sits over the text on a tablet', (tester) async {
+      await show(
+        tester,
+        start: const Offset(900, 500),
+        end: const Offset(1000, 530),
+        screen: const Size(1280, 800),
+      );
+      final copy = tester.getCenter(find.text('Copy')).dx;
+      final more = tester.getCenter(find.text('More')).dx;
+      expect((copy + more) / 2, closeTo(950, 30));
     });
 
     testWidgets('sits below text near the top', (tester) async {

@@ -80,7 +80,8 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
     final text = Theme.of(context).textTheme.bodyLarge;
     final scheme = Theme.of(context).colorScheme;
     final ink = scheme.onSurface;
-    return IconButtonTheme(
+    final hint = text?.copyWith(color: ink.withValues(alpha: 0.72));
+    final field = IconButtonTheme(
       data: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: ink,
@@ -89,10 +90,14 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
       ),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 18, end: 10),
-            child: Icon(Icons.search, color: ink),
-          ),
+          // The button needs its room on a narrow phone.
+          if (canRecognise)
+            const SizedBox(width: 18)
+          else
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 18, end: 10),
+              child: Icon(Icons.search, color: ink),
+            ),
           Expanded(
             child: TextField(
               controller: _text,
@@ -102,7 +107,11 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
               style: text?.copyWith(color: ink),
               cursorColor: scheme.primary,
               decoration: InputDecoration(
-                hintStyle: text?.copyWith(color: ink.withValues(alpha: 0.72)),
+                // The reasons are two lines, in a bar of one height.
+                hintStyle: searchable
+                    ? hint
+                    : hint?.copyWith(fontSize: 14, height: 1.2),
+                contentPadding: searchable ? null : EdgeInsets.zero,
                 // A scanned PDF has no text to search: say so where the user
                 // would type, and how to get some.
                 hintText: searchable
@@ -128,5 +137,6 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
         ],
       ),
     );
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: field);
   }
 }

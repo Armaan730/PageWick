@@ -20,23 +20,29 @@ AppBar largeAppBar(
   PreferredSizeWidget? bottom,
 }) {
   final short = isShortScreen(context);
-  // In line with the lists under it, on tablets and in landscape too.
-  final edge = Tokens.space4 + readableInsets(context).left;
+  // In line with the lists under it, on tablets and in landscape too. The
+  // AppBar itself keeps clear of the system's own things at the sides.
+  final sides =
+      readableInsets(context, const EdgeInsets.symmetric(horizontal: 16)) -
+      MediaQuery.paddingOf(context);
+  final (start, end) = Directionality.of(context) == TextDirection.ltr
+      ? (sides.left, sides.right)
+      : (sides.right, sides.left);
   final round = roundButtons(context);
   return AppBar(
     toolbarHeight: short ? 56 : 72,
     automaticallyImplyLeading: false,
-    leadingWidth: leading == null ? null : 48 + edge,
+    leadingWidth: leading == null ? null : 48 + start,
     leading: leading == null
         ? null
         : IconButtonTheme(
             data: round,
             child: Padding(
-              padding: EdgeInsetsDirectional.only(start: edge),
+              padding: EdgeInsetsDirectional.only(start: start),
               child: Center(child: leading),
             ),
           ),
-    titleSpacing: leading == null ? edge : Tokens.space3,
+    titleSpacing: leading == null ? start : Tokens.space3,
     titleTextStyle: largeTitleStyle(context, small: short),
     title: title,
     bottom: bottom,
@@ -44,7 +50,7 @@ AppBar largeAppBar(
       IconButtonTheme(
         data: round,
         child: Padding(
-          padding: EdgeInsetsDirectional.only(end: edge),
+          padding: EdgeInsetsDirectional.only(end: end),
           child: Row(spacing: Tokens.space2, children: actions),
         ),
       ),

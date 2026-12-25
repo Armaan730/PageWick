@@ -170,9 +170,11 @@ class _PenOptions extends StatelessWidget {
         alignment: AlignmentDirectional.bottomEnd,
         heightFactor: 1,
         child: beside
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
+            // Over each other in a small window (split screen).
+            ? Wrap(
+                alignment: WrapAlignment.end,
                 spacing: Tokens.space2,
+                runSpacing: Tokens.space2,
                 children: panels,
               )
             : Column(

@@ -3055,7 +3055,7 @@ abstract class AppLocalizations {
   /// Hint in the search box of a scanned PDF, next to a Recognise text button.
   ///
   /// In en, this message translates to:
-  /// **'This scanned PDF has no text yet. Recognise it to search.'**
+  /// **'No text yet'**
   String get searchRecognise;
 
   /// Hint in the search box of a scanned PDF while its text is being recognised.

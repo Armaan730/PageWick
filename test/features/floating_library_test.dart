@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/app/parts/floating_dock.dart';
@@ -91,6 +92,27 @@ void main() {
     await _tap(tester, find.byTooltip('Folders'));
     expect(_title('Folders'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('titles are whole on a narrow phone with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _start(tester, screen: const Size(320, 640));
+    for (final (tab, title) in [
+      (null, 'PageWick'),
+      ('All PDFs', 'All PDFs'),
+      ('Folders', 'Folders'),
+    ]) {
+      if (tab != null) await _tap(tester, find.byTooltip(tab));
+      final text = tester.renderObject<RenderParagraph>(_title(title));
+      expect(
+        text.size.width,
+        greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+        reason: title,
+      );
+    }
   });
 
   testWidgets('a phone on its side has no title over the search field', (

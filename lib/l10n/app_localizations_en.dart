@@ -1845,8 +1845,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchRecognise =>
-      'This scanned PDF has no text yet. Recognise it to search.';
+  String get searchRecognise => 'No text yet';
 
   @override
   String get searchWaitForText =>

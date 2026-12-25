@@ -45,6 +45,7 @@ class SelectionDock extends StatelessWidget {
     final canShare = hasSelection && allowsCopying;
     return FloatingDock(
       label: l10n.textToolsLabel,
+      fillsWidth: false,
       tools: !hasSelection
           ? [selectAll]
           : [
@@ -137,18 +138,20 @@ class ReaderSelectionMenu extends ConsumerWidget {
     // A FloatingDock keeps 12 clear on every side, which is its distance
     // from the text above; under it the handles need more.
     const around = 2 * 12.0;
+    // Over the middle of the text, as far as the screen's edges let it.
+    final middle = (start.dx + end.dx) / 2;
     return MediaQuery.removePadding(
       context: context,
       removeBottom: true,
       child: CustomSingleChildLayout(
         delegate: TextSelectionToolbarLayoutDelegate(
-          anchorAbove: anchors.primaryAnchor,
-          anchorBelow:
-              anchors.secondaryAnchor! +
-              const Offset(
-                0,
-                TextSelectionToolbar.kToolbarContentDistanceBelow - 12,
-              ),
+          anchorAbove: Offset(middle, anchors.primaryAnchor.dy),
+          anchorBelow: Offset(
+            middle,
+            anchors.secondaryAnchor!.dy +
+                TextSelectionToolbar.kToolbarContentDistanceBelow -
+                12,
+          ),
           fitsAbove: anchors.primaryAnchor.dy - dockHeight - around >= top,
         ),
         child: dock,

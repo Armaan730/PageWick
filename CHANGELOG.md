@@ -33,6 +33,12 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 - When only some PDFs could be moved to the trash, PageWick says how many. A PDF that can't be taken off its SD card is no longer left in both places by *Move*.
 - Restoring an earlier version of a deleted PDF no longer lists it twice in Recent, and a PDF renamed since keeps its new name.
 - A PDF put back from the trash and starred again no longer shows as missing in Favourites.
+- In dark mode, Home's *Continue reading* card shows its button and progress in every Material scheme.
+- Selected text on a tablet has its tools next to it, not in the middle of the screen.
+- *Search* in a scanned PDF says there's no text yet without cutting the words off, also on small phones.
+- With the phone on its side, the field you're filling in stays clear of the buttons at the top, and lists keep clear of the camera and Android's buttons.
+- In a small split-screen window, the pen's colours and widths fit, and on small phones the names of the page colours aren't broken in two.
+- The card that shows how far text recognition has got no longer covers things while you sign, fill in a form or draw.
 - A PDF without any pages is reported as damaged, and two PDFs being saved at the same time no longer get in each other's way.
 
 ## 1.7.0 (2026-12-23)

@@ -78,11 +78,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     return largeAppBar(
       context,
-      title: Text(switch (_tab) {
-        _homeTab => l10n.appTitle,
-        _allPdfsTab => l10n.tabAllPdfs,
-        _ => l10n.tabFolders,
-      }),
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(switch (_tab) {
+          _homeTab => l10n.appTitle,
+          _allPdfsTab => l10n.tabAllPdfs,
+          _ => l10n.tabFolders,
+        }),
+      ),
       actions: switch (_tab) {
         _homeTab => [
           IconButton(

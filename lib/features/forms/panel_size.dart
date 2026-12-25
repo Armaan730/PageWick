@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_panel.dart';
+import '../../app/parts/large_app_bar.dart' show isShortScreen;
 import '../../app/theme/tokens.dart';
 
 /// The box for typing that sits above the keyboard, for a form's field or
@@ -28,14 +29,25 @@ class TypingPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        field,
-        Row(children: buttons),
-      ],
-    );
+    // On a phone on its side the keyboard leaves too little height for both.
+    final beside =
+        isShortScreen(context) && MediaQuery.sizeOf(context).width >= 480;
+    final content = beside
+        ? Row(
+            spacing: Tokens.space2,
+            children: [
+              Expanded(child: field),
+              IntrinsicWidth(child: Row(children: buttons)),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              field,
+              Row(children: buttons),
+            ],
+          );
     return PanelSize(
       onSize: onSize,
       subject: subject,
@@ -45,7 +57,7 @@ class TypingPanel extends StatelessWidget {
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: BoxConstraints(maxWidth: beside ? 640 : 560),
             child: FloatingPanel(
               radius: 32,
               child: Padding(

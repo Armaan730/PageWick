@@ -2,6 +2,22 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-25 — Fixes from an audit of the Expressive layout
+
+A list of contrast and layout problems was checked by measuring every colour combination and drawing the parts at 320 to 1280 dp and up to 200% text. Most were real, though small.
+
+- **Continue reading's card has colours of its own** (`PageWickDecor.hero`). In Material's *Monochrome*, and *Fidelity* with some colours, the dark mode's primary container is as pale as the honey marks on it (1.1 to 1.9 to 1). Those two schemes use the secondary container there. The theme test asks for 3 to 1 in every look.
+- **A sheet that doesn't dim the screen has an outline**, since in light mode it's the colour of what's behind it.
+- **The selected text's dock is as wide as its tools** and stands over the middle of the text. It took the whole width, so on a tablet it was always mid-screen.
+- **Page colours measure their names** to choose between one row and two, instead of going by the text size alone. The chosen one has an outline, as honey is faint on a pale sheet.
+- **Typing with the phone on its side** has the buttons beside the field, and the panel is drawn over the top bar's fade.
+- **The search box doesn't grow past 1.2 times.** Its bar has one height. In a scanned PDF it says "No text yet" beside *Recognise text*; the longer sentence was cut off even on a screen 411 dp wide.
+- **`readableInsets` keeps clear of the system's things at the sides** (a cutout, the three buttons). A list that uses it shouldn't be in a `SafeArea` with sides as well.
+- **The text recognition card hides while signing, filling in and drawing.** Recognising goes on.
+- **Not real:** the reading dock and the selection bar at 200% (they fit), the letters at the edge of All PDFs (4.5 to 1 or more), and the text tools' dock touching the text (8 dp clear).
+- **Left as they are:** switched-off choices at 38%, which is Material's own rule, and Material's cards on sheets of nearly the same colour, whose words are easy to read. A chosen tool that's off is readable now, though no screen has one yet.
+- **Checked by tests** that fail on the code as it was, and by looking at drawn pictures; not on a phone.
+
 ## 2026-12-25 — Fixes from a third outside audit
 
 An outside audit listed problems in Sign, forms, annotations, the library and saving. Each was checked against the code, and the doubtful ones tried out. Most were real, though small; CHANGELOG lists what users can notice.

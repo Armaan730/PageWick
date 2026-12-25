@@ -11,15 +11,20 @@ import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/ocr_service.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/util/logger.dart';
+import 'package:pagewick/features/forms/form_filling.dart';
 import 'package:pagewick/features/ocr/ocr_geometry.dart';
 import 'package:pagewick/features/ocr/ocr_job.dart';
 import 'package:pagewick/features/ocr/ocr_progress_card.dart';
 import 'package:pagewick/features/ocr/ocr_repository.dart';
 import 'package:pagewick/features/ocr/recognised_page.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/reader/reader_controller.dart';
+import 'package:pagewick/features/sign/signing.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers.dart';
 
@@ -412,11 +417,16 @@ void main() {
   testWidgets('the card shows the page being read, and Cancel stops it', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsStore(await SharedPreferences.getInstance());
     final document = _scan(pages: 3);
     final job = _StandInJob(document);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [ocrJobProvider(document).overrideWith(() => job)],
+        overrides: [
+          settingsStoreProvider.overrideWithValue(settings),
+          ocrJobProvider(document).overrideWith(() => job),
+        ],
         child: MaterialApp(
           theme: buildTheme(AppStyle.expressive, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -456,6 +466,52 @@ void main() {
     job.show(const OcrDone(read: 1, withText: 1, failed: 0, cancelled: true));
     await tester.pump();
     expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('the card makes way while signing, filling in and drawing', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsStore(await SharedPreferences.getInstance());
+    final document = _scan(pages: 3);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsStoreProvider.overrideWithValue(settings),
+          ocrJobProvider(
+            document,
+          ).overrideWith(() => _StandInJob(document, const OcrRunning(1, 4))),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(AppStyle.expressive, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(body: OcrProgressCard(document: document)),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OcrProgressCard)),
+    );
+    final signing = container.read(signingProvider(document).notifier);
+    final forms = container.read(formFillingProvider(document).notifier);
+    final reader = container.read(readerProvider(document).notifier);
+    for (final (name, start, stop) in [
+      ('signing', signing.startTyping, signing.stop),
+      ('filling in', forms.start, forms.stop),
+      (
+        'drawing',
+        () => reader.setDrawing(true),
+        () => reader.setDrawing(false),
+      ),
+    ]) {
+      expect(find.byType(Card), findsOneWidget, reason: 'before $name');
+      start();
+      await tester.pump();
+      expect(find.byType(Card), findsNothing, reason: name);
+      stop();
+      await tester.pump();
+    }
+    expect(find.byType(Card), findsOneWidget);
   });
 }
 

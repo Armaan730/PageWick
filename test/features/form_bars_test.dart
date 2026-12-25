@@ -189,6 +189,25 @@ void main() {
     expect(sizes, hasLength(3));
   });
 
+  testWidgets('typing on a phone on its side stays clear of the top bar', (
+    tester,
+  ) async {
+    await pump(tester);
+    tester.view.physicalSize = const Size(914, 411);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+    forms()
+      ..start()
+      ..type('applicant.name');
+    await tester.pumpAndSettle();
+    final close = tester.getRect(find.byTooltip('Stop filling in'));
+    final field = tester.getRect(find.byType(TextField));
+    expect(field.top, greaterThan(close.bottom));
+    // Its buttons are beside it.
+    final next = tester.getRect(find.byTooltip('Next field'));
+    expect(next.left, greaterThan(field.right));
+    expect(next.center.dy, inInclusiveRange(field.top, field.bottom));
+  });
+
   testWidgets('typing stops at the most a field takes, and says how many', (
     tester,
   ) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:pagewick/features/ocr/ocr_repository.dart';
 import 'package:pagewick/features/ocr/recognised_page.dart';
 import 'package:pagewick/features/ocr/recognised_text_page.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/reader/floating_bars.dart';
 import 'package:pagewick/features/search/reader_search_bar.dart';
 import 'package:pagewick/l10n/app_localizations.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -174,6 +176,7 @@ void main() {
       required int recognised,
       bool available = true,
       bool running = false,
+      bool inBar = false,
     }) async {
       final asked = <int>[];
       await tester.pumpWidget(
@@ -189,12 +192,22 @@ void main() {
           child: MaterialApp(
             theme: buildTheme(AppStyle.expressive, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
-            home: Scaffold(
-              body: ReaderSearchBar(
-                document: document,
-                onRecogniseText: () => asked.add(1),
-                onQuery: (_) {},
-              ),
+            home: Builder(
+              builder: (context) {
+                final bar = ReaderSearchBar(
+                  document: document,
+                  onRecogniseText: () => asked.add(1),
+                  onQuery: (_) {},
+                );
+                return Scaffold(
+                  body: inBar
+                      ? Align(
+                          alignment: Alignment.topCenter,
+                          child: FloatingTopBar(field: bar),
+                        )
+                      : bar,
+                );
+              },
             ),
           ),
         ),
@@ -211,12 +224,29 @@ void main() {
     ) async {
       final asked = await pump(tester, recognised: 0);
       expect(enabled(tester), isFalse);
-      expect(
-        find.text('This scanned PDF has no text yet. Recognise it to search.'),
-        findsOneWidget,
-      );
+      expect(find.text('No text yet'), findsOneWidget);
       await tester.tap(find.text('Recognise text'));
       expect(asked, [1]);
+    });
+
+    testWidgets('the hint and the button share a narrow bar', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      // Its real letters: the test's own are twice as wide.
+      final font = FontLoader(Tokens.font)
+        ..addFont(
+          rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf'),
+        );
+      await tester.runAsync(font.load);
+      await pump(tester, recognised: 0, inBar: true);
+      expect(tester.takeException(), isNull);
+      final bar = tester.getRect(find.byType(ReaderSearchBar));
+      final hint = tester.getRect(find.text('No text yet'));
+      expect(hint.top, greaterThanOrEqualTo(bar.top));
+      expect(hint.bottom, lessThanOrEqualTo(bar.bottom));
     });
 
     testWidgets('while recognising: search waits for the first page', (

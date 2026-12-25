@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
+import '../forms/form_filling.dart';
 import '../opening/open_document.dart';
+import '../reader/reader_controller.dart';
+import '../sign/signing.dart';
 import 'ocr_job.dart';
 
 /// Shows how far recognising the document's text has got, with Cancel,
@@ -16,7 +19,21 @@ class OcrProgressCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(ocrJobProvider(document));
-    if (progress is! OcrRunning) return const SizedBox.shrink();
+    // Signing, filling in and the pen have things of their own over the
+    // dock. It goes on meanwhile, and the card comes back afterwards.
+    // All three are always watched: one that nothing watches is thrown away.
+    final signing = ref.watch(
+      signingProvider(document).select((s) => s.active),
+    );
+    final filling = ref.watch(
+      formFillingProvider(document).select((s) => s.active),
+    );
+    final drawing = ref.watch(
+      readerProvider(document).select((s) => s.drawing),
+    );
+    if (progress is! OcrRunning || signing || filling || drawing) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final preparing = progress.total == 0;
@@ -63,6 +80,8 @@ class OcrProgressCard extends ConsumerWidget {
                 ),
                 LinearProgressIndicator(
                   value: preparing ? null : progress.done / progress.total,
+                  // The usual track can be the card's own colour.
+                  backgroundColor: scheme.outlineVariant,
                   semanticsLabel: l10n.ocrProgressLabel,
                 ),
               ],

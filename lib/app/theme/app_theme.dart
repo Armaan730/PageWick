@@ -77,6 +77,8 @@ ThemeData _expressive(
     onBadge: p.onHoneyPale,
     railTab: light ? p.bar : p.selected,
     railGrip: p.honey,
+    hero: light ? p.primary : p.selected,
+    onHero: light ? p.onPrimary : p.onSelected,
     pageMark: colour.light.primary,
     darkPageMark: colour.dark.primary,
   );
@@ -126,6 +128,16 @@ ThemeData _material(
     ),
     Brightness.dark => (scheme.primaryContainer, scheme.onPrimaryContainer),
   };
+  // Continue reading's card has [barMark] on it. In dark mode these two
+  // schemes can have a pale primary container, where it wouldn't show.
+  final (hero, onHero) = switch (brightness) {
+    Brightness.light => (scheme.primary, scheme.onPrimary),
+    Brightness.dark
+        when materialScheme == MaterialScheme.monochrome ||
+            materialScheme == MaterialScheme.fidelity =>
+      (scheme.secondaryContainer, scheme.onSecondaryContainer),
+    Brightness.dark => (scheme.primaryContainer, scheme.onPrimaryContainer),
+  };
   return _build(
     scheme,
     black: black,
@@ -143,6 +155,8 @@ ThemeData _material(
     onBadge: scheme.onSecondaryContainer,
     railTab: railTab,
     railGrip: railGrip,
+    hero: hero,
+    onHero: onHero,
     pageMark: onLight.primary,
     darkPageMark: onDark.primary,
   );
@@ -166,6 +180,8 @@ ThemeData _build(
   required Color onBadge,
   required Color railTab,
   required Color railGrip,
+  required Color hero,
+  required Color onHero,
   required Color pageMark,
   required Color darkPageMark,
 }) {
@@ -245,6 +261,8 @@ ThemeData _build(
         onBadge: onBadge,
         railTab: railTab,
         railGrip: railGrip,
+        hero: hero,
+        onHero: onHero,
         pageMark: pageMark,
         darkPageMark: darkPageMark,
       ),
@@ -305,6 +323,8 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     required this.onBadge,
     required this.railTab,
     required this.railGrip,
+    required this.hero,
+    required this.onHero,
     required this.pageMark,
     required this.darkPageMark,
   });
@@ -357,6 +377,10 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
   final Color railTab;
   final Color railGrip;
 
+  /// The card on Home for the PDF opened last, which has [barMark] on it.
+  final Color hero;
+  final Color onHero;
+
   /// What's drawn over a page to work on it, on light and on dark page
   /// colours: a form's fields, the frame round a signature.
   final Color pageMark;
@@ -384,6 +408,8 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     Color? onBadge,
     Color? railTab,
     Color? railGrip,
+    Color? hero,
+    Color? onHero,
     Color? pageMark,
     Color? darkPageMark,
   }) => PageWickDecor(
@@ -404,6 +430,8 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
     onBadge: onBadge ?? this.onBadge,
     railTab: railTab ?? this.railTab,
     railGrip: railGrip ?? this.railGrip,
+    hero: hero ?? this.hero,
+    onHero: onHero ?? this.onHero,
     pageMark: pageMark ?? this.pageMark,
     darkPageMark: darkPageMark ?? this.darkPageMark,
   );
@@ -432,6 +460,8 @@ class PageWickDecor extends ThemeExtension<PageWickDecor> {
       onBadge: c(onBadge, other.onBadge),
       railTab: c(railTab, other.railTab),
       railGrip: c(railGrip, other.railGrip),
+      hero: c(hero, other.hero),
+      onHero: c(onHero, other.onHero),
       pageMark: c(pageMark, other.pageMark),
       darkPageMark: c(darkPageMark, other.darkPageMark),
     );

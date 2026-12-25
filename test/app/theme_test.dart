@@ -127,6 +127,11 @@ void main() {
         });
 
         // The outline round a selected mark, or the line either side of it.
+        test("Continue reading's card meets the contrast targets", () {
+          expect(contrast(decor.barMark, decor.hero), greaterThan(3));
+          expect(contrast(decor.onHero, decor.hero), greaterThan(4.5));
+        });
+
         test('the selection outline shows on every page colour', () {
           final outline = scheme.primary;
           for (final page in PageColour.values) {

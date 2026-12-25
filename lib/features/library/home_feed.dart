@@ -177,11 +177,8 @@ class _ContinueHeroState extends ConsumerState<ContinueHero>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
-    final (colour, onColour) = scheme.brightness == Brightness.light
-        ? (scheme.primary, scheme.onPrimary)
-        : (scheme.primaryContainer, scheme.onPrimaryContainer);
+    final colour = decor.hero, onColour = decor.onHero;
     final pages = document.pageCount ?? 0;
     final page = document.lastPage.clamp(1, math.max(pages, 1)).toInt();
     final name = document.displayName.replaceFirst(

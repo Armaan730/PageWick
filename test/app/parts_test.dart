@@ -6,7 +6,9 @@ import 'package:pagewick/app/parts/shape_badge.dart';
 import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/app/parts/grouped_row.dart';
 import 'package:pagewick/app/parts/joined_buttons.dart';
+import 'package:pagewick/app/parts/large_app_bar.dart';
 import 'package:pagewick/app/parts/tool_tiles.dart';
+import 'package:pagewick/app/readable_width.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/features/library/home_cards.dart';
@@ -111,6 +113,62 @@ void main() {
       tester.getCenter(find.text('Draw')).dx,
       lessThan(tester.getCenter(find.text('Contents')).dx),
     );
+  });
+
+  testWidgets('a chosen tool that is off can still be read', (tester) async {
+    await pump(
+      tester,
+      const Center(
+        child: FloatingDock(
+          label: 'Drawing tools',
+          tools: [
+            DockTool(
+              icon: Icon(Icons.edit),
+              label: 'Pen',
+              chosen: true,
+              onPressed: null,
+            ),
+          ],
+        ),
+      ),
+    );
+    final decor = PageWickDecor.of(tester.element(find.text('Pen')));
+    final colour = DefaultTextStyle.of(tester.element(find.text('Pen')))
+        .style
+        .color!;
+    expect(colour, decor.onBarChosen.withValues(alpha: 0.6));
+  });
+
+  testWidgets('lists keep clear of a cutout at the side, and so do titles', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(left: 40, right: 48);
+    await pump(
+      tester,
+      Builder(
+        builder: (context) => Scaffold(
+          appBar: largeAppBar(
+            context,
+            title: const Text('Title'),
+            actions: [
+              IconButton(onPressed: () {}, icon: const Icon(Icons.sort)),
+            ],
+          ),
+          body: ListView(
+            padding: readableInsets(
+              context,
+              const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            children: const [SizedBox(height: 50, key: Key('row'))],
+          ),
+        ),
+      ),
+      size: const Size(700, 360),
+    );
+    final row = tester.getRect(find.byKey(const Key('row')));
+    expect((row.left, row.right), (56, 700 - 64));
+    expect(tester.getRect(find.text('Title')).left, row.left);
+    expect(tester.getRect(find.byType(IconButton)).right, row.right);
   });
 
   testWidgets('a dock tool says its name and whether it is chosen', (

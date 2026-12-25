@@ -5,8 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'theme/tokens.dart';
 
 /// Side padding that keeps a list's content at most [Tokens.readableWidth]
-/// wide and centred, on tablets and in landscape. The list itself stays
-/// full width, so a drag in the margins still scrolls it.
+/// wide and centred, on tablets and in landscape, and clear of a camera
+/// cutout or Android's buttons at the side. The list itself stays full width,
+/// so a drag in the margins still scrolls it.
 ///
 /// [base] is the padding the list wants anyway; the sides are added to it.
 EdgeInsets readableInsets(
@@ -15,7 +16,12 @@ EdgeInsets readableInsets(
 ]) {
   final width = MediaQuery.sizeOf(context).width;
   final side = math.max(0.0, (width - Tokens.readableWidth) / 2);
-  return base + EdgeInsets.symmetric(horizontal: side);
+  final system = MediaQuery.paddingOf(context);
+  return base +
+      EdgeInsets.only(
+        left: math.max(side, system.left),
+        right: math.max(side, system.right),
+      );
 }
 
 /// For content that isn't a list (a search row, onboarding): centred and at

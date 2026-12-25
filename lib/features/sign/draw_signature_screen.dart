@@ -120,6 +120,9 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
           actions: [if (sideways) SizedBox(width: 240, child: _kinds(l10n))],
         ),
         body: SafeArea(
+          // Upright, the list keeps clear of the sides itself.
+          left: sideways,
+          right: sideways,
           bottom: false,
           child: sideways
               ? Padding(

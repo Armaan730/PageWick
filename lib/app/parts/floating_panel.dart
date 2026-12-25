@@ -100,7 +100,11 @@ Future<T?> showFloatingSheet<T>(
           clipBehavior: Clip.antiAlias,
           elevation: dim ? 0 : 8,
           shape: RoundedRectangleBorder(
-            side: PageWickDecor.of(context).barEdge,
+            // In light mode it's the colour of the screen behind it, which
+            // isn't dimmed to set it off.
+            side: dim
+                ? PageWickDecor.of(context).barEdge
+                : BorderSide(color: theme.colorScheme.outlineVariant),
             borderRadius: BorderRadius.circular(40),
           ),
           child: builder(context),
