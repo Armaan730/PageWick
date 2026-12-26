@@ -2,19 +2,26 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
-## Not released yet
+## 1.9.0 (2026-12-26)
 
-- PageWick has a new icon: the page and bookmark you know, with rounder shapes, on sea teal. It also follows your wallpaper's colours if you use themed icons.
+### Smaller PDFs
 - *Compress PDF* saves a smaller copy of a PDF with scans or photos in it, for a website or email with a size limit. Choose *Sharp*, *Balanced* or *Small*, or the size to stay under, and compare a piece of a page before you save. The text stays text and the original isn't touched. It's in the reader's ⋮ menu and among the tools on Home, where it takes the place of *Print*; *Print* stays in the ⋮ menu.
-- Switching between Home, All PDFs and Folders is animated: the new tab slides in, and the highlight moves from one button to the other. The + button turns into the ✕, and the ways to make a PDF rise out of it. Switching is also smoother on slower phones. *Remove animations* in Android's settings turns this off.
-- More changes are animated: the reader's bar at the bottom changes smoothly between reading, drawing, a selected mark and search, *Recent* and *Favourites* slide in on Home, and stars, bookmarks and ticks pop into place. *Remove animations* turns these off too.
-- *Continue reading* opens like a book: the page on the card grows and its cover swings open, with your page already underneath. It's also ready sooner than before. Going back closes it onto the card again.
-- *Continue reading* on Home moves too: when you come back from reading, the wick burns down to the page you reached and the flame flares. After that a light runs along the wick every few seconds, and rests when you haven't touched the screen for half a minute. *Remove animations* turns this off as well.
-- The page colours are now *Normal*, *Sepia*, *Night* and *Black*. *Grey* and *Green* are gone; if you used one of them, your pages are *Normal* again.
+
+### Contents and bookmarks
 - Contents opens where you are: the chapter you're reading is open, with your section marked and how many pages it has left. Chapters you open stay open while you read the PDF.
-- Bookmarks show a small picture of each page and the section it's in, and the page you're on stands out.
 - A long table of contents has a search button, to find a section by its name.
 - A PDF without a table of contents offers its pages instead, with *Show pages*.
+- Bookmarks show a small picture of each page and the section it's in, and the page you're on stands out.
+
+### A livelier app
+- *Continue reading* opens like a book: the page on the card grows and its cover swings open, with your page already underneath. It's also ready sooner than before. Going back closes it onto the card again.
+- *Continue reading* on Home moves: when you come back from reading, the wick burns down to the page you reached and the flame flares. After that a light runs along the wick every few seconds, and rests when you haven't touched the screen for half a minute.
+- Switching between Home, All PDFs and Folders is animated: the new tab slides in, and the highlight moves from one button to the other. The + button turns into the ✕, and the ways to make a PDF rise out of it. Switching is also smoother on slower phones.
+- More changes are animated: the reader's bar at the bottom changes smoothly between reading, drawing, a selected mark and search, *Recent* and *Favourites* slide in on Home, and stars, bookmarks and ticks pop into place. *Remove animations* in Android's settings turns all of these off.
+
+### Icon and page colours
+- PageWick has a new icon: the page and bookmark you know, with rounder shapes, on sea teal. It also follows your wallpaper's colours if you use themed icons.
+- The page colours are now *Normal*, *Sepia*, *Night* and *Black*. *Grey* and *Green* are gone; if you used one of them, your pages are *Normal* again.
 
 ## 1.8.0 (2026-12-25)
 

@@ -21,7 +21,7 @@ Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 
 <br>
 
-<img src="docs/images/showcase.png" width="100%" alt="Three phones running PageWick: Home with Continue reading, recent PDFs and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-dark.png"><img src="docs/images/showcase.png" width="100%" alt="Three phones running PageWick: Home with Continue reading, recent PDFs and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme"></picture>
 
 </div>
 
@@ -36,7 +36,7 @@ Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 - **Bookmarks, favourites & resume** — Bookmark pages and see them as small pictures, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
 - **Easy on the eyes** — Light, dark, and fully black themes; four page colours, *Normal*, *Sepia*, *Night* and *Black*; and two styles, *Expressive* in seven colours and *Material* in six.
 
-<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three phones: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the four page colours, Normal, Sepia, Night and Black"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-styles-dark.png"><img src="docs/images/showcase-styles.png" width="100%" alt="Three phones: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the four page colours, Normal, Sepia, Night and Black"></picture></p>
 
 ### ✍️ Highlights, Notes & Drawing
 - **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change, or cancel an edit with ✕.
@@ -44,7 +44,7 @@ Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 - **All your annotations in one list** — Page by page, filtered by kind or colour. Tap one to go to it, or export them as Markdown or text.
 - **Annotations other apps can see** — Save a copy of the PDF with your highlights, notes, and drawings written into it.
 
-<p align="center"><img src="docs/images/showcase-library.png" width="100%" alt="Three phones: a book's contents, open at the chapter being read; All PDFs as a grid of first pages with stars and reading progress; and the list of a book's annotations, filtered by kind and colour"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-library-dark.png"><img src="docs/images/showcase-library.png" width="100%" alt="Three phones: a book's contents, open at the chapter being read; All PDFs as a grid of first pages with stars and reading progress; and the list of a book's annotations, filtered by kind and colour"></picture></p>
 
 ### 🧰 Scanning, Forms & Page Tools
 - **Scanned PDFs too** — Recognise the text of scanned pages on your phone, offline, then search, select, and copy it, or save a searchable copy for other apps.
@@ -55,7 +55,7 @@ Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 - **Earlier versions** — Saving over a PDF keeps the version it replaced, so you can restore it.
 - **Smaller PDFs** — Make a scan or a PDF full of photos small enough to send: choose how sharp, or the size to stay under, and compare before you save a copy.
 
-<p align="center"><img src="docs/images/showcase-tools.png" width="100%" alt="Three phones: a rental application being filled in; Organise pages with two turned pages selected; and Compress PDF comparing a photo before and after, 6.3 MB against 292 KB"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-tools-dark.png"><img src="docs/images/showcase-tools.png" width="100%" alt="Three phones: a rental application being filled in; Organise pages with two turned pages selected; and Compress PDF comparing a photo before and after, 6.3 MB against 292 KB"></picture></p>
 
 ### 🔒 Library, Backups & Sharing
 - **Password PDFs** — Opens encrypted files. Passwords are never saved.
@@ -148,7 +148,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.6** | New screens for the page tools; five leathers, six Material colours and black backgrounds; more page colours; a simpler Settings and reader menu | ✅ Released |
 | **v1.7** | Fill in forms, sign PDFs, and recognise text in PDFs that mix typed and scanned pages | ✅ Released |
 | **v1.8** | A new look: the *Expressive* style in seven colours, floating bars in the library and the reader, and new layouts throughout | ✅ Released |
-| **Next** | Smaller PDFs, a new table of contents, a livelier Home and a new icon | 🚧 On the way |
+| **v1.9** | Smaller PDFs, a new table of contents with search, a livelier Home and a new icon | ✅ Released |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
