@@ -301,7 +301,7 @@ void main() {
         await _open(tester, screen: Size(width, 800), textScale: scale);
         await tester.tap(find.text('Colour'));
         await tester.pumpAndSettle();
-        for (final name in ['Normal', 'Grey', 'Sepia', 'Green', 'Night']) {
+        for (final name in ['Normal', 'Sepia', 'Night', 'Black']) {
           final text = tester.renderObject<RenderParagraph>(find.text(name));
           expect(
             text.size.width,

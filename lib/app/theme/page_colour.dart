@@ -10,15 +10,9 @@ enum PageColour {
   /// The PDF's own colours.
   normal(null, null),
 
-  /// A dimmer, plain grey sheet: less glare than white, without a tint.
-  grey(Color(0xFFD8D8D5), Color(0xFF262726)),
-
   /// Warm paper and brown ink. Each channel is mapped from black→[ink] to
   /// white→[paper], so colour pictures stay recognisable, only warmer.
   sepia(Color(0xFFF4EAD5), Color(0xFF3A2E22)),
-
-  /// Pale green paper and deep green ink, mapped like [sepia].
-  green(Color(0xFFDBE7D3), Color(0xFF22301F)),
 
   /// Dark paper and soft light ink. Light and dark swap but hues are kept
   /// (inverted, then turned half way round the colour wheel), so a red
@@ -42,7 +36,7 @@ enum PageColour {
   /// G, B, A and an offset in 0–255. Null for [normal].
   List<double>? get matrix => switch (this) {
     normal => null,
-    grey || sepia || green => _channelRamp(ink!, paper!),
+    sepia => _channelRamp(ink!, paper!),
     night || black => _hueKeepingInvert(paper!, ink!),
   };
 

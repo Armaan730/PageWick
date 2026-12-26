@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -29,11 +32,15 @@ class ShapeBadge extends StatelessWidget {
     required this.icon,
     required this.shape,
     this.size = 44,
+    this.turn,
   });
 
   final IconData icon;
   final BadgeShape shape;
   final double size;
+
+  /// Turns the shape, but not the icon: 1 is once round, clockwise.
+  final ValueListenable<double>? turn;
 
   @override
   Widget build(BuildContext context) {
@@ -57,14 +64,28 @@ class ShapeBadge extends StatelessWidget {
         decor.onBarMark,
       ),
     };
+    final behind = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colour,
+        shape: MaterialShapeBorder(shape: polygon),
+      ),
+    );
     return SizedBox.square(
       dimension: size,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: colour,
-          shape: MaterialShapeBorder(shape: polygon),
-        ),
-        child: Icon(icon, size: size / 2, color: onColour),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (turn case final turn?)
+            ValueListenableBuilder(
+              valueListenable: turn,
+              builder: (context, turn, child) =>
+                  Transform.rotate(angle: turn * 2 * math.pi, child: child),
+              child: behind,
+            )
+          else
+            behind,
+          Icon(icon, size: size / 2, color: onColour),
+        ],
       ),
     );
   }

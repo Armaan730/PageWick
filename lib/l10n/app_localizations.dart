@@ -2104,23 +2104,11 @@ abstract class AppLocalizations {
   /// **'Normal'**
   String get pageColourNormal;
 
-  /// No description provided for @pageColourGrey.
-  ///
-  /// In en, this message translates to:
-  /// **'Grey'**
-  String get pageColourGrey;
-
   /// No description provided for @pageColourSepia.
   ///
   /// In en, this message translates to:
   /// **'Sepia'**
   String get pageColourSepia;
-
-  /// No description provided for @pageColourGreen.
-  ///
-  /// In en, this message translates to:
-  /// **'Green'**
-  String get pageColourGreen;
 
   /// No description provided for @pageColourNight.
   ///

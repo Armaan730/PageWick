@@ -36,7 +36,7 @@ Open source, private by design, built with Flutter and PDFium.
 - **Find your way** — Table of contents, a page grid, *Go to page*, a page scrubber, and working links.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
 - **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
-- **Easy on the eyes** — Light, dark, and fully black themes; six page colours, from *Normal* and *Sepia* to *Night* and *Black*; and two styles, *Expressive* in seven colours and *Material* in six.
+- **Easy on the eyes** — Light, dark, and fully black themes; four page colours, *Normal*, *Sepia*, *Night* and *Black*; and two styles, *Expressive* in seven colours and *Material* in six.
 
 <p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the six page colours, from Normal to Black"></p>
 

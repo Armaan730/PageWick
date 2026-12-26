@@ -58,6 +58,15 @@ void main() {
     });
   }
 
+  // Up to 1.8 there were these two as well.
+  for (final gone in ['grey', 'green']) {
+    test('$gone, chosen in an earlier version, is Normal now', () async {
+      SharedPreferences.setMockInitialValues({'pageColour': gone});
+      final store = SettingsStore(await SharedPreferences.getInstance());
+      expect(store.pageColour, PageColour.normal);
+    });
+  }
+
   testWidgets('the chooser saves the picked colour', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

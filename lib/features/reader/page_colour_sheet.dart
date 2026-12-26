@@ -38,7 +38,7 @@ class PageColourPanel extends ConsumerWidget {
           // Two rows when the dots or their names need the room.
           final each = constraints.maxWidth / colours.length;
           final perRow = each < _Dot.size || _widest(context, names) > each
-              ? 3
+              ? 2
               : colours.length;
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -192,9 +192,7 @@ class _Dot extends StatelessWidget {
 String pageColourName(AppLocalizations l10n, PageColour colour) =>
     switch (colour) {
       PageColour.normal => l10n.pageColourNormal,
-      PageColour.grey => l10n.pageColourGrey,
       PageColour.sepia => l10n.pageColourSepia,
-      PageColour.green => l10n.pageColourGreen,
       PageColour.night => l10n.pageColourNight,
       PageColour.black => l10n.pageColourBlack,
     };

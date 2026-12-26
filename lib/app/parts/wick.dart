@@ -1,8 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import 'wick_motion.dart';
 
 /// How far a PDF has been read, as a wick: wavy up to the flame, straight
 /// after it. As wide as it's allowed to be. Decoration, so the page number
@@ -14,9 +17,10 @@ class Wick extends StatelessWidget {
     required this.colour,
     required this.track,
     this.small = false,
+    this.motion,
   });
 
-  /// 0 to 1.
+  /// 0 to 1. A wick with [motion] takes it from there.
   final double value;
 
   /// The part that's read, then the part that isn't.
@@ -25,6 +29,9 @@ class Wick extends StatelessWidget {
 
   /// For a dock, under the page number.
   final bool small;
+
+  /// Moves it: see [BurningWick]. Still without it.
+  final ValueListenable<WickFrame>? motion;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -35,24 +42,27 @@ class Wick extends StatelessWidget {
       track: track,
       small: small,
       rightToLeft: Directionality.of(context) == TextDirection.rtl,
+      motion: motion,
     ),
   );
 }
 
 class _WickPainter extends CustomPainter {
-  const _WickPainter({
+  _WickPainter({
     required this.value,
     required this.colour,
     required this.track,
     required this.small,
     required this.rightToLeft,
-  });
+    this.motion,
+  }) : super(repaint: motion);
 
   final double value;
   final Color colour;
   final Color track;
   final bool small;
   final bool rightToLeft;
+  final ValueListenable<WickFrame>? motion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -72,9 +82,12 @@ class _WickPainter extends CustomPainter {
 
     // Whole half-waves only, and always one, so the flame stands on a wick.
     final room = size.width - 2 - 13 * flame;
-    final waves = math.max(1, (room * value / halfWave).floor());
+    double burntTo(double value) =>
+        2 + math.max(1, (room * value / halfWave).floor()) * halfWave;
+    final now = motion?.value ?? WickFrame(from: value);
+    final end = ui.lerpDouble(burntTo(now.from), burntTo(now.to), now.burnt)!;
     final wave = Path()..moveTo(2, y);
-    for (var i = 0; i < waves; i++) {
+    for (var i = 0; i < (end - 2) / halfWave; i++) {
       wave.relativeQuadraticBezierTo(
         halfWave / 2,
         i.isEven ? -rise : rise,
@@ -82,19 +95,72 @@ class _WickPainter extends CustomPainter {
         0,
       );
     }
-    final end = 2 + waves * halfWave;
+    // Where the light is, and how brightly the flame answers as it goes by.
+    const before = -30.0;
+    final after = size.width + 30;
+    final light = switch (now) {
+      WickFrame(:final pass?) => ui.lerpDouble(before, after, pass)!,
+      WickFrame(:final sweep?) when sweep < 1 => ui.lerpDouble(
+        before,
+        end,
+        sweep,
+      )!,
+      WickFrame(:final sweep?) => ui.lerpDouble(end, after, sweep - 1)!,
+      _ => null,
+    };
+    final near = now.pass == null || light == null
+        ? 0.0
+        : math.exp(-math.pow((light - end) / 15, 2));
+    final shine = light == null
+        ? null
+        : (Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = line.strokeWidth
+            ..strokeCap = StrokeCap.round
+            ..shader = ui.Gradient.linear(
+              Offset(light - 26, 0),
+              Offset(light + 26, 0),
+              const [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+              const [0, 0.5, 1],
+            ));
+
     final rest = end + 16 * flame;
     if (rest < size.width - 2) {
-      canvas.drawLine(
-        Offset(rest, y),
-        Offset(size.width - 2, y),
-        line..color = track,
+      final from = Offset(rest, y), to = Offset(size.width - 2, y);
+      canvas.drawLine(from, to, line..color = track);
+      if (shine != null) {
+        canvas.drawLine(from, to, shine..color = const Color(0x8CFFFFFF));
+      }
+    }
+
+    // While it burns, the last wave is cut off under the flame.
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(-4, -20, end + 2, size.height + 4))
+      ..drawPath(wave, line..color = colour);
+    if (shine != null) {
+      canvas.drawPath(wave, shine..color = const Color(0xFFFFFFFF));
+    }
+    canvas.restore();
+
+    final glow = math.max(now.glow, 0.45 * near);
+    if (glow > 0) {
+      final centre = Offset(end + 4 * flame, y - 4);
+      canvas.drawCircle(
+        centre,
+        22,
+        Paint()
+          ..shader = ui.Gradient.radial(centre, 22, [
+            colour.withValues(alpha: glow.clamp(0, 1)),
+            colour.withValues(alpha: 0),
+          ]),
       );
     }
+    final grow = now.grow + 0.16 * near;
     canvas
-      ..drawPath(wave, line..color = colour)
       ..translate(end + 4 * flame, y + 3)
-      ..scale(flame)
+      ..skew(math.tan(-now.lean * math.pi / 180), 0)
+      ..scale(flame * (1 + (grow - 1) / 2), flame * grow)
       ..drawPath(
         Path()
           ..moveTo(0, 5)
@@ -113,5 +179,6 @@ class _WickPainter extends CustomPainter {
       old.colour != colour ||
       old.track != track ||
       old.small != small ||
-      old.rightToLeft != rightToLeft;
+      old.rightToLeft != rightToLeft ||
+      old.motion != motion;
 }

@@ -2,6 +2,32 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — Continue reading opens like a book
+
+The user found the plain opening flat. Now the page on the card grows to the size of the screen while its cover swings open, with the reader already lying under it. Going back, the reader shrinks onto the card and the cover closes over it.
+
+- **`CardRoute`** (`lib/features/opening/card_route.dart`), only from the Continue reading card. Every other PDF comes in on `ReaderRoute` as before, and so does this one when large text leaves no room for the page on the card. If the page has gone from the card by the time the reader closes, the reader fades out.
+- **The loading screen and the reader are two such routes, and the second goes on where the first has got to** (`startAt`). The file is open after 0.1 s, so the reader loads its page during the movement instead of after it.
+- **So it's quicker, not slower.** On the user's phone, in profile mode, from the tap to the page being fully drawn: 0.30 to 0.38 s (8 runs) against 0.48 to 0.52 s before (14 runs). The first tap after starting the app: 0.39 s (one run). About as many late frames as before, opening and closing.
+- **The cover shows the first page, as on the card,** and the reader opens where you were: that's why it swings open rather than just growing.
+- **Android's preview while swiping back** isn't shown for a reader opened this way; it goes back into the card once you let go. Every other screen has it still.
+- **Drawn at full size and only scaled,** so nothing is laid out again while it moves.
+
+## 2026-12-26 — Continue reading burns down to the page you reached
+
+Drawn first on the design canvas ("PageWick Expressive", page "Moving card"), and picked there by the user, who asked for a light like the green bar of Windows' copy window.
+
+- **Back on Home after reading further,** the wick burns from the old page to the new one, counting the pages, while a light runs along it. When the light reaches the flame, it flares and the shape behind the arrow turns once, clockwise. The arrow itself stays still.
+- **At rest the light runs along the wick again and again,** 1.1 s with a pause of 1.7 s. Only the wick, not the whole card, so it never crosses the book's name. The flame glows a little as it goes by; the shape doesn't turn.
+- **After 11 runs, about half a minute, without a touch the light rests,** because of what it costs (below). A touch anywhere, coming back to Home or to PageWick, or a new page starts it again. The user chose this after the numbers from the phone.
+- **`BurningWick`** (`lib/app/parts/wick_motion.dart`) does the timing and `Wick` the drawing. The page number, the turn and the wick are listened to apart, so a light on the wick paints only the wick. Nothing is drawn during a pause.
+- **It stands still** under another screen, on another tab, scrolled away, and with *Remove animations*. It learns what was read by comparing with what the card last showed, so a PDF that has only just become the newest one shows its page at once.
+- **On the user's phone, in profile mode:** the burn is smooth (252 of 256 frames on time, counting the reader closing). The repeating light takes about a third of one processor core while it runs (PageWick 22 to 24%, Android's screen composer 12%, 25 frames a second on average); at rest, and on another tab, it takes nothing. What that is in battery wasn't measured, since the phone was charging.
+
+## 2026-12-26 — Grey and Green page colours are gone
+
+The user dropped them. Normal, Sepia, Night and Black stay, in one row, or two rows of two where the names need the room. A phone set to Grey or Green shows Normal, as for any name it doesn't know. The README's picture of the page colours still shows six; it's to be made again for the next release.
+
 ## 2026-12-26 — More animations: the reader's dock, stars and ticks, Recent and Favourites
 
 The user picked these three from a list. All are short, settle without a bounce, and stand still with *Remove animations* on.

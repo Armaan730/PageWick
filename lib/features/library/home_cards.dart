@@ -7,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
+import '../opening/card_route.dart';
 import 'library_repository.dart';
 import 'recent_list.dart';
 
@@ -217,6 +218,9 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Takes the card off the row at once (Remove from Recent).
   void Function(Document)? get onRemove;
 
+  /// The page the PDF opens out of, if it does.
+  CardOrigin? get origin => null;
+
   bool get missing =>
       ref.watch(recentFileExistsProvider(document.path)).value == false;
 
@@ -229,7 +233,7 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         onRemove: () => onRemove?.call(document),
       );
     } else {
-      openRecentDocument(context, document);
+      openRecentDocument(context, document, from: origin);
     }
   }
 

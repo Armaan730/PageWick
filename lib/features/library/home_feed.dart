@@ -8,11 +8,13 @@ import '../../app/parts/joined_buttons.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/parts/wick.dart';
+import '../../app/parts/wick_motion.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
+import '../opening/card_route.dart';
 import 'home_cards.dart';
 import 'home_tab.dart';
 import 'home_tools.dart';
@@ -179,12 +181,23 @@ class ContinueHero extends ConsumerStatefulWidget {
 class _ContinueHeroState extends ConsumerState<ContinueHero>
     with CardActions<ContinueHero> {
   static const _coverWidth = 104.0;
+  static const _coverTilt = -5 * math.pi / 180;
+  static const _coverRadius = 14.0;
+  final _page = GlobalKey();
 
   @override
   Document get document => widget.document;
 
   @override
   void Function(Document)? get onRemove => widget.onRemove;
+
+  @override
+  CardOrigin get origin => CardOrigin(
+    page: _page,
+    picture: document.thumbPath,
+    tilt: _coverTilt,
+    radius: _coverRadius,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -227,35 +240,49 @@ class _ContinueHeroState extends ConsumerState<ContinueHero>
           ],
         ),
         const SizedBox(height: Tokens.space2),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: Tokens.space3,
-          children: [
-            Expanded(
-              child: pages < 1
-                  ? const SizedBox.shrink()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wick(
-                          value: page / pages,
-                          colour: decor.barMark,
-                          track: onColour.withValues(alpha: 0.28),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.recentProgress(page, pages),
-                          style: TextStyle(fontSize: 14, color: onColour),
-                        ),
-                      ],
-                    ),
-            ),
-            const ShapeBadge(
-              icon: Icons.arrow_forward,
-              shape: BadgeShape.bright,
-              size: 56,
-            ),
-          ],
+        // Another PDF starts afresh: only pages read in this one burn.
+        BurningWick(
+          key: ValueKey(document.hash),
+          page: page,
+          pages: math.max(pages, 1),
+          builder: (context, motion) => Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: Tokens.space3,
+            children: [
+              Expanded(
+                child: pages < 1
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // The light then paints only the wick.
+                          RepaintBoundary(
+                            child: Wick(
+                              value: page / pages,
+                              colour: decor.barMark,
+                              track: onColour.withValues(alpha: 0.28),
+                              motion: motion.frame,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          ValueListenableBuilder(
+                            valueListenable: motion.page,
+                            builder: (context, page, _) => Text(
+                              l10n.recentProgress(page, pages),
+                              style: TextStyle(fontSize: 14, color: onColour),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              ShapeBadge(
+                icon: Icons.arrow_forward,
+                shape: BadgeShape.bright,
+                size: 56,
+                turn: motion.turn,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -285,7 +312,7 @@ class _ContinueHeroState extends ConsumerState<ContinueHero>
                   start: 20,
                   top: 26,
                   child: Transform.rotate(
-                    angle: -5 * math.pi / 180,
+                    angle: _coverTilt,
                     child: DecoratedBox(
                       decoration: const BoxDecoration(
                         boxShadow: [
@@ -297,9 +324,10 @@ class _ContinueHeroState extends ConsumerState<ContinueHero>
                         ],
                       ),
                       child: CardPage(
+                        key: _page,
                         path: document.thumbPath,
                         width: _coverWidth,
-                        radius: 14,
+                        radius: _coverRadius,
                       ),
                     ),
                   ),

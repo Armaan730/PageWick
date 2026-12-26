@@ -14,6 +14,7 @@ import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/file_hash.dart';
 import '../../l10n/app_localizations.dart';
+import '../opening/card_route.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import 'folder_view.dart' show pickPdf;
@@ -55,13 +56,21 @@ String openedAgo(AppLocalizations l10n, DateTime opened, DateTime now) {
   return DateFormat.yMMMd(l10n.localeName).format(opened);
 }
 
-/// Opens [document] where it was left off.
-Future<void> openRecentDocument(BuildContext context, Document document) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => OpenDocumentScreen(request: OpenRecent(document)),
-      ),
-    );
+/// Opens [document] where it was left off; out of the page on its card if
+/// that's [from].
+Future<void> openRecentDocument(
+  BuildContext context,
+  Document document, {
+  CardOrigin? from,
+}) {
+  Widget screen(BuildContext _) =>
+      OpenDocumentScreen(request: OpenRecent(document), from: from);
+  return Navigator.of(context).push(
+    from?.place == null
+        ? MaterialPageRoute<void>(builder: screen)
+        : CardRoute(from: from!, builder: screen),
+  );
+}
 
 /// Takes [document] off Recent at once and offers Undo. [onUndone] runs
 /// after Undo has put it back.

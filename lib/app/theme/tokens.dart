@@ -91,6 +91,10 @@ abstract final class Tokens {
   /// the page is only drawn in full near the end of it.
   static const Duration readerEnter = Duration(milliseconds: 200);
 
+  /// A PDF opening out of the page on the Continue reading card. No longer
+  /// than the PDF takes to draw its first page anyway.
+  static const Duration cardOpen = Duration(milliseconds: 340);
+
   /// A tab of the library coming in, from the side its button is on.
   static const Duration tabEnter = Duration(milliseconds: 300);
 

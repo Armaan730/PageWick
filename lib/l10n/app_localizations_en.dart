@@ -1224,13 +1224,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageColourNormal => 'Normal';
 
   @override
-  String get pageColourGrey => 'Grey';
-
-  @override
   String get pageColourSepia => 'Sepia';
-
-  @override
-  String get pageColourGreen => 'Green';
 
   @override
   String get pageColourNight => 'Night';

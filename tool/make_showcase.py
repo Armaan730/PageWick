@@ -105,5 +105,5 @@ compose([
 compose([
     ("home-material.png", "Material style", "Six colours, six schemes"),
     ("style-dark.png", "Expressive style", "Seven colours, light, dark or black"),
-    ("pagecolour.png", "Page colours", "Normal, Grey, Sepia, Green, Night, Black"),
+    ("pagecolour.png", "Page colours", "Normal, Sepia, Night and Black"),
 ], OUT / "showcase-styles.png")

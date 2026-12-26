@@ -12,6 +12,7 @@ import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_screen.dart';
+import 'card_route.dart';
 import 'open_document.dart';
 import 'password_dialog.dart';
 
@@ -24,12 +25,17 @@ class OpenDocumentScreen extends ConsumerStatefulWidget {
     required this.request,
     this.password,
     this.startWith = ReaderStart.read,
+    this.from,
   });
 
   final OpenRequest request;
 
   /// A tool to open as soon as the document is on screen (Tools on Home).
   final ReaderStart startWith;
+
+  /// The card this screen comes out of, in a [CardRoute]; the reader then
+  /// does too.
+  final CardOrigin? from;
 
   /// Tried before asking, when the file is known to need it (reopening a
   /// file PageWick just saved).
@@ -92,12 +98,16 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
         await opened.pdf.document.dispose(); // nobody will show it
         return;
       }
-      _route.replaceWith(
-        ReaderRoute(
-          builder: (_) =>
-              ReaderScreen(document: opened, startWith: widget.startWith),
+      Widget reader(BuildContext _) =>
+          ReaderScreen(document: opened, startWith: widget.startWith);
+      _route.replaceWith(switch (widget.from) {
+        final from? => CardRoute(
+          from: from,
+          startAt: _route.animation!.value,
+          builder: reader,
         ),
-      );
+        null => ReaderRoute(builder: reader),
+      });
     } on PasswordCancelled {
       if (mounted) _route.close();
     } on OpenDocumentException catch (e, stack) {
