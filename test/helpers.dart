@@ -576,6 +576,27 @@ class FakePdfService implements PdfService {
     await File(path).writeAsString('%PDF-1.7 signed ${stamps.length}');
   }
 
+  /// What [openShrinker] gives.
+  final shrinker = FakePdfShrinker();
+
+  /// Set to make [openShrinker] throw.
+  Object? shrinkError;
+
+  @override
+  Future<PdfShrinker> openShrinker(
+    String path, {
+    required String workPath,
+    String? password,
+  }) async {
+    if (shrinkError case final error?) throw error;
+    return shrinker
+      .._onWritten = (written) {
+        _written[written] = _written[path] ?? pageCount;
+        // Its copies have no password.
+        _unlocked.add(written);
+      };
+  }
+
   /// What [hasDigitalSignature] says.
   bool digitallySigned = false;
 
@@ -628,6 +649,59 @@ class FakePdfService implements PdfService {
     _written[path] = _written[sourcePath] ?? pageCount;
     await File(path).writeAsString('%PDF-1.7 filled ${entries.length}');
   }
+}
+
+/// A 10 MB PDF whose images get smaller with every level.
+class FakePdfShrinker implements PdfShrinker {
+  late void Function(String path) _onWritten;
+
+  @override
+  int bytesBefore = 10 << 20;
+  @override
+  bool hasImages = true;
+  @override
+  ShrinkSample? sample;
+
+  /// How large it is at a level with this sharpness.
+  int Function(int dpi) sizeAtDpi = (dpi) => dpi * 10000;
+
+  /// How much larger what [write] makes is than was guessed.
+  double off = 1;
+
+  /// Set to hold [write] up until it completes.
+  Completer<void>? gate;
+
+  /// Every [write] call's level.
+  final writes = <ShrinkLevel>[];
+  bool cancelled = false;
+  bool disposed = false;
+
+  @override
+  Future<void> measure(List<ShrinkLevel> levels) async {}
+
+  @override
+  int sizeAt(ShrinkLevel level) => sizeAtDpi(level.dpi);
+
+  @override
+  Future<int> write(
+    String outPath,
+    ShrinkLevel level, {
+    void Function(int done, int total)? onProgress,
+  }) async {
+    writes.add(level);
+    onProgress?.call(1, 4);
+    await gate?.future;
+    if (cancelled) throw const ShrinkCancelled();
+    await File(outPath).writeAsString('%PDF-1.7 smaller $level');
+    _onWritten(outPath);
+    return (sizeAt(level) * off).round();
+  }
+
+  @override
+  void cancel() => cancelled = true;
+
+  @override
+  Future<void> dispose() async => disposed = true;
 }
 
 /// A small PDF made of [objects], the first of them its catalog.

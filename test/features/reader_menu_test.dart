@@ -98,6 +98,7 @@ Future<List<String>> _open(
       onCombine: log('combine'),
       onEarlierVersions: log('earlier'),
       onShare: log('share'),
+      onCompress: log('compress'),
       onPrint: log('print'),
       onSavePageImage: log('image'),
       onSaveAnnotated: log('annotated'),
@@ -143,6 +144,7 @@ void main() {
       'Combine PDFs',
       'Share and save',
       'Share PDF',
+      'Compress PDF',
       'Print',
       'Page as image',
     ]) {
@@ -208,6 +210,7 @@ void main() {
       ('Earlier versions', 'earlier'),
       ('Recognise text', 'recognise'),
       ('Share PDF', 'share'),
+      ('Compress PDF', 'compress'),
       ('Print', 'print'),
       ('Page as image', 'image'),
       ('Copy with annotations', 'annotated'),

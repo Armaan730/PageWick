@@ -289,7 +289,7 @@ void main() {
     expect(find.text('Scan with camera'), findsOneWidget);
   });
 
-  testWidgets('Print asks for a PDF from Recent first', (tester) async {
+  testWidgets('Compress PDF asks for a PDF from Recent first', (tester) async {
     _phone(tester);
     await pumpApp(
       tester,
@@ -297,7 +297,7 @@ void main() {
       recent: [_doc('Novel.pdf', lastPage: 48)],
     );
 
-    await _tapTool(tester, 'Print');
+    await _tapTool(tester, 'Compress PDF');
     expect(find.text('Choose a PDF.'), findsOneWidget);
     expect(find.text('Novel.pdf'), findsOneWidget);
     // In the sheet, as well as on Continue reading.

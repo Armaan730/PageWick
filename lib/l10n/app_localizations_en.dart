@@ -2764,4 +2764,162 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get compressMenu => 'Compress PDF';
+
+  @override
+  String get compressChecking => 'Checking how small it can get…';
+
+  @override
+  String get compressCompare => 'Compare the page now and smaller';
+
+  @override
+  String compressNow(String size) {
+    return 'Now $size';
+  }
+
+  @override
+  String compressAbout(String size) {
+    return 'About $size';
+  }
+
+  @override
+  String get compressSharp => 'Sharp';
+
+  @override
+  String get compressSharpNote => 'Good for printing';
+
+  @override
+  String get compressBalanced => 'Balanced';
+
+  @override
+  String get compressBalancedNote => 'Clear on any screen';
+
+  @override
+  String get compressSmall => 'Small';
+
+  @override
+  String get compressSmallNote => 'Smallest that reads well';
+
+  @override
+  String get compressHardlySmaller => 'Hardly smaller than now';
+
+  @override
+  String get compressLimit => 'Fit a size limit';
+
+  @override
+  String get compressLimitNote => 'When a website or email has one';
+
+  @override
+  String compressLimitUnder(String limit) {
+    return 'Under $limit';
+  }
+
+  @override
+  String get compressLimitTitle => 'Keep it under';
+
+  @override
+  String get compressLimitOther => 'Other…';
+
+  @override
+  String compressLimitBlurred(String limit) {
+    return 'Under $limit, the pages would be too blurred to read.';
+  }
+
+  @override
+  String get compressLimitChoose => 'Choose a size';
+
+  @override
+  String compressLimitKeep(String limit) {
+    return 'Keep it under $limit';
+  }
+
+  @override
+  String get compressLimitLabel => 'Size in MB';
+
+  @override
+  String get compressLimitNotNumber => 'Type a number, like 1.5.';
+
+  @override
+  String compressLimitTooSmall(String limit) {
+    return 'The pages would be too blurred to read. The least is about $limit.';
+  }
+
+  @override
+  String get compressLimitTooLarge => 'The PDF is already smaller than that.';
+
+  @override
+  String get compressKeeps => 'Saves a copy. The original stays as it is.';
+
+  @override
+  String get compressNoPassword => 'The copy won\'t ask for a password.';
+
+  @override
+  String get compressSave => 'Save smaller copy';
+
+  @override
+  String get compressSaving => 'Making it smaller…';
+
+  @override
+  String compressProgress(int done, int total) {
+    return 'Image $done of $total';
+  }
+
+  @override
+  String compressStillTooLarge(String limit) {
+    return 'Couldn\'t get it under $limit and still easy to read. Try a larger size.';
+  }
+
+  @override
+  String get compressFailed => 'Couldn\'t save the smaller copy.';
+
+  @override
+  String get compressSavedTitle => 'Smaller copy saved';
+
+  @override
+  String compressSavedSubtitle(String before, int percent) {
+    return 'It was $before. The copy is $percent% smaller.';
+  }
+
+  @override
+  String get compressOpen => 'Open';
+
+  @override
+  String get compressShare => 'Share copy';
+
+  @override
+  String get compressNoneTitle => 'This PDF is already small';
+
+  @override
+  String get compressNoneBody =>
+      'It has no scans or photos that could be made much smaller.';
+
+  @override
+  String get compressNoneExtract =>
+      'If you need to send less, take out just the pages you want.';
+
+  @override
+  String get compressExtract => 'Extract pages';
+
+  @override
+  String get compressForbiddenTitle => 'This PDF can\'t be compressed';
+
+  @override
+  String get compressForbiddenBody =>
+      'Its author has limited what may be done with it, and a copy wouldn\'t keep those limits.';
+
+  @override
+  String get compressFailedTitle => 'Couldn\'t read this PDF';
+
+  @override
+  String get compressFailedBody =>
+      'Something in it stopped PageWick from finding its images. The PDF hasn\'t been changed.';
+
+  @override
+  String get compressCertificateBody =>
+      'This PDF has a certificate signature, which won\'t count in the smaller copy. The original keeps it.';
+
+  @override
+  String get compressCertificateGo => 'Compress anyway';
 }

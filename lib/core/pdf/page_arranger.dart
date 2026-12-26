@@ -241,8 +241,9 @@ typedef _WriteBlock = Int Function(
   pdfium_bindings.PDFium pdfium,
   pdfium_bindings.FPDF_DOCUMENT document,
   String path,
-  Arena arena,
-) {
+  Arena arena, {
+  int flags = _noIncremental,
+}) {
   final RandomAccessFile file;
   try {
     file = File(path).openSync(mode: FileMode.write);
@@ -272,7 +273,7 @@ typedef _WriteBlock = Int Function(
     final writer = arena<pdfium_bindings.FPDF_FILEWRITE>();
     writer.ref.version = 1;
     writer.ref.WriteBlock = callable.nativeFunction;
-    final saved = pdfium.FPDF_SaveAsCopy(document, writer, _noIncremental);
+    final saved = pdfium.FPDF_SaveAsCopy(document, writer, flags);
     if (writeError case final code?) return ('write', code);
     if (saved == 0) return ('save', pdfium.FPDF_GetLastError());
     file.flushSync();

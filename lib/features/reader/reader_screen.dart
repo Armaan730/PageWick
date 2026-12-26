@@ -35,6 +35,7 @@ import '../annotations/selection.dart';
 import '../annotations/text_marks.dart';
 import '../bookmarks/bookmarks_controller.dart';
 import '../combine/combine_screen.dart';
+import '../compress/compress_screen.dart';
 import '../earlier_versions/earlier_versions_screen.dart';
 import '../forms/field_looks.dart';
 import '../forms/filled_copy.dart';
@@ -380,7 +381,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ReaderStart.read => null,
     ReaderStart.organise => _organise(),
     ReaderStart.extract => _extract(),
-    ReaderStart.print => _print(),
+    ReaderStart.compress => _compress(),
     ReaderStart.recogniseText => _recogniseText(),
     ReaderStart.sign => _sign(),
     ReaderStart.fillIn => _fillIn(),
@@ -659,6 +660,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     onCombine: _combine,
                     onEarlierVersions: _earlierVersions,
                     onShare: _share,
+                    onCompress: _compress,
                     onPrint: _print,
                     onSavePageImage: _savePageImage,
                     onSaveAnnotated: _saveAnnotatedCopy,
@@ -855,4 +857,12 @@ class _UnsavedStroke {
 
 /// What the reader does as soon as it opens: just show the document, or go
 /// straight to one of its tools (Tools on Home).
-enum ReaderStart { read, organise, extract, print, recogniseText, sign, fillIn }
+enum ReaderStart {
+  read,
+  organise,
+  extract,
+  compress,
+  recogniseText,
+  sign,
+  fillIn,
+}

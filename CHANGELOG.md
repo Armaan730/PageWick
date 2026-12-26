@@ -4,6 +4,7 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 
 ## Not released yet
 
+- *Compress PDF* saves a smaller copy of a PDF with scans or photos in it, for a website or email with a size limit. Choose *Sharp*, *Balanced* or *Small*, or the size to stay under, and compare a piece of a page before you save. The text stays text and the original isn't touched. It's in the reader's ⋮ menu and among the tools on Home, where it takes the place of *Print*; *Print* stays in the ⋮ menu.
 - Switching between Home, All PDFs and Folders is animated: the new tab slides in, and the highlight moves from one button to the other. The + button turns into the ✕, and the ways to make a PDF rise out of it. Switching is also smoother on slower phones. *Remove animations* in Android's settings turns this off.
 - Contents opens where you are: the chapter you're reading is open, with your section marked and how many pages it has left. Chapters you open stay open while you read the PDF.
 - Bookmarks show a small picture of each page and the section it's in, and the page you're on stands out.

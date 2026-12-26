@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -12,6 +13,8 @@ import 'package:pagewick/app/parts/floating_dock.dart';
 import 'package:pagewick/features/annotations/annotation_history.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/compress/compress_screen.dart';
+import 'package:pagewick/features/compress/compress_sizes.dart';
 import 'package:pagewick/features/library/all_pdfs.dart';
 import 'package:pagewick/features/forms/form_bars.dart';
 import 'package:pagewick/features/forms/form_filling.dart';
@@ -453,6 +456,42 @@ final Map<String, Future<void> Function(WidgetTester)> screens = {
     _push(tester, const CombineScreen());
     await tester.pumpAndSettle();
   },
+  'Compress PDF': _openCompress,
+  'Compress PDF, a size limit': (tester) async {
+    await _openCompress(tester);
+    await _openTool(tester, 'Fit a size limit');
+    await tester.tap(find.widgetWithText(ChoiceChip, '2 MB'));
+    await tester.pumpAndSettle();
+  },
+  'Compress PDF, another limit': (tester) async {
+    await screens['Compress PDF, a size limit']!(tester);
+    await tester.tap(find.text('Other…'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '0.1');
+    await tester.pumpAndSettle();
+  },
+  'Compress PDF, saving': (tester) async {
+    await _openCompress(tester);
+    _pdf(tester).shrinker.gate = Completer();
+    await tester.tap(find.text('Save smaller copy'));
+    await pumpUntil(
+      tester,
+      () => find.text('Image 1 of 4').evaluate().isNotEmpty,
+    );
+  },
+  'Compress PDF, saved': (tester) async {
+    await _openCompress(tester);
+    await tester.tap(find.text('Save smaller copy'));
+    await pumpUntil(
+      tester,
+      () => find.text('Share copy').evaluate().isNotEmpty,
+    );
+    await tester.pumpAndSettle();
+  },
+  'Compress PDF, already small': (tester) async {
+    _pdf(tester).shrinker.hasImages = false;
+    await _openCompress(tester);
+  },
   'Earlier versions': _openEarlierVersions,
   'Draw your signature': (tester) async {
     _push(tester, const DrawSignatureScreen());
@@ -682,7 +721,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
     await tester.pumpAndSettle();
   },
   'the PDF picker': (tester) async {
-    await _openTool(tester, 'Print');
+    await _openTool(tester, 'Compress PDF');
   },
   'the scanned PDF picker, empty': (tester) async {
     await _openTool(tester, 'Recognise text');
@@ -732,6 +771,7 @@ final overlays = <String, Future<void> Function(WidgetTester)>{
         onCombine: () {},
         onEarlierVersions: () {},
         onShare: () {},
+        onCompress: () {},
         onPrint: () {},
         onSavePageImage: () {},
         onSaveAnnotated: () {},
@@ -845,6 +885,25 @@ Future<void> _openDownload(WidgetTester tester) async {
 }
 
 /// Taps a tool on Home, below the fold at 200% text.
+FakePdfService _pdf(WidgetTester tester) =>
+    ProviderScope.containerOf(_context(tester)).read(pdfServiceProvider)
+        as FakePdfService;
+
+Future<void> _openCompress(WidgetTester tester) async {
+  final picture = img.encodeJpg(img.Image(width: 38, height: 20));
+  _pdf(tester).shrinker.sample = ShrinkSample(
+    before: picture,
+    after: {for (final level in compressLevels) level: picture},
+    piece: const Rect.fromLTRB(0, 0, 1, 1),
+    quarterTurns: 0,
+  );
+  _push(tester, CompressScreen(document: _opened));
+  await pumpUntilFound(tester, find.byType(CompressScreen));
+  // The working folder is made for real.
+  await pumpUntilGone(tester, find.byType(CircularProgressIndicator));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openTool(WidgetTester tester, String name) async {
   final tool = find.text(name);
   await tester.scrollUntilVisible(

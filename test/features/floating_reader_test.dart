@@ -133,6 +133,7 @@ Future<_Reader> _open(
     onCombine: log('combine'),
     onEarlierVersions: log('earlier'),
     onShare: log('share'),
+    onCompress: log('compress'),
     onPrint: log('print'),
     onSavePageImage: log('image'),
     onSaveAnnotated: log('annotated'),

@@ -358,6 +358,7 @@ void main() {
                       onCombine: nothing,
                       onEarlierVersions: nothing,
                       onShare: nothing,
+                      onCompress: nothing,
                       onPrint: nothing,
                       onSavePageImage: nothing,
                       onSaveAnnotated: nothing,

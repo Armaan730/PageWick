@@ -8,12 +8,16 @@ class GroupedRow extends StatelessWidget {
     super.key,
     required this.index,
     required this.count,
+    this.colour,
     required this.child,
   });
 
   /// Which row of the group this is, and how many it has.
   final int index;
   final int count;
+
+  /// For one that stands out; the usual card's when null.
+  final Color? colour;
   final Widget child;
 
   /// Between two rows, above every one but the first.
@@ -27,7 +31,7 @@ class GroupedRow extends StatelessWidget {
       padding: EdgeInsets.only(top: index == 0 ? 0 : gap),
       // A Material, so a tapped row's ripple shows on it.
       child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainer,
+        color: colour ?? Theme.of(context).colorScheme.surfaceContainer,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(

@@ -2,6 +2,32 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — Compress PDF: the screens
+
+`lib/features/compress/`, from the reader's ⋮ menu and in *Print*'s place among Home's tools. It isn't in PLAN.md. It follows the drawings, except where noted.
+
+- **Three sizes and a limit:** Sharp (200 dpi, quality 75), Balanced (150, 60; the default) and Small (110, 45). Below Small, small print breaks up, so nothing smaller is offered. A size limit takes the sharpest of these, or 130 dpi at 50, that fits.
+- **The sizes shown are tried, not guessed:** two images (the largest, and one from the middle of the list) are made smaller at every level, and the rest worked out from those by their pixels. With one or two images it's exact; on the samples it was within about 2%. Trying a third took half as long again for no real gain. If a copy is still over the limit, the next level down is tried, and if none fits nothing is saved.
+- **Each level is made from the image as it is**, never from one already made smaller: that blurred it, and the sizes came out a tenth too low.
+- **Sizes here are counted in thousands** (`sizeLabel`), unlike the rest of the app. Limits may be meant either way, and staying under 2,000,000 bytes meets both. With 1024s, a 511,000-byte copy read "499 KB" beside a 500 KB limit it couldn't meet.
+- **Compared on a piece of a real page:** the largest image's busiest part, on the left as it is and on the right as it would be. The limit's sheet hasn't a second one, as the drawing had: the one behind it changes with the choice.
+- **Said before saving:** the copy of a locked PDF won't ask for a password; a certificate signature won't count (asked as for Sign). Refused: PDFs whose author turned anything off.
+- **A PDF that wouldn't get a tenth smaller** is called already small, and offers *Extract pages* instead. The drawing's *Another PDF* was left out: ✕ does the same.
+- **On the user's phone, in profile mode:** a six-page scan was saved in 2.5 s and a 30-page one (67 to 5.6 MB) in 13 s, with about 50 MB more memory. Checking the sizes took 5 to 6 s with three images, and 4 to 5 s with two.
+- **Cancel** stops after the image it's at. The working files are in `save-work`, which start-up already tidies.
+
+## 2026-12-26 — Making a PDF smaller: PDFium reads the images, PageWick swaps them in the file
+
+A test before building Compress PDF: can PageWick make the images in a PDF smaller without harming anything else? Yes (`openPdfShrinker` in `lib/core/pdf/image_shrinker.dart`, and `saved_images.dart` for the file), but not by letting PDFium put the new images in.
+
+- **PDFium can put a JPEG into an image (`FPDFImageObj_LoadJpegFileInline`), but then has to write the page again** (`FPDFPage_GenerateContent`), and that loses gradients, see-through edges and inline images. A plain scan survives it; a page made with a drawing program doesn't.
+- **So the page is never touched.** PDFium saves a plain copy, which always has the same simple form: one table of objects, none packed into others, every length written out. PDFium finds and decodes the images, and their objects are swapped in that file, with the table's offsets moved. An image on a page is matched to its object by its stored bytes.
+- **Left as they are:** one bit per pixel (small already, and a JPEG would blur the edges), stencils, images with a colour that's see-through, inline images, and any image a JPEG wouldn't make at least a tenth smaller.
+- **Checked** at 150 dpi and quality 60: a made-up six-page 300 dpi scan went from 13.4 to 1.1 MB, a page of everything from 9.0 to 0.2 MB. No pixel differed by more than JPEG's own noise, in PDFium and in Windows' PDF engine. Text, outline and page count stayed the same, also for every sample in `test_assets`.
+- **On the user's phone, in profile mode:** half a second for each 300 dpi page, and up to 85 MB more memory. A 30-page scan went from 67 to 5.6 MB in 14 s. PDFium's worker is only held for one image at a time, so the reader can draw in between.
+- **The copy has no password**, since the swapped images would have to be encrypted again. A PDF that forbids printing, copying, annotating or changing is refused, because the copy would allow it.
+- **Not done:** see-through edges, whose own images aren't made smaller.
+
 ## 2026-12-26 — Contents opens where you are
 
 The table of contents opened with every chapter closed and forgot what had been opened, bookmarks were bare page numbers, and a PDF without contents got one line of text. Drawn first, then built as drawn.

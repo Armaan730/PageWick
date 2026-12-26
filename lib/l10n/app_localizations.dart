@@ -4431,6 +4431,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{page in each} other{pages in each}}'**
   String splitInEach(int count);
+
+  /// Tool on Home and in the reader's ⋮ menu: save a copy with smaller images.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress PDF'**
+  String get compressMenu;
+
+  /// No description provided for @compressChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking how small it can get…'**
+  String get compressChecking;
+
+  /// For TalkBack: a line to drag over a piece of a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the page now and smaller'**
+  String get compressCompare;
+
+  /// No description provided for @compressNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {size}'**
+  String compressNow(String size);
+
+  /// No description provided for @compressAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size}'**
+  String compressAbout(String size);
+
+  /// No description provided for @compressSharp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp'**
+  String get compressSharp;
+
+  /// No description provided for @compressSharpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Good for printing'**
+  String get compressSharpNote;
+
+  /// No description provided for @compressBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get compressBalanced;
+
+  /// No description provided for @compressBalancedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear on any screen'**
+  String get compressBalancedNote;
+
+  /// No description provided for @compressSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get compressSmall;
+
+  /// No description provided for @compressSmallNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest that reads well'**
+  String get compressSmallNote;
+
+  /// No description provided for @compressHardlySmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardly smaller than now'**
+  String get compressHardlySmaller;
+
+  /// No description provided for @compressLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit a size limit'**
+  String get compressLimit;
+
+  /// No description provided for @compressLimitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When a website or email has one'**
+  String get compressLimitNote;
+
+  /// No description provided for @compressLimitUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {limit}'**
+  String compressLimitUnder(String limit);
+
+  /// Heading over sizes to choose from: 500 KB, 1 MB…
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it under'**
+  String get compressLimitTitle;
+
+  /// A size limit to type in.
+  ///
+  /// In en, this message translates to:
+  /// **'Other…'**
+  String get compressLimitOther;
+
+  /// No description provided for @compressLimitBlurred.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {limit}, the pages would be too blurred to read.'**
+  String compressLimitBlurred(String limit);
+
+  /// No description provided for @compressLimitChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a size'**
+  String get compressLimitChoose;
+
+  /// No description provided for @compressLimitKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it under {limit}'**
+  String compressLimitKeep(String limit);
+
+  /// No description provided for @compressLimitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size in MB'**
+  String get compressLimitLabel;
+
+  /// No description provided for @compressLimitNotNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number, like 1.5.'**
+  String get compressLimitNotNumber;
+
+  /// No description provided for @compressLimitTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'The pages would be too blurred to read. The least is about {limit}.'**
+  String compressLimitTooSmall(String limit);
+
+  /// No description provided for @compressLimitTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF is already smaller than that.'**
+  String get compressLimitTooLarge;
+
+  /// No description provided for @compressKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves a copy. The original stays as it is.'**
+  String get compressKeeps;
+
+  /// No description provided for @compressNoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy won\'t ask for a password.'**
+  String get compressNoPassword;
+
+  /// No description provided for @compressSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save smaller copy'**
+  String get compressSave;
+
+  /// No description provided for @compressSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Making it smaller…'**
+  String get compressSaving;
+
+  /// No description provided for @compressProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Image {done} of {total}'**
+  String compressProgress(int done, int total);
+
+  /// No description provided for @compressStillTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t get it under {limit} and still easy to read. Try a larger size.'**
+  String compressStillTooLarge(String limit);
+
+  /// No description provided for @compressFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the smaller copy.'**
+  String get compressFailed;
+
+  /// No description provided for @compressSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller copy saved'**
+  String get compressSavedTitle;
+
+  /// No description provided for @compressSavedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It was {before}. The copy is {percent}% smaller.'**
+  String compressSavedSubtitle(String before, int percent);
+
+  /// No description provided for @compressOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get compressOpen;
+
+  /// No description provided for @compressShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share copy'**
+  String get compressShare;
+
+  /// No description provided for @compressNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is already small'**
+  String get compressNoneTitle;
+
+  /// No description provided for @compressNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It has no scans or photos that could be made much smaller.'**
+  String get compressNoneBody;
+
+  /// No description provided for @compressNoneExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'If you need to send less, take out just the pages you want.'**
+  String get compressNoneExtract;
+
+  /// No description provided for @compressExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract pages'**
+  String get compressExtract;
+
+  /// No description provided for @compressForbiddenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF can\'t be compressed'**
+  String get compressForbiddenTitle;
+
+  /// No description provided for @compressForbiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its author has limited what may be done with it, and a copy wouldn\'t keep those limits.'**
+  String get compressForbiddenBody;
+
+  /// No description provided for @compressFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this PDF'**
+  String get compressFailedTitle;
+
+  /// No description provided for @compressFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in it stopped PageWick from finding its images. The PDF hasn\'t been changed.'**
+  String get compressFailedBody;
+
+  /// No description provided for @compressCertificateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has a certificate signature, which won\'t count in the smaller copy. The original keeps it.'**
+  String get compressCertificateBody;
+
+  /// No description provided for @compressCertificateGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress anyway'**
+  String get compressCertificateGo;
 }
 
 class _AppLocalizationsDelegate

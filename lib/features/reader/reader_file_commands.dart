@@ -118,6 +118,32 @@ extension _FileCommands on _ReaderScreenState {
     if (mounted && saved != null && saved.isNotEmpty) _offerToOpen(saved);
   }
 
+  /// Save a smaller copy; the document stays as it is.
+  Future<void> _compress() async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final go = await _despiteCertificate(
+      body: l10n.compressCertificateBody,
+      go: l10n.compressCertificateGo,
+    );
+    if (!go) return;
+    await _flushPosition();
+    if (!mounted) return;
+    final result = await navigator.push<CompressResult>(
+      MaterialPageRoute(
+        builder: (_) => CompressScreen(document: widget.document),
+      ),
+    );
+    if (!mounted) return;
+    switch (result) {
+      case CompressOpenCopy(:final path):
+        _openSaved(OpenPath(path));
+      case CompressExtractPages():
+        await _extract();
+      case null:
+    }
+  }
+
   /// Combine this document with others into a new PDF, which opens on top.
   Future<void> _combine() => Navigator.of(context).push(
     MaterialPageRoute<void>(

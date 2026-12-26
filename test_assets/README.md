@@ -28,6 +28,7 @@ The script needs `reportlab` and `pypdf` (`pip install reportlab pypdf`).
 | `form-no-filling.pdf` | A short form whose permissions forbid filling in and changes (owner password `owner456`, none to open). |
 | `xfa-form.pdf` | An XFA-only form: no ordinary fields, so PageWick offers *Type on the page*. |
 | `part-scanned.pdf` | Typed and scanned pages together: pages 1 and 3 have text, page 2 is a scan and page 4 a scan stored sideways (shown upright). Recognise text is offered on pages 2 and 4, and reads only those. |
+| `pictures.pdf` | Pictures of every kind among gradients and text, for making a PDF smaller: a photo used on both pages, one with see-through edges, one inside a form, one with a see-through colour, two with one bit per pixel (one a stencil) and an inline one. Only the first three can become smaller. |
 | `turned-text.pdf` | Text stored turned, for underlines: pages 1 to 3 are stored a quarter turn anticlockwise, upside down and a quarter turn clockwise, each with the /Rotate that shows it upright. Page 4 has a label up its margin; page 5 is ordinary text shown on its side. |
 
 ## Still missing (from PLAN.md Phase 0, step 8)

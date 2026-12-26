@@ -34,6 +34,7 @@ class ReaderMenuActions {
     required this.onCombine,
     required this.onEarlierVersions,
     required this.onShare,
+    required this.onCompress,
     required this.onPrint,
     required this.onSavePageImage,
     required this.onSaveAnnotated,
@@ -55,6 +56,7 @@ class ReaderMenuActions {
   /// Shown only when the file has earlier versions.
   final VoidCallback onEarlierVersions;
   final VoidCallback onShare;
+  final VoidCallback onCompress;
   final VoidCallback onPrint;
   final VoidCallback onSavePageImage;
 
@@ -203,6 +205,12 @@ class ReaderMenuSheet extends ConsumerWidget {
                     Icons.share_outlined,
                     l10n.sharePdf,
                     actions.onShare,
+                    BadgeShape.circle,
+                  ),
+                  tile(
+                    Icons.compress,
+                    l10n.compressMenu,
+                    actions.onCompress,
                     BadgeShape.circle,
                   ),
                   tile(

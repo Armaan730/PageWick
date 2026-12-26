@@ -1914,5 +1914,131 @@
         "type": "int"
       }
     }
-  }
+  },
+  "compressMenu": "Compress PDF",
+  "@compressMenu": {
+    "description": "Tool on Home and in the reader's ⋮ menu: save a copy with smaller images."
+  },
+  "compressChecking": "Checking how small it can get…",
+  "compressCompare": "Compare the page now and smaller",
+  "@compressCompare": {
+    "description": "For TalkBack: a line to drag over a piece of a page."
+  },
+  "compressNow": "Now {size}",
+  "@compressNow": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "compressAbout": "About {size}",
+  "@compressAbout": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "compressSharp": "Sharp",
+  "compressSharpNote": "Good for printing",
+  "compressBalanced": "Balanced",
+  "compressBalancedNote": "Clear on any screen",
+  "compressSmall": "Small",
+  "compressSmallNote": "Smallest that reads well",
+  "compressHardlySmaller": "Hardly smaller than now",
+  "compressLimit": "Fit a size limit",
+  "compressLimitNote": "When a website or email has one",
+  "compressLimitUnder": "Under {limit}",
+  "@compressLimitUnder": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressLimitTitle": "Keep it under",
+  "@compressLimitTitle": {
+    "description": "Heading over sizes to choose from: 500 KB, 1 MB…"
+  },
+  "compressLimitOther": "Other…",
+  "@compressLimitOther": {
+    "description": "A size limit to type in."
+  },
+  "compressLimitBlurred": "Under {limit}, the pages would be too blurred to read.",
+  "@compressLimitBlurred": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressLimitChoose": "Choose a size",
+  "compressLimitKeep": "Keep it under {limit}",
+  "@compressLimitKeep": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressLimitLabel": "Size in MB",
+  "compressLimitNotNumber": "Type a number, like 1.5.",
+  "compressLimitTooSmall": "The pages would be too blurred to read. The least is about {limit}.",
+  "@compressLimitTooSmall": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressLimitTooLarge": "The PDF is already smaller than that.",
+  "compressKeeps": "Saves a copy. The original stays as it is.",
+  "compressNoPassword": "The copy won't ask for a password.",
+  "compressSave": "Save smaller copy",
+  "compressSaving": "Making it smaller…",
+  "compressProgress": "Image {done} of {total}",
+  "@compressProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compressStillTooLarge": "Couldn't get it under {limit} and still easy to read. Try a larger size.",
+  "@compressStillTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "compressFailed": "Couldn't save the smaller copy.",
+  "compressSavedTitle": "Smaller copy saved",
+  "compressSavedSubtitle": "It was {before}. The copy is {percent}% smaller.",
+  "@compressSavedSubtitle": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "compressOpen": "Open",
+  "compressShare": "Share copy",
+  "compressNoneTitle": "This PDF is already small",
+  "compressNoneBody": "It has no scans or photos that could be made much smaller.",
+  "compressNoneExtract": "If you need to send less, take out just the pages you want.",
+  "compressExtract": "Extract pages",
+  "compressForbiddenTitle": "This PDF can't be compressed",
+  "compressForbiddenBody": "Its author has limited what may be done with it, and a copy wouldn't keep those limits.",
+  "compressFailedTitle": "Couldn't read this PDF",
+  "compressFailedBody": "Something in it stopped PageWick from finding its images. The PDF hasn't been changed.",
+  "compressCertificateBody": "This PDF has a certificate signature, which won't count in the smaller copy. The original keeps it.",
+  "compressCertificateGo": "Compress anyway"
 }

@@ -72,9 +72,9 @@ class ToolsPanel extends ConsumerWidget {
         BadgeShape.clover,
       ),
       ToolTile(
-        Icons.print_outlined,
-        l10n.printDocument,
-        () => open(ReaderStart.print),
+        Icons.compress,
+        l10n.compressMenu,
+        () => open(ReaderStart.compress),
         BadgeShape.circle,
       ),
       ToolTile(

@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'annotation_writer.dart';
 import 'form_filler.dart';
+import 'image_shrinker.dart';
 import 'page_arranger.dart';
 import 'stamp_writer.dart';
 import 'text_layer_writer.dart';
@@ -26,6 +27,8 @@ export 'form_filler.dart'
         PdfFormKind,
         PdfFormWidget,
         PdfTextEntry;
+export 'image_shrinker.dart'
+    show PdfShrinker, ShrinkCancelled, ShrinkLevel, ShrinkSample;
 export 'stamp_writer.dart'
     show PdfInkStamp, PdfPictureStamp, PdfStamp, PdfTextStamp;
 export 'text_layer_writer.dart'
@@ -213,6 +216,16 @@ abstract interface class PdfService {
     String sourcePath,
     String path,
     List<PdfStamp> stamps, {
+    String? password,
+  });
+
+  /// Starts making the PDF at [path] smaller, with working files called
+  /// [workPath] and something after it. Whoever gets it must dispose it. What
+  /// it writes has no password. Throws [ChangingNotAllowed] when the PDF's
+  /// author turned anything off, and otherwise as [writeArranged] does.
+  Future<PdfShrinker> openShrinker(
+    String path, {
+    required String workPath,
     String? password,
   });
 
@@ -447,6 +460,13 @@ class PdfrxPdfService implements PdfService {
     stamps: stamps,
     password: password,
   );
+
+  @override
+  Future<PdfShrinker> openShrinker(
+    String path, {
+    required String workPath,
+    String? password,
+  }) => openPdfShrinker(path, workPath: workPath, password: password);
 
   @override
   Future<bool> hasDigitalSignature(String path, {String? password}) =>

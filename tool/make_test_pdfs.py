@@ -600,6 +600,87 @@ writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
 writer._root_object[NameObject("/NeedsRendering")] = BooleanObject(True)
 writer.write(str(xfa_pdf))
 
+# 3z) Pictures of every kind among gradients and text, for making a PDF
+#     smaller (image_shrinker_test.dart). Only three can become a smaller
+#     JPEG; the rest must stay as they are.
+import io
+import zlib
+
+from PIL import Image, ImageDraw, ImageFilter
+from reportlab.lib import colors
+from reportlab.lib.utils import ImageReader
+from pypdf.generic import (ArrayObject, BooleanObject, DictionaryObject, NameObject,
+                           NumberObject, StreamObject)
+
+
+def photo(w, h, seed):
+    im = Image.merge("RGB", (Image.linear_gradient("L").resize((w, h)),
+                             Image.radial_gradient("L").resize((w, h)),
+                             Image.linear_gradient("L").rotate(90).resize((w, h))))
+    d = ImageDraw.Draw(im)
+    for i in range(12):
+        x, y, r = (i * 397 + seed * 131) % w, (i * 611 + seed * 77) % h, w // (5 + i % 6)
+        d.ellipse((x - r, y - r, x + r, y + r),
+                  fill=((i * 53 + 40) % 256, i * 97 % 256, (i * 151 + 90) % 256))
+    return im.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def as_jpeg(im):
+    data = io.BytesIO()
+    im.save(data, "JPEG", quality=92)
+    data.seek(0)
+    return ImageReader(data)
+
+
+pictures_pdf = out / "pictures.pdf"
+c = canvas.Canvas(str(pictures_pdf), pagesize=A4, pageCompression=1)
+shared = as_jpeg(photo(500, 400, 1))
+c.linearGradient(0, H, W, H - 120, (colors.HexColor("#1f5d46"), colors.HexColor("#ffcf5a")))
+label(56, H - 70, "Pictures", 24, bold=True)
+c.drawImage(shared, 56, 620, 125, 100)  # 288 dots per inch; larger on page 2
+soft = photo(400, 400, 3).convert("RGBA")
+soft.putalpha(Image.radial_gradient("L").resize((400, 400)).point(lambda v: 255 - v))
+c.drawImage(ImageReader(soft), 220, 620, 100, 100, mask="auto")
+c.beginForm("frame")
+c.rect(0, 0, 220, 170)
+c.drawImage(as_jpeg(photo(400, 300, 4)), 10, 10, 200, 150)
+c.endForm()
+c.saveState()
+c.translate(360, 620)
+c.scale(0.5, 0.5)
+c.doForm("frame")
+c.restoreState()
+c.drawImage(ImageReader(photo(200, 200, 5)), 56, 480, 50, 50, mask=[0, 90, 0, 255, 0, 255])
+c.drawInlineImage(photo(40, 40, 6), 220, 480, 40, 40)
+label(56, 440, "Words under the pictures.")
+c.bookmarkPage("one")
+c.addOutlineEntry("Small", "one")
+c.showPage()
+c.drawImage(shared, 56, 520, 250, 200)
+label(56, 480, "The same picture, larger.")
+c.bookmarkPage("two")
+c.addOutlineEntry("Large", "two")
+c.showPage()
+c.save()
+# One bit per pixel, as a picture and as a stencil for a colour.
+writer = PdfWriter(clone_from=str(pictures_pdf))
+page = writer.pages[0]
+dots = photo(400, 400, 7).convert("L").point(lambda v: 255 * (v > 120)).convert("1")
+for name, stencil in (("Bits", False), ("Stencil", True)):
+    image = StreamObject()
+    image._data = zlib.compress(dots.tobytes() + (b"\0" if stencil else b""))
+    image.update({NameObject(k): v for k, v in {
+        "/Type": NameObject("/XObject"), "/Subtype": NameObject("/Image"),
+        "/Width": NumberObject(400), "/Height": NumberObject(400),
+        "/BitsPerComponent": NumberObject(1), "/Filter": NameObject("/FlateDecode"),
+        **({"/ImageMask": BooleanObject(True)} if stencil else {"/ColorSpace": NameObject("/DeviceGray")}),
+    }.items()})
+    page["/Resources"]["/XObject"][NameObject("/" + name)] = writer._add_object(image)
+more = StreamObject()
+more._data = b"q 50 0 0 50 300 480 cm /Bits Do Q q .1 .4 .8 rg 50 0 0 50 380 480 cm /Stencil Do Q"
+page[NameObject("/Contents")] = ArrayObject([page.raw_get("/Contents"), writer._add_object(more)])
+writer.write(str(pictures_pdf))
+
 # 4) With --large: a 1000-page book for the scrolling test
 #    (integration_test/perf_test.dart). Goes in large/, which git ignores.
 if "--large" in sys.argv:

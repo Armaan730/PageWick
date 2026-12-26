@@ -56,6 +56,7 @@ Open source, private by design, built with Flutter and PDFium.
 
 ### 🔒 Library, Backups & Sharing
 - **Password PDFs** — Opens encrypted files. Passwords are never saved.
+- **Smaller PDFs** — Make a scan or a PDF full of photos small enough to send: choose how sharp, or the size to stay under, and compare before you save a copy.
 - **Print, share and save** — Print through Android's print dialog, send the PDF to another app, or save a page as an image.
 - **Tidy your files** — Select several PDFs to combine them, share them, move them to another folder (with Undo; they keep their place, stars and annotations), or delete them to the phone's trash for 30 days.
 - **Your library, backed up** — Save *Recent*, your favourites, bookmarks, annotations, and reading positions to a `.zip`, and restore it on a new phone.
