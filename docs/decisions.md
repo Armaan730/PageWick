@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — README: new pictures, background and logo
+
+- **The background is the app's own reading progress.** A wick runs behind the phones and has burnt further in each of the four pictures, with its flame lighting the sea teal of the icon. It replaces the green card with a gold rule, from the style that went in v1.8.0.
+- **The screens are drawn by `flutter test`** (`tool/readme_screens.dart`): the real app, PDF engine and fonts, with sample PDFs as its library. The emulator kept closing by itself on 2026-12-26, and by hand the pictures took dozens of steps; now three commands make them all.
+- **A fourth picture** shows Fill in form, Organise pages and Compress PDF.
+- **The logo is the icon with the name beside it,** in one version for GitHub's light theme and one for its dark theme (`tool/make_icon.py --logo`). The letters are shapes, because GitHub can't load the font for a picture.
+- **The rules between sections are gone:** GitHub draws its own.
+
 ## 2026-12-26 — Continue reading opens like a book
 
 The user found the plain opening flat. Now the page on the card grows to the size of the screen while its cover swings open, with the reader already lying under it. Going back, the reader shrinks onto the card and the cover closes over it.

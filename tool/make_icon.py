@@ -1,15 +1,16 @@
 """Draws the PageWick launcher icon: a page with a bookmark ribbon.
 
-One set of shapes, written out three ways:
+One set of shapes, written out these ways:
 
   * Android adaptive-icon vector drawables (foreground, monochrome for
     themed icons, and the mipmap XML that joins them to the background),
-  * a PNG preview of the masked icon, for checking by eye
-    (and for the README or a release page later).
+  * a PNG preview of the masked icon, for checking by eye,
+  * the README's logo: the icon with the name beside it.
 
 Usage:
     python tool/make_icon.py                     # writes the Android files
     python tool/make_icon.py --preview icon.png  # also renders a preview (needs Pillow)
+    python tool/make_icon.py --logo docs/images  # also writes the README's logo (needs fontTools)
 
 Geometry is in the adaptive icon's 108 x 108 dp viewport. Launchers mask it
 to a circle, squircle or rounded square and only promise the middle
@@ -254,10 +255,47 @@ def write_preview(out: pathlib.Path) -> None:
     print("wrote", out)
 
 
+def write_logo(folder: pathlib.Path) -> None:
+    """The README's logo, icon and name, for GitHub's light and dark themes.
+
+    The letters are shapes, since GitHub can't load the font for a picture.
+    """
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(RES.parents[4] / "assets/fonts/AtkinsonHyperlegible-Bold.ttf")
+    glyphs, names = font.getGlyphSet(), font.getBestCmap()
+    k = 50 / font["head"].unitsPerEm
+    x, letters = 88.0, SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+    for letter in "PageWick":
+        glyph = glyphs[names[ord(letter)]]
+        glyph.draw(TransformPen(letters, (k, 0, 0, -k, x, 53)))
+        x += glyph.width * k - 0.6
+    # The icon as launchers cut it: the middle 72 of 108.
+    icon = "".join(f'<path d="{path}" fill="{colour}"/>' for path, colour in FOREGROUND)
+    for name, ink in (("logo.svg", "#0B4A4F"), ("logo-dark.svg", "#EAF4F3")):
+        (folder / name).write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {x + 1:.0f} 72" '
+            f'role="img" aria-label="PageWick">'
+            f'<rect width="72" height="72" rx="21" fill="{TEAL}"/>'
+            f'<g transform="translate(-18 -18)">{icon}</g>'
+            f'<path d="{letters.getCommands()}" fill="{ink}"/></svg>\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        print("wrote", folder / name)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--preview", type=pathlib.Path, help="also render a PNG preview")
+    parser.add_argument(
+        "--logo", type=pathlib.Path, help="also write the README's logo (needs fontTools)"
+    )
     args = parser.parse_args()
     write_android()
     if args.preview:
         write_preview(args.preview)
+    if args.logo:
+        write_logo(args.logo)

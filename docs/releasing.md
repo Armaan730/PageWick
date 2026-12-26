@@ -44,11 +44,10 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
 ## README pictures
 
-The three showcase pictures in `docs/images/` are screenshots from the Android emulator, composed by a script. Redo them when a release changes how the screens look.
+The four showcase pictures in `docs/images/` show the real app, drawn on this PC by `flutter test`, with no phone or emulator. Redo them when a release changes how the screens look (about two minutes):
 
-1. **Sample books.** `python tool/make_readme_books.py assets/fonts <dir>` makes seven public-domain books. Push them to the emulator as `Books/` (Pride and Prejudice, Alice in Wonderland, Frankenstein, The Time Machine), `Documents/Philosophy/` (Meditations, The Art of War) and `Download/` (Moby Dick), with nothing else on it: move the test samples aside and put them back afterwards. Then rescan: `adb shell content call --method scan_volume --uri content://media --arg external_primary`.
-2. **App.** `flutter build apk --profile` (no debug banner), install it, `adb shell pm clear com.armaan730.pagewick.debug`, and grant file access with `adb shell appops set com.armaan730.pagewick.debug MANAGE_EXTERNAL_STORAGE allow`.
-3. **Clean status bar.** `adb shell settings put global sysui_demo_allowed 1`, then broadcast `com.android.systemui.demo` with `enter`, `clock -e hhmm 0930`, `battery -e level 100`, and `notifications -e visible false`. Finish with `exit`.
-4. **Library.** Open each book at a different page, star four, and leave Pride and Prejudice last. On its first chapter page, add a highlight, a red underline with a comment, a sticky note, a pen circle and a bookmark. Back steps back through *Go to page* jumps, so after a jump, leave with the Home key and reopen the app.
-5. **Screenshots** (1080 × 2400, `adb exec-out screencap -p`), named as at the bottom of `tool/make_showcase.py`: Expressive in green, light theme for Home, All PDFs as a grid, the annotated page, its Annotations list and Organise pages with two turned pages selected; dark theme for the same page in Night, the Style sheet and the Page colour sheet; Material in Slate blue, light theme, for Home.
-6. **Compose.** `python tool/make_showcase.py <screenshots> assets/fonts docs/images`. Then put the emulator's settings and samples back.
+1. **Sample PDFs.** `python tool/make_readme_books.py assets/fonts <books>` makes seven public-domain books, a part-filled form and some drawn landscapes.
+2. **Screens.** `flutter test tool/readme_screens.dart --dart-define=BOOKS=<books> --dart-define=OUT=<screens>` starts the app with those PDFs as its library and saves each screen, 1080 × 2400. The library and the marks on the page are in that file.
+3. **Compose.** `python tool/make_showcase.py <screens> assets/fonts docs/images` puts them in phones on the background, with a status bar and captions.
+
+The logo comes from the icon's script: `python tool/make_icon.py --logo docs/images`.

@@ -1,44 +1,42 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="88" alt="PageWick icon">
-
-# PageWick
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" height="84" alt="PageWick">
+  </picture>
+</h1>
 
 **A calm, private PDF reader for Android.**<br>
-Open source, private by design, built with Flutter and PDFium.
+Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 
-[![Latest release](https://img.shields.io/github/v/release/Armaan730/PageWick?style=flat-square&color=29443A&labelColor=1E3129)](https://github.com/Armaan730/PageWick/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/Armaan730/PageWick?style=flat-square&color=9A7A2C&labelColor=1E3129)](LICENSE)
-![Android 11+](https://img.shields.io/badge/Android-11%2B-29443A?style=flat-square&logo=android&logoColor=C9A24A&labelColor=1E3129)
+[![Latest release](https://img.shields.io/github/v/release/Armaan730/PageWick?style=flat-square&color=0D696F&labelColor=0A3F43)](https://github.com/Armaan730/PageWick/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/Armaan730/PageWick?style=flat-square&color=0D696F&labelColor=0A3F43)](LICENSE)
+![Android 11+](https://img.shields.io/badge/Android-11%2B-0D696F?style=flat-square&logo=android&logoColor=FFCF5C&labelColor=0A3F43)
 [![CI](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml/badge.svg)](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml)
 
 <br>
 
-[Look inside](#look-inside) · [Features](#features) · [Architecture & privacy](#architecture--privacy) · [Install](#install) · [Limitations](#known-limitations) · [Build](#building-from-source) · [Roadmap](#roadmap)
+[Features](#features) · [Architecture & privacy](#architecture--privacy) · [Install](#install) · [Limitations](#known-limitations) · [Build](#building-from-source) · [Roadmap](#roadmap)
 
 <br>
 
-<a id="look-inside"></a>
-<img src="docs/images/showcase.png" width="100%" alt="Three PageWick screens: Home with Continue reading, recent PDFs and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
-
-<sub><i>Home with Continue reading and tools · Highlights, notes and drawing · Night reading in the dark theme</i></sub>
+<img src="docs/images/showcase.png" width="100%" alt="Three phones running PageWick: Home with Continue reading, recent PDFs and the tools; a book page with a highlight, a red underline, a sticky note and a circle drawn with the pen; and the same page at night in the dark theme">
 
 </div>
-
-<p align="center"><img src="docs/images/divider.svg" width="60%" alt=""></p>
 
 ## Features
 
 ### 📖 Reading & Finding Your Way
-- **A library that finds your PDFs** — *Home* picks up where you left off and gathers every tool in one place. *All PDFs* lists every PDF on the phone with its first page, filters, headings and a grid. *Folders* shows where they live, with the ones you use most pinned at the top. Files also open from *Open with* and *Share*.
+- **A library that finds your PDFs** — *Home* opens your last PDF where you left off, like a book, and gathers every tool in one place. *All PDFs* lists every PDF on the phone with its first page, filters, headings and a grid. *Folders* shows where they live, with the ones you use most pinned at the top. Files also open from *Open with* and *Share*.
 - **Comfortable reading** — Scroll continuously or one page at a time, pinch and double-tap zoom, fit to width or to page, and rotate the view.
 - **Two pages side by side** — Turn the phone or tablet sideways to read pages in pairs, like an open book.
-- **Find your way** — Table of contents, a page grid, *Go to page*, a page scrubber, and working links.
+- **Find your way** — A table of contents that opens at the section you're reading and can be searched, a page grid, *Go to page*, a page scrubber, and working links.
 - **Search & select** — Find text anywhere in the document with every match highlighted, or long-press to select, copy, and share text.
-- **Bookmarks, favourites & resume** — Bookmark pages to come back to, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
+- **Bookmarks, favourites & resume** — Bookmark pages and see them as small pictures, star documents to keep them in *Favourites* on Home, and reopen every document where you left off — even after moving or renaming the file.
 - **Easy on the eyes** — Light, dark, and fully black themes; four page colours, *Normal*, *Sepia*, *Night* and *Black*; and two styles, *Expressive* in seven colours and *Material* in six.
 
-<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three PageWick screens: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the six page colours, from Normal to Black"></p>
+<p align="center"><img src="docs/images/showcase-styles.png" width="100%" alt="Three phones: Home in the Material style in slate blue; the Style choice in the dark theme, with Expressive's seven colours; and the four page colours, Normal, Sepia, Night and Black"></p>
 
 ### ✍️ Highlights, Notes & Drawing
 - **Highlights and notes** — Highlight, underline, or strike through text, add sticky notes and comments, change colours, and undo any change, or cancel an edit with ✕.
@@ -46,27 +44,27 @@ Open source, private by design, built with Flutter and PDFium.
 - **All your annotations in one list** — Page by page, filtered by kind or colour. Tap one to go to it, or export them as Markdown or text.
 - **Annotations other apps can see** — Save a copy of the PDF with your highlights, notes, and drawings written into it.
 
-### 🔍 Scanning, OCR & Page Tools
+<p align="center"><img src="docs/images/showcase-library.png" width="100%" alt="Three phones: a book's contents, open at the chapter being read; All PDFs as a grid of first pages with stars and reading progress; and the list of a book's annotations, filtered by kind and colour"></p>
+
+### 🧰 Scanning, Forms & Page Tools
 - **Scanned PDFs too** — Recognise the text of scanned pages on your phone, offline, then search, select, and copy it, or save a searchable copy for other apps.
 - **Make a PDF** — Scan pages with the camera (on phones with Google Play services) or pick photos, then crop, turn, and order the pages before saving.
 - **Fill in a form** — Tap a field to type, tick a box or choose from a list, then save a filled-in copy. On a form without fields, such as a scan, type anywhere on the page.
 - **Sign a PDF** — Draw your signature or initials with a finger, place them and the date on the page, and save a signed copy. It's a picture of your handwriting, not a certificate-based digital signature.
 - **Page tools** — Reorder, turn, duplicate, and delete pages; extract pages, split a PDF, or combine several. Work on many pages at once, and see what you'll get before you save. Bookmarks and annotations move with their pages.
 - **Earlier versions** — Saving over a PDF keeps the version it replaced, so you can restore it.
+- **Smaller PDFs** — Make a scan or a PDF full of photos small enough to send: choose how sharp, or the size to stay under, and compare before you save a copy.
+
+<p align="center"><img src="docs/images/showcase-tools.png" width="100%" alt="Three phones: a rental application being filled in; Organise pages with two turned pages selected; and Compress PDF comparing a photo before and after, 6.3 MB against 292 KB"></p>
 
 ### 🔒 Library, Backups & Sharing
 - **Password PDFs** — Opens encrypted files. Passwords are never saved.
-- **Smaller PDFs** — Make a scan or a PDF full of photos small enough to send: choose how sharp, or the size to stay under, and compare before you save a copy.
 - **Print, share and save** — Print through Android's print dialog, send the PDF to another app, or save a page as an image.
 - **Tidy your files** — Select several PDFs to combine them, share them, move them to another folder (with Undo; they keep their place, stars and annotations), or delete them to the phone's trash for 30 days.
 - **Your library, backed up** — Save *Recent*, your favourites, bookmarks, annotations, and reading positions to a `.zip`, and restore it on a new phone.
 
-<p align="center"><img src="docs/images/showcase-tools.png" width="100%" alt="Three PageWick screens: All PDFs as a grid of first pages with stars and reading progress; Organise pages with two turned pages selected; and the list of a book's annotations, filtered by kind and colour"></p>
-
 > [!TIP]
 > **Accessibility & layout:** PageWick is checked with TalkBack and at 200% text size, and lays out cleanly for tablets and landscape.
-
-<p align="center"><img src="docs/images/divider.svg" width="60%" alt=""></p>
 
 ## Architecture & privacy
 
@@ -82,8 +80,6 @@ Open source, private by design, built with Flutter and PDFium.
 - **Your files stay where they are.** PageWick reads PDFs in place. Only files shared from apps like Gmail or WhatsApp are copied in, and you can delete those copies in Settings.
 
 Full details are documented in [PRIVACY.md](PRIVACY.md).
-
-<p align="center"><img src="docs/images/divider.svg" width="60%" alt=""></p>
 
 ## Install
 
@@ -112,8 +108,6 @@ Every release is signed with the same key. Its certificate's SHA-256 fingerprint
 Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (from the Android SDK build tools), or on the phone with [AppVerifier](https://github.com/soupslurpr/AppVerifier). Each release also lists the APK's SHA-256 checksum.
 
 </details>
-
-<p align="center"><img src="docs/images/divider.svg" width="60%" alt=""></p>
 
 ## Known limitations
 
@@ -154,6 +148,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.6** | New screens for the page tools; five leathers, six Material colours and black backgrounds; more page colours; a simpler Settings and reader menu | ✅ Released |
 | **v1.7** | Fill in forms, sign PDFs, and recognise text in PDFs that mix typed and scanned pages | ✅ Released |
 | **v1.8** | A new look: the *Expressive* style in seven colours, floating bars in the library and the reader, and new layouts throughout | ✅ Released |
+| **Next** | Smaller PDFs, a new table of contents, a livelier Home and a new icon | 🚧 On the way |
 | **Later** | A Windows version | 🗓️ Planned |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
@@ -163,8 +158,6 @@ The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each re
 PageWick is released under the [MIT License](LICENSE).
 
 It's built on [pdfrx](https://pub.dev/packages/pdfrx), which uses [PDFium](https://pdfium.googlesource.com/pdfium/), the PDF engine in Google Chrome. The licences of everything bundled in the app are listed in **Settings → About → Open-source licences**.
-
-<p align="center"><img src="docs/images/divider.svg" width="60%" alt=""></p>
 
 <div align="center">
 <sub><i>PageWick</i>: page + wick, for reading by candlelight.</sub>
