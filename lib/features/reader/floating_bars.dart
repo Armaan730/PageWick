@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/floating_panel.dart';
+import '../../app/parts/turning_dock.dart';
 import '../../app/parts/pressed_shape.dart';
 import '../../app/parts/wick.dart';
 import '../../app/theme/app_theme.dart';
@@ -223,6 +224,7 @@ class _Title extends StatelessWidget {
 class ReadingDock extends StatelessWidget {
   const ReadingDock({
     super.key,
+    this.dockKey,
     required this.document,
     required this.onGoToPage,
     required this.onShowContents,
@@ -231,6 +233,8 @@ class ReadingDock extends StatelessWidget {
     required this.onDraw,
   });
 
+  /// Shared by the reader's docks ([TurningDock]).
+  final GlobalKey? dockKey;
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
@@ -241,7 +245,8 @@ class ReadingDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return FloatingDock(
+    return TurningDock(
+      key: dockKey,
       label: l10n.readerToolsLabel,
       tools: [
         DockTool(
@@ -387,10 +392,14 @@ class _ColourToolState extends State<_ColourTool> {
 class SearchDock extends StatelessWidget {
   const SearchDock({
     super.key,
+    this.dockKey,
     required this.searcher,
     required this.onPrevious,
     required this.onNext,
   });
+
+  /// Shared by the reader's docks ([TurningDock]).
+  final GlobalKey? dockKey;
 
   /// The current searcher; replaced when the viewer is rebuilt.
   final ValueListenable<PdfTextSearcher?> searcher;
@@ -401,13 +410,14 @@ class SearchDock extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: searcher,
     builder: (context, searcher, _) => searcher == null
-        ? const SizedBox.shrink()
+        ? TurningDock.away(key: dockKey)
         : ListenableBuilder(
             listenable: searcher,
             builder: (context, _) {
               final index = searcher.currentIndex;
               final matches = searcher.matches;
               return MatchesDock(
+                dockKey: dockKey,
                 status: describeSearch(
                   searchable: true,
                   query: switch (searcher.pattern) {
@@ -434,12 +444,14 @@ class SearchDock extends StatelessWidget {
 class MatchesDock extends StatelessWidget {
   const MatchesDock({
     super.key,
+    this.dockKey,
     required this.status,
     required this.page,
     required this.onPrevious,
     required this.onNext,
   });
 
+  final GlobalKey? dockKey;
   final SearchStatus status;
   final int? page;
   final VoidCallback onPrevious;
@@ -463,10 +475,11 @@ class MatchesDock extends StatelessWidget {
         true,
       ),
     };
-    if (label == null) return const SizedBox.shrink();
+    if (label == null) return TurningDock.away(key: dockKey);
     final scaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: maxDockNameScale);
-    return FloatingDock(
+    return TurningDock(
+      key: dockKey,
       label: l10n.matchesLabel,
       tools: [
         Padding(

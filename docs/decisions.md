@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — More animations: the reader's dock, stars and ticks, Recent and Favourites
+
+The user picked these three from a list. All are short, settle without a bounce, and stand still with *Remove animations* on.
+
+- **The reader's docks are one dock that changes** (`TurningDock` in `lib/app/parts/turning_dock.dart`). Reading, drawing, a selected mark and the matches are given the same `GlobalKey`, held by the reader, so Flutter keeps one dock and only changes what's on it: the tools fade over, the pill grows or shrinks, and Draw's square button becomes the round Done. When a search has nothing to show yet, the dock slides away. A new dock in the reader takes the key too.
+- **`InTurn`** (`lib/app/parts/in_turn.dart`) is the change itself, for the tools, the button's name, and Recent and Favourites on Home: the old one leaves as the new one comes in, and can't be tapped or read out meanwhile.
+- **`Pop`** (`lib/app/parts/pop.dart`) is for stars, bookmarks and ticks. It moves only when something is turned on, never as a list scrolls, another page comes or the library has just been read: a key says which PDF or page it is, and whether the data is there.
+- **The pen's colours open once its dock is there,** a frame later, so they fade in.
+
+## 2026-12-26 — A new app icon
+
+- **The page and bookmark, redrawn for the Expressive style:** a white page with round corners, four thick lines and a honey bookmark on sea teal (`#0D696F`). The user picked it as Q4, from drawings on the design canvas ("PageWick Expressive", page "App icon, third set"), over a dozen newer ideas and three other teals. It takes the place of the icon of 2026-12-02 (deep green and brass, a folded corner).
+- **Still drawn by `tool/make_icon.py`,** which writes the Android files. The README's `docs/images/icon.png` is the same drawing in a circle.
+- **The app's own default colour stays green.** The icon and the app share the honey and the white page.
+- **The themed icon's page is cut round the bookmark** in one outline, because the bookmark now reaches the page's round corner, where a separate cut-out would fill in outside the page.
+- **Checked on the emulator:** the launcher, the start-up screen in light and dark, and themed icons in Android's own preview.
+
 ## 2026-12-26 — Compress PDF: the screens
 
 `lib/features/compress/`, from the reader's ⋮ menu and in *Print*'s place among Home's tools. It isn't in PLAN.md. It follows the drawings, except where noted.

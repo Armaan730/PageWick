@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import 'in_turn.dart';
 import 'pressed_shape.dart';
 
 /// Names on a dock grow with the phone's text size, but only this far, so
@@ -229,10 +230,15 @@ class MainButton extends StatelessWidget {
           angle: turned * math.pi / 4,
           child: Icon(icon, size: 28 + 7 * turned),
         ),
-        MainButtonName.under => _IconOverName(
-          icon: Icon(icon),
-          label: label,
-          bold: true,
+        // Another name comes in as the button takes its new shape.
+        MainButtonName.under => InTurn(
+          duration: pressDuration(context),
+          child: _IconOverName(
+            key: ValueKey(label),
+            icon: Icon(icon),
+            label: label,
+            bold: true,
+          ),
         ),
         MainButtonName.beside => Row(
           mainAxisSize: MainAxisSize.min,
@@ -267,6 +273,7 @@ class MainButton extends StatelessWidget {
 /// A name too wide for its button is drawn smaller, never cut off.
 class _IconOverName extends StatelessWidget {
   const _IconOverName({
+    super.key,
     required this.icon,
     required this.label,
     this.bold = false,

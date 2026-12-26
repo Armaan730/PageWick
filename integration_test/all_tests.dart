@@ -11,6 +11,7 @@ import '../test/app/action_message_test.dart' as action_message;
 import '../test/app/own_screen_test.dart' as own_screen;
 import '../test/app/page_colour_test.dart' as page_colour;
 import '../test/app/parts_test.dart' as parts;
+import '../test/app/pop_test.dart' as pop;
 import '../test/app/settled_frame_test.dart' as settled_frame;
 import '../test/app/theme_test.dart' as theme;
 import '../test/core/annotation_writer_test.dart' as annotation_writer;
@@ -93,6 +94,7 @@ void main() {
   group('own_screen', own_screen.main);
   group('page_colour', page_colour.main);
   group('parts', parts.main);
+  group('pop', pop.main);
   group('settled_frame', settled_frame.main);
   group('theme', theme.main);
   group('annotation_writer', annotation_writer.main);

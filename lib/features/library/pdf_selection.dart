@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../app/action_message.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
+import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
@@ -108,16 +109,28 @@ void tapPdf(WidgetRef ref, PdfFileInfo pdf, {required VoidCallback open}) {
 void holdPdf(WidgetRef ref, PdfFileInfo pdf) =>
     ref.read(pdfSelectionProvider.notifier).toggle(pdf);
 
-/// On a selected PDF's first page: a check. The row or card changes colour.
+/// On a PDF's first page: a check once it's [selected]. The row or card
+/// changes colour.
 class SelectedCover extends StatelessWidget {
-  const SelectedCover({super.key});
+  const SelectedCover({super.key, required this.pdf, required this.selected});
+
+  final PdfFileInfo pdf;
+  final bool selected;
 
   @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: ShapeBadge(icon: Icons.check, shape: BadgeShape.bright, size: 32),
-    );
-  }
+  Widget build(BuildContext context) => Pop(
+    key: ValueKey(pdf.path),
+    on: selected,
+    child: !selected
+        ? const SizedBox.shrink()
+        : const Center(
+            child: ShapeBadge(
+              icon: Icons.check,
+              shape: BadgeShape.bright,
+              size: 32,
+            ),
+          ),
+  );
 }
 
 /// The top of the screen while selecting: Stop selecting, how many PDFs are

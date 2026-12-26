@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/grouped_row.dart';
+import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
@@ -676,16 +677,21 @@ class _ChoiceRow extends StatelessWidget {
               start: 14,
               end: 18,
             ),
-            leading: chosen
-                ? const ShapeBadge(
-                    icon: Icons.check,
-                    shape: BadgeShape.bright,
-                    size: 40,
-                  )
-                : SizedBox.square(
-                    dimension: 40,
-                    child: Icon(opensMore ? Icons.tune : Icons.circle_outlined),
-                  ),
+            leading: Pop(
+              on: chosen,
+              child: chosen
+                  ? const ShapeBadge(
+                      icon: Icons.check,
+                      shape: BadgeShape.bright,
+                      size: 40,
+                    )
+                  : SizedBox.square(
+                      dimension: 40,
+                      child: Icon(
+                        opensMore ? Icons.tune : Icons.circle_outlined,
+                      ),
+                    ),
+            ),
             title: Text(
               name,
               style: TextStyle(

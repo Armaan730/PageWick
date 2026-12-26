@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/in_turn.dart';
 import '../../app/parts/joined_buttons.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
@@ -108,27 +109,38 @@ class _HomeFeedState extends ConsumerState<HomeFeed> {
             ),
           ),
           const SizedBox(height: Tokens.space3),
-          if (shown.isNotEmpty)
-            CardRow(
-              // Each row starts at its own beginning.
+          // From the side its button is on, like the library's tabs.
+          InTurn(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : Tokens.tabEnter,
+            from: Offset(_favourites ? 0.08 : -0.08, 0),
+            alignment: AlignmentDirectional.topStart,
+            // Each row starts at its own beginning.
+            child: KeyedSubtree(
               key: ValueKey(_favourites),
-              documents: shown,
-              now: now,
-              start: edges.left,
-              onRemove: _favourites ? null : widget.onRemove,
-            )
-          else
-            Padding(
-              padding: edges.copyWith(top: Tokens.space2),
-              child: Text(
-                _favourites
-                    ? l10n.allPdfsNoFavourites
-                    : recent.isEmpty
-                    ? l10n.recentEmpty
-                    : l10n.homeNoOtherRecent,
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              ),
+              child: shown.isNotEmpty
+                  ? CardRow(
+                      documents: shown,
+                      now: now,
+                      start: edges.left,
+                      onRemove: _favourites ? null : widget.onRemove,
+                    )
+                  : Padding(
+                      padding: edges.copyWith(top: Tokens.space2),
+                      child: Text(
+                        _favourites
+                            ? l10n.allPdfsNoFavourites
+                            : recent.isEmpty
+                            ? l10n.recentEmpty
+                            : l10n.homeNoOtherRecent,
+                        style: TextStyle(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
             ),
+          ),
         ],
         Padding(
           padding: edges.copyWith(top: Tokens.space4, bottom: Tokens.space1),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -178,18 +179,23 @@ class PageTile<T extends Object> extends StatelessWidget {
             child: tile,
           ),
         ),
-        if (selected)
-          const PositionedDirectional(
-            top: -4,
-            end: -4,
-            child: IgnorePointer(
-              child: ShapeBadge(
-                icon: Icons.check,
-                shape: BadgeShape.bright,
-                size: 34,
-              ),
+        PositionedDirectional(
+          top: -4,
+          end: -4,
+          child: IgnorePointer(
+            child: Pop(
+              key: ValueKey(id),
+              on: selected,
+              child: selected
+                  ? const ShapeBadge(
+                      icon: Icons.check,
+                      shape: BadgeShape.bright,
+                      size: 34,
+                    )
+                  : const SizedBox.shrink(),
             ),
           ),
+        ),
       ],
     );
 

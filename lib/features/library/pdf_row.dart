@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/parts/grouped_row.dart';
+import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
@@ -15,6 +16,7 @@ import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
+import 'all_pdfs.dart' show libraryByPathProvider;
 import 'folder_view.dart' show formatBytes;
 import 'home_cards.dart' show CardProgress;
 import 'letter_rail.dart';
@@ -208,6 +210,7 @@ class PdfRow extends ConsumerWidget {
     final pages = document?.pageCount ?? 0;
     final page = (document?.lastPage ?? 1).clamp(1, pages < 1 ? 1 : pages);
     final favourite = document?.isFavorite ?? false;
+    final loaded = ref.watch(libraryByPathProvider.select((l) => l.hasValue));
     final selecting = ref.watch(
       pdfSelectionProvider.select((picked) => picked.isNotEmpty),
     );
@@ -261,7 +264,9 @@ class PdfRow extends ConsumerWidget {
                         saved: document?.thumbPath,
                         size: metrics.page,
                       ),
-                      if (selected) Positioned.fill(child: SelectedCover()),
+                      Positioned.fill(
+                        child: SelectedCover(pdf: pdf, selected: selected),
+                      ),
                     ],
                   ),
                   const SizedBox(width: Tokens.space4),
@@ -321,11 +326,17 @@ class PdfRow extends ConsumerWidget {
                   else
                     IconButton(
                       isSelected: favourite,
-                      icon: const Icon(Icons.star_border),
-                      selectedIcon: const ShapeBadge(
-                        icon: Icons.star,
-                        shape: BadgeShape.bright,
-                        size: 32,
+                      icon: Pop(
+                        // Not when the library has been read.
+                        key: ValueKey((pdf.path, loaded)),
+                        on: favourite,
+                        child: favourite
+                            ? const ShapeBadge(
+                                icon: Icons.star,
+                                shape: BadgeShape.bright,
+                                size: 32,
+                              )
+                            : const Icon(Icons.star_border),
                       ),
                       tooltip: favourite
                           ? l10n.favouriteRemove

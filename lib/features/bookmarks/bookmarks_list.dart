@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfOutlineNode;
 
+import '../../app/parts/pop.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
@@ -180,12 +181,16 @@ class _BookmarkRow extends StatelessWidget {
           ),
           IconButton(
             isSelected: kept,
-            icon: Icon(Icons.bookmark_border, color: quiet),
-            selectedIcon: Icon(
-              Icons.bookmark,
-              color: here
-                  ? scheme.onPrimaryContainer
-                  : PageWickDecor.of(context).progressFill,
+            icon: Pop(
+              on: kept,
+              child: kept
+                  ? Icon(
+                      Icons.bookmark,
+                      color: here
+                          ? scheme.onPrimaryContainer
+                          : PageWickDecor.of(context).progressFill,
+                    )
+                  : Icon(Icons.bookmark_border, color: quiet),
             ),
             tooltip: kept ? l10n.bookmarkRemove : l10n.bookmarkAdd,
             onPressed: onToggle,

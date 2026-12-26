@@ -59,9 +59,13 @@ extension _Annotating on _ReaderScreenState {
   /// Takes out the pen.
   void _draw() {
     _drawHint.value = true;
-    _penOptions.value = true;
+    _penOptions.value = false;
     _history.startEdit();
     _reader.setDrawing(true);
+    // They open from the pen's dock, so once it's there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _penOptions.value = true;
+    });
   }
 
   /// The ✕ while drawing or while a mark is selected: takes back what was

@@ -379,6 +379,31 @@ void main() {
       expect(find.bySemanticsLabel('See all favourites'), findsOneWidget);
     });
 
+    testWidgets('Recent and Favourites come in from their own sides', (
+      tester,
+    ) async {
+      double left() => tester.getTopLeft(find.byType(CardRow).last).dx;
+      await _start(
+        tester,
+        recent: [
+          _doc('Novel.pdf'),
+          _doc('Recipes.pdf', favourite: true),
+          _doc('Old notes.pdf'),
+        ],
+      );
+      expect(left(), 0);
+      for (final (name, side) in [('Favourites', 1), ('Recent', -1)]) {
+        await tester.tap(find.text(name));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(left() * side, greaterThan(0), reason: name);
+        expect(find.byType(CardRow), findsNWidgets(2));
+        await tester.pumpAndSettle();
+        expect(left(), 0);
+        expect(find.byType(CardRow), findsOneWidget);
+      }
+    });
+
     testWidgets('says so when there is nothing to list', (tester) async {
       await _start(tester, recent: [_doc('Novel.pdf')]);
       expect(

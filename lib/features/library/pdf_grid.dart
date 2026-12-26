@@ -186,7 +186,9 @@ class PdfGridCard extends ConsumerWidget {
                   builder: (path) =>
                       CardPage(path: path, width: metrics.cardWidth),
                 ),
-                if (selected) const Positioned.fill(child: SelectedCover()),
+                Positioned.fill(
+                  child: SelectedCover(pdf: pdf, selected: selected),
+                ),
                 // Stars hide while selecting.
                 if (favourite && !selecting)
                   PositionedDirectional(

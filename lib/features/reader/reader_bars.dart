@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/parts/floating_dock.dart' show dockHeight;
+import '../../app/parts/pop.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
@@ -182,16 +183,23 @@ class _BookmarkButton extends ConsumerWidget {
       readerProvider(document).select((s) => s.pageNumber),
     );
     final provider = bookmarksProvider(document.hash);
+    final loaded = ref.watch(provider.select((pages) => pages.hasValue));
     final marked = ref.watch(
       provider.select((pages) => pages.value?.contains(page) ?? false),
     );
     return IconButton(
       isSelected: marked,
-      icon: const Icon(Icons.bookmark_border),
-      selectedIcon: Icon(
-        Icons.bookmark,
-        // Honey would hardly show on a pale pill.
-        color: Theme.of(context).colorScheme.primary,
+      icon: Pop(
+        // Not when another page comes, or the bookmarks have been read.
+        key: ValueKey((page, loaded)),
+        on: marked,
+        child: marked
+            ? Icon(
+                Icons.bookmark,
+                // Honey would hardly show on a pale pill.
+                color: Theme.of(context).colorScheme.primary,
+              )
+            : const Icon(Icons.bookmark_border),
       ),
       tooltip: marked ? l10n.bookmarkRemove : l10n.bookmarkAdd,
       onPressed: () => ref.read(provider.notifier).toggle(page),
@@ -204,6 +212,7 @@ class _BookmarkButton extends ConsumerWidget {
 class ReaderBottomBar extends ConsumerWidget {
   const ReaderBottomBar({
     super.key,
+    this.dockKey,
     required this.document,
     required this.onGoToPage,
     required this.onShowContents,
@@ -218,6 +227,9 @@ class ReaderBottomBar extends ConsumerWidget {
     required this.searchDock,
   });
 
+  /// Given to every dock that takes a turn here, so they change into each
+  /// other (`TurningDock`).
+  final GlobalKey? dockKey;
   final OpenedDocument document;
   final VoidCallback onGoToPage;
   final VoidCallback onShowContents;
@@ -253,6 +265,7 @@ class ReaderBottomBar extends ConsumerWidget {
       readerProvider(document).select((s) => s.selected),
     );
     final drawTools = DrawTools(
+      dockKey: dockKey,
       history: history,
       optionsOpen: penOptions,
       onUndo: onUndo,
@@ -274,6 +287,7 @@ class ReaderBottomBar extends ConsumerWidget {
           : searching
           ? searchDock
           : ReadingDock(
+              dockKey: dockKey,
               document: document,
               onGoToPage: onGoToPage,
               onShowContents: onShowContents,

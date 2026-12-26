@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/joined_buttons.dart';
+import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/parts/tool_tiles.dart';
 import '../../app/theme/tokens.dart';
@@ -326,7 +327,10 @@ class _LargeHeader extends ConsumerWidget {
                 const SizedBox(width: Tokens.space2),
                 if (row != null) ...[
                   IconButton(
-                    icon: Icon(favourite ? Icons.star : Icons.star_border),
+                    icon: Pop(
+                      on: favourite,
+                      child: Icon(favourite ? Icons.star : Icons.star_border),
+                    ),
                     tooltip: favourite
                         ? l10n.favouriteRemove
                         : l10n.favouriteAdd,

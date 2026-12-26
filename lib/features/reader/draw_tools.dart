@@ -6,6 +6,7 @@ import '../../app/parts/floating_panel.dart';
 import '../../app/parts/large_app_bar.dart' show isShortScreen;
 import '../../app/parts/pressed_shape.dart';
 import '../../app/parts/shape_badge.dart';
+import '../../app/parts/turning_dock.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
@@ -22,6 +23,7 @@ import '../annotations/text_marks.dart';
 class DrawTools extends ConsumerWidget {
   const DrawTools({
     super.key,
+    this.dockKey,
     required this.history,
     required this.optionsOpen,
     required this.onUndo,
@@ -29,6 +31,8 @@ class DrawTools extends ConsumerWidget {
     required this.onDone,
   });
 
+  /// Shared by the reader's docks ([TurningDock]).
+  final GlobalKey? dockKey;
   final AnnotationHistory history;
 
   /// Whether the colours and widths stand over the dock.
@@ -58,7 +62,8 @@ class DrawTools extends ConsumerWidget {
         ),
         ListenableBuilder(
           listenable: history,
-          builder: (context, _) => FloatingDock(
+          builder: (context, _) => TurningDock(
+            key: dockKey,
             label: l10n.drawToolsLabel,
             tools: [
               DockTool(
@@ -274,6 +279,7 @@ class _ChosenDot extends StatelessWidget {
 class SelectionTools extends ConsumerWidget {
   const SelectionTools({
     super.key,
+    this.dockKey,
     required this.documentHash,
     required this.id,
     required this.onColour,
@@ -282,6 +288,8 @@ class SelectionTools extends ConsumerWidget {
     required this.onDone,
   });
 
+  /// Shared by the reader's docks ([TurningDock]).
+  final GlobalKey? dockKey;
   final String documentHash;
   final int id;
   final void Function(Annotation row, Color colour) onColour;
@@ -311,7 +319,8 @@ class SelectionTools extends ConsumerWidget {
     ];
     final hasComment = row.note?.trim().isNotEmpty ?? false;
 
-    return FloatingDock(
+    return TurningDock(
+      key: dockKey,
       label: annotationKindName(l10n, row.kind),
       tools: [
         if (colours.length > 1)

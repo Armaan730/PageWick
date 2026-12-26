@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
 import '../../app/error_view.dart';
+import '../../app/parts/pop.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
@@ -459,8 +460,13 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
           ),
           trailing: IconButton(
             isSelected: document.isFavorite,
-            icon: const Icon(Icons.star_border),
-            selectedIcon: Icon(Icons.star, color: decor.progressFill),
+            icon: Pop(
+              key: ValueKey(document.hash),
+              on: document.isFavorite,
+              child: document.isFavorite
+                  ? Icon(Icons.star, color: decor.progressFill)
+                  : const Icon(Icons.star_border),
+            ),
             tooltip: document.isFavorite
                 ? l10n.favouriteRemove
                 : l10n.favouriteAdd,

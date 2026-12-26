@@ -246,6 +246,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Whether the pen's colours and widths are open.
   final _penOptions = ValueNotifier<bool>(false);
 
+  /// The dock that reading, drawing, a tapped mark and a search share.
+  final _dock = GlobalKey();
+
   /// Read once, in initState: a change can finish after the reader has
   /// closed, when `ref` can no longer be used.
   late final AnnotationsRepository _annotations;
@@ -700,6 +703,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onPanelSize: _onFormPanelSize,
                 ),
                 child: ReaderBottomBar(
+                  dockKey: _dock,
                   document: widget.document,
                   onGoToPage: _goToPage,
                   onShowContents: _showContents,
@@ -710,6 +714,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onUndo: _undo,
                   onRedo: _redo,
                   selectionTools: (id) => SelectionTools(
+                    dockKey: _dock,
                     documentHash: widget.document.hash,
                     id: id,
                     onColour: _recolour,
@@ -719,6 +724,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   ),
                   penOptions: _penOptions,
                   searchDock: SearchDock(
+                    dockKey: _dock,
                     searcher: _searcher,
                     onPrevious: () => _stepMatch(forward: false),
                     onNext: () => _stepMatch(forward: true),

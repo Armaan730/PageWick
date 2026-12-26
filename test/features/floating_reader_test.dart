@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/parts/floating_dock.dart';
+import 'package:pagewick/app/parts/turning_dock.dart';
 import 'package:pagewick/app/theme/page_colour.dart';
 import 'package:pagewick/features/settings/reading_defaults_provider.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
@@ -84,7 +88,7 @@ Future<_Reader> _open(
   Size screen = _phone,
   double textScale = 1,
   String theme = 'light',
-  Widget? searchDock,
+  Widget Function(GlobalKey dock)? searchDock,
   List<Document> recent = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
@@ -118,6 +122,7 @@ Future<_Reader> _open(
       recognisedTextCountProvider.overrideWith((ref, hash) => Stream.value(0)),
     ],
   );
+  final dock = GlobalKey();
   final tapped = <String>[];
   VoidCallback log(String name) =>
       () => tapped.add(name);
@@ -163,6 +168,7 @@ Future<_Reader> _open(
               left: 0,
               right: 0,
               child: ReaderBottomBar(
+                dockKey: dock,
                 document: _document,
                 onGoToPage: log('go to page'),
                 onShowContents: log('contents'),
@@ -173,6 +179,7 @@ Future<_Reader> _open(
                 onUndo: log('undo'),
                 onRedo: log('redo'),
                 selectionTools: (id) => SelectionTools(
+                  dockKey: dock,
                   documentHash: _document.hash,
                   id: id,
                   onColour: (_, colour) =>
@@ -182,7 +189,7 @@ Future<_Reader> _open(
                   onDone: log('done'),
                 ),
                 penOptions: penOptions,
-                searchDock: searchDock ?? const Text('the matches'),
+                searchDock: searchDock?.call(dock) ?? const Text('the matches'),
               ),
             ),
           ],
@@ -204,9 +211,11 @@ Future<_Reader> _open(
 
 MatchesDock _matches(
   SearchStatus status, {
+  GlobalKey? dock,
   int? page,
   void Function(String)? onTap,
 }) => MatchesDock(
+  dockKey: dock,
   status: status,
   page: page,
   onPrevious: () => onTap?.call('previous'),
@@ -429,7 +438,8 @@ void main() {
       final tapped = <String>[];
       final reader = await _open(
         tester,
-        searchDock: _matches(status, page: page, onTap: tapped.add),
+        searchDock: (dock) =>
+            _matches(status, dock: dock, page: page, onTap: tapped.add),
       );
       reader.controller.setSearchOpen(true);
       await tester.pumpAndSettle();
@@ -458,6 +468,175 @@ void main() {
       await tester.tap(find.text('Next'), warnIfMissed: false);
       expect(none, isEmpty);
     });
+  });
+
+  group('from one dock to another', () {
+    double pill(WidgetTester tester) => tester
+        .getSize(
+          find.descendant(
+            of: find.byType(TurningDock),
+            matching: find.byWidgetPredicate(
+              (w) => w is Material && w.shape is StadiumBorder,
+            ),
+          ),
+        )
+        .width;
+    OutlinedBorder button(WidgetTester tester) =>
+        tester
+                .widget<Material>(
+                  find.descendant(
+                    of: find.byType(MainButton),
+                    matching: find.byType(Material),
+                  ),
+                )
+                .shape!
+            as OutlinedBorder;
+
+    testWidgets('it stays one dock, which grows or shrinks to its tools', (
+      tester,
+    ) async {
+      final reader = await _open(tester);
+      final dock = tester.state(find.byType(TurningDock));
+      final reading = pill(tester);
+      final square = button(tester);
+      reader.controller.setDrawing(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      final between = pill(tester);
+      expect(tester.state(find.byType(TurningDock)), same(dock));
+      expect(find.text('Note'), findsOneWidget, reason: 'on its way out');
+      expect(find.text('Eraser'), findsOneWidget);
+      final clip = find.ancestor(
+        of: find.text('Note'),
+        matching: find.byType(ClipRect),
+      );
+      expect(tester.getSize(clip).width, lessThan(between));
+      await tester.pumpAndSettle();
+      final drawing = pill(tester);
+      expect(drawing, isNot(closeTo(reading, 1)));
+      expect(
+        between,
+        inExclusiveRange(
+          math.min(reading, drawing),
+          math.max(reading, drawing),
+        ),
+      );
+      expect(find.text('Note'), findsNothing);
+      expect(button(tester), isNot(square), reason: 'Done is round');
+
+      reader.controller.setDrawing(false);
+      await tester.pumpAndSettle();
+      expect(pill(tester), reading);
+      expect(tester.state(find.byType(TurningDock)), same(dock));
+    });
+
+    testWidgets("tools on their way out can't be tapped or read out", (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final reader = await _open(tester);
+      reader.controller.setDrawing(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('Note'), warnIfMissed: false);
+      expect(reader.tapped, isEmpty);
+      expect(find.semantics.byLabel('Note'), findsNothing);
+      expect(find.semantics.byLabel('Eraser'), findsOne);
+      await tester.pumpAndSettle();
+      semantics.dispose();
+    });
+
+    testWidgets('back and forth quickly ends with the right tools', (
+      tester,
+    ) async {
+      final reader = await _open(tester);
+      for (final drawing in [true, false, true, false]) {
+        reader.controller.setDrawing(drawing);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Note'), findsOneWidget);
+      expect(find.text('Eraser'), findsNothing);
+      await tester.tap(find.text('Note'));
+      expect(reader.tapped, ['note']);
+    });
+
+    testWidgets('opening a search slides the dock away', (tester) async {
+      final reader = await _open(
+        tester,
+        searchDock: (dock) => _matches(const SearchIdle(), dock: dock),
+      );
+      double top() => tester.getTopLeft(find.text('Note')).dy;
+      final before = top();
+      reader.controller.setSearchOpen(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(top(), greaterThan(before));
+      await tester.tap(find.text('Note'), warnIfMissed: false);
+      expect(reader.tapped, isEmpty);
+      await tester.pumpAndSettle();
+      expect(find.text('Note'), findsNothing);
+
+      reader.controller.setSearchOpen(false);
+      await tester.pumpAndSettle();
+      expect(top(), before);
+    });
+
+    testWidgets('at once when the phone asks for less motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final reader = await _open(
+        tester,
+        searchDock: (dock) => _matches(const SearchIdle(), dock: dock),
+      );
+      reader.controller.setDrawing(true);
+      await tester.pump();
+      final width = pill(tester);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text('Note'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(pill(tester), width);
+
+      reader.controller.setDrawing(false);
+      reader.controller.setSearchOpen(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byType(DockTool), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    for (final (width, scale) in [(320.0, 2.0), (411.0, 1.0), (914.0, 1.0)]) {
+      testWidgets('fits all the way on $width dp at ${scale}x text', (
+        tester,
+      ) async {
+        final reader = await _open(
+          tester,
+          screen: Size(width, 700),
+          textScale: scale,
+          searchDock: (dock) =>
+              _matches(const SearchMatches(3, 12), dock: dock, page: 9),
+        );
+        for (final change in [
+          () => reader.controller.setDrawing(true),
+          () => reader.controller.setDrawing(false),
+          () => reader.controller.select(7),
+          () => reader.controller.select(null),
+          () => reader.controller.setSearchOpen(true),
+          () => reader.controller.setSearchOpen(false),
+        ]) {
+          change();
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 20));
+            expect(tester.takeException(), isNull);
+          }
+          await tester.pumpAndSettle();
+        }
+      });
+    }
   });
 
   group('selected text', () {
@@ -680,7 +859,8 @@ void main() {
           final reader = await _open(
             tester,
             theme: theme,
-            searchDock: _matches(const SearchMatches(3, 12), page: 9),
+            searchDock: (dock) =>
+                _matches(dock: dock, const SearchMatches(3, 12), page: 9),
           );
           await show(tester, reader);
           await tester.pumpAndSettle();
@@ -698,7 +878,8 @@ void main() {
             tester,
             screen: screen,
             textScale: 2,
-            searchDock: _matches(
+            searchDock: (dock) => _matches(
+              dock: dock,
               const SearchMatches(987, 1000, more: true),
               page: 120,
             ),
