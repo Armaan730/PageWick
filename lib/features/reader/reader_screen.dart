@@ -191,6 +191,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Loaded the first time the contents are opened.
   Future<List<PdfOutlineNode>>? _outline;
 
+  /// The entries opened in Contents, open again the next time.
+  final _openedSections = Set<PdfOutlineNode>.identity();
+
   ReaderController get _reader =>
       ref.read(readerProvider(widget.document).notifier);
 

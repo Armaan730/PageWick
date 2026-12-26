@@ -194,8 +194,9 @@ extension _Navigation on _ReaderScreenState {
     if (!mounted) return;
     final choice = await showContentsSheet(
       context,
+      document: widget.document,
       outline: outline,
-      documentHash: hash,
+      opened: _openedSections,
       currentPage: ref.read(readerProvider(widget.document)).pageNumber,
       initialTab: hasOutline
           ? ContentsTab.contents
@@ -211,6 +212,8 @@ extension _Navigation on _ReaderScreenState {
         await _jump((c) => c.goToDest(dest));
       case GoToBookmark(:final page):
         await _jump((c) => c.goToPage(pageNumber: page));
+      case ShowPages():
+        await _showThumbnails();
       case GoToAnnotation(:final entry):
         await _jump((c) => _showArea(c, entry.page, entry.area));
         // Marked text is selected too, so it stands out and its tools are

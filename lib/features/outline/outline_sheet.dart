@@ -4,13 +4,16 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/joined_buttons.dart';
 import '../../app/parts/large_app_bar.dart' show isShortScreen;
-import '../../app/parts/shape_badge.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_list.dart';
 import '../annotations/annotations_panel.dart';
 import '../bookmarks/bookmarks_list.dart';
+import '../library/all_pdfs.dart' show PdfSearchField;
+import '../opening/open_document.dart';
+import 'outline_list.dart';
+import 'page_picture.dart';
 
 /// What the reader should go to, chosen in the contents sheet.
 sealed class ContentsChoice {
@@ -35,6 +38,11 @@ class GoToAnnotation extends ContentsChoice {
   final AnnotationEntry entry;
 }
 
+/// The page grid, from a PDF without a table of contents.
+class ShowPages extends ContentsChoice {
+  const ShowPages();
+}
+
 /// Hand out [entries] (the annotations shown in the list) as [format].
 class ExportAnnotations extends ContentsChoice {
   const ExportAnnotations(this.format, this.entries);
@@ -47,10 +55,12 @@ enum ContentsTab { contents, bookmarks, annotations }
 
 /// The table of contents, the bookmarks and the annotations, as tabs in a
 /// bottom sheet. Returns what was chosen, or null when the sheet is closed.
+/// [opened] is where the entries opened in the table of contents are kept.
 Future<ContentsChoice?> showContentsSheet(
   BuildContext context, {
+  required OpenedDocument document,
   required Future<List<PdfOutlineNode>> outline,
-  required String documentHash,
+  required Set<PdfOutlineNode> opened,
   required int currentPage,
   ContentsTab initialTab = ContentsTab.contents,
 }) {
@@ -59,8 +69,9 @@ Future<ContentsChoice?> showContentsSheet(
     height:
         MediaQuery.sizeOf(context).height * (isShortScreen(context) ? 1 : 0.8),
     child: ContentsTabs(
+      document: document,
       outline: outline,
-      documentHash: documentHash,
+      opened: opened,
       currentPage: currentPage,
       initialTab: initialTab,
       onChoose: (choice) => Navigator.of(context).pop(choice),
@@ -70,27 +81,60 @@ Future<ContentsChoice?> showContentsSheet(
   return showFloatingSheet<ContentsChoice>(context, builder: sheet);
 }
 
-class ContentsTabs extends StatelessWidget {
+class ContentsTabs extends StatefulWidget {
   const ContentsTabs({
     super.key,
+    required this.document,
     required this.outline,
-    required this.documentHash,
+    required this.opened,
     required this.currentPage,
     required this.onChoose,
     this.initialTab = ContentsTab.contents,
   });
 
+  final OpenedDocument document;
   final Future<List<PdfOutlineNode>> outline;
-  final String documentHash;
+
+  /// See [OutlineList.opened].
+  final Set<PdfOutlineNode> opened;
 
   /// The page being read, whose section stands out.
   final int currentPage;
   final ValueChanged<ContentsChoice> onChoose;
   final ContentsTab initialTab;
 
+  /// A table of contents with more entries than this can be searched.
+  static const findAbove = 20;
+
+  @override
+  State<ContentsTabs> createState() => _ContentsTabsState();
+}
+
+class _ContentsTabsState extends State<ContentsTabs> {
+  /// What's typed to find a section; null while not finding.
+  TextEditingController? _find;
+
+  @override
+  void dispose() {
+    _find?.dispose();
+    super.dispose();
+  }
+
+  void _startFinding() => setState(() => _find = TextEditingController());
+
+  void _stopFinding() {
+    final find = _find;
+    setState(() => _find = null);
+    // Its field is still there until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => find?.dispose());
+  }
+
+  void _goTo(PdfOutlineNode node) => widget.onChoose(GoToDest(node.dest!));
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final ContentsTabs(:document, :currentPage, :onChoose) = widget;
     final labels = [
       l10n.contentsTitle,
       l10n.bookmarksTitle,
@@ -98,103 +142,217 @@ class ContentsTabs extends StatelessWidget {
     ];
     return DefaultTabController(
       length: labels.length,
-      initialIndex: initialTab.index,
-      child: Column(
-        children: [
-          _SheetTop(labels: labels),
-          Expanded(
-            child: TabBarView(
+      initialIndex: widget.initialTab.index,
+      child: FutureBuilder(
+        future: widget.outline,
+        builder: (context, snapshot) {
+          // A broken outline is treated like a missing one.
+          final nodes = snapshot.hasError
+              ? const <PdfOutlineNode>[]
+              : snapshot.data;
+          if (nodes == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final find = _find;
+          final query = find?.text.trim() ?? '';
+          final contents = nodes.isEmpty
+              ? _NoContents(
+                  document: document,
+                  onShowPages: () => onChoose(const ShowPages()),
+                )
+              : OutlineList(
+                  nodes: nodes,
+                  currentPage: currentPage,
+                  pageCount: document.pdf.pageCount,
+                  opened: widget.opened,
+                  onSelect: _goTo,
+                );
+          // Back leaves finding first.
+          return PopScope(
+            canPop: find == null,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _stopFinding();
+            },
+            child: Column(
               children: [
-                FutureBuilder(
-                  future: outline,
-                  builder: (context, snapshot) => switch (snapshot) {
-                    AsyncSnapshot(:final data?) => OutlineList(
-                      nodes: data,
-                      currentPage: currentPage,
-                      onSelect: (node) => onChoose(GoToDest(node.dest!)),
-                    ),
-                    // A broken outline is treated like a missing one.
-                    AsyncSnapshot(hasError: true) => OutlineList(
-                      nodes: const [],
-                      onSelect: (_) {},
-                    ),
-                    _ => const Center(child: CircularProgressIndicator()),
-                  },
-                ),
-                BookmarksList(
-                  documentHash: documentHash,
-                  onSelect: (page) => onChoose(GoToBookmark(page)),
-                ),
-                AnnotationsList(
-                  documentHash: documentHash,
-                  onSelect: (entry) => onChoose(GoToAnnotation(entry)),
-                  onExport: (format, entries) =>
-                      onChoose(ExportAnnotations(format, entries)),
+                if (find == null)
+                  _SheetTop(
+                    title: _withoutPdf(document.displayName),
+                    labels: labels,
+                    onFind: outlineLength(nodes) > ContentsTabs.findAbove
+                        ? _startFinding
+                        : null,
+                  )
+                else
+                  _FindTop(
+                    controller: find,
+                    onChanged: () => setState(() {}),
+                    onStop: _stopFinding,
+                  ),
+                Expanded(
+                  child: find != null
+                      // Until something is typed, the contents stay.
+                      ? query.isEmpty
+                            ? contents
+                            : FoundSections(
+                                nodes: nodes,
+                                query: query,
+                                onSelect: _goTo,
+                              )
+                      : TabBarView(
+                          children: [
+                            contents,
+                            BookmarksList(
+                              document: document,
+                              outline: nodes,
+                              currentPage: currentPage,
+                              onSelect: (page) => onChoose(GoToBookmark(page)),
+                            ),
+                            AnnotationsList(
+                              documentHash: document.hash,
+                              onSelect: (entry) =>
+                                  onChoose(GoToAnnotation(entry)),
+                              onExport: (format, entries) =>
+                                  onChoose(ExportAnnotations(format, entries)),
+                            ),
+                          ],
+                        ),
                 ),
               ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
+
+  static String _withoutPdf(String name) => name.toLowerCase().endsWith('.pdf')
+      ? name.substring(0, name.length - 4)
+      : name;
 }
 
-/// The top of the sheet: a large heading with Close, and the tabs as joined
-/// buttons.
-class _SheetTop extends StatelessWidget {
-  const _SheetTop({required this.labels});
+const _topPadding = EdgeInsets.fromLTRB(
+  Tokens.space4,
+  Tokens.space4,
+  Tokens.space4,
+  Tokens.space2,
+);
 
+/// The top of the sheet: the PDF's name with Find and Close, and the tabs as
+/// joined buttons.
+class _SheetTop extends StatelessWidget {
+  const _SheetTop({
+    required this.title,
+    required this.labels,
+    required this.onFind,
+  });
+
+  final String title;
   final List<String> labels;
+
+  /// Null when the table of contents is short enough to look through.
+  final VoidCallback? onFind;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tabs = DefaultTabController.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Tokens.space4,
-        Tokens.space4,
-        Tokens.space4,
-        Tokens.space2,
-      ),
-      child: Column(
-        spacing: Tokens.space3,
-        children: [
-          Row(
-            children: [
-              const SizedBox(width: 6),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  namesRoute: true,
-                  child: Text(
-                    l10n.contentsTitle,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontSize: 26,
-                      height: 30 / 26,
-                      letterSpacing: -0.5,
+      padding: _topPadding,
+      child: ListenableBuilder(
+        listenable: tabs,
+        builder: (context, _) => Column(
+          spacing: Tokens.space3,
+          children: [
+            IconButtonTheme(
+              data: roundButtons(context),
+              child: Row(
+                children: [
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      namesRoute: true,
+                      child: Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontSize: 22,
+                              height: 26 / 22,
+                              letterSpacing: -0.4,
+                            ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: Tokens.space2),
+                  if (onFind != null &&
+                      tabs.index == ContentsTab.contents.index) ...[
+                    IconButton(
+                      icon: const Icon(Icons.search),
+                      tooltip: l10n.contentsFind,
+                      onPressed: onFind,
+                    ),
+                    const SizedBox(width: Tokens.space2),
+                  ],
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-              IconButtonTheme(
-                data: roundButtons(context),
-                child: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ],
-          ),
-          ListenableBuilder(
-            listenable: tabs,
-            builder: (context, _) => JoinedButtons(
+            ),
+            JoinedButtons(
               fill: true,
               choices: [for (final (i, label) in labels.indexed) (i, label)],
               chosen: tabs.index,
               onChosen: tabs.animateTo,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of the sheet while finding a section.
+class _FindTop extends StatelessWidget {
+  const _FindTop({
+    required this.controller,
+    required this.onChanged,
+    required this.onStop,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: _topPadding,
+      child: Row(
+        spacing: Tokens.space2,
+        children: [
+          IconButtonTheme(
+            data: roundButtons(context),
+            child: IconButton(
+              // Not a ✕: the field has one, to clear it.
+              icon: const Icon(Icons.arrow_back),
+              tooltip: l10n.contentsFindStop,
+              onPressed: onStop,
+            ),
+          ),
+          Expanded(
+            child: PdfSearchField(
+              controller: controller,
+              onChanged: onChanged,
+              hint: l10n.contentsFind,
+              autofocus: true,
             ),
           ),
         ],
@@ -203,287 +361,80 @@ class _SheetTop extends StatelessWidget {
   }
 }
 
-/// The outline as an expandable tree. Tapping an entry selects it; the arrow
-/// beside an entry with sub-entries shows or hides them.
-///
-/// It opens with the section being read in sight.
-class OutlineList extends StatefulWidget {
-  const OutlineList({
-    super.key,
-    required this.nodes,
-    this.currentPage,
-    required this.onSelect,
-  });
+/// Instead of a table of contents: the first pages, and a way to all of them.
+class _NoContents extends StatelessWidget {
+  const _NoContents({required this.document, required this.onShowPages});
 
-  final List<PdfOutlineNode> nodes;
-
-  /// The section holding this page stands out; none does when null.
-  final int? currentPage;
-  final ValueChanged<PdfOutlineNode> onSelect;
-
-  @override
-  State<OutlineList> createState() => _OutlineListState();
-}
-
-class _OutlineListState extends State<OutlineList> {
-  final _scroll = ScrollController();
-
-  /// On the entry holding the section being read, once it's built.
-  final _here = GlobalKey();
-
-  late final List<PdfOutlineNode> _path = switch (widget.currentPage) {
-    final page? => outlinePathTo(widget.nodes, page),
-    null => const [],
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    if (_path.isNotEmpty) _showHere(widget.nodes.indexWhere(_isHere));
-  }
-
-  /// By identity: two entries may say the same.
-  bool _isHere(PdfOutlineNode node) =>
-      _path.isNotEmpty && identical(node, _path.first);
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// Scrolls to entry [index]. Entries differ in height and are built only
-  /// near the screen, so far down a long list it's found in a few guesses,
-  /// each from what the last one built.
-  void _showHere(int index, {int guesses = 5}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      if (_here.currentContext case final here?) {
-        Scrollable.ensureVisible(here, alignment: 0.3);
-        return;
-      }
-      if (guesses == 0) return;
-      final position = _scroll.position;
-      final whole = position.maxScrollExtent + position.viewportDimension;
-      final guess =
-          whole * index / widget.nodes.length -
-          position.viewportDimension * 0.3;
-      _scroll.jumpTo(guess.clamp(0, position.maxScrollExtent));
-      _showHere(index, guesses: guesses - 1);
-      WidgetsBinding.instance.scheduleFrame();
-    });
-  }
+  final OpenedDocument document;
+  final VoidCallback onShowPages;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final OutlineList(:nodes, :currentPage, :onSelect) = widget;
-    if (nodes.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(Tokens.space4),
-        child: Text(l10n.contentsEmpty),
-      );
-    }
-    final page = currentPage;
-    final reading = page == null
-        ? null
-        : _Reading(page, _path, flat: nodes.every((n) => n.children.isEmpty));
-    return ListView(
-      controller: _scroll,
-      padding: reading == null
-          ? const EdgeInsets.only(top: Tokens.space2)
-          : const EdgeInsets.fromLTRB(
-              Tokens.space3,
-              0,
-              Tokens.space3,
-              Tokens.space4,
-            ),
-      children: [
-        for (final node in nodes)
-          _OutlineTile(
-            key: _isHere(node) ? _here : null,
-            node: node,
-            depth: 0,
-            reading: reading,
-            onSelect: onSelect,
-          ),
-      ],
-    );
-  }
-}
-
-/// The section [page] is in: the last one to start at or before it, after
-/// the sections it's part of. Empty before the first.
-@visibleForTesting
-List<PdfOutlineNode> outlinePathTo(List<PdfOutlineNode> nodes, int page) {
-  var best = const <PdfOutlineNode>[];
-  var bestPage = 0;
-  void look(List<PdfOutlineNode> nodes, List<PdfOutlineNode> parents) {
-    for (final node in nodes) {
-      final path = [...parents, node];
-      final start = node.dest?.pageNumber;
-      if (start != null && start <= page && start >= bestPage) {
-        best = path;
-        bestPage = start;
-      }
-      look(node.children, path);
-    }
-  }
-
-  look(nodes, const []);
-  return best;
-}
-
-/// The page being read, and the section it's in.
-class _Reading {
-  const _Reading(this.page, this.path, {required this.flat});
-
-  final int page;
-  final List<PdfOutlineNode> path;
-
-  /// No section has sections of its own, so none needs room for an arrow.
-  final bool flat;
-}
-
-class _OutlineTile extends StatefulWidget {
-  const _OutlineTile({
-    super.key,
-    required this.node,
-    required this.depth,
-    required this.reading,
-    required this.onSelect,
-  });
-
-  final PdfOutlineNode node;
-  final int depth;
-
-  /// Null where nothing stands out.
-  final _Reading? reading;
-  final ValueChanged<PdfOutlineNode> onSelect;
-
-  @override
-  State<_OutlineTile> createState() => _OutlineTileState();
-}
-
-class _OutlineTileState extends State<_OutlineTile> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final node = widget.node;
-    final hasChildren = node.children.isNotEmpty;
-    final page = node.dest?.pageNumber;
-    final reading = widget.reading;
-    // The section being read, or the one it's folded away in.
-    final here =
-        reading != null &&
-        reading.path.any((n) => identical(n, node)) &&
-        (identical(reading.path.last, node) || !_expanded);
     final theme = Theme.of(context);
-    final onCard = theme.colorScheme.onPrimaryContainer;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListTile(
-          shape: reading == null
-              ? null
-              : RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(here ? 32 : 24),
-                ),
-          selected: here,
-          selectedColor: onCard,
-          selectedTileColor: theme.colorScheme.primaryContainer,
-          minTileHeight: here ? 84 : null,
-          titleAlignment: here ? ListTileTitleAlignment.center : null,
-          contentPadding: EdgeInsetsDirectional.only(
-            start:
-                (reading?.flat ?? false ? 20 : Tokens.space2) +
-                widget.depth * Tokens.space6,
-            end: Tokens.space4,
-          ),
-          leading: hasChildren
-              ? IconButton(
-                  icon: Icon(
-                    _expanded ? Icons.expand_more : Icons.chevron_right,
-                  ),
-                  tooltip: _expanded
-                      ? l10n.contentsCollapse
-                      : l10n.contentsExpand,
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                )
-              : reading?.flat ?? false
-              ? null
-              : const SizedBox(width: 48),
-          title: Text(
-            node.title,
-            style: here
-                ? theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 19,
-                    height: 23 / 19,
-                    color: onCard,
-                  )
-                : null,
-          ),
-          subtitle: here
-              ? Text(
-                  page == reading.page
-                      ? l10n.contentsHere
-                      : l10n.contentsHereLater(reading.page),
-                )
-              : null,
-          trailing: page == null
-              ? null
-              : here
-              ? _PageBadge(page)
-              : Text(
-                  '$page',
-                  style: reading == null ? null : const TextStyle(fontSize: 16),
-                ),
-          // Entries without a destination only group their sub-entries.
-          onTap: node.dest == null
-              ? (hasChildren
-                    ? () => setState(() => _expanded = !_expanded)
-                    : null)
-              : () => widget.onSelect(node),
-        ),
-        if (_expanded)
-          for (final child in node.children)
-            _OutlineTile(
-              node: child,
-              depth: widget.depth + 1,
-              reading: reading,
-              onSelect: widget.onSelect,
-            ),
-      ],
-    );
-  }
-}
-
-/// The page number of the section being read, on honey.
-class _PageBadge extends StatelessWidget {
-  const _PageBadge(this.page);
-
-  final int page;
-
-  @override
-  Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
-    return Container(
-      width: 56,
-      height: 56,
-      padding: const EdgeInsets.all(10),
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(color: decor.barMark, shape: cookieShape()),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          '$page',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: decor.onBarMark,
-          ),
+    final count = document.pdf.pageCount;
+    const picture = Size(78, 108);
+    // The first page in the middle, on top; the next ones fanned out behind.
+    Widget page(int number, double left, double top, double turn) => Positioned(
+      left: left,
+      top: top,
+      child: Transform.rotate(
+        angle: turn,
+        child: PagePicture(
+          document: document.pdf.document,
+          pageNumber: number,
+          size: picture,
+        ),
+      ),
+    );
+    return Center(
+      // On a phone on its side it's taller than the sheet.
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Tokens.space6),
+        child: Column(
+          children: [
+            SizedBox(
+              width: 196,
+              height: 136,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (count > 1) page(2, 0, 16, -0.16),
+                  if (count > 2) page(3, 118, 16, 0.16),
+                  page(1, 59, 0, 0),
+                ],
+              ),
+            ),
+            const SizedBox(height: Tokens.space4),
+            Text(
+              l10n.contentsEmpty,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge,
+            ),
+            if (count > 1) ...[
+              const SizedBox(height: Tokens.space2),
+              Text(
+                l10n.contentsEmptyPages(count),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: Tokens.space6),
+              FilledButton.icon(
+                icon: const Icon(Icons.grid_view),
+                label: Text(l10n.contentsShowPages),
+                style: FilledButton.styleFrom(
+                  backgroundColor: decor.barMark,
+                  foregroundColor: decor.onBarMark,
+                  minimumSize: const Size(0, 56),
+                ),
+                onPressed: onShowPages,
+              ),
+            ],
+          ],
         ),
       ),
     );

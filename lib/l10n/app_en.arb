@@ -103,13 +103,50 @@
   "menuShareAndSave": "Share and save",
   "keepScreenOnLabel": "Keep the screen on",
   "contentsTitle": "Contents",
-  "contentsEmpty": "This document has no table of contents.",
+  "contentsEmpty": "This PDF has no table of contents",
+  "contentsEmptyPages": "Look through its {count} pages instead.",
+  "@contentsEmptyPages": {
+    "description": "Under contentsEmpty, above the button that shows the pages. Only for a PDF with more than one page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentsShowPages": "Show pages",
+  "contentsFind": "Find a section",
+  "@contentsFind": {
+    "description": "The search button in a long table of contents, and the hint in its field."
+  },
+  "contentsFindStop": "Stop finding",
+  "contentsFound": "{count, plural, =0{No sections found} =1{1 section} other{{count} sections}}",
+  "@contentsFound": {
+    "description": "Above the sections whose name has the typed words.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contentsFoundIn": "In {section}",
+  "@contentsFoundIn": {
+    "description": "Under a section that was found: the one it's part of.",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
   "contentsExpand": "Show sections",
   "contentsCollapse": "Hide sections",
   "bookmarksTitle": "Bookmarks",
   "bookmarksEmpty": "No bookmarks yet. To bookmark a page, tap the bookmark button at the top while you read it.",
   "bookmarkAdd": "Bookmark this page",
   "bookmarkRemove": "Remove bookmark",
+  "bookmarkRemoved": "Removed. Tap the bookmark to keep it.",
+  "@bookmarkRemoved": {
+    "description": "Under a bookmark just removed, which stays listed until the sheet closes."
+  },
   "bookmarkPage": "Page {page}",
   "@bookmarkPage": {
     "placeholders": {
@@ -1802,14 +1839,22 @@
       }
     }
   },
-  "contentsHere": "You're on this page",
+  "contentsHere": "{left, plural, =0{You're on this page} =1{You're on this page, 1 page left} other{You're on this page, {left} pages left}}",
   "@contentsHere": {
-    "description": "Under the section being read, in Contents, when its first page is on screen."
-  },
-  "contentsHereLater": "You're on page {page}",
-  "@contentsHereLater": {
-    "description": "Under the section being read, in Contents, when the page on screen is further into it.",
+    "description": "Under the section being read, in Contents, when its first page is on screen. How many more pages the section has.",
     "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "contentsHereLater": "{left, plural, =0{You're on page {page}, the last one} =1{You're on page {page}, 1 page left} other{You're on page {page}, {left} pages left}}",
+  "@contentsHereLater": {
+    "description": "Under the section being read, in Contents, when the page on screen is further into it. How many more pages the section has.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
       "page": {
         "type": "int"
       }

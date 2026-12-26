@@ -13,6 +13,7 @@ import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/annotations/pen.dart';
 import 'package:pagewick/features/ocr/ocr_repository.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/outline/outline_list.dart';
 import 'package:pagewick/features/outline/outline_sheet.dart';
 import 'package:pagewick/features/reader/draw_tools.dart';
 import 'package:pagewick/features/reader/floating_bars.dart';
@@ -591,8 +592,9 @@ void main() {
       await _open(tester);
       showContentsSheet(
         tester.element(find.byType(ReaderBottomBar)),
+        document: _document,
         outline: Future.value(outline),
-        documentHash: _document.hash,
+        opened: Set.identity(),
         currentPage: 31,
       );
       await tester.pumpAndSettle();
@@ -600,14 +602,16 @@ void main() {
         of: find.text(title),
         matching: find.byWidgetPredicate((w) => w is ListTile && w.selected),
       );
-      expect(marked('Birds'), findsOneWidget);
-      expect(find.text("You're on page 31"), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Show sections'));
-      await tester.pumpAndSettle();
+      const line = "You're on page 31, 68 pages left";
+      expect(find.text('field-guide'), findsWidgets, reason: 'the heading');
       expect(marked('Birds'), findsNothing);
       expect(marked('Owls'), findsOneWidget);
-      expect(find.text("You're on page 31"), findsOneWidget);
+      expect(find.text(line), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Hide sections'));
+      await tester.pumpAndSettle();
+      expect(marked('Birds'), findsOneWidget);
+      expect(find.text(line), findsOneWidget);
 
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();

@@ -5,6 +5,10 @@ What changed in each release of PageWick. Versions follow [semantic versioning](
 ## Not released yet
 
 - Switching between Home, All PDFs and Folders is animated: the new tab slides in, and the highlight moves from one button to the other. The + button turns into the ✕, and the ways to make a PDF rise out of it. Switching is also smoother on slower phones. *Remove animations* in Android's settings turns this off.
+- Contents opens where you are: the chapter you're reading is open, with your section marked and how many pages it has left. Chapters you open stay open while you read the PDF.
+- Bookmarks show a small picture of each page and the section it's in, and the page you're on stands out.
+- A long table of contents has a search button, to find a section by its name.
+- A PDF without a table of contents offers its pages instead, with *Show pages*.
 
 ## 1.8.0 (2026-12-25)
 

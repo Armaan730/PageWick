@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — Contents opens where you are
+
+The table of contents opened with every chapter closed and forgot what had been opened, bookmarks were bare page numbers, and a PDF without contents got one line of text. Drawn first, then built as drawn.
+
+- **The chapter being read is open and its section in sight**, with how many pages the section has left: up to where the next section that isn't part of it starts. An open chapter is a card holding its sections.
+- **Chapters opened by hand stay open until the PDF is closed** (`_openedSections` in the reader's state, `OutlineList.opened`). Not in the database: it's about this sitting. The chapter being read is opened each time but not remembered, or every chapter read would pile up open. Entries are told apart by identity, since two may have the same name and page.
+- **An open chapter is a sliver with a card drawn behind it** (`DecoratedSliver`), not one tall widget, so only what's near the screen is built even when one entry holds the whole book. The section is found by guessing how far down it is and correcting from what that built.
+- **The sheet's heading is the PDF's name**, not "Contents" over a tab that says Contents.
+- **Bookmarks show a picture of the page and its section's name** (`PagePicture`, in the reader's page colour). A removed one still stays listed until the sheet closes, and now says so.
+- **Finding a section is offered only above 20 entries** (`ContentsTabs.findAbove`); fewer are quicker to look through. It looks in closed chapters too. Back leaves finding first, then the sheet.
+- **A PDF without contents offers the page grid** (*Show pages*). A single page has no grid worth offering.
+
 ## 2026-12-25 — Switching tabs in the library is animated
 
 After v1.8.0 switching between Home, All PDFs and Folders looked like a stutter on the user's phone. Timed there in profile mode, drawing only when the app asks to.

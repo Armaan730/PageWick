@@ -213,7 +213,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentsTitle => 'Contents';
 
   @override
-  String get contentsEmpty => 'This document has no table of contents.';
+  String get contentsEmpty => 'This PDF has no table of contents';
+
+  @override
+  String contentsEmptyPages(int count) {
+    return 'Look through its $count pages instead.';
+  }
+
+  @override
+  String get contentsShowPages => 'Show pages';
+
+  @override
+  String get contentsFind => 'Find a section';
+
+  @override
+  String get contentsFindStop => 'Stop finding';
+
+  @override
+  String contentsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sections',
+      one: '1 section',
+      zero: 'No sections found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentsFoundIn(String section) {
+    return 'In $section';
+  }
 
   @override
   String get contentsExpand => 'Show sections';
@@ -233,6 +264,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookmarkRemove => 'Remove bookmark';
+
+  @override
+  String get bookmarkRemoved => 'Removed. Tap the bookmark to keep it.';
 
   @override
   String bookmarkPage(int page) {
@@ -2652,11 +2686,27 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get contentsHere => 'You\'re on this page';
+  String contentsHere(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'You\'re on this page, $left pages left',
+      one: 'You\'re on this page, 1 page left',
+      zero: 'You\'re on this page',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String contentsHereLater(int page) {
-    return 'You\'re on page $page';
+  String contentsHereLater(int left, int page) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'You\'re on page $page, $left pages left',
+      one: 'You\'re on page $page, 1 page left',
+      zero: 'You\'re on page $page, the last one',
+    );
+    return '$_temp0';
   }
 
   @override

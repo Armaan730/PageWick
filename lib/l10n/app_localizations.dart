@@ -469,8 +469,44 @@ abstract class AppLocalizations {
   /// No description provided for @contentsEmpty.
   ///
   /// In en, this message translates to:
-  /// **'This document has no table of contents.'**
+  /// **'This PDF has no table of contents'**
   String get contentsEmpty;
+
+  /// Under contentsEmpty, above the button that shows the pages. Only for a PDF with more than one page.
+  ///
+  /// In en, this message translates to:
+  /// **'Look through its {count} pages instead.'**
+  String contentsEmptyPages(int count);
+
+  /// No description provided for @contentsShowPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Show pages'**
+  String get contentsShowPages;
+
+  /// The search button in a long table of contents, and the hint in its field.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a section'**
+  String get contentsFind;
+
+  /// No description provided for @contentsFindStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop finding'**
+  String get contentsFindStop;
+
+  /// Above the sections whose name has the typed words.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No sections found} =1{1 section} other{{count} sections}}'**
+  String contentsFound(int count);
+
+  /// Under a section that was found: the one it's part of.
+  ///
+  /// In en, this message translates to:
+  /// **'In {section}'**
+  String contentsFoundIn(String section);
 
   /// No description provided for @contentsExpand.
   ///
@@ -507,6 +543,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove bookmark'**
   String get bookmarkRemove;
+
+  /// Under a bookmark just removed, which stays listed until the sheet closes.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. Tap the bookmark to keep it.'**
+  String get bookmarkRemoved;
 
   /// No description provided for @bookmarkPage.
   ///
@@ -4318,17 +4360,17 @@ abstract class AppLocalizations {
   /// **'Draw on page {page}'**
   String drawOnPage(int page);
 
-  /// Under the section being read, in Contents, when its first page is on screen.
+  /// Under the section being read, in Contents, when its first page is on screen. How many more pages the section has.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on this page'**
-  String get contentsHere;
+  /// **'{left, plural, =0{You\'re on this page} =1{You\'re on this page, 1 page left} other{You\'re on this page, {left} pages left}}'**
+  String contentsHere(int left);
 
-  /// Under the section being read, in Contents, when the page on screen is further into it.
+  /// Under the section being read, in Contents, when the page on screen is further into it. How many more pages the section has.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on page {page}'**
-  String contentsHereLater(int page);
+  /// **'{left, plural, =0{You\'re on page {page}, the last one} =1{You\'re on page {page}, 1 page left} other{You\'re on page {page}, {left} pages left}}'**
+  String contentsHereLater(int left, int page);
 
   /// Short name for Save page as image, under its picture.
   ///

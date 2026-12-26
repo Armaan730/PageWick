@@ -664,6 +664,7 @@ class PdfViewSwitch extends ConsumerWidget {
 }
 
 /// Searches PDFs by name: All PDFs' field, and the one in Combine's sheet.
+/// With its own [hint] it finds a section in Contents too.
 class PdfSearchField extends StatelessWidget {
   const PdfSearchField({
     super.key,
@@ -671,6 +672,8 @@ class PdfSearchField extends StatelessWidget {
     required this.onChanged,
     this.focusNode,
     this.count,
+    this.hint,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
@@ -681,6 +684,10 @@ class PdfSearchField extends StatelessWidget {
 
   /// How many PDFs there are to search, to say so; null not to.
   final int? count;
+
+  /// What it searches; PDFs when null.
+  final String? hint;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -694,11 +701,14 @@ class PdfSearchField extends StatelessWidget {
     return TextField(
       controller: controller,
       focusNode: focusNode,
+      autofocus: autofocus,
       decoration: InputDecoration(
-        hintText: switch (count) {
-          final count? when count > 0 => l10n.allPdfsSearchCount(count),
-          _ => l10n.allPdfsSearchHint,
-        },
+        hintText:
+            hint ??
+            switch (count) {
+              final count? when count > 0 => l10n.allPdfsSearchCount(count),
+              _ => l10n.allPdfsSearchHint,
+            },
         hintStyle: TextStyle(color: scheme.onSurfaceVariant),
         prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
         suffixIcon: controller.text.isEmpty
