@@ -128,6 +128,43 @@ void main() {
     expect(tilt(shape), isNot(0));
   });
 
+  // On a phone that draws with OpenGL a gradient can be left out, and what's
+  // drawn after it too: the card lost its page number and arrow.
+  testWidgets('the light and the glow are drawn without a gradient', (
+    tester,
+  ) async {
+    for (final frame in const [
+      WickFrame(from: 0.4, pass: 0.42),
+      WickFrame(from: 0.2, to: 0.6, burnt: 0.5, sweep: 1.5, glow: 1),
+    ]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Wick(
+            value: 0.4,
+            colour: Colors.yellow,
+            track: Colors.grey,
+            motion: ValueNotifier(frame),
+          ),
+        ),
+      );
+      final wick = find.byType(Wick);
+      expect(
+        wick,
+        paints
+          ..something((method, _) => method == #drawVertices)
+          ..something((method, _) => method == #drawVertices),
+      );
+      expect(
+        wick,
+        paints..everything(
+          (_, arguments) =>
+              !arguments.any((a) => a is Paint && a.shader != null),
+        ),
+      );
+    }
+  });
+
   testWidgets('at rest a light runs again and again; pauses draw nothing', (
     tester,
   ) async {

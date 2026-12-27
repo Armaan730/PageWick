@@ -111,25 +111,13 @@ class _WickPainter extends CustomPainter {
     final near = now.pass == null || light == null
         ? 0.0
         : math.exp(-math.pow((light - end) / 15, 2));
-    final shine = light == null
-        ? null
-        : (Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = line.strokeWidth
-            ..strokeCap = StrokeCap.round
-            ..shader = ui.Gradient.linear(
-              Offset(light - 26, 0),
-              Offset(light + 26, 0),
-              const [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-              const [0, 0.5, 1],
-            ));
 
     final rest = end + 16 * flame;
     if (rest < size.width - 2) {
       final from = Offset(rest, y), to = Offset(size.width - 2, y);
       canvas.drawLine(from, to, line..color = track);
-      if (shine != null) {
-        canvas.drawLine(from, to, shine..color = const Color(0x8CFFFFFF));
+      if (light != null) {
+        _drawLight(canvas, light, from.dx, to.dx, line.strokeWidth, 0.55, y);
       }
     }
 
@@ -138,22 +126,34 @@ class _WickPainter extends CustomPainter {
       ..save()
       ..clipRect(Rect.fromLTRB(-4, -20, end + 2, size.height + 4))
       ..drawPath(wave, line..color = colour);
-    if (shine != null) {
-      canvas.drawPath(wave, shine..color = const Color(0xFFFFFFFF));
+    if (light != null) {
+      _drawLight(canvas, light, 2, end, line.strokeWidth, 1, y, (x) {
+        final waves = (x - 2) / halfWave;
+        final along = waves - waves.floor();
+        final bend = 2 * along * (1 - along) * rise;
+        return waves.floor().isEven ? -bend : bend;
+      });
     }
     canvas.restore();
 
     final glow = math.max(now.glow, 0.45 * near);
     if (glow > 0) {
       final centre = Offset(end + 4 * flame, y - 4);
-      canvas.drawCircle(
-        centre,
-        22,
-        Paint()
-          ..shader = ui.Gradient.radial(centre, 22, [
+      canvas.drawVertices(
+        ui.Vertices(
+          VertexMode.triangleFan,
+          [
+            centre,
+            for (var i = 0; i <= 32; i++)
+              centre + Offset.fromDirection(i * math.pi / 16, 22),
+          ],
+          colors: [
             colour.withValues(alpha: glow.clamp(0, 1)),
-            colour.withValues(alpha: 0),
-          ]),
+            for (var i = 0; i <= 32; i++) colour.withValues(alpha: 0),
+          ],
+        ),
+        BlendMode.dst,
+        Paint(),
       );
     }
     final grow = now.grow + 0.16 * near;
@@ -171,6 +171,53 @@ class _WickPainter extends CustomPainter {
           ..close(),
         Paint()..color = Tokens.flame,
       );
+  }
+
+  /// The part of the light at [light] that falls between [from] and [to]:
+  /// white, fading out to both sides, along a line [thick] that is [rise]
+  /// away from [y].
+  ///
+  /// Triangles with a colour at each corner, like the glow, because a phone
+  /// that draws with OpenGL may have no room for a gradient's shader. The
+  /// gradient is then left out, and so is all that's drawn after it
+  /// (docs/gotchas.md).
+  static void _drawLight(
+    Canvas canvas,
+    double light,
+    double from,
+    double to,
+    double thick,
+    double alpha,
+    double y, [
+    double Function(double x)? rise,
+  ]) {
+    const reach = 26.0, step = 2.0;
+    final start = math.max(from, light - reach);
+    final stop = math.min(to, light + reach);
+    if (start >= stop) return;
+    Offset at(double x) => Offset(x, y + (rise?.call(x) ?? 0));
+    final corners = <Offset>[];
+    final colours = <Color>[];
+    final steps = ((stop - start) / step).ceil();
+    for (var i = 0; i <= steps; i++) {
+      final x = ui.lerpDouble(start, stop, i / steps)!;
+      final way = at(x + 0.1) - at(x - 0.1);
+      final side = Offset(-way.dy, way.dx) / way.distance * (thick / 2);
+      final colour = Colors.white.withValues(
+        alpha: alpha * (1 - (x - light).abs() / reach).clamp(0, 1),
+      );
+      corners
+        ..add(at(x) + side)
+        ..add(at(x) - side);
+      colours
+        ..add(colour)
+        ..add(colour);
+    }
+    canvas.drawVertices(
+      ui.Vertices(VertexMode.triangleStrip, corners, colors: colours),
+      BlendMode.dst,
+      Paint(),
+    );
   }
 
   @override
