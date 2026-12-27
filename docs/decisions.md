@@ -2,6 +2,17 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-26 — README pictures on a plain card
+
+The user wanted a simple, plain background that belongs to the page. It replaces the sea teal with the burning wick of the entry below.
+
+- **The card is the grey GitHub uses for code blocks,** and the captions have GitHub's own text colours.
+- **Each picture is made twice,** for GitHub's light theme and its dark one, and the README picks with `<picture>`, as it does for the logo. One picture for both would be a bright box on a dark page, or the other way round.
+
+## 2026-12-26 — The light on the wick is drawn without a gradient
+
+Found while trying v1.9.0 on an Android 11 emulator that draws with OpenGL: the Continue reading card had lost its page number and its arrow, because Flutter can't draw most gradients there and then leaves out what comes after (docs/gotchas.md). The light and the glow are now triangles with a colour at each corner, which look the same except that the light stops 2 pixels before the round ends of the line. A test keeps gradients out of the wick.
+
 ## 2026-12-26 — README: new pictures, background and logo
 
 - **The background is the app's own reading progress.** A wick runs behind the phones and has burnt further in each of the four pictures, with its flame lighting the sea teal of the icon. It replaces the green card with a gold rule, from the style that went in v1.8.0.

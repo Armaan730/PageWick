@@ -48,6 +48,6 @@ The four showcase pictures in `docs/images/` show the real app, drawn on this PC
 
 1. **Sample PDFs.** `python tool/make_readme_books.py assets/fonts <books>` makes seven public-domain books, a part-filled form and some drawn landscapes.
 2. **Screens.** `flutter test tool/readme_screens.dart --dart-define=BOOKS=<books> --dart-define=OUT=<screens>` starts the app with those PDFs as its library and saves each screen, 1080 × 2400. The library and the marks on the page are in that file.
-3. **Compose.** `python tool/make_showcase.py <screens> assets/fonts docs/images` puts them in phones on the background, with a status bar and captions.
+3. **Compose.** `python tool/make_showcase.py <screens> assets/fonts docs/images` puts them in phones on a plain card, with a status bar and captions, once for GitHub's light theme and once for its dark one (`-dark.png`).
 
 The logo comes from the icon's script: `python tool/make_icon.py --logo docs/images`.
