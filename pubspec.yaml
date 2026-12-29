@@ -58,6 +58,10 @@ dependencies:
   pdfrx_engine: 0.10.0
   pdfium_dart: ^0.4.4 # MIT; PDFium's own functions for page tools (already used by pdfrx)
   ffi: ^2.2.0 # BSD-3-Clause; strings and memory for those calls (already used by pdfrx)
+  # Windows only, so nothing native from them is in the APK.
+  file_selector_windows: ^0.9.3+6 # BSD-3-Clause; Windows' own file and folder dialogs
+  file_selector_platform_interface: ^2.7.0 # BSD-3-Clause; the types those dialogs use
+  win32: ^6.4.0 # BSD-3-Clause; Recycle Bin and file attributes (already used by share_plus)
 
 dev_dependencies:
   flutter_test:

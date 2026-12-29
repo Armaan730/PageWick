@@ -59,6 +59,14 @@ String redactPaths(String text) => text
         r"""(?<![\w:])(?:file://)?/(?:storage|sdcard|data|mnt)/[^\n,)\]"']*""",
       ),
       (m) => '…/${m[0]!.split('/').last}',
+    )
+    // Windows' drives and network folders, whose paths have the user's name.
+    .replaceAllMapped(
+      RegExp(r"""(?:file:///)?(?:(?<!\w)[A-Za-z]:[\\/]|\\\\)[^\n,)\]"']*"""),
+      // Lines of a stack trace name PageWick's own files.
+      (m) => m[0]!.contains('.dart')
+          ? m[0]!
+          : '…/${m[0]!.split(RegExp(r'[\\/]')).last}',
     );
 
 /// Created in `main()` and handed to Riverpod with `overrideWithValue`.

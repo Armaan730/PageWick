@@ -292,11 +292,21 @@ class PdfrxPdfService implements PdfService {
   Future<OpenedPdf> open(String path, PdfPasswordProvider askPassword) async {
     final PdfDocument document;
     try {
-      document = await PdfDocument.openFile(
-        path,
-        passwordProvider: askPassword,
-        firstAttemptByEmptyPassword: true,
-      );
+      document = Platform.isWindows
+          // Windows doesn't let a file that PDFium has open be saved over,
+          // moved or deleted, so there it reads the whole file first.
+          ? await PdfDocument.openData(
+              await File(path).readAsBytes(),
+              // As openFile names it.
+              sourceName: 'file%$path',
+              passwordProvider: askPassword,
+              firstAttemptByEmptyPassword: true,
+            )
+          : await PdfDocument.openFile(
+              path,
+              passwordProvider: askPassword,
+              firstAttemptByEmptyPassword: true,
+            );
     } on PdfPasswordException {
       throw const PasswordCancelled();
     } on PdfException catch (e) {

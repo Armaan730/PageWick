@@ -292,8 +292,13 @@ extension _Navigation on _ReaderScreenState {
   Future<void> _openWebLink(Uri url) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    void cannotOpen() =>
-        messenger.showSnackBar(SnackBar(content: Text(l10n.linkCannotOpen)));
+    void cannotOpen() => messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          onWindows ? l10n.linkCannotOpenWindows : l10n.linkCannotOpen,
+        ),
+      ),
+    );
 
     if (!isOpenableLink(url)) return cannotOpen();
     final open = await showDialog<bool>(

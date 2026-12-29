@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../core/platform/windows_files.dart' show isHiddenOnWindows;
 import '../../core/storage/settings_store.dart';
 
 class FolderEntry {
@@ -26,7 +27,7 @@ enum FolderSort { name, date }
 
 /// Sub-folders and PDF files directly inside [path]. Hidden entries
 /// (names starting with ".") and the unreadable `Android/data` and
-/// `Android/obb` folders are left out.
+/// `Android/obb` folders are left out, and folders Windows hides.
 Future<List<FolderEntry>> listFolder(String path) async {
   final entries = <FolderEntry>[];
   await for (final entity in Directory(path).list(followLinks: false)) {
@@ -34,6 +35,9 @@ Future<List<FolderEntry>> listFolder(String path) async {
     if (name.startsWith('.')) continue;
     final isDirectory = entity is Directory;
     if (isDirectory && _isAppPrivate(entity.path)) continue;
+    if (isDirectory && Platform.isWindows && isHiddenOnWindows(entity.path)) {
+      continue;
+    }
     if (!isDirectory && !(entity is File && _isPdfName(name))) continue;
 
     // stat() doesn't throw; a file deleted since the listing began comes

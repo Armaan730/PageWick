@@ -10,16 +10,14 @@ import '../../app/parts/pop.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/file_hash.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/card_route.dart';
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
-import 'folder_view.dart' show pickPdf;
+import 'folder_view.dart' show browseForPdf;
 import 'library_repository.dart';
-import 'storage_access.dart';
 
 /// Documents opened before, newest first. Updates as soon as the reader
 /// saves a position.
@@ -163,17 +161,10 @@ Future<void> _locate(
   // A large file takes a while to check, and the list may be closed by then.
   final library = ref.read(libraryRepositoryProvider);
   final hashFile = ref.read(hashFileProvider);
-  final roots = await ref.read(storageRootsProvider.future);
-  final internal = roots.where((r) => r.kind == StorageKind.internal);
-  if (!context.mounted || internal.isEmpty) return;
-  final picked = await pickPdf(
+  final picked = await browseForPdf(
     context,
+    ref,
     title: l10n.locateTitle(document.displayName),
-    startPath: internal.first.path,
-    otherRoots: [
-      for (final r in roots)
-        if (r.kind == StorageKind.sdCard) r,
-    ],
   );
   if (picked == null || !context.mounted) return;
 

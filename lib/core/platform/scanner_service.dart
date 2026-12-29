@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'on_windows.dart';
+
 /// The scanner couldn't start: Google Play services is missing, out of date
 /// or still fetching the scanner, or the phone can't run it.
 class ScannerUnavailable implements Exception {
@@ -53,7 +55,7 @@ class AndroidScanner implements ScannerService {
   }
 }
 
-/// No scanner: phones and builds without Google's parts.
+/// No scanner: Windows, and phones and builds without Google's parts.
 class NoScanner implements ScannerService {
   const NoScanner();
 
@@ -66,7 +68,7 @@ class NoScanner implements ScannerService {
 }
 
 final scannerServiceProvider = Provider<ScannerService>(
-  (ref) => AndroidScanner(),
+  (ref) => onWindows ? const NoScanner() : AndroidScanner(),
 );
 
 /// Whether to offer scanning; asked once per run.

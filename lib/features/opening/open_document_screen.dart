@@ -9,6 +9,7 @@ import '../../app/own_screen.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_screen.dart';
@@ -192,7 +193,8 @@ String openFailureMessage(AppLocalizations l10n, OpenFailure failure) =>
       OpenFailure.notPdf => l10n.errorNotPdf,
       OpenFailure.damaged => l10n.errorDamaged,
       OpenFailure.notFound => l10n.errorNotFound,
-      OpenFailure.permission => l10n.errorPermission,
+      OpenFailure.permission =>
+        onWindows ? l10n.errorPermissionWindows : l10n.errorPermission,
       OpenFailure.noSpace => l10n.errorNoSpace,
       OpenFailure.io => l10n.errorIo,
     };

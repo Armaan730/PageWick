@@ -27,6 +27,7 @@ import '../test/core/stamp_writer_test.dart' as stamp_writer;
 import '../test/core/form_filler_test.dart' as form_filler;
 import '../test/core/image_shrinker_test.dart' as image_shrinker;
 import '../test/core/text_layer_writer_test.dart' as text_layer_writer;
+import '../test/core/windows_test.dart' as windows;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
 import '../test/features/all_pdfs_rows_test.dart' as all_pdfs_rows;
@@ -88,6 +89,7 @@ import '../test/features/typing_dialogs_test.dart' as typing_dialogs;
 import '../test/features/update_controller_test.dart' as update_controller;
 import '../test/features/update_source_test.dart' as update_source;
 import '../test/features/update_ui_test.dart' as update_ui;
+import '../test/features/windows_library_test.dart' as windows_library;
 import '../test/widget_test.dart' as widgets;
 
 void main() {
@@ -112,6 +114,8 @@ void main() {
   group('form_filler', form_filler.main);
   group('image_shrinker', image_shrinker.main);
   group('text_layer_writer', text_layer_writer.main);
+  group('windows', windows.main);
+  group('windows_library', windows_library.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('all_pdfs_rows', all_pdfs_rows.main);

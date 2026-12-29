@@ -50,6 +50,7 @@ class PdfThumbnails {
     if (await picture.exists()) return _known[key] = picture.path;
     if (await _unreadableFile(key).exists()) return _known[key] = null;
     if (_cancelled.remove(key)) return null;
+    if (file.onlineOnly) return null;
     final waiting = _waiting.remove(key);
     final completer = waiting?.$2 ?? Completer<String?>();
     // Taken out and put back, so it's now the newest.

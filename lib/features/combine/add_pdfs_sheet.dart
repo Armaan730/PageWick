@@ -5,6 +5,7 @@ import '../../app/parts/floating_panel.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/all_pdfs.dart';
@@ -180,7 +181,11 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
               _search.text,
               ref.watch(allPdfsSortProvider),
             );
-            if (all.isEmpty) return message(l10n.allPdfsEmpty);
+            if (all.isEmpty) {
+              return message(
+                onWindows ? l10n.allPdfsEmptyWindows : l10n.allPdfsEmpty,
+              );
+            }
             if (pdfs.isEmpty) {
               return message(l10n.allPdfsNoMatch(_search.text.trim()));
             }

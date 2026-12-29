@@ -70,9 +70,7 @@ class _MoveToScreenState extends ConsumerState<MoveToScreen> {
               _FolderNode(
                 path: root.path,
                 label: storageLabel(l10n, root),
-                icon: root.kind == StorageKind.internal
-                    ? Icons.smartphone_outlined
-                    : Icons.sd_card_outlined,
+                icon: storageIcon(root),
                 depth: 0,
                 open: _open ??= _firstOpen(value),
                 current: widget.current,

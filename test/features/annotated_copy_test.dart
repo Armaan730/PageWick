@@ -276,11 +276,7 @@ void main() {
     );
 
     test('other failures are the saver\'s', () async {
-      pdf.annotateError = const FileSystemException(
-        'full',
-        '',
-        OSError('', 28),
-      );
+      pdf.annotateError = FileSystemException('full', '', diskFull);
       await expectLater(
         saveAnnotatedCopy(
           saver: saver,

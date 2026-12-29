@@ -348,11 +348,7 @@ void main() {
 
   testWidgets('a failed save says so and keeps the changes', (tester) async {
     await pumpOrganise(tester);
-    pdf.arrangeError = const FileSystemException(
-      'open',
-      '',
-      OSError('Permission denied', 13),
-    );
+    pdf.arrangeError = FileSystemException('open', '', notAllowed);
 
     await select(tester, 'p1');
     await moveAfter(tester, 2);

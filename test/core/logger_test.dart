@@ -67,6 +67,21 @@ void main() {
       );
     });
 
+    test("Windows' folders have the user's name, so they go too", () {
+      expect(
+        redactPaths(
+          r"Cannot open file, path = 'C:\Users\Some One\Taxes\2025.pdf' (OS",
+        ),
+        "Cannot open file, path = '…/2025.pdf' (OS",
+      );
+      expect(
+        redactPaths('file:///C:/Users/Some/a.pdf and more'),
+        '…/a.pdf and more',
+      );
+      expect(redactPaths(r'\\pc\share\b.pdf'), '…/b.pdf');
+      expect(redactPaths('saved: 12, error: none'), 'saved: 12, error: none');
+    });
+
     test('keeps only the app part of content:// links', () {
       expect(
         redactPaths('uri=content://com.whatsapp.provider.media/item/123'),

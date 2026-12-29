@@ -19,7 +19,19 @@ Pitfalls hit so far, so they only cost time once.
 
 - **PDFium's form calls need `FORM_OnAfterLoadPage`** after loading each page (and `FORM_OnBeforeClosePage` before closing it). Without it a round button's export value and a field's font size come back empty.
 - **PDFium gives a field's line breaks as `\r\n`** (and wants `\r` when typing). `form_filler.dart` turns them into `\n` and back.
+- **pdfrx shares one loaded document between `PdfDocumentRef`s with equal keys**, and the usual key is the file's path. The reader opened after a save can start before the old one is gone, and then showed the old pages (seen on Windows, which opens faster; a phone can do it too). Use `ownDocumentRef` (`reader_viewer.dart`), whose key has the document itself in it.
 - **Never pass `--no-pub` to `flutter build apk --release`.** After a debug build or a test run, `GeneratedPluginRegistrant.java` still names `integration_test`, a debug-only plugin, and only the build's own `pub get` rewrites it: the release build fails with "package dev.flutter.plugins.integration_test does not exist". A failed build also leaves the previous `app-release.apk` in place, so check the version in the APK (`aapt2 dump badging`, docs/releasing.md) before publishing it.
+
+## The Windows app
+
+- **A file that's open can't be replaced, moved or deleted** (error 5 or 32). Never keep one open: `PdfService.open` reads PDFs into memory there.
+- **`DocumentSource.pickFile` and `pickImages` must return copies.** Restore and New PDF delete what they get, which on Android is always a copy. `choosePdf` returns the file itself.
+- **The temporary folder is shared by every program** (`%TEMP%`), unlike Android's cache. Never clear it; PageWick's own files go in app storage, with the folder in `leftovers.dart`.
+- **`:` in a file name writes into a hidden part of another file** instead of failing. `WindowsDocumentSource` takes such letters out.
+- **Error numbers differ from Android's** (28 is "no space" there and "printer out of paper" here), so use `FileProblem` (`lib/core/util/file_problem.dart`).
+- **Dart gives a network file's real path as `\\?\UNC\server\…`,** which matches no folder. `plainWindowsPath` puts it right.
+- **`flutter create --platforms=windows .` upgrades packages in `pubspec.lock`.** Restore the file, then run `flutter pub get --enforce-lockfile`.
+- **Widget tests count as Android on a Windows PC too** (`onWindows` is false). Use `TargetPlatformVariant.only(TargetPlatform.windows)` for a Windows screen.
 
 ## Flutter 3.50
 

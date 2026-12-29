@@ -14,15 +14,18 @@ import 'app/app.dart';
 import 'app/licenses.dart';
 import 'app/error_view.dart';
 import 'app/settled_frame.dart';
+import 'core/platform/windows_document_source.dart';
 import 'core/storage/app_storage.dart';
 import 'core/storage/leftovers.dart';
 import 'core/storage/settings_store.dart';
 import 'core/util/logger.dart';
 import 'features/updates/update_controller.dart';
 
-Future<void> main() async {
+/// [args] is what Windows started PageWick with: the PDF to open, if any.
+Future<void> main(List<String> args) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isAndroid) SettledFrame.install(binding);
+  if (Platform.isWindows) WindowsDocumentSource.startFile = args.firstOrNull;
 
   final supportDir = await getApplicationSupportDirectory();
   final logger = AppLogger(Directory(p.join(supportDir.path, 'logs')));

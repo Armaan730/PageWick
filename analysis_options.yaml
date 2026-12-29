@@ -17,6 +17,7 @@ analyzer:
     # deprecated flutter_localizations delegates. We use material_ui's instead
     # (lib/app/app.dart), so those warnings don't apply to us.
     - lib/l10n/app_localizations*.dart
+    - windows/**
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
+import '../platform/on_windows.dart';
 import 'database.steps.dart';
 import 'tables.dart';
 
@@ -12,7 +14,19 @@ part 'database.g.dart';
 class AppDatabase extends _$AppDatabase {
   /// Pass an in-memory executor in tests; the app uses the on-device file.
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'pagewick'));
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'pagewick',
+              // Without this, Windows would have it among the user's own
+              // documents. Android's place must never change.
+              native: onWindows
+                  ? const DriftNativeOptions(
+                      databaseDirectory: getApplicationSupportDirectory,
+                    )
+                  : null,
+            ),
+      );
 
   /// Bump this and add a step in [migration] whenever a table changes.
   /// Run `dart run build_runner build`, then

@@ -1,5 +1,5 @@
 # Runs on every push to main and every pull request:
-# analyze, test, and build a debug APK. See PLAN.md, Phase 1.
+# analyze, test, and build a debug APK and the Windows app. See PLAN.md, Phase 1.
 name: CI
 
 on:
@@ -42,3 +42,23 @@ jobs:
       - run: flutter test
 
       - run: flutter build apk --debug
+
+  # The Windows app: some tests only run there (saving over an open PDF, the
+  # Recycle Bin), and it must keep building.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter test
+
+      - run: flutter build windows --release

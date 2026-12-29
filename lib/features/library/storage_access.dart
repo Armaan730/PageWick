@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 import 'package:path/path.dart' as p;
 
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
+import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Whether All files access is granted. The app re-checks it every time it
@@ -16,6 +19,20 @@ class StorageAccessNotifier extends AsyncNotifier<bool> {
         .read(documentSourceProvider)
         .requestAllFilesAccess();
     state = AsyncData(granted);
+    // A folder was added.
+    if (onWindows) ref.invalidate(storageRootsProvider);
+  }
+
+  /// Windows: takes [folder] out of the library. Nothing happens to it or
+  /// its PDFs.
+  Future<void> removeFolder(String folder) async {
+    final settings = ref.read(settingsStoreProvider);
+    await settings.setLibraryFolders([
+      for (final kept in settings.libraryFolders)
+        if (kept != folder) kept,
+    ]);
+    ref.invalidate(storageRootsProvider);
+    ref.invalidateSelf();
   }
 }
 
@@ -40,9 +57,21 @@ StorageRoot? storageRootOf(List<StorageRoot> roots, String path) {
   return best;
 }
 
-/// "Storage" for the phone's own, "SD card" for a card.
+/// "Storage" for the phone's own, "SD card" for a card, its own name for a
+/// folder chosen on Windows.
 String storageLabel(AppLocalizations l10n, StorageRoot root) =>
-    root.kind == StorageKind.internal ? l10n.phoneStorage : l10n.sdCard;
+    switch (root.kind) {
+      StorageKind.internal => l10n.phoneStorage,
+      StorageKind.sdCard => l10n.sdCard,
+      StorageKind.folder => p.basename(root.path),
+    };
+
+/// Its icon.
+IconData storageIcon(StorageRoot root) => switch (root.kind) {
+  StorageKind.internal => Icons.smartphone_outlined,
+  StorageKind.sdCard => Icons.sd_card_outlined,
+  StorageKind.folder => Icons.folder_special_outlined,
+};
 
 /// A folder's name as the library shows it: a storage's top folder by the
 /// storage's name, any other by its own.

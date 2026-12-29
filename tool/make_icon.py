@@ -5,12 +5,14 @@ One set of shapes, written out these ways:
   * Android adaptive-icon vector drawables (foreground, monochrome for
     themed icons, and the mipmap XML that joins them to the background),
   * a PNG preview of the masked icon, for checking by eye,
-  * the README's logo: the icon with the name beside it.
+  * the README's logo: the icon with the name beside it,
+  * the Windows app's icon.
 
 Usage:
     python tool/make_icon.py                     # writes the Android files
     python tool/make_icon.py --preview icon.png  # also renders a preview (needs Pillow)
     python tool/make_icon.py --logo docs/images  # also writes the README's logo (needs fontTools)
+    python tool/make_icon.py --windows           # also writes the Windows icon (needs Pillow)
 
 Geometry is in the adaptive icon's 108 x 108 dp viewport. Launchers mask it
 to a circle, squircle or rounded square and only promise the middle
@@ -23,7 +25,9 @@ import argparse
 import pathlib
 import re
 
-RES = pathlib.Path(__file__).resolve().parent.parent / "android/app/src/main/res"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RES = ROOT / "android/app/src/main/res"
+ICO = ROOT / "windows/runner/resources/app_icon.ico"
 
 # Colours: sea teal and honey, a white page.
 TEAL = "#0D696F"
@@ -255,6 +259,23 @@ def write_preview(out: pathlib.Path) -> None:
     print("wrote", out)
 
 
+def write_windows() -> None:
+    """Windows shows icons as they are, so the corners are cut here."""
+    from PIL import Image, ImageDraw
+
+    size = 256
+    big = _render(FOREGROUND, size * 3 // 2, TEAL)
+    cut = size // 4  # the middle 72 of the 108 dp, as launchers show it
+    icon = big.crop((cut, cut, cut + size, cut + size))
+    mask = Image.new("L", (size * 4, size * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, size * 4 - 1, size * 4 - 1), radius=size * 4 * 0.22, fill=255
+    )
+    icon.putalpha(mask.resize((size, size), Image.LANCZOS))
+    icon.save(ICO, sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    print("wrote", ICO)
+
+
 def write_logo(folder: pathlib.Path) -> None:
     """The README's logo, icon and name, for GitHub's light and dark themes.
 
@@ -293,9 +314,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--logo", type=pathlib.Path, help="also write the README's logo (needs fontTools)"
     )
+    parser.add_argument(
+        "--windows", action="store_true", help="also write the Windows icon (needs Pillow)"
+    )
     args = parser.parse_args()
     write_android()
     if args.preview:
         write_preview(args.preview)
     if args.logo:
         write_logo(args.logo)
+    if args.windows:
+        write_windows()

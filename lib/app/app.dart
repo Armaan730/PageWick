@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/platform/document_source.dart';
+import '../core/platform/on_windows.dart';
 import '../features/library/all_pdfs.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
@@ -42,6 +43,8 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
       // in system settings, or added PDFs with another app.
       onResume: () {
         ref.invalidate(storageAccessProvider);
+        // A chosen folder may have come or gone (a USB stick).
+        if (onWindows) ref.invalidate(storageRootsProvider);
         ref.invalidate(folderContentsProvider);
         ref.invalidate(allPdfsProvider);
         ref.invalidate(recentFileExistsProvider);
