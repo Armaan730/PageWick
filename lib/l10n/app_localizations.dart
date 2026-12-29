@@ -4689,6 +4689,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Compress anyway'**
   String get compressCertificateGo;
+
+  /// No description provided for @chooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get chooseFolder;
+
+  /// No description provided for @openPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a PDF'**
+  String get openPdf;
+
+  /// No description provided for @onboardingBodyWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder with your PDFs, such as Documents or Downloads, and PageWick lists them all. You can add more folders later. Your files stay where they are.'**
+  String get onboardingBodyWindows;
+
+  /// No description provided for @onboardingWithoutWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'You can skip this and open PDFs one at a time.'**
+  String get onboardingWithoutWindows;
+
+  /// No description provided for @noFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders yet'**
+  String get noFoldersTitle;
+
+  /// No description provided for @noFoldersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder with your PDFs, such as Documents or Downloads, to see them here.'**
+  String get noFoldersBody;
+
+  /// No description provided for @foldersAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a folder'**
+  String get foldersAdd;
+
+  /// No description provided for @foldersAddDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists the PDFs in it and its subfolders'**
+  String get foldersAddDetail;
+
+  /// No description provided for @foldersRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {name} off the list'**
+  String foldersRemove(String name);
+
+  /// No description provided for @foldersRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is off the list. Its files are still on this PC.'**
+  String foldersRemoved(String name);
+
+  /// No description provided for @allPdfsEmptyWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDFs in your folders. You can add another folder on the Folders tab.'**
+  String get allPdfsEmptyWindows;
+
+  /// No description provided for @allPdfsAllOpenedWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve opened every PDF in your folders.'**
+  String get allPdfsAllOpenedWindows;
+
+  /// No description provided for @allPdfsDeleteBodyWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'They go to the Recycle Bin. They also leave Recent and Favourites.'**
+  String get allPdfsDeleteBodyWindows;
+
+  /// No description provided for @allPdfsRecycled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 PDF moved to the Recycle Bin} other{{count} PDFs moved to the Recycle Bin}}'**
+  String allPdfsRecycled(int count);
+
+  /// No description provided for @allPdfsRecycledSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {moved} of {total} PDFs to the Recycle Bin. The others may be open in another app.'**
+  String allPdfsRecycledSome(int moved, int total);
+
+  /// No description provided for @allPdfsRecycleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was deleted. Another app may have the PDFs open.'**
+  String get allPdfsRecycleFailed;
+
+  /// No description provided for @errorPermissionWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'PageWick can\'t read this file. Another app may have it open, or you may not have access to its folder.'**
+  String get errorPermissionWindows;
+
+  /// No description provided for @saveFailedNoAccessWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. Another app may have this PDF open, or its folder can\'t be changed. Close it there and try again, or use Save as copy.'**
+  String get saveFailedNoAccessWindows;
+
+  /// No description provided for @signPickNoteWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a signature to delete it. They stay in PageWick on this PC, and aren\'t in library backups.'**
+  String get signPickNoteWindows;
+
+  /// No description provided for @signKeepDetailWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'In PageWick, on this PC only.'**
+  String get signKeepDetailWindows;
+
+  /// No description provided for @linkCannotOpenWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this PC can open this link.'**
+  String get linkCannotOpenWindows;
 }
 
 class _AppLocalizationsDelegate

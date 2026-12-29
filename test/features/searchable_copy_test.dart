@@ -200,11 +200,7 @@ void main() {
     });
 
     test('other failures are the saver\'s', () async {
-      pdf.textLayerError = const FileSystemException(
-        'full',
-        '',
-        OSError('', 28),
-      );
+      pdf.textLayerError = FileSystemException('full', '', diskFull);
       await expectLater(
         saveSearchableCopy(saver: saver, pdf: pdf, ocr: ocr, document: scan()),
         throwsA(

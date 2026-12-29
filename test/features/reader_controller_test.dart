@@ -7,6 +7,7 @@ import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/opening/open_document.dart';
 import 'package:pagewick/features/reader/reader_controller.dart';
+import 'package:pagewick/features/reader/reader_viewer.dart';
 
 import '../helpers.dart';
 
@@ -228,5 +229,19 @@ void main() {
       expect(parsePageNumber('', 240), isNull);
       expect(parsePageNumber('12a', 240), isNull);
     });
+  });
+
+  test('a file opened again shows its new pages while the old reader is '
+      'still there', () async {
+    final before = ownDocumentRef(FakePdfDocument());
+    final after = ownDocumentRef(FakePdfDocument(pageCount: 2));
+    final old = before.resolveListenable();
+    final stopListening = old.addListener(() {});
+    await old.load();
+    final saved = after.resolveListenable();
+    await saved.load();
+    expect(old.document!.pages, hasLength(3));
+    expect(saved.document!.pages, hasLength(2));
+    stopListening();
   });
 }

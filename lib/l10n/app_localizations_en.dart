@@ -2916,4 +2916,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compressCertificateGo => 'Compress anyway';
+
+  @override
+  String get chooseFolder => 'Choose a folder';
+
+  @override
+  String get openPdf => 'Open a PDF';
+
+  @override
+  String get onboardingBodyWindows =>
+      'Choose a folder with your PDFs, such as Documents or Downloads, and PageWick lists them all. You can add more folders later. Your files stay where they are.';
+
+  @override
+  String get onboardingWithoutWindows =>
+      'You can skip this and open PDFs one at a time.';
+
+  @override
+  String get noFoldersTitle => 'No folders yet';
+
+  @override
+  String get noFoldersBody =>
+      'Choose a folder with your PDFs, such as Documents or Downloads, to see them here.';
+
+  @override
+  String get foldersAdd => 'Add a folder';
+
+  @override
+  String get foldersAddDetail => 'Lists the PDFs in it and its subfolders';
+
+  @override
+  String foldersRemove(String name) {
+    return 'Take $name off the list';
+  }
+
+  @override
+  String foldersRemoved(String name) {
+    return '$name is off the list. Its files are still on this PC.';
+  }
+
+  @override
+  String get allPdfsEmptyWindows =>
+      'No PDFs in your folders. You can add another folder on the Folders tab.';
+
+  @override
+  String get allPdfsAllOpenedWindows =>
+      'You\'ve opened every PDF in your folders.';
+
+  @override
+  String get allPdfsDeleteBodyWindows =>
+      'They go to the Recycle Bin. They also leave Recent and Favourites.';
+
+  @override
+  String allPdfsRecycled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PDFs moved to the Recycle Bin',
+      one: '1 PDF moved to the Recycle Bin',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String allPdfsRecycledSome(int moved, int total) {
+    return 'Moved $moved of $total PDFs to the Recycle Bin. The others may be open in another app.';
+  }
+
+  @override
+  String get allPdfsRecycleFailed =>
+      'Nothing was deleted. Another app may have the PDFs open.';
+
+  @override
+  String get errorPermissionWindows =>
+      'PageWick can\'t read this file. Another app may have it open, or you may not have access to its folder.';
+
+  @override
+  String get saveFailedNoAccessWindows =>
+      'Not saved. Another app may have this PDF open, or its folder can\'t be changed. Close it there and try again, or use Save as copy.';
+
+  @override
+  String get signPickNoteWindows =>
+      'Hold a signature to delete it. They stay in PageWick on this PC, and aren\'t in library backups.';
+
+  @override
+  String get signKeepDetailWindows => 'In PageWick, on this PC only.';
+
+  @override
+  String get linkCannotOpenWindows => 'No app on this PC can open this link.';
 }

@@ -18,6 +18,7 @@ import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../annotations/annotated_copy.dart';
 import '../annotations/annotation_geometry.dart';
@@ -111,10 +112,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // The document was opened by the pipeline; this screen owns it from now on
   // and disposes it, so the ref must not dispose it too.
-  late final _documentRef = PdfDocumentRefDirect(
-    widget.document.pdf.document,
-    autoDispose: false,
-  );
+  late final _documentRef = ownDocumentRef(widget.document.pdf.document);
 
   /// The controller of the viewer currently on screen. A new viewer (and
   /// controller) is made when the mode or fit changes; see [_Viewer].

@@ -6,6 +6,7 @@ import '../../app/error_view.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../app/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
@@ -15,8 +16,30 @@ import 'storage_access.dart';
 
 const _pickRouteName = 'pick-pdf';
 
+/// Asks for a PDF: in Windows' own dialog there, or by browsing the phone's
+/// folders, with [title] at the top. Returns its path, or null.
+Future<String?> browseForPdf(
+  BuildContext context,
+  WidgetRef ref, {
+  required String title,
+}) async {
+  if (onWindows) return ref.read(documentSourceProvider).choosePdf();
+  final roots = await ref.read(storageRootsProvider.future);
+  final internal = roots.where((r) => r.kind == StorageKind.internal);
+  if (!context.mounted || internal.isEmpty) return null;
+  return pickPdf(
+    context,
+    title: title,
+    startPath: internal.first.path,
+    otherRoots: [
+      for (final r in roots)
+        if (r.kind == StorageKind.sdCard) r,
+    ],
+  );
+}
+
 /// Lets the user browse to a PDF and returns its path, or null on Back.
-/// Used by "Locate…" for a file that moved.
+/// See [browseForPdf].
 Future<String?> pickPdf(
   BuildContext context, {
   required String title,
@@ -194,7 +217,8 @@ class _PdfTile extends StatelessWidget {
   }
 }
 
-/// Explains that All files access is needed, with a button to grant it.
+/// Explains that All files access is needed, with a button to grant it. On
+/// Windows, that PageWick needs a folder, with a button to choose one.
 /// Shared by the Folders and All PDFs tabs.
 class NoAccessView extends ConsumerWidget {
   const NoAccessView({super.key});
@@ -216,17 +240,20 @@ class NoAccessView extends ConsumerWidget {
             ),
             const SizedBox(height: Tokens.space4),
             Text(
-              l10n.noAccessTitle,
+              onWindows ? l10n.noFoldersTitle : l10n.noAccessTitle,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Tokens.space2),
-            Text(l10n.noAccessBody, textAlign: TextAlign.center),
+            Text(
+              onWindows ? l10n.noFoldersBody : l10n.noAccessBody,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: Tokens.space6),
             FilledButton(
               onPressed: () =>
                   ref.read(storageAccessProvider.notifier).request(),
-              child: Text(l10n.noAccessGrant),
+              child: Text(onWindows ? l10n.chooseFolder : l10n.noAccessGrant),
             ),
           ],
         ),

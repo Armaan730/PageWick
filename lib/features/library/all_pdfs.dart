@@ -10,6 +10,7 @@ import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/util/logger.dart';
@@ -26,12 +27,14 @@ import 'storage_access.dart';
 
 export 'pdf_groups.dart' show AllPdfsSort;
 
-/// Every PDF on the phone. Refreshed by pull-to-refresh and when the app
+/// Every PDF on the phone, or in the folders chosen on Windows. Refreshed by pull-to-refresh and when the app
 /// comes back to the front (see `PageWickApp`). First pages of PDFs that
 /// are gone are deleted each time.
 final allPdfsProvider = FutureProvider.autoDispose<List<PdfFileInfo>>((
   ref,
 ) async {
+  // Windows: the folders may have been changed.
+  if (onWindows) ref.watch(storageRootsProvider);
   final pdfs = await ref.watch(documentSourceProvider).allPdfs();
   unawaited(
     ref
@@ -326,16 +329,18 @@ class _AllPdfsTabState extends ConsumerState<AllPdfsTab> {
     );
     final query = _search.text.trim();
     final folder = AllPdfsShow.folderOf(show);
+    final none = onWindows ? l10n.allPdfsEmptyWindows : l10n.allPdfsEmpty;
     final empty = all.isEmpty
-        ? l10n.allPdfsEmpty
+        ? none
         : query.isNotEmpty
         ? l10n.allPdfsNoMatch(query)
         : folder != null
         ? l10n.allPdfsNoneInFolder(p.basename(folder))
         : switch (show) {
             AllPdfsShow.favourites => l10n.allPdfsNoFavourites,
-            AllPdfsShow.notOpened => l10n.allPdfsAllOpened,
-            _ => l10n.allPdfsEmpty,
+            AllPdfsShow.notOpened =>
+              onWindows ? l10n.allPdfsAllOpenedWindows : l10n.allPdfsAllOpened,
+            _ => none,
           };
     // With a controller of its own a list that fits the screen can't be
     // pulled, unless it's told to.

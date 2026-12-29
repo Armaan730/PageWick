@@ -7,6 +7,7 @@ import '../../app/links.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import 'logs_screen.dart';
 import 'settings_group.dart';
@@ -86,7 +87,10 @@ class AboutScreen extends ConsumerWidget {
   /// PageWick's own pages, opened in the browser.
   Future<void> _open(BuildContext context, Uri link) async {
     final messenger = ScaffoldMessenger.of(context);
-    final message = AppLocalizations.of(context).linkCannotOpen;
+    final l10n = AppLocalizations.of(context);
+    final message = onWindows
+        ? l10n.linkCannotOpenWindows
+        : l10n.linkCannotOpen;
     final opened = await launchUrl(
       link,
       mode: LaunchMode.externalApplication,

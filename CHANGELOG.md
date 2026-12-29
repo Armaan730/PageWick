@@ -2,6 +2,11 @@
 
 What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
 
+## Not released yet
+
+### Fixes
+- After *Save* in *Organise pages*, the reader could go on showing the old pages until you opened the PDF again. The saved file itself was right.
+
 ## 1.9.0 (2026-12-26)
 
 ### Smaller PDFs

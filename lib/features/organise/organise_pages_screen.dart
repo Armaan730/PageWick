@@ -10,6 +10,7 @@ import '../../app/parts/grouped_row.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/saving/page_map.dart';
 import '../../core/util/logger.dart';
@@ -374,7 +375,10 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
       _messenger?.showSnackBar(
         SnackBar(
           content: Text(switch (e.failure) {
-            SaveFailure.noAccess => l10n.saveFailedNoAccess,
+            SaveFailure.noAccess =>
+              onWindows
+                  ? l10n.saveFailedNoAccessWindows
+                  : l10n.saveFailedNoAccess,
             SaveFailure.noSpace => l10n.saveFailedNoSpace,
             SaveFailure.changed => l10n.saveFailedChanged,
             SaveFailure.verifyFailed || SaveFailure.io => l10n.saveFailed,

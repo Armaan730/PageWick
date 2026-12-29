@@ -7,8 +7,10 @@ import 'package:pdfrx/pdfrx.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/storage/database.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/windows_files.dart' show plainWindowsPath;
 import '../../core/storage/tables.dart';
 import '../../core/util/file_hash.dart';
+import '../../core/util/file_problem.dart';
 import '../library/library_repository.dart';
 import 'obtain_path.dart';
 
@@ -212,7 +214,7 @@ class OpenDocumentUseCase {
   /// once. A missing file keeps its path; the next step reports it.
   static Future<String> _realPath(String path) async {
     try {
-      return await File(path).resolveSymbolicLinks();
+      return plainWindowsPath(await File(path).resolveSymbolicLinks());
     } on FileSystemException {
       return path;
     }
@@ -233,9 +235,9 @@ class OpenDocumentUseCase {
   }
 
   static OpenFailure _failureFor(FileSystemException e) =>
-      switch (e.osError?.errorCode) {
-        2 => OpenFailure.notFound, // ENOENT
-        13 => OpenFailure.permission, // EACCES
+      switch (FileProblem.of(e)) {
+        FileProblem.notFound => OpenFailure.notFound,
+        FileProblem.noAccess => OpenFailure.permission,
         _ => OpenFailure.io,
       };
 }

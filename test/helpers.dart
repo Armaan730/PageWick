@@ -34,6 +34,11 @@ import 'package:pagewick/features/updates/app_release.dart';
 import 'package:pagewick/features/updates/update_controller.dart';
 import 'package:pagewick/features/updates/update_source.dart';
 
+/// What the system running the tests says when the disk is full, and when
+/// it doesn't allow something. Android and Windows number them differently.
+final diskFull = OSError('Disk full', Platform.isWindows ? 112 : 28);
+final notAllowed = OSError('Not allowed', Platform.isWindows ? 5 : 13);
+
 /// A release for update tests.
 AppRelease testRelease([String version = '1.2.0', int size = 4]) => AppRelease(
   version: version,
@@ -310,6 +315,12 @@ class FakeDocumentSource implements DocumentSource {
     pickedMimeTypes = mimeTypes;
     return pickedFile;
   }
+
+  /// What Windows' file dialog returns; null = the user cancelled.
+  String? chosenPdf;
+
+  @override
+  Future<String?> choosePdf() async => chosenPdf;
 
   /// Print jobs started: (path, job name, delete after).
   final printed = <(String, String, bool)>[];
@@ -732,6 +743,9 @@ class FakePdfDocument extends Fake implements PdfDocument {
       ];
 
   bool disposed = false;
+
+  @override
+  String get sourceName => 'file%/a.pdf';
 
   /// Portrait Letter pages, except page 2, which is landscape.
   @override

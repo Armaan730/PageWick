@@ -11,6 +11,7 @@ import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
 import '../../core/util/logger.dart';
@@ -177,7 +178,9 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
         SnackBar(
           content: Text(switch (e) {
             SaveFailed(failure: SaveFailure.noAccess) =>
-              l10n.saveFailedNoAccess,
+              onWindows
+                  ? l10n.saveFailedNoAccessWindows
+                  : l10n.saveFailedNoAccess,
             SaveFailed(failure: SaveFailure.noSpace) => l10n.saveFailedNoSpace,
             _ => failed,
           }),

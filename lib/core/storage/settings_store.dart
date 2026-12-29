@@ -223,6 +223,15 @@ class SettingsStore {
   Future<void> setPinnedFolders(List<String> paths) =>
       _prefs.setStringList(_pinnedFoldersKey, paths);
 
+  static const _libraryFoldersKey = 'libraryFolders';
+
+  /// Windows: the folders PageWick looks for PDFs in, in the order chosen.
+  List<String> get libraryFolders =>
+      _prefs.getStringList(_libraryFoldersKey) ?? const [];
+
+  Future<void> setLibraryFolders(List<String> paths) =>
+      _prefs.setStringList(_libraryFoldersKey, paths);
+
   static const _newPdfPageSizeKey = 'newPdfPageSize';
 
   /// The page size last chosen for a PDF made from photos; null until one

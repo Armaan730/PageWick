@@ -7,7 +7,7 @@ import '../../app/parts/tool_tiles.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/logger.dart';
@@ -18,9 +18,8 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../reader/page_export.dart' show sharePdf;
 import '../reader/reader_screen.dart' show ReaderStart;
-import 'folder_view.dart' show pickPdf;
+import 'folder_view.dart' show browseForPdf;
 import 'recent_list.dart';
-import 'storage_access.dart';
 
 /// Home's tools, each an icon on a shape with its name under it. The shapes
 /// tell apart writing on a PDF, changing its pages, and sending it on.
@@ -47,12 +46,14 @@ class ToolsPanel extends ConsumerWidget {
         () => open(ReaderStart.fillIn),
         BadgeShape.cookie,
       ),
-      ToolTile(
-        Icons.text_snippet_outlined,
-        l10n.ocrMenu,
-        () => open(ReaderStart.recogniseText),
-        BadgeShape.cookie,
-      ),
+      // Windows has no recogniser yet.
+      if (!onWindows)
+        ToolTile(
+          Icons.text_snippet_outlined,
+          l10n.ocrMenu,
+          () => open(ReaderStart.recogniseText),
+          BadgeShape.cookie,
+        ),
       ToolTile(
         Icons.dashboard_customize_outlined,
         l10n.organiseMenu,
@@ -193,17 +194,10 @@ Future<_Chosen?> _choosePdf(
       await startPhotosToPdf(context, ref, scan: true);
       return null;
     case _Browse():
-      final roots = await ref.read(storageRootsProvider.future);
-      final internal = roots.where((r) => r.kind == StorageKind.internal);
-      if (!context.mounted || internal.isEmpty) return null;
-      final picked = await pickPdf(
+      final picked = await browseForPdf(
         context,
+        ref,
         title: scannedOnly ? l10n.ocrMenu : l10n.pickPdfTitle,
-        startPath: internal.first.path,
-        otherRoots: [
-          for (final r in roots)
-            if (r.kind == StorageKind.sdCard) r,
-        ],
       );
       return picked == null ? null : _ChosenPath(picked);
     case null:

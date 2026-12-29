@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../new_pdf/photos_to_pdf_screen.dart';
+import '../opening/open_document.dart';
+import '../opening/open_document_screen.dart';
 import '../settings/settings_screen.dart';
 import '../updates/update_ui.dart';
 import 'all_pdfs.dart';
@@ -89,6 +92,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _openSettings() => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
+  /// Windows: opens a PDF from anywhere, chosen folder or not.
+  Future<void> _openPdf() async {
+    final path = await browseForPdf(
+      context,
+      ref,
+      title: AppLocalizations.of(context).openPdf,
+    );
+    if (path == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
+      ),
+    );
+  }
+
   /// The top: the tab's name, or how many are selected.
   PreferredSizeWidget _largeTop(AppLocalizations l10n, bool selecting) {
     if (selecting) {
@@ -119,6 +137,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
       actions: switch (_tab) {
         _homeTab => [
+          if (onWindows)
+            IconButton(
+              icon: const Icon(Icons.file_open_outlined),
+              tooltip: l10n.openPdf,
+              onPressed: _openPdf,
+            ),
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: l10n.searchTooltip,

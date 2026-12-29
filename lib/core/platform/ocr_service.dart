@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'on_windows.dart';
+
 /// A word the recogniser found, its box in the image's pixels.
 class OcrImageWord {
   const OcrImageWord(this.text, this.box);
@@ -96,7 +98,7 @@ class AndroidOcr implements OcrService {
   }
 }
 
-/// No text recognition: builds without Google's parts.
+/// No text recognition: Windows, and builds without Google's parts.
 class NoOcr implements OcrService {
   const NoOcr();
 
@@ -138,7 +140,9 @@ OcrImage ocrImageFromMap(Map<String, Object?> map) {
   );
 }
 
-final ocrServiceProvider = Provider<OcrService>((ref) => AndroidOcr());
+final ocrServiceProvider = Provider<OcrService>(
+  (ref) => onWindows ? const NoOcr() : AndroidOcr(),
+);
 
 /// Whether to offer recognising text; asked once per run.
 final ocrAvailableProvider = FutureProvider<bool>(

@@ -1,20 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../storage/app_storage.dart';
+import '../storage/settings_store.dart';
 import 'android_document_source.dart';
+import 'on_windows.dart';
+import 'windows_document_source.dart';
 
 /// Everything the app needs from the operating system to find and open
-/// documents. Android implements it now; Windows implements it in Phase 13.
+/// documents, implemented once for Android and once for Windows.
 /// Screens use this interface and never call platform code directly.
 abstract interface class DocumentSource {
   /// Whether the app may read any file on shared storage
-  /// (Android's "All files access").
+  /// (Android's "All files access"). On Windows, which has no such rule,
+  /// whether there is a folder to look for PDFs in.
   Future<bool> hasAllFilesAccess();
 
   /// Opens the system screen where the user grants All files access.
-  /// Completes when they come back, with the new state.
+  /// Completes when they come back, with the new state. On Windows, asks
+  /// for a folder and adds it to the library's.
   Future<bool> requestAllFilesAccess();
 
-  /// Top-level places to browse: internal storage first, then SD cards.
+  /// Top-level places to browse: internal storage first, then SD cards. On
+  /// Windows, the folders the user chose.
   Future<List<StorageRoot>> storageRoots();
 
   /// The file the app was started with ("Open with" or Share while PageWick
@@ -75,6 +82,11 @@ abstract interface class DocumentSource {
   /// cache, or null when they cancel.
   Future<String?> pickFile({required List<String> mimeTypes});
 
+  /// Lets the user choose a PDF with Windows' own dialog and returns where
+  /// it is (not a copy, unlike [pickFile]), or null when they cancel. Not
+  /// on Android, where PageWick has a folder browser of its own (`pickPdf`).
+  Future<String?> choosePdf();
+
   /// Opens the system's print dialog for the PDF at [path], named [jobName].
   /// Returns once the dialog is up; printing goes on without the app. With
   /// [deleteAfter], the file is deleted when the print job is done with it.
@@ -87,7 +99,8 @@ abstract interface class DocumentSource {
   });
 
   /// Moves the files at [paths] to Android's trash: they leave every list
-  /// and Android deletes them for good after 30 days. Doesn't ask; the
+  /// and Android deletes them for good after 30 days. On Windows, to the
+  /// Recycle Bin. Doesn't ask; the
   /// caller does. Returns the paths that went (a file Android's media index
   /// doesn't know yet can't go). Throws [DocumentAccessException] if
   /// Android refuses.
@@ -101,12 +114,17 @@ class PdfFileInfo {
     required this.name,
     required this.sizeBytes,
     required this.modified,
+    this.onlineOnly = false,
   });
 
   final String path;
   final String name;
   final int sizeBytes;
   final DateTime modified;
+
+  /// Kept in the cloud and not on this PC (OneDrive on Windows). Reading any
+  /// of it downloads it, so its first page isn't drawn for the lists.
+  final bool onlineOnly;
 
   /// The same file in the same version: what a row's first page is kept by.
   @override
@@ -120,7 +138,13 @@ class PdfFileInfo {
   int get hashCode => Object.hash(path, sizeBytes, modified);
 }
 
-enum StorageKind { internal, sdCard }
+enum StorageKind {
+  internal,
+  sdCard,
+
+  /// A folder the user chose, on Windows.
+  folder,
+}
 
 class StorageRoot {
   const StorageRoot(this.path, this.kind);
@@ -170,5 +194,10 @@ class DocumentAccessException implements Exception {
 }
 
 final documentSourceProvider = Provider<DocumentSource>(
-  (ref) => AndroidDocumentSource(),
+  (ref) => onWindows
+      ? WindowsDocumentSource(
+          settings: ref.watch(settingsStoreProvider),
+          appStorage: ref.watch(appStorageDirProvider),
+        )
+      : AndroidDocumentSource(),
 );

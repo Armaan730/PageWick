@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
@@ -178,7 +179,11 @@ class _Choices extends ConsumerWidget {
         ),
         const SizedBox(height: Tokens.space4),
         Text(
-          forField ? l10n.formSignNote : l10n.signPickNote,
+          forField
+              ? l10n.formSignNote
+              : onWindows
+              ? l10n.signPickNoteWindows
+              : l10n.signPickNote,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

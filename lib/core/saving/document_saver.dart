@@ -10,12 +10,14 @@ import '../pdf/pdf_service.dart';
 import '../platform/document_source.dart';
 import '../storage/app_storage.dart';
 import '../storage/leftovers.dart' show leftoverAge;
+import '../util/file_problem.dart';
 import '../util/logger.dart';
 import 'page_map.dart';
 
 /// Why a save didn't happen. The original file is untouched in every case.
 enum SaveFailure {
-  /// The folder can't be written to (no All files access, read-only card).
+  /// The folder can't be written to (no All files access, read-only card),
+  /// or on Windows another app has the PDF open.
   noAccess,
 
   /// The phone is out of space.
@@ -607,9 +609,9 @@ class DocumentSaver {
   }
 
   static SaveFailed _failureOf(FileSystemException e) =>
-      SaveFailed(switch (e.osError?.errorCode) {
-        1 || 13 || 30 => SaveFailure.noAccess, // EPERM, EACCES, EROFS
-        28 => SaveFailure.noSpace, // ENOSPC
+      SaveFailed(switch (FileProblem.of(e)) {
+        FileProblem.noAccess => SaveFailure.noAccess,
+        FileProblem.noSpace => SaveFailure.noSpace,
         _ => SaveFailure.io,
       }, e);
 

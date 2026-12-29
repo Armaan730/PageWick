@@ -40,6 +40,17 @@ typedef PageTapCallback = bool Function(
 /// turns worked well with it, so it's left as it was.
 const readerScrollPhysics = ClampingScrollPhysics();
 
+/// The viewer's reference to [document], which the reader disposes itself.
+/// pdfrx shares one loaded document between references with equal keys, and
+/// its own key is the file's path. After a save, the reader showing the saved
+/// file can open before the old one is gone, and with that key it would show
+/// the old pages.
+PdfDocumentRef ownDocumentRef(PdfDocument document) => PdfDocumentRefDirect(
+  document,
+  autoDispose: false,
+  key: PdfDocumentRefKey(document.sourceName, [document]),
+);
+
 class ReaderViewer extends ConsumerWidget {
   const ReaderViewer({
     super.key,

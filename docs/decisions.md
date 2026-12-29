@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-28 — Windows: work on short branches, basics first
+
+The user wants PageWick on Windows too, without risk to the Android app. A trial in a separate copy (2026-12-27) showed that nearly everything already works there.
+
+- **One project, one `main`, a short branch for each step** (`windows-basics` is the first), merged once both versions are tested. Betas for Windows go out as pre-releases, which the Android updater never sees; later, each release carries both files. A release without an APK must never be marked "latest": phones would find no update.
+- **The layout will be a side rail** (option 2 on the design canvas), in the step after this one. Until then Windows shows the phone's layout.
+- **Android stays the default.** Code asks `onWindows` (`lib/core/platform/on_windows.dart`), and everything else goes Android's way. Only what depends on the computer's own files asks `Platform.isWindows`, so that the tests on this PC check it for real.
+- **The user chooses the folders** PageWick looks in, and Documents\PageWick, where new PDFs go, is always one of them. Looking through the whole PC would be slow and bring up other programs' PDFs. The folders take the place of All files access: no folder yet, and the lists offer to choose one. Taking a folder off the list touches no files.
+- **PDFs are read into memory on Windows.** Windows refuses to replace, move or delete a file that is open, and PDFium keeps it open. It costs memory for very large PDFs.
+- **Delete uses the Recycle Bin,** one file at a time. Windows itself asks first if a file can't go there.
+- **The library is in `%APPDATA%\com.armaan730\PageWick`,** and debug and profile builds have their own, `PageWick Debug`. These names must never change, like the app ID.
+- **PDFs that are only in OneDrive's cloud get no picture in the lists,** because drawing it would download the whole file.
+- **Not there yet:** printing, text recognition, the scanner and updates in the app. None of them is offered on Windows meanwhile.
+- **New packages:** `file_selector_windows` (BSD-3-Clause), used for Windows alone, and `win32` (BSD-3-Clause), which `share_plus` already brought in.
+
 ## 2026-12-26 — README pictures on a plain card
 
 The user wanted a simple, plain background that belongs to the page. It replaces the sea teal with the burning wick of the entry below.

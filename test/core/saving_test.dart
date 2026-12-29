@@ -461,11 +461,7 @@ void main() {
           pages: const PageMap([3, 1]),
           write: (path) async {
             await File(path).writeAsString('%PDF half');
-            throw const FileSystemException(
-              'write',
-              '',
-              OSError('No space left on device', 28),
-            );
+            throw FileSystemException('write', '', diskFull);
           },
         ),
         throwsA(

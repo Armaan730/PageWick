@@ -395,7 +395,7 @@ void main() {
     });
 
     test('a full phone says so', () async {
-      pdf.stampError = const FileSystemException('full', '', OSError('', 28));
+      pdf.stampError = FileSystemException('full', '', diskFull);
       await expectLater(
         save(),
         throwsA(

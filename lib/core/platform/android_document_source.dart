@@ -128,6 +128,10 @@ class AndroidDocumentSource implements DocumentSource {
       _call<String>('pickFile', {'mimeTypes': mimeTypes});
 
   @override
+  Future<String?> choosePdf() =>
+      throw UnsupportedError('PageWick browses the folders itself');
+
+  @override
   Future<void> printPdf(
     String path, {
     required String jobName,

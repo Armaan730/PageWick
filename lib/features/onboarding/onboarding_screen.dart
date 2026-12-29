@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/storage_access.dart';
@@ -22,7 +23,7 @@ final onboardingDoneProvider = NotifierProvider<OnboardingDoneNotifier, bool>(
 );
 
 /// Shown on first launch, before the folder browser, to explain and ask for
-/// All files access. Either answer moves on to the home screen.
+/// All files access; on Windows, for a folder. Either answer moves on to the home screen.
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
@@ -62,12 +63,16 @@ class OnboardingScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: Tokens.space4),
                       Text(
-                        l10n.onboardingBody,
+                        onWindows
+                            ? l10n.onboardingBodyWindows
+                            : l10n.onboardingBody,
                         style: theme.textTheme.bodyLarge,
                       ),
                       const SizedBox(height: Tokens.space4),
                       Text(
-                        l10n.onboardingWithout,
+                        onWindows
+                            ? l10n.onboardingWithoutWindows
+                            : l10n.onboardingWithout,
                         style: theme.textTheme.bodyMedium,
                       ),
                       const Spacer(),
@@ -78,7 +83,9 @@ class OnboardingScreen extends ConsumerWidget {
                               .request();
                           await onboarding.finish();
                         },
-                        child: Text(l10n.onboardingAllow),
+                        child: Text(
+                          onWindows ? l10n.chooseFolder : l10n.onboardingAllow,
+                        ),
                       ),
                       const SizedBox(height: Tokens.space2),
                       TextButton(

@@ -11,7 +11,15 @@ const leftoverAge = Duration(days: 1);
 
 /// Folders in the app's storage that only hold files while something is
 /// being made from them. `print` isn't here: `DocumentPrinter` tidies it.
-const _workFolders = ['combine', 'export', 'ocr', 'save-work', 'backup-work'];
+/// `picked` is only on Windows.
+const _workFolders = [
+  'combine',
+  'export',
+  'ocr',
+  'save-work',
+  'backup-work',
+  'picked',
+];
 
 /// Deletes what was left in [appStorage] when Android closed the app in the
 /// middle of something: working copies, shared files that were only partly

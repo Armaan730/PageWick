@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/tables.dart';
 
 /// A local file the app can open by path, and how it got there.
@@ -21,7 +22,8 @@ Future<ObtainedFile> obtainPath(
   // Without All files access, always import. Android 11+ lets an app read a
   // shared file's real path while it holds the sender's temporary grant, but
   // that grant expires, and the path would then fail to reopen from Recent.
-  final path = await source.hasAllFilesAccess()
+  // On Windows every file has a path, chosen folders or not.
+  final path = onWindows || await source.hasAllFilesAccess()
       ? await source.resolvePath(file)
       : null;
   if (path != null) return ObtainedFile(path, SourceKind.path);

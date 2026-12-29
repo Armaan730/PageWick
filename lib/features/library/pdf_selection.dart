@@ -10,6 +10,7 @@ import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
@@ -346,7 +347,9 @@ class SelectionBar extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.allPdfsDeleteTitle(pdfs.length)),
-        content: Text(l10n.allPdfsDeleteBody),
+        content: Text(
+          onWindows ? l10n.allPdfsDeleteBodyWindows : l10n.allPdfsDeleteBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -377,16 +380,26 @@ class SelectionBar extends ConsumerWidget {
       onFilesGone?.call();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            trashed.length == pdfs.length
-                ? l10n.allPdfsTrashed(trashed.length)
-                : l10n.allPdfsTrashedSome(trashed.length, pdfs.length),
-          ),
+          content: Text(switch (trashed.length == pdfs.length) {
+            true when onWindows => l10n.allPdfsRecycled(trashed.length),
+            true => l10n.allPdfsTrashed(trashed.length),
+            _ when onWindows => l10n.allPdfsRecycledSome(
+              trashed.length,
+              pdfs.length,
+            ),
+            _ => l10n.allPdfsTrashedSome(trashed.length, pdfs.length),
+          }),
         ),
       );
     } catch (e, stack) {
       container.read(loggerProvider).error(e, stack, context: 'trash PDFs');
-      messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsTrashFailed)));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            onWindows ? l10n.allPdfsRecycleFailed : l10n.allPdfsTrashFailed,
+          ),
+        ),
+      );
     }
   }
 }

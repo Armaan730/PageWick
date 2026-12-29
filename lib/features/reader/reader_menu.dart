@@ -7,6 +7,7 @@ import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/parts/tool_tiles.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
@@ -214,12 +215,14 @@ class ReaderMenuSheet extends ConsumerWidget {
                     actions.onCompress,
                     BadgeShape.circle,
                   ),
-                  tile(
-                    Icons.print_outlined,
-                    l10n.printDocument,
-                    actions.onPrint,
-                    BadgeShape.circle,
-                  ),
+                  // Not on Windows yet.
+                  if (!onWindows)
+                    tile(
+                      Icons.print_outlined,
+                      l10n.printDocument,
+                      actions.onPrint,
+                      BadgeShape.circle,
+                    ),
                   tile(
                     Icons.image_outlined,
                     l10n.menuPageImage,

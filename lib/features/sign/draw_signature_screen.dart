@@ -7,6 +7,7 @@ import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import 'signature.dart';
 import 'signature_pad.dart';
@@ -242,7 +243,9 @@ class _DrawSignatureScreenState extends State<DrawSignatureScreen> {
   Widget _keepSwitch(AppLocalizations l10n, double side) => SwitchListTile(
     contentPadding: EdgeInsets.symmetric(horizontal: side),
     title: Text(l10n.signKeep),
-    subtitle: Text(l10n.signKeepDetail),
+    subtitle: Text(
+      onWindows ? l10n.signKeepDetailWindows : l10n.signKeepDetail,
+    ),
     value: _keep,
     onChanged: (keep) => setState(() => _keep = keep),
   );
