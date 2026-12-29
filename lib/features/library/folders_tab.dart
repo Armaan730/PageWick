@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import '../../app/action_message.dart';
 import '../../app/error_view.dart';
 import '../../app/parts/grouped_row.dart';
 import '../../app/parts/large_app_bar.dart';
@@ -15,11 +14,7 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
-import '../../core/platform/on_windows.dart';
-import '../../core/platform/windows_document_source.dart'
-    show withLibraryFolder;
 import '../../core/storage/database.dart';
-import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import 'all_pdfs.dart';
 import 'folder_listing.dart';
@@ -37,8 +32,7 @@ import 'storage_access.dart';
 /// each with its newest first pages, how many PDFs and when the newest
 /// changed. Pinned folders come first, then the others, then Storage (the
 /// phone's storage itself, which opens on every folder) and any SD card;
-/// PDFs kept outside any folder come last. On Windows the storages are the
-/// folders the user chose, which can be added to and taken off here.
+/// PDFs kept outside any folder come last.
 class FoldersTab extends ConsumerWidget {
   const FoldersTab({super.key});
 
@@ -47,17 +41,16 @@ class FoldersTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final hasAccess = ref.watch(storageAccessProvider).value;
     final roots = ref.watch(storageRootsProvider);
-    if (hasAccess == null || roots.isLoading && !roots.hasValue) {
+    if (hasAccess == null || roots.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
     if (!hasAccess) return const NoAccessView();
     final internal = [
       for (final root in roots.value ?? const <StorageRoot>[])
-        if (root.kind != StorageKind.sdCard) root,
+        if (root.kind == StorageKind.internal) root,
     ];
-    if (internal.isEmpty) {
-      return onWindows ? const NoAccessView() : const ErrorView();
-    }
+    if (internal.isEmpty) return const ErrorView();
+    final root = internal.first.path;
     final sdCards = [
       for (final r in roots.value!)
         if (r.kind == StorageKind.sdCard) r,
@@ -68,7 +61,7 @@ class FoldersTab extends ConsumerWidget {
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => ErrorView(message: l10n.folderReadError),
-          data: (pdfs) => _list(context, ref, l10n, pdfs, internal, sdCards),
+          data: (pdfs) => _list(context, ref, l10n, pdfs, root, sdCards),
         );
   }
 
@@ -77,14 +70,12 @@ class FoldersTab extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
     List<PdfFileInfo> pdfs,
-    List<StorageRoot> roots,
+    String root,
     List<StorageRoot> sdCards,
   ) {
     final library = ref.watch(libraryByPathProvider).value ?? const {};
     final sort = ref.watch(folderSortProvider);
-    final overview = FolderOverview.ofAll(pdfs, [
-      for (final root in roots) root.path,
-    ]);
+    final overview = FolderOverview.of(pdfs, root);
     // Pinned folders first, then the rest without them. A pinned folder
     // with no PDFs (gone, or emptied) isn't listed but stays pinned.
     final pinnedPaths = ref.watch(pinnedFoldersProvider);
@@ -101,11 +92,7 @@ class FoldersTab extends ConsumerWidget {
     // Where a pinned subfolder is: its parent's name, or the SD card.
     String? parentOf(String path) {
       final parent = p.dirname(path);
-      if (roots.any(
-        (r) => r.kind == StorageKind.internal && r.path == parent,
-      )) {
-        return null;
-      }
+      if (parent == root) return null;
       if (sdCards.any((card) => card.path == parent)) return l10n.sdCard;
       return p.basename(parent);
     }
@@ -122,16 +109,18 @@ class FoldersTab extends ConsumerWidget {
     // The phone's storage itself, last: every folder, with or without PDFs.
     // Then each SD card. They open even without PDFs.
     final storages = [
-      for (final root in [...roots, ...sdCards])
+      (
+        folder: PdfFolder(path: root, pdfs: pdfsUnder(pdfs, root)),
+        title: l10n.phoneStorage,
+        icon: Icons.smartphone_outlined,
+      ),
+      for (final card in sdCards)
         (
-          folder: PdfFolder(path: root.path, pdfs: pdfsUnder(pdfs, root.path)),
-          title: storageLabel(l10n, root),
-          icon: storageIcon(root),
+          folder: PdfFolder(path: card.path, pdfs: pdfsUnder(pdfs, card.path)),
+          title: l10n.sdCard,
+          icon: Icons.sd_card_outlined,
         ),
     ];
-    final chosen = onWindows
-        ? ref.read(settingsStoreProvider).libraryFolders
-        : const <String>[];
 
     final rows = <Widget>[
       if (pinned.isNotEmpty) ...[
@@ -160,39 +149,22 @@ class FoldersTab extends ConsumerWidget {
             onTap: () => open(folder.path, folder.name),
           ),
         for (final storage in storages)
-          _Removable(
-            tooltip: l10n.foldersRemove(storage.title),
-            onRemove: chosen.contains(storage.folder.path)
-                ? () => _remove(context, ref, storage.folder.path)
-                : null,
-            child: FolderTile(
-              leading: ShapeBadge(
-                icon: storage.icon,
-                shape: BadgeShape.circle,
-                size: 48,
-              ),
-              title: storage.title,
-              details: folderDetails(context, storage.folder),
-              onTap: () => open(storage.folder.path, storage.title),
-            ),
-          ),
-        if (onWindows)
           FolderTile(
-            leading: const ShapeBadge(
-              icon: Icons.add,
+            leading: ShapeBadge(
+              icon: storage.icon,
               shape: BadgeShape.circle,
               size: 48,
             ),
-            title: l10n.foldersAdd,
-            details: l10n.foldersAddDetail,
-            onTap: () => ref.read(storageAccessProvider.notifier).request(),
+            title: storage.title,
+            details: folderDetails(context, storage.folder),
+            onTap: () => open(storage.folder.path, storage.title),
           ),
       ].indexed)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
           child: GroupedRow(
             index: i,
-            count: folders.length + storages.length + (onWindows ? 1 : 0),
+            count: folders.length + storages.length,
             child: tile,
           ),
         ),
@@ -205,7 +177,7 @@ class FoldersTab extends ConsumerWidget {
             pdf: pdf,
             document: libraryRowFor(library, pdf),
             metrics: metrics,
-            showFolder: roots.length > 1,
+            showFolder: false,
             index: i,
             count: loose.length,
           ),
@@ -226,57 +198,6 @@ class FoldersTab extends ConsumerWidget {
   }
 }
 
-/// Windows: takes a chosen folder out of the library. Its files stay.
-Future<void> _remove(BuildContext context, WidgetRef ref, String folder) async {
-  final l10n = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
-  final settings = ref.read(settingsStoreProvider);
-  // Undo comes later, when the row is gone.
-  final container = ProviderScope.containerOf(context, listen: false);
-  await ref.read(storageAccessProvider.notifier).removeFolder(folder);
-  showActionMessage(
-    messenger,
-    text: l10n.foldersRemoved(p.basename(folder)),
-    label: l10n.undo,
-    onPressed: () async {
-      await settings.setLibraryFolders(
-        withLibraryFolder(settings.libraryFolders, folder),
-      );
-      container
-        ..invalidate(storageRootsProvider)
-        ..invalidate(storageAccessProvider);
-    },
-  );
-}
-
-/// A row with a button at its end that takes it off the list, if it has one.
-class _Removable extends StatelessWidget {
-  const _Removable({
-    required this.tooltip,
-    required this.onRemove,
-    required this.child,
-  });
-
-  final String tooltip;
-  final VoidCallback? onRemove;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => onRemove == null
-      ? child
-      : Row(
-          children: [
-            Expanded(child: child),
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: tooltip,
-              onPressed: onRemove,
-            ),
-            const SizedBox(width: Tokens.space2),
-          ],
-        );
-}
-
 /// Folders' loose PDFs, in the tab's order.
 List<PdfFileInfo> _sortLoose(List<PdfFileInfo> loose, FolderSort sort) =>
     sort == FolderSort.name
@@ -285,14 +206,14 @@ List<PdfFileInfo> _sortLoose(List<PdfFileInfo> loose, FolderSort sort) =>
 
 /// The PDFs Folders lists outside any folder, for Select all.
 List<PdfFileInfo> loosePdfs(WidgetRef ref) {
-  final roots = [
-    for (final StorageRoot root
-        in ref.read(storageRootsProvider).value ?? const [])
-      if (root.kind != StorageKind.sdCard) root.path,
-  ];
+  final root = [
+    for (final root in ref.read(storageRootsProvider).value ?? const [])
+      if (root.kind == StorageKind.internal) root.path,
+  ].firstOrNull;
+  if (root == null) return const [];
   final pdfs = ref.read(allPdfsProvider).value ?? const [];
   return _sortLoose(
-    FolderOverview.ofAll(pdfs, roots).loose,
+    FolderOverview.of(pdfs, root).loose,
     ref.read(folderSortProvider),
   );
 }

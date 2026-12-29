@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -44,6 +45,40 @@ class PdfSelection extends Notifier<List<PdfFileInfo>> {
       state = {...state, ...pdfs}.toList();
 
   void clear() => state = const [];
+
+  /// The last click on Windows, to tell a double one.
+  (PdfFileInfo, DateTime)? _clicked;
+
+  /// Windows: a click picks [pdf] alone, or with Ctrl adds or removes it. A
+  /// second one straight after opens it.
+  void click(PdfFileInfo pdf, {required VoidCallback open}) {
+    if (HardwareKeyboard.instance.isControlPressed) return toggle(pdf);
+    final now = DateTime.now();
+    final again = switch (_clicked) {
+      (final last, final at) =>
+        last == pdf && now.difference(at) < const Duration(milliseconds: 500),
+      null => false,
+    };
+    // A third click doesn't open it once more.
+    _clicked = again ? null : (pdf, now);
+    state = [pdf];
+    if (again) open();
+  }
+
+  /// The files have been read again, [before] and [now]: what's picked is
+  /// picked as it is now, without what has gone.
+  void follow(List<PdfFileInfo> before, List<PdfFileInfo> now) {
+    if (state.isEmpty) return;
+    final byPath = {for (final pdf in now) pdf.path: pdf};
+    final gone = {
+      for (final pdf in before)
+        if (!byPath.containsKey(pdf.path)) pdf.path,
+    };
+    state = [
+      for (final pdf in state)
+        if (!gone.contains(pdf.path)) byPath[pdf.path] ?? pdf,
+    ];
+  }
 }
 
 final pdfSelectionProvider = NotifierProvider<PdfSelection, List<PdfFileInfo>>(
@@ -100,8 +135,11 @@ final shareFilesProvider =
     );
 
 /// What a tap on a PDF in All PDFs does: open it, or while selecting, add
-/// or remove it.
+/// or remove it. On Windows a click selects it, for the panel beside it.
 void tapPdf(WidgetRef ref, PdfFileInfo pdf, {required VoidCallback open}) {
+  if (onWindows) {
+    return ref.read(pdfSelectionProvider.notifier).click(pdf, open: open);
+  }
   if (ref.read(pdfSelectionProvider).isEmpty) return open();
   ref.read(pdfSelectionProvider.notifier).toggle(pdf);
 }
@@ -210,22 +248,24 @@ class SelectionBar extends ConsumerWidget {
         disabledReason: selected.length < 2
             ? l10n.allPdfsCombineNeedsTwo
             : null,
-        onTap: () => _combine(context, ref, selected),
+        onTap: () => combineSelected(context, ref, selected),
       ),
       BarAction(
         icon: Icons.share_outlined,
         label: l10n.allPdfsShare,
-        onTap: () => _share(context, ref, selected),
+        onTap: () => shareSelected(context, ref, selected),
       ),
       BarAction(
         icon: Icons.drive_file_move_outline,
         label: l10n.allPdfsMove,
-        onTap: () => _move(context, ref, selected),
+        onTap: () =>
+            moveSelected(context, ref, selected, onFilesGone: onFilesGone),
       ),
       BarAction(
         icon: Icons.delete_outline,
         label: l10n.allPdfsDelete,
-        onTap: () => _delete(context, ref, selected),
+        onTap: () =>
+            deleteSelected(context, ref, selected, onFilesGone: onFilesGone),
       ),
     ];
 
@@ -234,172 +274,178 @@ class SelectionBar extends ConsumerWidget {
       tools: dockTools(actions),
     );
   }
+}
 
-  void _combine(BuildContext context, WidgetRef ref, List<PdfFileInfo> pdfs) {
-    ref.read(pdfSelectionProvider.notifier).clear();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            CombineScreen(paths: [for (final pdf in pdfs) pdf.path]),
-      ),
-    );
+/// Combine PDFs with [pdfs], in the order they were picked.
+void combineSelected(
+  BuildContext context,
+  WidgetRef ref,
+  List<PdfFileInfo> pdfs,
+) {
+  ref.read(pdfSelectionProvider.notifier).clear();
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CombineScreen(paths: [for (final pdf in pdfs) pdf.path]),
+    ),
+  );
+}
+
+/// Hands [pdfs] to other apps.
+Future<void> shareSelected(
+  BuildContext context,
+  WidgetRef ref,
+  List<PdfFileInfo> pdfs,
+) async {
+  final share = ref.read(shareFilesProvider);
+  // Read before clearing: the bar, and its ref, go with the selection.
+  final logger = ref.read(loggerProvider);
+  // On Windows the panel beside the list goes on showing them.
+  if (!onWindows) ref.read(pdfSelectionProvider.notifier).clear();
+  try {
+    await share([for (final pdf in pdfs) (path: pdf.path, name: pdf.name)]);
+  } catch (e, stack) {
+    logger.error(e, stack, context: 'share PDFs');
   }
+}
 
-  Future<void> _share(
-    BuildContext context,
-    WidgetRef ref,
-    List<PdfFileInfo> pdfs,
-  ) async {
-    final share = ref.read(shareFilesProvider);
-    // Read before clearing: the bar, and its ref, go with the selection.
-    final logger = ref.read(loggerProvider);
-    ref.read(pdfSelectionProvider.notifier).clear();
-    try {
-      await share([for (final pdf in pdfs) (path: pdf.path, name: pdf.name)]);
-    } catch (e, stack) {
-      logger.error(e, stack, context: 'share PDFs');
-    }
-  }
-
-  /// Asks where (every folder), then moves them there at once, with Undo.
-  /// Their rows in the library follow them.
-  Future<void> _move(
-    BuildContext context,
-    WidgetRef ref,
-    List<PdfFileInfo> pdfs,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    // The bar is gone once the selection is cleared, and Undo comes later:
-    // the app's container outlives both.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final folders = {for (final pdf in pdfs) p.dirname(pdf.path)};
-    final folder = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => MoveToScreen(
-          count: pdfs.length,
-          current: folders.length == 1 ? folders.first : null,
-        ),
+/// Asks where (every folder), then moves them there at once, with Undo.
+/// Their rows in the library follow them.
+Future<void> moveSelected(
+  BuildContext context,
+  WidgetRef ref,
+  List<PdfFileInfo> pdfs, {
+  VoidCallback? onFilesGone,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  // The bar is gone once the selection is cleared, and Undo comes later:
+  // the app's container outlives both.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final folders = {for (final pdf in pdfs) p.dirname(pdf.path)};
+  final folder = await Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) => MoveToScreen(
+        count: pdfs.length,
+        current: folders.length == 1 ? folders.first : null,
       ),
-    );
-    // Backed out: still selected, to do something else with them.
-    if (folder == null) return;
-    final roots = container.read(storageRootsProvider).value ?? const [];
-    final name = folderLabel(l10n, roots, folder);
-    final mover = container.read(pdfMoverProvider);
-    final wanted = [
-      for (final pdf in pdfs)
-        if (!p.equals(p.dirname(pdf.path), folder)) pdf.path,
-    ];
-    final moves = await container
-        .read(pdfsMovingProvider.notifier)
-        .during(
-          wanted.length,
-          (onStart) => mover.moveTo(wanted, folder, onStart: onStart),
+    ),
+  );
+  // Backed out: still selected, to do something else with them.
+  if (folder == null) return;
+  final roots = container.read(storageRootsProvider).value ?? const [];
+  final name = folderLabel(l10n, roots, folder);
+  final mover = container.read(pdfMoverProvider);
+  final wanted = [
+    for (final pdf in pdfs)
+      if (!p.equals(p.dirname(pdf.path), folder)) pdf.path,
+  ];
+  final moves = await container
+      .read(pdfsMovingProvider.notifier)
+      .during(
+        wanted.length,
+        (onStart) => mover.moveTo(wanted, folder, onStart: onStart),
+      );
+  container.read(pdfSelectionProvider.notifier).clear();
+  refreshLibrary(container);
+  if (moves.isEmpty) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsMoveFailed)));
+    return;
+  }
+  onFilesGone?.call();
+  showActionMessage(
+    messenger,
+    text: moves.length == wanted.length
+        ? l10n.allPdfsMoved(moves.length, name)
+        : l10n.allPdfsMovedSome(moves.length, wanted.length, name),
+    label: l10n.undo,
+    onPressed: () async {
+      final back = await mover.undo(moves);
+      refreshLibrary(container);
+      if (back.length < moves.length) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.allPdfsMoveBackFailed)),
         );
-    container.read(pdfSelectionProvider.notifier).clear();
-    _refresh(container);
-    if (moves.isEmpty) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.allPdfsMoveFailed)));
-      return;
-    }
-    onFilesGone?.call();
-    showActionMessage(
-      messenger,
-      text: moves.length == wanted.length
-          ? l10n.allPdfsMoved(moves.length, name)
-          : l10n.allPdfsMovedSome(moves.length, wanted.length, name),
-      label: l10n.undo,
-      onPressed: () async {
-        final back = await mover.undo(moves);
-        _refresh(container);
-        if (back.length < moves.length) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.allPdfsMoveBackFailed)),
-          );
-        }
-      },
-    );
-  }
+      }
+    },
+  );
+}
 
-  /// The lists read the files again.
-  static void _refresh(ProviderContainer container) {
-    container.invalidate(allPdfsProvider);
-    container.invalidate(folderContentsProvider);
-    container.invalidate(recentFileExistsProvider);
-  }
+/// The lists read the files again.
+void refreshLibrary(ProviderContainer container) {
+  container.invalidate(allPdfsProvider);
+  container.invalidate(folderContentsProvider);
+  container.invalidate(recentFileExistsProvider);
+}
 
-  /// Asks, then moves them to Android's trash (deleted for good after 30
-  /// days). They come off Recent and Favourites; their reading places and
-  /// notes stay, for if they're put back.
-  Future<void> _delete(
-    BuildContext context,
-    WidgetRef ref,
-    List<PdfFileInfo> pdfs,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    // As in _move: Back can take the bar away before the files are gone.
-    final container = ProviderScope.containerOf(context, listen: false);
-    final library = container.read(libraryRepositoryProvider);
-    final source = container.read(documentSourceProvider);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.allPdfsDeleteTitle(pdfs.length)),
-        content: Text(
-          onWindows ? l10n.allPdfsDeleteBodyWindows : l10n.allPdfsDeleteBody,
+/// Asks, then moves them to Android's trash (deleted for good after 30
+/// days). They come off Recent and Favourites; their reading places and
+/// notes stay, for if they're put back.
+Future<void> deleteSelected(
+  BuildContext context,
+  WidgetRef ref,
+  List<PdfFileInfo> pdfs, {
+  VoidCallback? onFilesGone,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  // As in moveSelected: Back can take the bar away before the files are gone.
+  final container = ProviderScope.containerOf(context, listen: false);
+  final library = container.read(libraryRepositoryProvider);
+  final source = container.read(documentSourceProvider);
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.allPdfsDeleteTitle(pdfs.length)),
+      content: Text(
+        onWindows ? l10n.allPdfsDeleteBodyWindows : l10n.allPdfsDeleteBody,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.allPdfsDelete),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.allPdfsDelete),
+        ),
+      ],
+    ),
+  );
+  // Cancelled: still selected, to do something else with them.
+  if (sure != true) return;
+  try {
+    final trashed = await source.trashFiles([for (final pdf in pdfs) pdf.path]);
+    if (trashed.isEmpty) throw StateError('none of them went');
+    for (final path in trashed) {
+      await library.putAway(path);
+    }
+    container.read(pdfSelectionProvider.notifier).clear();
+    refreshLibrary(container);
+    onFilesGone?.call();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (trashed.length == pdfs.length) {
+          true when onWindows => l10n.allPdfsRecycled(trashed.length),
+          true => l10n.allPdfsTrashed(trashed.length),
+          _ when onWindows => l10n.allPdfsRecycledSome(
+            trashed.length,
+            pdfs.length,
           ),
-        ],
+          _ => l10n.allPdfsTrashedSome(trashed.length, pdfs.length),
+        }),
       ),
     );
-    // Cancelled: still selected, to do something else with them.
-    if (sure != true) return;
-    try {
-      final trashed = await source.trashFiles([
-        for (final pdf in pdfs) pdf.path,
-      ]);
-      if (trashed.isEmpty) throw StateError('none of them went');
-      for (final path in trashed) {
-        await library.putAway(path);
-      }
-      container.read(pdfSelectionProvider.notifier).clear();
-      _refresh(container);
-      onFilesGone?.call();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(switch (trashed.length == pdfs.length) {
-            true when onWindows => l10n.allPdfsRecycled(trashed.length),
-            true => l10n.allPdfsTrashed(trashed.length),
-            _ when onWindows => l10n.allPdfsRecycledSome(
-              trashed.length,
-              pdfs.length,
-            ),
-            _ => l10n.allPdfsTrashedSome(trashed.length, pdfs.length),
-          }),
+  } catch (e, stack) {
+    container.read(loggerProvider).error(e, stack, context: 'trash PDFs');
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          onWindows ? l10n.allPdfsRecycleFailed : l10n.allPdfsTrashFailed,
         ),
-      );
-    } catch (e, stack) {
-      container.read(loggerProvider).error(e, stack, context: 'trash PDFs');
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            onWindows ? l10n.allPdfsRecycleFailed : l10n.allPdfsTrashFailed,
-          ),
-        ),
-      );
-    }
+      ),
+    );
   }
 }

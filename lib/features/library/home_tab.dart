@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import 'home_cards.dart';
@@ -193,9 +195,36 @@ class CardRow extends StatelessWidget {
   /// Null for Favourites, which have no Remove from Recent.
   final void Function(Document)? onRemove;
 
+  /// Windows: up to two rows that stay put, as a mouse can't slide them. The
+  /// rest is behind See all.
+  Widget _rows(BuildContext context, CardMetrics metrics) => LayoutBuilder(
+    builder: (context, constraints) {
+      final room = constraints.maxWidth - 2 * start + CardMetrics.gap;
+      final perRow = math.max(1, room ~/ metrics.step);
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: start),
+        child: Wrap(
+          spacing: CardMetrics.gap,
+          runSpacing: Tokens.space4,
+          children: [
+            for (final document in documents.take(2 * perRow))
+              DocumentCard(
+                key: ValueKey(document.hash),
+                document: document,
+                metrics: metrics,
+                now: now,
+                onRemove: onRemove,
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final metrics = CardMetrics(context);
+    if (onWindows) return _rows(context, metrics);
     return SizedBox(
       height: metrics.rowHeight(context, documents),
       child: ListView.builder(

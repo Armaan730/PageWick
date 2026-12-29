@@ -8,6 +8,7 @@ import '../core/platform/on_windows.dart';
 import '../features/library/all_pdfs.dart';
 import '../features/library/folder_listing.dart';
 import '../features/library/home_screen.dart';
+import '../features/library/library_window.dart';
 import '../features/library/library_repository.dart';
 import '../features/library/recent_list.dart' show recentFileExistsProvider;
 import '../features/library/storage_access.dart';
@@ -149,10 +150,11 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   }
 
   Widget _home() {
-    if (ref.watch(onboardingDoneProvider)) return const HomeScreen();
+    final library = onWindows ? const LibraryWindow() : const HomeScreen();
+    if (ref.watch(onboardingDoneProvider)) return library;
     return switch (ref.watch(storageAccessProvider).value) {
       null => const Scaffold(), // still checking; lasts a few milliseconds
-      true => const HomeScreen(), // already allowed, e.g. after a reinstall
+      true => library, // already allowed, e.g. after a reinstall
       false => const OnboardingScreen(),
     };
   }

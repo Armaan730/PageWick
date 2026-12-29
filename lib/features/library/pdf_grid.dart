@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
@@ -109,9 +110,10 @@ class PdfGridCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final selecting = ref.watch(
-      pdfSelectionProvider.select((picked) => picked.isNotEmpty),
-    );
+    // On Windows every click selects, so nothing makes way for it.
+    final selecting =
+        !onWindows &&
+        ref.watch(pdfSelectionProvider.select((picked) => picked.isNotEmpty));
     final selected = ref.watch(
       pdfSelectionProvider.select((picked) => picked.contains(pdf)),
     );
@@ -149,7 +151,7 @@ class PdfGridCard extends ConsumerWidget {
           l10n.recentProgress(document.lastPage.clamp(1, pages), pages),
         size,
       ].join(', '),
-      selected: selecting ? selected : null,
+      selected: selecting || onWindows ? selected : null,
       onTap: tap,
       onTapHint: selecting
           ? (selected ? l10n.allPdfsUnselectHint : l10n.allPdfsSelectHint)
@@ -187,7 +189,10 @@ class PdfGridCard extends ConsumerWidget {
                       CardPage(path: path, width: metrics.cardWidth),
                 ),
                 Positioned.fill(
-                  child: SelectedCover(pdf: pdf, selected: selected),
+                  child: SelectedCover(
+                    pdf: pdf,
+                    selected: selected && !onWindows,
+                  ),
                 ),
                 // Stars hide while selecting.
                 if (favourite && !selecting)

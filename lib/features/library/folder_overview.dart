@@ -56,20 +56,6 @@ class FolderOverview {
     ], loose..sort(newestFirst));
   }
 
-  /// The same for several [roots], none inside another (the folders chosen
-  /// on Windows), together.
-  factory FolderOverview.ofAll(
-    Iterable<PdfFileInfo> pdfs,
-    Iterable<String> roots,
-  ) {
-    final each = [for (final root in roots) FolderOverview.of(pdfs, root)];
-    return FolderOverview._(
-      [for (final one in each) ...one.folders],
-      [for (final one in each) ...one.loose]
-        ..sort((a, b) => b.modified.compareTo(a.modified)),
-    );
-  }
-
   /// Folders holding PDFs, in no particular order (see [sortFolders]).
   final List<PdfFolder> folders;
 

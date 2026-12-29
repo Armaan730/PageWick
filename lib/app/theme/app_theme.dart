@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/on_windows.dart';
 import 'tokens.dart';
 
 /// The full theme for [style] in light or dark. Widgets read colours and
@@ -223,6 +224,8 @@ ThemeData _build(
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      // Not across the whole window.
+      width: onWindows ? 480 : null,
       shape: round(Tokens.radius),
     ),
     cardTheme: CardThemeData(

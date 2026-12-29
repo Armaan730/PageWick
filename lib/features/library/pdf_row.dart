@@ -341,7 +341,7 @@ class PdfRow extends ConsumerWidget {
                       tooltip: favourite
                           ? l10n.favouriteRemove
                           : l10n.favouriteAdd,
-                      onPressed: () => _toggleFavourite(ref),
+                      onPressed: () => toggleFavourite(ref, pdf, document),
                     ),
                 ],
               ),
@@ -351,39 +351,44 @@ class PdfRow extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _toggleFavourite(WidgetRef ref) async {
-    final library = ref.read(libraryRepositoryProvider);
-    // A row whose file was deleted and is back has left its path
-    // (`LibraryRepository.leavePath`): starring points it here again.
-    if (document case final document?
-        when document.isFavorite || document.path == pdf.path) {
-      return library.setFavorite(document.hash, !document.isFavorite);
-    }
-    // Never opened, or back from the trash: the library keeps documents by
-    // their fingerprint. That takes a while for a large file, and this row
-    // may have scrolled away or the tab been left by then, so `ref` is only
-    // used before it.
-    final hashFile = ref.read(hashFileProvider);
-    final thumbnails = ref.read(pdfThumbnailsProvider);
-    final cache = ref.read(thumbnailCacheProvider);
-    final hash = await hashFile(pdf.path);
-    // Its first page, kept with the library's, for Home's Favourites.
-    String? thumbPath;
-    final drawn = thumbnails.known(pdf);
-    if (drawn != null) {
-      final saved = await cache.save(hash, await File(drawn).readAsBytes());
-      thumbPath = saved.path;
-    }
-    await library.addFavourite(
-      hash: hash,
-      path: pdf.path,
-      displayName: pdf.name,
-      sizeBytes: pdf.sizeBytes,
-      mtime: pdf.modified,
-      thumbPath: thumbPath,
-    );
+/// Adds [pdf] to Favourites, or takes it off. [document] is its row in the
+/// library, if it has one.
+Future<void> toggleFavourite(
+  WidgetRef ref,
+  PdfFileInfo pdf,
+  Document? document,
+) async {
+  final library = ref.read(libraryRepositoryProvider);
+  // A row whose file was deleted and is back has left its path
+  // (`LibraryRepository.leavePath`): starring points it here again.
+  if (document != null && (document.isFavorite || document.path == pdf.path)) {
+    return library.setFavorite(document.hash, !document.isFavorite);
   }
+  // Never opened, or back from the trash: the library keeps documents by
+  // their fingerprint. That takes a while for a large file, and the row
+  // may have scrolled away or the tab been left by then, so `ref` is only
+  // used before it.
+  final hashFile = ref.read(hashFileProvider);
+  final thumbnails = ref.read(pdfThumbnailsProvider);
+  final cache = ref.read(thumbnailCacheProvider);
+  final hash = await hashFile(pdf.path);
+  // Its first page, kept with the library's, for Home's Favourites.
+  String? thumbPath;
+  final drawn = thumbnails.known(pdf);
+  if (drawn != null) {
+    final saved = await cache.save(hash, await File(drawn).readAsBytes());
+    thumbPath = saved.path;
+  }
+  await library.addFavourite(
+    hash: hash,
+    path: pdf.path,
+    displayName: pdf.name,
+    sizeBytes: pdf.sizeBytes,
+    mtime: pdf.modified,
+    thumbPath: thumbPath,
+  );
 }
 
 /// A row's first page.
