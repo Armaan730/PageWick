@@ -2942,9 +2942,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foldersAdd => 'Add a folder';
 
   @override
-  String get foldersAddDetail => 'Lists the PDFs in it and its subfolders';
-
-  @override
   String foldersRemove(String name) {
     return 'Take $name off the list';
   }
@@ -2956,7 +2953,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allPdfsEmptyWindows =>
-      'No PDFs in your folders. You can add another folder on the Folders tab.';
+      'No PDFs in your folders. You can add another folder in the library.';
 
   @override
   String get allPdfsAllOpenedWindows =>
@@ -3003,4 +3000,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkCannotOpenWindows => 'No app on this PC can open this link.';
+
+  @override
+  String get windowSearchHint => 'Search by name';
+
+  @override
+  String get windowNoFavourites =>
+      'No favourites yet. Choose a PDF and click its star to add it.';
+
+  @override
+  String windowUpTo(String name) {
+    return 'Up to $name';
+  }
+
+  @override
+  String get windowShowDetails => 'Show details';
+
+  @override
+  String get windowDetails => 'Details';
+
+  @override
+  String get windowDetailsEmpty =>
+      'Choose a PDF to see it here. Double-click one to open it.';
+
+  @override
+  String windowPagesAndSize(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0, $size';
+  }
+
+  @override
+  String get windowOrganise => 'Organise';
+
+  @override
+  String get windowCompress => 'Compress';
+
+  @override
+  String get columnFolder => 'Folder';
+
+  @override
+  String get columnChanged => 'Changed';
+
+  @override
+  String get columnPage => 'Page';
+
+  @override
+  String columnPageOf(int page, int count) {
+    return '$page of $count';
+  }
 }

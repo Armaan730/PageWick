@@ -2,12 +2,22 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-29 — Windows: tabs and panels, the library first
+
+The user picked layout 3 on the design canvas, "Tabs and panels", in place of the side rail of the entry below. It's built in four steps, each on a branch of its own and usable after each: the library, the reader's panels, several PDFs open in tabs, and the tabs in the title bar.
+
+- **The library is one window** (`lib/features/library/library_window.dart`): Home, All PDFs, Favourites, Not opened yet and the folders in a list on the left, the PDFs in a table or grid in the middle, and the chosen PDF on the right. Under 1080 pixels the details open over the list from a button, and under 840 the list on the left shows only its icons.
+- **One click chooses a PDF and two open it,** as in Windows' own Explorer. Ctrl and a click choose several. A click on a column's name sorts by it.
+- **Added to the drawing:** *Not opened yet*, and *Move* and *Delete* in the details, because the phone has them too. *Open a PDF* is in the list on the left until there are tabs.
+- **The phone's library is as in v1.9.0 again.** The first step had fitted it to Windows in a few places, and Windows no longer uses those screens. What both share is in `pdf_selection.dart`, `pdf_row.dart`, `pdf_grid.dart` and `home_tab.dart`.
+- **Two pages side by side stay on by default,** so a PDF's first page sits on the right, like the cover of an open book.
+
 ## 2026-12-28 — Windows: work on short branches, basics first
 
 The user wants PageWick on Windows too, without risk to the Android app. A trial in a separate copy (2026-12-27) showed that nearly everything already works there.
 
 - **One project, one `main`, a short branch for each step** (`windows-basics` is the first), merged once both versions are tested. Betas for Windows go out as pre-releases, which the Android updater never sees; later, each release carries both files. A release without an APK must never be marked "latest": phones would find no update.
-- **The layout will be a side rail** (option 2 on the design canvas), in the step after this one. Until then Windows shows the phone's layout.
+- **The layout will be a side rail** (option 2 on the design canvas), in the step after this one. (Changed on 2026-12-29: tabs and panels, above.) Until then Windows shows the phone's layout.
 - **Android stays the default.** Code asks `onWindows` (`lib/core/platform/on_windows.dart`), and everything else goes Android's way. Only what depends on the computer's own files asks `Platform.isWindows`, so that the tests on this PC check it for real.
 - **The user chooses the folders** PageWick looks in, and Documents\PageWick, where new PDFs go, is always one of them. Looking through the whole PC would be slow and bring up other programs' PDFs. The folders take the place of All files access: no folder yet, and the lists offer to choose one. Taking a folder off the list touches no files.
 - **PDFs are read into memory on Windows.** Windows refuses to replace, move or delete a file that is open, and PDFium keeps it open. It costs memory for very large PDFs.

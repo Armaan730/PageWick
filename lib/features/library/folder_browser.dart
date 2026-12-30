@@ -8,7 +8,6 @@ import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/platform/document_source.dart';
-import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import 'all_pdfs.dart';
 import 'folder_cards.dart';
@@ -420,7 +419,7 @@ class _StorageMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return PopupMenuButton<String>(
-      tooltip: onWindows ? l10n.chooseFolder : l10n.folderChooseStorage,
+      tooltip: l10n.folderChooseStorage,
       onSelected: onGo,
       itemBuilder: (_) => [
         for (final root in roots)

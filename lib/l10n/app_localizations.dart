@@ -4732,12 +4732,6 @@ abstract class AppLocalizations {
   /// **'Add a folder'**
   String get foldersAdd;
 
-  /// No description provided for @foldersAddDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Lists the PDFs in it and its subfolders'**
-  String get foldersAddDetail;
-
   /// No description provided for @foldersRemove.
   ///
   /// In en, this message translates to:
@@ -4753,7 +4747,7 @@ abstract class AppLocalizations {
   /// No description provided for @allPdfsEmptyWindows.
   ///
   /// In en, this message translates to:
-  /// **'No PDFs in your folders. You can add another folder on the Folders tab.'**
+  /// **'No PDFs in your folders. You can add another folder in the library.'**
   String get allPdfsEmptyWindows;
 
   /// No description provided for @allPdfsAllOpenedWindows.
@@ -4815,6 +4809,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No app on this PC can open this link.'**
   String get linkCannotOpenWindows;
+
+  /// No description provided for @windowSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get windowSearchHint;
+
+  /// No description provided for @windowNoFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet. Choose a PDF and click its star to add it.'**
+  String get windowNoFavourites;
+
+  /// No description provided for @windowUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {name}'**
+  String windowUpTo(String name);
+
+  /// No description provided for @windowShowDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show details'**
+  String get windowShowDetails;
+
+  /// What screen readers call the panel beside the list of PDFs.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get windowDetails;
+
+  /// No description provided for @windowDetailsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PDF to see it here. Double-click one to open it.'**
+  String get windowDetailsEmpty;
+
+  /// No description provided for @windowPagesAndSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}, {size}'**
+  String windowPagesAndSize(int count, String size);
+
+  /// No description provided for @windowOrganise.
+  ///
+  /// In en, this message translates to:
+  /// **'Organise'**
+  String get windowOrganise;
+
+  /// No description provided for @windowCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress'**
+  String get windowCompress;
+
+  /// No description provided for @columnFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get columnFolder;
+
+  /// No description provided for @columnChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get columnChanged;
+
+  /// No description provided for @columnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get columnPage;
+
+  /// No description provided for @columnPageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} of {count}'**
+  String columnPageOf(int page, int count);
 }
 
 class _AppLocalizationsDelegate
