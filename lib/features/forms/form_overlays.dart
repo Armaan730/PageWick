@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
@@ -280,10 +282,16 @@ class _TapToSign extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.draw_outlined, size: 16, color: colour),
+              Icon(
+                onWindows ? WindowsIcons.sign : Icons.draw_outlined,
+                size: 16,
+                color: colour,
+              ),
               const SizedBox(width: 4),
               Text(
-                AppLocalizations.of(context).formTapToSign,
+                onWindows
+                    ? AppLocalizations.of(context).readerFormSign
+                    : AppLocalizations.of(context).formTapToSign,
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(fontSize: 11, color: colour),
               ),

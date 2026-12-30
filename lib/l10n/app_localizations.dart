@@ -4989,6 +4989,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send it with another app'**
   String get windowToolShare;
+
+  /// No description provided for @readerSidePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents, bookmarks and pages'**
+  String get readerSidePanel;
+
+  /// No description provided for @readerPageField.
+  ///
+  /// In en, this message translates to:
+  /// **'Page number'**
+  String get readerPageField;
+
+  /// After the box with the page number.
+  ///
+  /// In en, this message translates to:
+  /// **'of {count}'**
+  String readerPagesOf(int count);
+
+  /// No description provided for @readerZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get readerZoomIn;
+
+  /// No description provided for @readerZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get readerZoomOut;
+
+  /// No description provided for @readerZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String readerZoom(int percent);
+
+  /// No description provided for @readerFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find (Ctrl+F)'**
+  String get readerFind;
+
+  /// No description provided for @readerFindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get readerFindTitle;
+
+  /// No description provided for @readerPreviousMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get readerPreviousMatch;
+
+  /// No description provided for @readerNextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get readerNextMatch;
+
+  /// No description provided for @readerOnePage.
+  ///
+  /// In en, this message translates to:
+  /// **'One page at a time'**
+  String get readerOnePage;
+
+  /// No description provided for @readerMarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag across text to highlight it'**
+  String get readerMarkHint;
+
+  /// No description provided for @readerNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click where the note goes'**
+  String get readerNoteHint;
+
+  /// No description provided for @readerDrawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw with the mouse or a pen. The wheel still scrolls.'**
+  String get readerDrawHint;
+
+  /// No description provided for @readerSignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click where it goes'**
+  String get readerSignHint;
+
+  /// No description provided for @readerFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a field to fill it in'**
+  String get readerFormHint;
+
+  /// No description provided for @readerFormSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to sign'**
+  String get readerFormSign;
+
+  /// No description provided for @readerTypeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click where the text goes'**
+  String get readerTypeHint;
+
+  /// No description provided for @readerTickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a box to tick it'**
+  String get readerTickHint;
+
+  /// No description provided for @readerNoBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet. The bookmark button at the top right adds the page you\'re reading.'**
+  String get readerNoBookmarks;
+
+  /// No description provided for @readerNoAnnotations.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights or notes yet. Select some text, or use Highlight, Note and Draw at the top.'**
+  String get readerNoAnnotations;
+
+  /// No description provided for @readerFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only some'**
+  String get readerFilter;
+
+  /// No description provided for @readerAnnotationWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, page {page}'**
+  String readerAnnotationWhere(String kind, int page);
 }
 
 class _AppLocalizationsDelegate

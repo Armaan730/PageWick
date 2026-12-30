@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/large_app_bar.dart' show isShortScreen;
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 
 /// The box for typing that sits above the keyboard, for a form's field or
 /// for text on the page: a [field], and a row of [buttons] under it. It says
@@ -12,6 +14,8 @@ class TypingPanel extends StatelessWidget {
     super.key,
     required this.onSize,
     this.subject,
+    required this.label,
+    this.place,
     required this.field,
     required this.buttons,
   });
@@ -20,15 +24,66 @@ class TypingPanel extends StatelessWidget {
 
   /// What's being typed in.
   final Object? subject;
+
+  /// What [field] is called, and which it is of how many. On Windows they're
+  /// over it; elsewhere [decoration] has them inside.
+  final String label;
+  final String? place;
   final Widget field;
   final List<Widget> buttons;
 
-  /// The outline of [field].
-  static InputBorder border(BuildContext context) =>
-      OutlineInputBorder(borderRadius: BorderRadius.circular(18));
+  /// The look of [field].
+  static InputDecoration decoration(
+    BuildContext context, {
+    required String label,
+    String? place,
+    String? hint,
+    String? counter,
+  }) {
+    if (onWindows) {
+      return windowsTextBox(context, hint: hint).copyWith(counterText: counter);
+    }
+    final theme = Theme.of(context);
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      counterText: counter,
+      suffixText: place,
+      suffixStyle: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+    );
+  }
+
+  /// [field] under its name.
+  Widget _named(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Tokens.space1,
+      children: [
+        Row(
+          spacing: Tokens.space3,
+          children: [
+            // The field says its name itself.
+            Expanded(child: ExcludeSemantics(child: Text(label))),
+            if (place case final place?) Text(place, style: muted),
+          ],
+        ),
+        Semantics(label: label, child: field),
+        const SizedBox(height: Tokens.space1),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final field = onWindows ? _named(context) : this.field;
     // On a phone on its side the keyboard leaves too little height for both.
     final beside =
         isShortScreen(context) && MediaQuery.sizeOf(context).width >= 480;
@@ -61,11 +116,11 @@ class TypingPanel extends StatelessWidget {
             child: FloatingPanel(
               radius: 32,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   Tokens.space4,
                   Tokens.space4,
                   Tokens.space4,
-                  Tokens.space2,
+                  onWindows ? Tokens.space3 : Tokens.space2,
                 ),
                 child: content,
               ),

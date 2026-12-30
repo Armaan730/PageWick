@@ -81,6 +81,33 @@ void main() {
     });
   });
 
+  test('on Windows scrolled pages have their own size, for any zoom', () {
+    PdfPageLayoutStrategy layout(ScrollMode mode, {required bool pairs}) =>
+        windowsPageLayout(mode, ReaderFit.width, twoPages: pairs);
+    expect(
+      layout(ScrollMode.continuous, pairs: false),
+      const SequentialPagesLayout(),
+    );
+    expect(
+      layout(ScrollMode.continuous, pairs: true),
+      const FacingPagesLayout(),
+    );
+    expect(
+      layout(ScrollMode.paged, pairs: true),
+      const SidewaysSpreadsLayout(),
+    );
+  });
+
+  test('the zoom buttons go to the next step, up to the last one', () {
+    expect(nextZoomPercent(100, up: true), 110);
+    expect(nextZoomPercent(100, up: false), 90);
+    // From between two steps, as after the wheel or a fit.
+    expect(nextZoomPercent(131, up: true), 150);
+    expect(nextZoomPercent(131, up: false), 125);
+    expect(nextZoomPercent(600, up: true), 600);
+    expect(nextZoomPercent(10, up: false), 10);
+  });
+
   group('SidewaysSpreadsLayout', () {
     const view = Size(900, 400);
     final layout = _resolve(5, view);

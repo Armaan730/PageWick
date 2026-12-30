@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
+import '../../app/parts/floating_panel.dart';
+import '../../app/windows_icons.dart';
 import '../../core/storage/tables.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
@@ -103,6 +107,182 @@ class SelectionDock extends StatelessWidget {
             ],
     );
   }
+}
+
+/// [SelectionDock]'s commands on Windows: a flyout under the selected text,
+/// or over it at the bottom of the pages. It fills the viewer, and places
+/// itself inside.
+class SelectionFlyout extends StatelessWidget {
+  const SelectionFlyout({
+    super.key,
+    required this.at,
+    required this.onClose,
+    required this.hasSelection,
+    required this.allowsCopying,
+    required this.onSelectAll,
+    required this.onCopy,
+    required this.onShare,
+    required this.onMark,
+  });
+
+  /// The end of the selection, or where the right button was clicked.
+  final Offset at;
+
+  /// At a click anywhere else.
+  final VoidCallback onClose;
+  final bool hasSelection;
+  final bool allowsCopying;
+  final VoidCallback? onSelectAll;
+  final VoidCallback onCopy;
+  final VoidCallback onShare;
+  final void Function(AnnotationKind kind, {bool comment}) onMark;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    Widget tool(IconData icon, String name, VoidCallback onPressed) =>
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(62, 52),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            foregroundColor: scheme.onSurface,
+          ),
+          onPressed: onPressed,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              Icon(icon, size: 20),
+              Text(name, style: const TextStyle(fontSize: 12, height: 14 / 12)),
+            ],
+          ),
+        );
+    Widget row(
+      IconData icon,
+      String name,
+      VoidCallback onPressed, [
+      String? keys,
+    ]) => MenuItemButton(
+      leadingIcon: Icon(icon),
+      trailingIcon: keys == null
+          ? null
+          : Text(
+              keys,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+      onPressed: onPressed,
+      child: Text(name),
+    );
+    final canCopy = hasSelection && allowsCopying;
+    return CustomSingleChildLayout(
+      delegate: _FlyoutPlace(at, centred: hasSelection),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: l10n.textToolsLabel,
+        child: TapRegion(
+          onTapOutside: (_) => onClose(),
+          child: FloatingPanel(
+            radius: 8,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(4),
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (hasSelection) ...[
+                      Wrap(
+                        children: [
+                          if (canCopy)
+                            tool(
+                              WindowsIcons.copy,
+                              MaterialLocalizations.of(context).copyButtonLabel,
+                              onCopy,
+                            ),
+                          tool(
+                            WindowsIcons.highlight,
+                            l10n.markHighlight,
+                            () => onMark(AnnotationKind.highlight),
+                          ),
+                          tool(
+                            WindowsIcons.underline,
+                            l10n.markUnderline,
+                            () => onMark(AnnotationKind.underline),
+                          ),
+                          tool(
+                            WindowsIcons.strike,
+                            l10n.dockStrike,
+                            () => onMark(AnnotationKind.strikeout),
+                          ),
+                          tool(
+                            WindowsIcons.comment,
+                            l10n.commentTitle,
+                            () =>
+                                onMark(AnnotationKind.highlight, comment: true),
+                          ),
+                        ],
+                      ),
+                      if (canCopy || onSelectAll != null)
+                        const Divider(height: 9),
+                      if (canCopy)
+                        row(WindowsIcons.share, l10n.shareText, onShare),
+                    ],
+                    if (onSelectAll case final all?)
+                      row(
+                        WindowsIcons.selectAll,
+                        l10n.toolsSelectAll,
+                        all,
+                        'Ctrl+A',
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Under [at], or over it where there's no room, inside the edges.
+class _FlyoutPlace extends SingleChildLayoutDelegate {
+  const _FlyoutPlace(this.at, {required this.centred});
+
+  final Offset at;
+
+  /// Under its middle rather than to the right, as a menu is.
+  final bool centred;
+
+  static const _edge = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen().deflate(const EdgeInsets.all(_edge));
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    double within(double value, double room) =>
+        value.clamp(_edge, math.max(_edge, room - _edge));
+    final under = at.dy + _edge;
+    // Over it, the line that's selected stays in sight.
+    final top = under + child.height + _edge <= size.height
+        ? under
+        : at.dy - child.height - 28;
+    return Offset(
+      within(
+        centred ? at.dx - child.width / 2 : at.dx,
+        size.width - child.width,
+      ),
+      within(top, size.height - child.height),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_FlyoutPlace old) =>
+      old.at != at || old.centred != centred;
 }
 
 /// The text selection menu, kept clear of the reader's bars while they show.

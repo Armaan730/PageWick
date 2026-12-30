@@ -3104,4 +3104,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get windowToolShare => 'Send it with another app';
+
+  @override
+  String get readerSidePanel => 'Contents, bookmarks and pages';
+
+  @override
+  String get readerPageField => 'Page number';
+
+  @override
+  String readerPagesOf(int count) {
+    return 'of $count';
+  }
+
+  @override
+  String get readerZoomIn => 'Zoom in';
+
+  @override
+  String get readerZoomOut => 'Zoom out';
+
+  @override
+  String readerZoom(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get readerFind => 'Find (Ctrl+F)';
+
+  @override
+  String get readerFindTitle => 'Find';
+
+  @override
+  String get readerPreviousMatch => 'Previous match';
+
+  @override
+  String get readerNextMatch => 'Next match';
+
+  @override
+  String get readerOnePage => 'One page at a time';
+
+  @override
+  String get readerMarkHint => 'Drag across text to highlight it';
+
+  @override
+  String get readerNoteHint => 'Click where the note goes';
+
+  @override
+  String get readerDrawHint =>
+      'Draw with the mouse or a pen. The wheel still scrolls.';
+
+  @override
+  String get readerSignHint => 'Click where it goes';
+
+  @override
+  String get readerFormHint => 'Click a field to fill it in';
+
+  @override
+  String get readerFormSign => 'Click to sign';
+
+  @override
+  String get readerTypeHint => 'Click where the text goes';
+
+  @override
+  String get readerTickHint => 'Click a box to tick it';
+
+  @override
+  String get readerNoBookmarks =>
+      'No bookmarks yet. The bookmark button at the top right adds the page you\'re reading.';
+
+  @override
+  String get readerNoAnnotations =>
+      'No highlights or notes yet. Select some text, or use Highlight, Note and Draw at the top.';
+
+  @override
+  String get readerFilter => 'Show only some';
+
+  @override
+  String readerAnnotationWhere(String kind, int page) {
+    return '$kind, page $page';
+  }
 }

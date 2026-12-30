@@ -33,6 +33,10 @@ Pitfalls hit so far, so they only cost time once.
 - **`flutter create --platforms=windows .` upgrades packages in `pubspec.lock`.** Restore the file, then run `flutter pub get --enforce-lockfile`.
 - **Widget tests count as Android on a Windows PC too** (`onWindows` is false). Use `TargetPlatformVariant.only(TargetPlatform.windows)` for a Windows screen.
 - **An icon font none of whose icons are used is put in the APK whole.** Flutter's build only cuts down the fonts that some icon comes from; it warns about the others and keeps them. `fluentui_system_icons`, used by Windows screens alone, would have added about 1.4 MB to the Android app, so `tool/make_windows_icons.py` makes a font with only the icons needed.
+- **Flutter takes the wheel's place from the real mouse,** not from the message Windows sends. A script that posts `WM_MOUSEWHEEL` to the window scrolls nothing unless the mouse is over it. `test/features/windows_viewer_test.dart` tries the wheel on a real `PdfViewer` instead.
+- **A pdfrx layout with a fit can't be zoomed out below it.** For any zoom, use a layout without one (`windowsPageLayout`) with `PdfViewerSizeDelegateProviderLegacy(useAlternativeFitScaleAsMinScale: false)`. The zoom is then in PDF points: 100% is 96/72.
+- **pdfrx doesn't open its text menu after selecting with a mouse,** whatever `showContextMenuAutomatically` says: only at the right button, or after a selection handle was dragged. Only a click on the pages closes it. On Windows the reader opens the menu itself (`_buildFlyout` in `reader_viewer.dart`).
+- **pdfrx puts a page in the middle, not the pair it's in,** when a PDF opens at that page with two pages side by side. `leftToShow` in `page_layouts.dart` does it by pair.
 - **`find.byTooltip` doesn't find a `Tooltip` with `excludeFromSemantics: true`** (the side's icons and New PDF without its name). Find the icon.
 
 ## Flutter 3.50

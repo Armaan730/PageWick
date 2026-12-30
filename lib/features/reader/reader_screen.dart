@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
+import '../../app/parts/floating_dock.dart' show DockHint;
 import '../../app/theme/tokens.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
@@ -84,12 +86,17 @@ import 'reader_bars.dart';
 import 'reader_controller.dart';
 import 'reader_menu.dart';
 import 'reader_viewer.dart';
+import 'windows_panels.dart' show WindowsFindPanel;
+import 'windows_reader.dart';
+import 'windows_scroll_bar.dart';
+import 'windows_toolbar.dart' show WindowsReaderActions;
 
 part 'reader_navigation.dart';
 part 'reader_annotating.dart';
 part 'reader_signing.dart';
 part 'reader_file_commands.dart';
 part 'reader_forms.dart';
+part 'reader_windows.dart';
 
 /// The reader. Its parts are separate widgets so that a page change only
 /// rebuilds the page counter, never the `PdfViewer` (PLAN.md, rule 5).
@@ -243,6 +250,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Whether the pen's colours and widths are open.
   final _penOptions = ValueNotifier<bool>(false);
+
+  /// The page's zoom, and whether the pages are as wide as the window, for
+  /// the Windows toolbar (`reader_windows.dart`).
+  final _zoomPercent = ValueNotifier<int?>(null);
+  final _fitsWidth = ValueNotifier<bool>(false);
+
+  /// Find's box there.
+  final _findFocus = FocusNode();
 
   /// The dock that reading, drawing, a tapped mark and a search share.
   final _dock = GlobalKey();
@@ -435,6 +450,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _searcher.dispose();
     _drawHint.dispose();
     _penOptions.dispose();
+    _zoomPercent.dispose();
+    _fitsWidth.dispose();
+    _findFocus.dispose();
     _view.dispose();
     _history.dispose();
     _showFieldTimer?.cancel();
@@ -508,6 +526,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           _pageAt(page, turns),
       ],
     );
+    if (onWindows) return _buildWindows(context);
     return _BackStepsThroughJumps(
       document: widget.document,
       onBack: _goBack,
@@ -520,74 +539,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned.fill(
-              child: ReaderViewer(
-                document: widget.document,
-                documentRef: _documentRef,
-                controllerSlot: _viewerController,
-                onLinkTap: _onLinkTap,
-                onViewChanged: () {
-                  _scheduleSave();
-                  _view.moved();
-                },
-                takeZoomToRestore: _takeZoomToRestore,
-                paintSearchMatches: _paintSearchMatches,
-                paintAnnotations: _paintAnnotations,
-                onMarkText: _markText,
-                buildPageOverlays: _buildPageOverlays,
-                onPageTap: _onPageTap,
-                isSigning: () =>
-                    ref.read(signingProvider(widget.document)).active ||
-                    _formState.active,
-              ),
-            ),
+            Positioned.fill(child: _viewer()),
             // While drawing, every touch on the pages comes here. Positioned
             // outside the Consumer: a bare SizedBox.shrink here would be the
             // Stack's only unpositioned child and shrink it to nothing.
-            Positioned.fill(
-              child: Consumer(
-                builder: (context, ref, _) {
-                  final drawing = ref.watch(
-                    readerProvider(widget.document).select((s) => s.drawing),
-                  );
-                  if (!drawing) return const SizedBox.shrink();
-                  return InkInputLayer(
-                    controller: _viewerController,
-                    pen: ref.watch(penProvider),
-                    onDrawing: _onDrawing,
-                    onDrawn: _onDrawn,
-                    onErase: _onErase,
-                    onEraseEnd: _onEraseEnd,
-                    onTouch: () {
-                      _drawHint.value = false;
-                      _penOptions.value = false;
-                    },
-                  );
-                },
-              ),
-            ),
+            Positioned.fill(child: _inkLayer()),
             Positioned(
               top: ReaderInsets.of(context).top + Tokens.space2,
               bottom: ReaderInsets.of(context).bottom + Tokens.space2,
               right: 0,
               width: PageRail.width,
-              child: ReaderRail(
-                document: widget.document,
-                onScrubStart: _onScrubStart,
-                onScrub: _onScrub,
-              ),
+              child: _pageRail(),
             ),
             Positioned.fill(
-              child: SigningLayer(
-                document: widget.document,
-                view: _view,
-                onScreen: _stampOnScreen,
-                pageSize: _shownSize,
-                insets: EdgeInsets.only(
+              child: _signingLayer(
+                EdgeInsets.only(
                   top: ReaderInsets.of(context).top,
                   bottom: ReaderInsets.of(context).bottom,
                 ),
-                onRemove: _removeStamp,
               ),
             ),
             Positioned(
@@ -649,24 +618,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   onCloseSearch: _closeSearch,
                   onCancelEdit: _cancelEdit,
                   history: _history,
-                  menuActions: ReaderMenuActions(
-                    onUndo: _undo,
-                    onRedo: _redo,
-                    onShowInfo: _showInfo,
-                    onRecogniseText: _recogniseText,
-                    onFillIn: _fillIn,
-                    onSign: _sign,
-                    onOrganise: _organise,
-                    onExtract: _extract,
-                    onCombine: _combine,
-                    onEarlierVersions: _earlierVersions,
-                    onShare: _share,
-                    onCompress: _compress,
-                    onPrint: _print,
-                    onSavePageImage: _savePageImage,
-                    onSaveAnnotated: _saveAnnotatedCopy,
-                    onSaveSearchable: _saveSearchableCopy,
-                  ),
+                  menuActions: _menuActions,
                   searchBar: ReaderSearchBar(
                     document: widget.document,
                     onRecogniseText: _recogniseText,
@@ -735,6 +687,84 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ),
     );
   }
+
+  Widget _viewer({
+    bool Function(LogicalKeyboardKey key, {required bool onPages})? onKey,
+  }) => ReaderViewer(
+    document: widget.document,
+    documentRef: _documentRef,
+    controllerSlot: _viewerController,
+    onLinkTap: _onLinkTap,
+    onViewChanged: () {
+      _scheduleSave();
+      _view.moved();
+      if (onWindows) _updateZoom();
+    },
+    takeZoomToRestore: _takeZoomToRestore,
+    paintSearchMatches: _paintSearchMatches,
+    paintAnnotations: _paintAnnotations,
+    onMarkText: _markText,
+    buildPageOverlays: _buildPageOverlays,
+    onPageTap: _onPageTap,
+    isSigning: () =>
+        ref.read(signingProvider(widget.document)).active || _formState.active,
+    onKey: onKey,
+  );
+
+  Widget _inkLayer() => Consumer(
+    builder: (context, ref, _) {
+      final drawing = ref.watch(
+        readerProvider(widget.document).select((s) => s.drawing),
+      );
+      if (!drawing) return const SizedBox.shrink();
+      return InkInputLayer(
+        controller: _viewerController,
+        pen: ref.watch(penProvider),
+        onDrawing: _onDrawing,
+        onDrawn: _onDrawn,
+        onErase: _onErase,
+        onEraseEnd: _onEraseEnd,
+        onTouch: () {
+          _drawHint.value = false;
+          _penOptions.value = false;
+        },
+      );
+    },
+  );
+
+  Widget _pageRail() => ReaderRail(
+    document: widget.document,
+    onScrubStart: _onScrubStart,
+    onScrub: _onScrub,
+  );
+
+  Widget _signingLayer(EdgeInsets insets) => SigningLayer(
+    document: widget.document,
+    view: _view,
+    onScreen: _stampOnScreen,
+    pageSize: _shownSize,
+    insets: insets,
+    onRemove: _removeStamp,
+  );
+
+  ReaderMenuActions get _menuActions => ReaderMenuActions(
+    onUndo: _undo,
+    onRedo: _redo,
+    onShowInfo: _showInfo,
+    onRecogniseText: _recogniseText,
+    onFillIn: _fillIn,
+    onSign: _sign,
+    onOrganise: _organise,
+    onExtract: _extract,
+    onCombine: _combine,
+    onEarlierVersions: _earlierVersions,
+    onShare: _share,
+    onCompress: _compress,
+    onPrint: _print,
+    onSavePageImage: _savePageImage,
+    onSaveAnnotated: _saveAnnotatedCopy,
+    onSaveSearchable: _saveSearchableCopy,
+  );
 }
 
 /// Back first steps back from filling in a form or signing, puts the pen

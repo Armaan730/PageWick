@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-30 — Windows: the reader
+
+The reader as drawn on "Windows 11, redesigned", in the look of the entry below. Android's reader is as it was.
+
+- **Every tool is in the toolbar over the pages** (`windows_toolbar.dart`), and nothing lies on them but short hints. While drawing, changing a mark, signing or filling in a form, the middle of the toolbar has the tools for that, with *Done* or *Save*. Back and the PDF's name are at its left until there are tabs.
+- **Lists stand beside the pages** (`windows_reader.dart`, `windows_panels.dart`): contents, bookmarks or small pages on the left, with Find in their place while searching, and the annotations on the right. They stay open, also for the next PDF. Under 1044 pixels there's room for one of them, and under 800 they lie over the pages until something in them is chosen.
+- **Zoom is in percent of the size on paper,** from 10 to 600. A PDF opens at 100%, or at its whole width if the window is narrower. *Fit width* and *Fit page* go by the page being read. Pages fitted to the window stay fitted when a list opens or the window changes size.
+- **Going to a page keeps the zoom,** also when a link or the contents ask for another. pdfrx's own jumps would change it, so the reader has its own on Windows (`_showPage`, `_showDest`).
+- **Highlight can be left on:** text is then highlighted as soon as it's selected. Otherwise selected text gets a small menu beside it, and a double click selects a word.
+- **Two pages side by side are off by default on Windows.** Nearly every window is wider than it's tall, so every PDF would have opened that way. This changes the entry of 2026-12-29.
+- **A scroll bar takes the place of the page tab** at the edge, which is made for a thumb.
+- **Keys:** Ctrl+F, Ctrl+Z and Ctrl+Y, Ctrl with + − 0, Page Up, Page Down, Space, Home, End, the arrows, Alt+Left for back, and Escape, which steps out of what's being done but never out of the reader. More of them, and right-click menus, come with their own step.
+- **Not changed yet:** the other screens a tool opens, such as Organise pages and drawing a signature, still have the phone's layout.
+
 ## 2026-12-30 — Windows: the Windows 11 look
 
 The user asked for the look of ordinary Windows 11 apps ("Windows 11, redesigned" on the design canvas), after a first Windows version that looked dated and one of glass. The theme, the library, Home and Settings have it. The reader and the tool screens keep the phone's bars, in Windows' colours, until their own steps.

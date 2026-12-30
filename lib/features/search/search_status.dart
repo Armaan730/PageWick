@@ -75,3 +75,28 @@ int? matchFrom(List<int> matchPages, int page, {required bool forward}) {
   final i = matchPages.lastIndexWhere((p) => p <= page);
   return i == -1 ? matchPages.length - 1 : i;
 }
+
+/// A match in a page's [text], from [start] to [end], with a few words of
+/// what's round it on one line, for the list of matches.
+({String before, String found, String after}) matchInContext(
+  String text,
+  int start,
+  int end,
+) {
+  const most = 32;
+  String line(String part) => part.replaceAll(RegExp(r'\s+'), ' ');
+  var from = start > most ? start - most : 0;
+  // Not from the middle of a word, unless it's a very long one.
+  if (from > 0) {
+    final space = text.indexOf(RegExp(r'\s'), from);
+    if (space >= 0 && space < start) from = space + 1;
+  }
+  // The list cuts off the end where there's no more room.
+  final to = end + 120 < text.length ? end + 120 : text.length;
+  final before = line(text.substring(from, start));
+  return (
+    before: from == 0 ? before.trimLeft() : '…$before',
+    found: line(text.substring(start, end)),
+    after: line(text.substring(end, to)),
+  );
+}

@@ -90,6 +90,8 @@ import '../test/features/update_controller_test.dart' as update_controller;
 import '../test/features/update_source_test.dart' as update_source;
 import '../test/features/update_ui_test.dart' as update_ui;
 import '../test/features/windows_library_test.dart' as windows_library;
+import '../test/features/windows_reader_test.dart' as windows_reader;
+import '../test/features/windows_viewer_test.dart' as windows_viewer;
 import '../test/widget_test.dart' as widgets;
 
 void main() {
@@ -116,6 +118,8 @@ void main() {
   group('text_layer_writer', text_layer_writer.main);
   group('windows', windows.main);
   group('windows_library', windows_library.main);
+  group('windows_reader', windows_reader.main);
+  group('windows_viewer', windows_viewer.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);
   group('all_pdfs_rows', all_pdfs_rows.main);

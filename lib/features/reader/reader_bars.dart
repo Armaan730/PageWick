@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
-import '../../app/parts/floating_dock.dart' show dockHeight;
+import '../../app/parts/floating_dock.dart' show DockHint, dockHeight;
 import '../../app/parts/pop.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../annotations/annotation_history.dart';
 import '../bookmarks/bookmarks_controller.dart';
@@ -30,6 +31,8 @@ class ReaderInsets {
   final double bottom;
 
   static ReaderInsets of(BuildContext context) {
+    // Nothing covers the pages there.
+    if (onWindows) return const ReaderInsets(0, 0);
     final view = View.of(context);
     final ratio = view.devicePixelRatio;
     final top = view.viewPadding.top / ratio;
@@ -357,6 +360,12 @@ class ReaderNoteHint extends ConsumerWidget {
     final provider = readerProvider(document);
     final placing = ref.watch(provider.select((s) => s.placingNote));
     if (!placing) return const SizedBox.shrink();
+    if (onWindows) {
+      return DockHint(
+        l10n.readerNoteHint,
+        onCancel: () => ref.read(provider.notifier).setPlacingNote(false),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     return Center(
       heightFactor: 1,

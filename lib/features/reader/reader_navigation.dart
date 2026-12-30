@@ -35,9 +35,63 @@ extension _Navigation on _ReaderScreenState {
     if (jump.layout == now) {
       await controller.goTo(jump.viewMatrix);
     } else {
-      await controller.goToPage(pageNumber: jump.pageNumber);
+      await _showPage(controller, jump.pageNumber);
     }
   }
+
+  /// Goes to [page]. On Windows the zoom stays as it was set, where pdfrx's
+  /// goToPage zooms out to a page's whole width.
+  Future<void> _showPage(
+    PdfViewerController controller,
+    int page, {
+    Duration duration = const Duration(milliseconds: 200),
+  }) async {
+    if (!_ownJumps) {
+      return controller.goToPage(pageNumber: page, duration: duration);
+    }
+    final layout = controller.layout;
+    if (page < 1 || page > layout.pageLayouts.length) return;
+    final top = layout.pageLayouts[page - 1].top - layout.margin;
+    await controller.goToPosition(
+      documentOffset: Offset(leftToShow(controller, page), top),
+      duration: duration,
+    );
+    // Near the end, or with several pages in sight, it isn't at the top.
+    if (controller.isReady) controller.setCurrentPageNumber(page);
+  }
+
+  /// Goes to where a link or a line of the contents points, on Windows
+  /// without the zoom it may ask for.
+  Future<void> _showDest(PdfViewerController controller, PdfDest dest) async {
+    if (!_ownJumps) {
+      await controller.goToDest(dest);
+      return;
+    }
+    final layout = controller.layout;
+    final page = dest.pageNumber;
+    if (page < 1 || page > layout.pageLayouts.length) return;
+    // "Stay at the height it had" is read as the foot of the page by pdfrx.
+    final noHeight =
+        dest.command == PdfDestCommand.xyz &&
+        dest.params?.elementAtOrNull(1) == null;
+    final to = noHeight ? null : controller.calcMatrixForDest(dest);
+    if (to == null) return _showPage(controller, page);
+    final area = layout.pageLayouts[page - 1];
+    final top = -to.getTranslation().y / to.getMaxScaleOnAxis();
+    await controller.goToPosition(
+      documentOffset: Offset(
+        leftToShow(controller, page),
+        top.clamp(area.top - layout.margin, area.bottom),
+      ),
+      duration: const Duration(milliseconds: 200),
+    );
+    if (controller.isReady) controller.setCurrentPageNumber(page);
+  }
+
+  /// Scrolling on Windows, where any zoom will do (`windowsPageLayout`).
+  bool get _ownJumps =>
+      onWindows &&
+      ref.read(readerProvider(widget.document)).mode == ScrollMode.continuous;
 
   Future<void> _goToPage() async {
     final page = await showGoToPageDialog(
@@ -51,10 +105,11 @@ extension _Navigation on _ReaderScreenState {
   /// began), then straight to each page it reports.
   void _onScrubStart() => _jump((_) async {});
 
-  void _onScrub(int page) => _viewerController.value?.goToPage(
-    pageNumber: page,
-    duration: Duration.zero,
-  );
+  void _onScrub(int page) {
+    final controller = _viewerController.value;
+    if (controller == null) return;
+    _showPage(controller, page, duration: Duration.zero);
+  }
 
   /// A new viewer hands over its controller from `initState`, in the middle
   /// of a build, when the search bar can't be told; so the searcher is
@@ -215,16 +270,20 @@ extension _Navigation on _ReaderScreenState {
       case ShowPages():
         await _showThumbnails();
       case GoToAnnotation(:final entry):
-        await _jump((c) => _showArea(c, entry.page, entry.area));
-        // Marked text is selected too, so it stands out and its tools are
-        // at hand (with TalkBack, the way to reach them). A drawing in the
-        // list is many strokes, so it isn't.
-        if (mounted && textMarkKinds.contains(entry.kind)) _select(entry.id);
+        await _showAnnotation(entry);
       case ExportAnnotations(:final format, :final entries):
         await _exportAnnotations(format, entries);
       case null:
         break;
     }
+  }
+
+  Future<void> _showAnnotation(AnnotationEntry entry) async {
+    await _jump((c) => _showArea(c, entry.page, entry.area));
+    // Marked text is selected too, so it stands out and its tools are at
+    // hand (with TalkBack, the way to reach them). A drawing in the list is
+    // many strokes, so it isn't.
+    if (mounted && textMarkKinds.contains(entry.kind)) _select(entry.id);
   }
 
   /// Shows [area] (PDF coordinates) of [page] in the middle of the screen,
@@ -282,7 +341,7 @@ extension _Navigation on _ReaderScreenState {
     final dest = link.dest;
     final url = link.url;
     if (dest != null) {
-      _jump((c) => c.goToDest(dest));
+      _jump((c) => _showDest(c, dest));
     } else if (url != null) {
       _openWebLink(url);
     }

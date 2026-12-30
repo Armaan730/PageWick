@@ -217,6 +217,18 @@ void main() {
     expect(isOpenableLink(Uri.parse('intent://scan/#Intent;end')), isFalse);
   });
 
+  test('Highlight, the pen and a note are never on together', () {
+    controller().setDrawing(true);
+    controller().setMarking(true);
+    expect((state().marking, state().drawing), (true, false));
+    controller().setPlacingNote(true);
+    expect((state().marking, state().placingNote), (false, true));
+    controller().setMarking(true);
+    expect((state().marking, state().placingNote), (true, false));
+    controller().clearForSigning();
+    expect(state().marking, isFalse);
+  });
+
   group('parsePageNumber', () {
     test('accepts pages within the document', () {
       expect(parsePageNumber('1', 240), 1);
