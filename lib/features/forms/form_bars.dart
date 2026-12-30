@@ -7,6 +7,8 @@ import '../../app/parts/large_app_bar.dart' show isShortScreen;
 import '../../app/parts/wick.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../ocr/ocr_job.dart';
 import '../opening/open_document.dart';
@@ -71,7 +73,12 @@ class FormBottomBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = formFillingProvider(document);
     final saving = ref.watch(provider.select((s) => s.saving));
-    if (saving) return DockProgress(l10n.formSaving);
+    // On Windows its tools are in the toolbar (`windows_toolbar.dart`).
+    if (saving) {
+      return onWindows
+          ? const SizedBox.shrink()
+          : DockProgress(l10n.formSaving);
+    }
     final field = ref.watch(provider.select((s) => s.field(s.typing)));
     if (field == null || field.isChoice) {
       return _FormDock(
@@ -144,7 +151,11 @@ class _FormDock extends ConsumerWidget {
     if (field == null) {
       return Column(
         mainAxisSize: MainAxisSize.min,
-        children: [if (!state.changed) DockHint(l10n.formTapField), dock],
+        children: [
+          if (!state.changed)
+            DockHint(onWindows ? l10n.readerFormHint : l10n.formTapField),
+          if (onWindows) const SizedBox(height: Tokens.space4) else dock,
+        ],
       );
     }
     return PanelSize(
@@ -160,7 +171,7 @@ class _FormDock extends ConsumerWidget {
               ..choose(field.name, option)
               ..type(null),
           ),
-          dock,
+          if (onWindows) const SizedBox(height: Tokens.space4) else dock,
         ],
       ),
     );
@@ -302,7 +313,6 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final state = ref.watch(formFillingProvider(widget.document));
     final field = state.field(widget.name);
     if (field == null) return const SizedBox.shrink();
@@ -312,11 +322,11 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
     void go(int by) => _form.type(fields[at + by].name);
     final most = field.maxLength;
     final length = (state.values.texts[field.name] ?? '').length;
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final place = l10n.formFieldPlace(at + 1, fields.length);
     return TypingPanel(
       onSize: widget.onSize,
+      label: field.label,
+      place: place,
       // Another field may be out of sight, whatever the panel's size.
       subject: (widget.name, state.typingAt),
       field: TextField(
@@ -348,32 +358,37 @@ class _FormTypingPanelState extends ConsumerState<FormTypingPanel> {
           if (!field.first.multiline) FilteringTextInputFormatter.deny('\n'),
           if (most > 0) _FieldLimit(most),
         ],
-        decoration: InputDecoration(
-          labelText: field.label,
+        decoration: TypingPanel.decoration(
+          context,
+          label: field.label,
+          place: place,
           // Only once it matters: many forms set a limit of 100
           // or more on every field.
-          counterText: most > 0 && most - length <= 20
+          counter: most > 0 && most - length <= 20
               ? l10n.formFieldLength(length, most)
               : null,
-          suffixText: l10n.formFieldPlace(at + 1, fields.length),
-          suffixStyle: muted,
-          border: TypingPanel.border(context),
         ),
       ),
       buttons: [
         IconButton(
-          icon: const Icon(Icons.keyboard_arrow_up),
+          icon: Icon(
+            onWindows ? WindowsIcons.chevronUp : Icons.keyboard_arrow_up,
+          ),
           tooltip: l10n.formPreviousField,
           onPressed: at > 0 ? () => go(-1) : null,
         ),
         IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
+          icon: Icon(
+            onWindows ? WindowsIcons.chevronDown : Icons.keyboard_arrow_down,
+          ),
           tooltip: l10n.formNextField,
           onPressed: !last ? () => go(1) : null,
         ),
         const Spacer(),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          style: onWindows
+              ? null
+              : FilledButton.styleFrom(minimumSize: const Size(64, 44)),
           onPressed: () => _form.type(null),
           child: Text(l10n.formDone),
         ),
@@ -447,9 +462,18 @@ class FormCard extends ConsumerWidget {
         // Wider with large text, so the words keep a line or two.
         constraints: BoxConstraints(maxWidth: large ? 720 : 480),
         child: Card(
-          color: scheme.surfaceContainerHigh,
+          color: onWindows
+              ? scheme.surfaceContainerLowest
+              : scheme.surfaceContainerHigh,
           elevation: 3,
           margin: EdgeInsets.zero,
+          // As [FloatingPanel] there.
+          shape: onWindows
+              ? RoundedRectangleBorder(
+                  side: BorderSide(color: scheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(8),
+                )
+              : null,
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(
               Tokens.space4,
@@ -480,17 +504,20 @@ class FormCard extends ConsumerWidget {
                 );
                 final fillIn = FilledButton(
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(64, 44),
+                    minimumSize: Size(64, onWindows ? 32 : 44),
                   ),
                   onPressed: onFill,
                   child: Text(l10n.formCardFillIn),
                 );
                 final notNow = IconButton(
-                  icon: const Icon(Icons.close),
+                  icon: Icon(onWindows ? WindowsIcons.clear : Icons.close),
                   tooltip: l10n.formCardNotNow,
                   onPressed: ref.read(provider.notifier).dismissCard,
                 );
-                final icon = Icon(Icons.edit_note, color: scheme.primary);
+                final icon = Icon(
+                  onWindows ? WindowsIcons.form : Icons.edit_note,
+                  color: scheme.primary,
+                );
                 // With large text the buttons go under the words, which
                 // would otherwise be squeezed into a narrow column.
                 if (large && constraints.maxWidth < 560) {

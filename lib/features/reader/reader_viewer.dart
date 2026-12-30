@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/page_colour.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/tables.dart';
 import '../opening/open_document.dart';
 import '../settings/reading_defaults_provider.dart';
@@ -66,6 +68,7 @@ class ReaderViewer extends ConsumerWidget {
     required this.buildPageOverlays,
     required this.onPageTap,
     required this.isSigning,
+    this.onKey,
   });
 
   final OpenedDocument document;
@@ -94,6 +97,10 @@ class ReaderViewer extends ConsumerWidget {
   /// a link then counts as a tap on the page, and selected text has no menu.
   final bool Function() isSigning;
 
+  /// A key pressed with the pages in focus, before pdfrx takes it; true when
+  /// it was used.
+  final bool Function(LogicalKeyboardKey key, {required bool onPages})? onKey;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = readerProvider(document);
@@ -104,13 +111,15 @@ class ReaderViewer extends ConsumerWidget {
     final turns = ref.watch(provider.select((s) => s.rotationTurns));
     final twoPages =
         ref.watch(twoPagesProvider) && isWideWindow(MediaQuery.sizeOf(context));
+    // On Windows the fit is only a zoom, except one page at a time.
+    final fitted = !onWindows || mode == ScrollMode.paged;
     // Changing these repaints the pages; it doesn't need a new viewer.
     final pageColour = ref.watch(pageColourProvider);
     return _ViewerInstance(
       // A new key makes a new viewer with its own controller. pdfrx detaches
       // a controller when its old viewer is disposed, so one controller
       // can't be handed from viewer to viewer.
-      key: ValueKey((mode, fit, turns, twoPages)),
+      key: ValueKey((mode, fitted ? fit : null, turns, twoPages)),
       document: document,
       documentRef: documentRef,
       controllerSlot: controllerSlot,
@@ -123,6 +132,7 @@ class ReaderViewer extends ConsumerWidget {
       buildPageOverlays: buildPageOverlays,
       onPageTap: onPageTap,
       isSigning: isSigning,
+      onKey: onKey,
       mode: mode,
       fit: fit,
       twoPages: twoPages,
@@ -147,6 +157,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
     required this.buildPageOverlays,
     required this.onPageTap,
     required this.isSigning,
+    required this.onKey,
     required this.mode,
     required this.fit,
     required this.twoPages,
@@ -179,6 +190,7 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   /// Whether something is being placed on the pages to sign them: a tap on
   /// a link then counts as a tap on the page, and selected text has no menu.
   final bool Function() isSigning;
+  final bool Function(LogicalKeyboardKey key, {required bool onPages})? onKey;
   final ScrollMode mode;
   final ReaderFit fit;
   final bool twoPages;
@@ -188,6 +200,8 @@ class _ViewerInstance extends ConsumerStatefulWidget {
   @override
   ConsumerState<_ViewerInstance> createState() => _ViewerInstanceState();
 }
+
+typedef _Selected = (PdfTextSelectionPoint, PdfTextSelectionPoint);
 
 class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   final _controller = PdfViewerController();
@@ -215,8 +229,30 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   /// fling), which it stops: like in a list, that touch does nothing else.
   bool _touchStoppedMotion = false;
 
+  /// Windows: the text selected when the button went down, so that letting go
+  /// tells a new selection from an old one.
+  _Selected? _selectedAtDown;
+
+  /// Windows: what the latest click highlighted. A double click tells of its
+  /// word twice.
+  _Selected? _marked;
+
+  /// Windows: the open menu, for what's selected (nothing at a right-click on
+  /// the paper), and where that is on the pages. pdfrx opens its own only at
+  /// the right button or after a handle was dragged, and only a click on the
+  /// pages closes it (docs/gotchas.md).
+  ({_Selected? selected, Offset at})? _flyout;
+
+  /// From where to where text is selected.
+  _Selected? get _selected {
+    final range = _controller.textSelectionDelegate.textSelectionPointRange;
+    return range == null ? null : (range.start, range.end);
+  }
+
   void _onPointerDown(PointerDownEvent event) {
     _lastDown = event.position;
+    if (onWindows && _controller.isReady) _selectedAtDown = _selected;
+    _marked = null;
     // Moved within the last frame or so, with no finger down: still gliding.
     _touchStoppedMotion =
         _fingers == 0 &&
@@ -229,6 +265,112 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
 
   void _onPointerUp(PointerEvent event) {
     if (_fingers > 0) _fingers--;
+    if (!onWindows) return;
+    // Once pdfrx has seen it too.
+    Timer(const Duration(milliseconds: 50), () {
+      if (!mounted || !_controller.isReady) return;
+      final at = _controller.globalToDocument(event.position);
+      if (at != null && _selected != _selectedAtDown) _onTextSelected(at);
+    });
+  }
+
+  /// Windows: text was selected, up to [at] on the pages. With Highlight on
+  /// it's highlighted; otherwise its menu opens there.
+  void _onTextSelected(Offset at) {
+    if (!mounted || !_controller.isReady) return;
+    final selection = _controller.textSelectionDelegate;
+    final selected = _selected;
+    if (!selection.hasSelectedText || selected == null) return;
+    if (ref.read(readerProvider(widget.document)).marking) {
+      if (selected == _marked) return;
+      _marked = selected;
+      widget.onMarkText(selection, AnnotationKind.highlight);
+    } else {
+      _setFlyout((selected: selected, at: Offset(at.dx, _under(selected, at))));
+    }
+  }
+
+  /// How far down the line of [selected] text at [at] goes.
+  double _under(_Selected selected, Offset at) {
+    for (final PdfTextSelectionPoint(:text, :index) in [
+      selected.$1,
+      selected.$2,
+    ]) {
+      final letter = _controller.calcRectForRectInsidePage(
+        pageNumber: text.pageNumber,
+        rect: text.charRects[index],
+      );
+      if (letter.top <= at.dy && at.dy <= letter.bottom) return letter.bottom;
+    }
+    return at.dy;
+  }
+
+  void _setFlyout(({_Selected? selected, Offset at})? flyout) {
+    if (_flyout == flyout) return;
+    _flyout = flyout;
+    if (_controller.isReady) _controller.invalidate();
+  }
+
+  /// The menu, which moves with the pages. Gone at a click anywhere else, and
+  /// as soon as something else is selected.
+  List<Widget> _buildFlyout(BuildContext context, Size _, _) {
+    final flyout = _flyout;
+    if (flyout == null) return const [];
+    if (flyout.selected != _selected) {
+      _flyout = null;
+      return const [];
+    }
+    return [
+      ?_buildSelectionMenu(
+        context,
+        PdfViewerContextMenuBuilderParams(
+          isTextSelectionEnabled: true,
+          anchorA: _controller.documentToLocal(flyout.at),
+          textSelectionDelegate: _controller.textSelectionDelegate,
+          dismissContextMenu: () => _setFlyout(null),
+          contextMenuFor: PdfViewerPart.selectedText,
+        ),
+      ),
+    ];
+  }
+
+  /// On Windows, scrolling: the pages are at their own size, and any zoom
+  /// will do (see [windowsPageLayout]).
+  bool get _anyZoom => onWindows && widget.mode == ScrollMode.continuous;
+
+  /// The zoom a PDF opens at in [_anyZoom], in a view of size [view]: its
+  /// whole width in sight, but no larger than on paper.
+  double _homeZoom(Size view) => widget.fit == ReaderFit.page
+      ? fitPageZoom(_controller, view, page: widget.initialPage)
+      : math.min(
+          actualSizeZoom,
+          fitWidthZoom(_controller, view, page: widget.initialPage),
+        );
+
+  /// For [_anyZoom], given to pdfrx.
+  double? _initialZoom(PdfDocument _, PdfViewerController c, double _, _) =>
+      _homeZoom(c.viewSize);
+
+  /// The window, or a list beside the pages, changed size: pages that were
+  /// fitted to it still are.
+  void _onViewSizeChanged(Size view, Size? before, PdfViewerController c) {
+    if (!_anyZoom || before == null || before == view || !c.isReady) return;
+    bool was(double zoom) => (c.currentZoom / zoom - 1).abs() < 0.005;
+    final double zoom;
+    if (was(_homeZoom(before))) {
+      zoom = _homeZoom(view);
+    } else if (was(fitWidthZoom(c, before))) {
+      zoom = fitWidthZoom(c, view);
+    } else if (was(fitPageZoom(c, before))) {
+      zoom = fitPageZoom(c, view);
+    } else {
+      return;
+    }
+    final top = c.visibleRect.topLeft;
+    // It tells of the change in the middle of a frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && c.isReady) c.goToPosition(documentOffset: top, zoom: zoom);
+    });
   }
 
   /// Every scroll or zoom: note the zoom relative to the fit, and let the
@@ -238,7 +380,9 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       ..reset()
       ..start();
     if (!_controller.isReady) return;
-    final home = _controller.coverScale;
+    final home = _anyZoom
+        ? _homeZoom(_controller.viewSize)
+        : _controller.coverScale;
     if (home > 0) {
       ref.read(readerProvider(widget.document).notifier).zoomRatio =
           _controller.currentZoom / home;
@@ -249,13 +393,26 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
   /// Zooms back in to the saved zoom once the first viewer is ready.
   void _onViewerReady(PdfDocument document, PdfViewerController controller) {
     final ratio = widget.takeZoomToRestore();
-    if (ratio == null || ratio < 1.05) return;
+    // pdfrx starts with the page in the middle rather than its pair.
+    if (_anyZoom && widget.twoPages) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !controller.isReady) return;
+        controller.goToPosition(
+          documentOffset: Offset(
+            leftToShow(controller, widget.initialPage),
+            controller.visibleRect.top,
+          ),
+          duration: Duration.zero,
+        );
+      });
+    }
+    if (ratio == null || (ratio < 1.05 && !(_anyZoom && ratio < 0.95))) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final size = controller.viewSize;
       controller.zoomOnLocalPosition(
         localPosition: Offset(size.width / 2, size.height / 2),
-        newZoom: controller.coverScale * ratio,
+        newZoom: (_anyZoom ? _homeZoom(size) : controller.coverScale) * ratio,
         duration: Duration.zero,
       );
     });
@@ -267,6 +424,7 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     PdfViewerContextMenuBuilderParams params,
   ) {
     if (widget.isSigning()) return null;
+    if (ref.read(readerProvider(widget.document)).marking) return null;
     final selection = params.textSelectionDelegate;
     final hasSelection = selection.hasSelectedText;
     final allowsCopying = widget.document.pdf.allowsCopying;
@@ -293,9 +451,31 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       widget.onMarkText(selection, kind, comment: comment);
     }
 
+    /// On Windows, whose menu goes with the selection it was opened for.
+    Future<void> selectAll() async {
+      final at = _controller.localToDocument(params.anchorA);
+      await selection.selectAllText();
+      _onTextSelected(at);
+    }
+
     if (!hasSelection && onSelectAll == null) return null;
     // pdfrx takes the menu as it is, and adds no placing of its own, only
     // when it's an Align or a Positioned.
+    if (onWindows) {
+      return Align(
+        alignment: Alignment.topLeft,
+        child: SelectionFlyout(
+          at: params.anchorA,
+          onClose: params.dismissContextMenu,
+          hasSelection: hasSelection,
+          allowsCopying: allowsCopying,
+          onSelectAll: onSelectAll == null ? null : selectAll,
+          onCopy: copy,
+          onShare: share,
+          onMark: mark,
+        ),
+      );
+    }
     return Align(
       alignment: Alignment.topLeft,
       child: ReaderSelectionMenu(
@@ -322,6 +502,14 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     bool isRealKeyPress,
   ) {
     final keyboard = HardwareKeyboard.instance;
+    // With text selected, Escape clears that, which closes the menu too.
+    if (key == LogicalKeyboardKey.escape &&
+        _flyout != null &&
+        !_controller.textSelectionDelegate.hasSelectedText) {
+      _setFlyout(null);
+      return true;
+    }
+    if (widget.onKey?.call(key, onPages: true) ?? false) return true;
     if (key != LogicalKeyboardKey.keyC ||
         !(keyboard.isControlPressed || keyboard.isMetaPressed)) {
       return null;
@@ -390,6 +578,25 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
       case PdfViewerGeneralTapType.tap:
         if (_touchStoppedMotion) return true;
         return _onPageTap(context, controller, details.documentPosition);
+      case PdfViewerGeneralTapType.doubleTap when onWindows:
+        // As everywhere else there; the wheel and the toolbar zoom.
+        if (!widget.isSigning()) {
+          unawaited(
+            controller.textSelectionDelegate
+                .selectWord(details.documentPosition)
+                .then((_) => _onTextSelected(details.documentPosition)),
+          );
+        }
+        return true;
+      case PdfViewerGeneralTapType.longPress
+          when onWindows && details.tapOn == PdfViewerPart.nonSelectedText:
+        // A finger: pdfrx selects the word, and letting go opens the menu.
+        return false;
+      case PdfViewerGeneralTapType.secondaryTap ||
+              PdfViewerGeneralTapType.longPress
+          when onWindows:
+        _setFlyout((selected: _selected, at: details.documentPosition));
+        return true;
       case PdfViewerGeneralTapType.doubleTap:
         // coverScale is the "home" zoom of the current fit.
         final home = controller.coverScale;
@@ -420,7 +627,8 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
     // Links are handled before this is called, so a tap on a link never
     // toggles the bars. With TalkBack on the bars stay: tapping the page to
     // bring them back isn't something TalkBack users can easily do.
-    if (MediaQuery.accessibleNavigationOf(context)) return true;
+    // On Windows they always stay.
+    if (onWindows || MediaQuery.accessibleNavigationOf(context)) return true;
     ref.read(readerProvider(widget.document).notifier).toggleBars();
     return true;
   }
@@ -456,9 +664,30 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
               : EdgeInsets.only(top: bars.top, bottom: bars.bottom),
           backgroundColor: decor.readerBackdrop,
           pageDropShadow: decor.pageShadow,
-          scrollPhysics: paged ? null : readerScrollPhysics,
+          scrollPhysics: paged || onWindows ? null : readerScrollPhysics,
+          // A notch of the wheel is as much as in other Windows apps, and
+          // glides there.
+          scrollByMouseWheel: onWindows ? 1 : 0.2,
+          interactionDelegateProvider: onWindows
+              ? const PdfViewerScrollInteractionDelegateProviderPhysics()
+              : const PdfViewerScrollInteractionDelegateProviderInstant(),
+          sizeDelegateProvider: _anyZoom
+              ? PdfViewerSizeDelegateProviderLegacy(
+                  minScale: actualSizeZoom / 10,
+                  useAlternativeFitScaleAsMinScale: false,
+                  calculateInitialZoom: _initialZoom,
+                )
+              : null,
+          onViewSizeChanged: _anyZoom ? _onViewSizeChanged : null,
+          // The menu opens by itself in [_buildFlyout].
+          textSelectionParams: onWindows
+              ? const PdfTextSelectionParams(
+                  showContextMenuAutomatically: false,
+                )
+              : null,
+          viewerOverlayBuilder: onWindows ? _buildFlyout : null,
           pageImageColorFilter: widget.pageColour.filter,
-          layoutStrategy: readerPageLayout(
+          layoutStrategy: (onWindows ? windowsPageLayout : readerPageLayout)(
             widget.mode,
             widget.fit,
             twoPages: widget.twoPages,
@@ -471,6 +700,10 @@ class _ViewerInstanceState extends ConsumerState<_ViewerInstance> {
           },
           onGeneralTap: _onTap,
           onKey: _onKey,
+          keyHandlerParams: PdfViewerKeyHandlerParams(
+            // The arrow keys scroll from the start.
+            autofocus: onWindows,
+          ),
           onViewerReady: _onViewerReady,
           // Annotations first, so search matches show on top of them.
           pagePaintCallbacks: [

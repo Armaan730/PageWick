@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -248,6 +249,9 @@ class _InkInputLayerState extends State<InkInputLayer> {
     onPointerMove: _move,
     onPointerUp: (event) => _up(event, cancelled: false),
     onPointerCancel: (event) => _up(event, cancelled: true),
+    // A mouse's wheel still scrolls the pages.
+    onPointerSignal: (event) => GestureBinding.instance.pointerSignalResolver
+        .register(event, (event) => _viewer?.handlePointerSignalEvent(event)),
   );
 }
 

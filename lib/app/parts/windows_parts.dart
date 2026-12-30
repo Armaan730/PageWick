@@ -171,3 +171,62 @@ class WindowsSwitch extends StatelessWidget {
     );
   }
 }
+
+/// The look of a one-line text box: a thin box with a stronger line under
+/// it, in the accent colour with the focus.
+InputDecoration windowsTextBox(
+  BuildContext context, {
+  String? hint,
+  Widget? suffix,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  InputBorder edge(Color under, double width) =>
+      _TextBoxEdge(line: scheme.outlineVariant, under: under, width: width);
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+    suffixIconConstraints: const BoxConstraints(minWidth: 32),
+    suffixIcon: suffix,
+    filled: true,
+    fillColor: scheme.surfaceContainerLowest,
+    hoverColor: Colors.transparent,
+    isDense: true,
+    contentPadding: EdgeInsets.fromLTRB(10, 7, suffix == null ? 10 : 0, 7),
+    enabledBorder: edge(scheme.outline, 1),
+    disabledBorder: edge(scheme.outlineVariant, 1),
+    focusedBorder: edge(scheme.primary, 2),
+  );
+}
+
+/// The edge of Windows 11's text boxes.
+class _TextBoxEdge extends OutlineInputBorder {
+  _TextBoxEdge({required this.line, required this.under, required this.width})
+    : super(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: line),
+      );
+
+  final Color line;
+  final Color under;
+  final double width;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    super.paint(canvas, rect, textDirection: textDirection);
+    canvas
+      ..save()
+      ..clipRRect(borderRadius.toRRect(rect))
+      ..drawRect(
+        Rect.fromLTRB(rect.left, rect.bottom - width, rect.right, rect.bottom),
+        Paint()..color = under,
+      )
+      ..restore();
+  }
+}

@@ -3,9 +3,11 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../windows_icons.dart';
 import 'in_turn.dart';
 import 'pressed_shape.dart';
 
@@ -308,7 +310,8 @@ class _IconOverName extends StatelessWidget {
   );
 }
 
-/// What to do next, in a few words above a dock: "Tap where it goes".
+/// What to do next, in a few words above a dock: "Tap where it goes". On
+/// Windows it's by itself at the bottom of the pages.
 class DockHint extends StatelessWidget {
   const DockHint(this.text, {super.key, this.picture, this.onCancel});
 
@@ -323,13 +326,21 @@ class DockHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final ink = onWindows ? scheme.onSurface : scheme.onInverseSurface;
     return Center(
       heightFactor: 1,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
         child: Material(
-          color: scheme.inverseSurface,
-          shape: const StadiumBorder(),
+          color: onWindows
+              ? scheme.surfaceContainerLowest
+              : scheme.inverseSurface,
+          shape: onWindows
+              ? RoundedRectangleBorder(
+                  side: BorderSide(color: scheme.outlineVariant),
+                  borderRadius: BorderRadius.circular(8),
+                )
+              : const StadiumBorder(),
           elevation: 3,
           child: Padding(
             padding: EdgeInsetsDirectional.only(
@@ -337,7 +348,7 @@ class DockHint extends StatelessWidget {
               end: onCancel == null ? Tokens.space4 : 0,
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: BoxConstraints(minHeight: onWindows ? 40 : 48),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -348,16 +359,13 @@ class DockHint extends StatelessWidget {
                   Flexible(
                     child: Semantics(
                       liveRegion: true,
-                      child: Text(
-                        text,
-                        style: TextStyle(color: scheme.onInverseSurface),
-                      ),
+                      child: Text(text, style: TextStyle(color: ink)),
                     ),
                   ),
                   if (onCancel case final onCancel?)
                     IconButton(
-                      icon: const Icon(Icons.close),
-                      color: scheme.onInverseSurface,
+                      icon: Icon(onWindows ? WindowsIcons.clear : Icons.close),
+                      color: ink,
                       tooltip: MaterialLocalizations.of(context)
                           .cancelButtonLabel,
                       onPressed: onCancel,

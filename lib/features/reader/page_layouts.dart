@@ -9,6 +9,91 @@ import 'reader_controller.dart';
 /// Two pages side by side when the window is wider than it is tall.
 bool isWideWindow(Size size) => size.width > size.height;
 
+/// The zoom at which a page is as large as on paper: PDFs count 72 points
+/// to an inch and Windows 96 pixels.
+const actualSizeZoom = 96 / 72;
+
+/// Where the Windows reader puts the pages while scrolling: at their own
+/// size, so that they can be zoomed to any percentage, smaller than the
+/// window too. Turning one page at a time is as on Android.
+PdfPageLayoutStrategy windowsPageLayout(
+  ScrollMode mode,
+  ReaderFit fit, {
+  required bool twoPages,
+}) => switch ((mode, twoPages)) {
+  (ScrollMode.continuous, false) => const SequentialPagesLayout(),
+  (ScrollMode.continuous, true) => const FacingPagesLayout(),
+  _ => readerPageLayout(mode, fit, twoPages: twoPages),
+};
+
+/// The zoom at which the page being read (or the pair it's in) is as wide as
+/// [view]. Before there's one, it's [page].
+double fitWidthZoom(PdfViewerController viewer, Size view, {int? page}) =>
+    view.width / (_spreadRead(viewer, page).width + 2 * viewer.layout.margin);
+
+/// The zoom at which the page being read (or the pair it's in) is whole in
+/// [view].
+double fitPageZoom(PdfViewerController viewer, Size view, {int? page}) {
+  final rect = _spreadRead(viewer, page);
+  final around = 2 * viewer.layout.margin;
+  return min(
+    view.width / (rect.width + around),
+    view.height / (rect.height + around),
+  );
+}
+
+/// How far to the right the view starts to show [page]: with the pair it's in
+/// in the middle, or itself if the pair is too wide, or else as near as can be
+/// to where the view is.
+double leftToShow(PdfViewerController viewer, int page) {
+  final visible = viewer.visibleRect;
+  final layout = viewer.layout;
+  final area = layout.pageLayouts[page - 1].inflate(layout.margin);
+  for (final whole in [_spreadOf(layout, page).inflate(layout.margin), area]) {
+    // Fitted to the width, it's as wide as the view but for rounding.
+    if (whole.width <= visible.width + 1) {
+      return whole.center.dx - visible.width / 2;
+    }
+  }
+  return visible.left.clamp(area.left, area.right - visible.width);
+}
+
+/// The page being read, or the pair it's in.
+Rect _spreadRead(PdfViewerController viewer, int? otherwise) =>
+    _spreadOf(viewer.layout, viewer.pageNumber ?? otherwise ?? 1);
+
+Rect _spreadOf(PdfPageLayout layout, int page) {
+  final spread = layout.spreadIndexOf(page);
+  return spread >= 0
+      ? layout.spreadBounds[spread]
+      : layout.pageLayouts[page - 1];
+}
+
+/// How large page [page] is shown, in percent of its size on paper.
+int zoomPercent(PdfViewerController viewer, PdfPage page) =>
+    (viewer.currentZoom / _paperZoom(viewer, page) * 100).round();
+
+/// The zoom that shows [page] at [percent] of its size on paper.
+double zoomForPercent(PdfViewerController viewer, PdfPage page, int percent) =>
+    _paperZoom(viewer, page) * percent / 100;
+
+/// A page fitted to the window has that in its layout, not in the zoom.
+double _paperZoom(PdfViewerController viewer, PdfPage page) =>
+    actualSizeZoom *
+    page.width /
+    viewer.layout.pageLayouts[page.pageNumber - 1].width;
+
+/// The zoom of the next step up or down from [percent], for the zoom
+/// buttons.
+int nextZoomPercent(int percent, {required bool up}) => up
+    ? _zoomSteps.firstWhere((s) => s > percent, orElse: () => _zoomSteps.last)
+    : _zoomSteps.lastWhere((s) => s < percent, orElse: () => _zoomSteps.first);
+
+const _zoomSteps = [
+  ...[10, 25, 33, 50, 67, 75, 80, 90, 100, 110],
+  ...[125, 150, 175, 200, 250, 300, 400, 500, 600],
+];
+
 /// Where the reader puts the pages for each way of reading.
 ///
 /// - Scrolling: one column, top to bottom.

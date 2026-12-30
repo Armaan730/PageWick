@@ -607,10 +607,11 @@ void main() {
       final settings = ProviderScope.containerOf(
         tester.element(find.byType(LibraryWindow)),
       ).read(settingsStoreProvider);
-      final before = settings.twoPagesWhenWide;
+      // Nearly every window is wide, so it's off until it's wanted.
+      expect(settings.twoPagesWhenWide, isFalse);
       await tester.tap(find.text('Two pages side by side'));
       await tester.pumpAndSettle();
-      expect(settings.twoPagesWhenWide, !before);
+      expect(settings.twoPagesWhenWide, isTrue);
     }, variant: windows);
   });
 

@@ -532,10 +532,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
 
   Widget _searchBox(AppLocalizations l10n) {
     final scheme = Theme.of(context).colorScheme;
-    // A thin box with a stronger line under it, in the accent colour with
-    // the focus.
-    InputBorder edge(Color under, double width) =>
-        _SearchEdge(line: scheme.outlineVariant, under: under, width: width);
     return TextField(
       key: _searchKey,
       controller: _search,
@@ -545,11 +541,10 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
         if (_place == _home && text.isNotEmpty) _place = AllPdfsShow.all;
       }),
       style: const TextStyle(fontSize: 14, height: 20 / 14),
-      decoration: InputDecoration(
-        hintText: l10n.windowSearchHint,
-        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-        suffixIconConstraints: const BoxConstraints(minWidth: 32),
-        suffixIcon: _search.text.isEmpty
+      decoration: windowsTextBox(
+        context,
+        hint: l10n.windowSearchHint,
+        suffix: _search.text.isEmpty
             ? Icon(
                 WindowsIcons.search,
                 size: 16,
@@ -561,48 +556,8 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                 tooltip: l10n.allPdfsClearSearch,
                 onPressed: () => setState(_search.clear),
               ),
-        filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        hoverColor: Colors.transparent,
-        isDense: true,
-        contentPadding: const EdgeInsets.fromLTRB(10, 7, 0, 7),
-        enabledBorder: edge(scheme.outline, 1),
-        focusedBorder: edge(scheme.primary, 2),
       ),
     );
-  }
-}
-
-/// The edge of Windows 11's text boxes.
-class _SearchEdge extends OutlineInputBorder {
-  _SearchEdge({required this.line, required this.under, required this.width})
-    : super(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: BorderSide(color: line),
-      );
-
-  final Color line;
-  final Color under;
-  final double width;
-
-  @override
-  void paint(
-    Canvas canvas,
-    Rect rect, {
-    double? gapStart,
-    double gapExtent = 0,
-    double gapPercentage = 0,
-    TextDirection? textDirection,
-  }) {
-    super.paint(canvas, rect, textDirection: textDirection);
-    canvas
-      ..save()
-      ..clipRRect(borderRadius.toRRect(rect))
-      ..drawRect(
-        Rect.fromLTRB(rect.left, rect.bottom - width, rect.right, rect.bottom),
-        Paint()..color = under,
-      )
-      ..restore();
   }
 }
 

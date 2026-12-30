@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
+import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../sign/signing.dart';
@@ -30,7 +32,12 @@ class TypeOnPageBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final provider = signingProvider(document);
     final saving = ref.watch(provider.select((s) => s.saving));
-    if (saving) return DockProgress(l10n.formSaving);
+    // On Windows its tools are in the toolbar (`windows_toolbar.dart`).
+    if (saving) {
+      return onWindows
+          ? const SizedBox.shrink()
+          : DockProgress(l10n.formSaving);
+    }
     final editing = ref.watch(
       provider.select((s) => s.editing == null ? null : s.selected),
     );
@@ -45,8 +52,14 @@ class TypeOnPageBar extends ConsumerWidget {
       provider.select((s) => (s.tool, s.placed.length)),
     );
     final hint = tool == TypeTool.text
-        ? l10n.formFlatTapText
-        : l10n.formFlatTapTick;
+        ? (onWindows ? l10n.readerTypeHint : l10n.formFlatTapText)
+        : (onWindows ? l10n.readerTickHint : l10n.formFlatTapTick);
+    if (onWindows) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: Tokens.space4),
+        child: count == 0 ? DockHint(hint) : null,
+      );
+    }
 
     final signing = ref.read(provider.notifier);
     return Column(
@@ -147,16 +160,17 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
     );
     return TypingPanel(
       onSize: widget.onSize,
+      label: l10n.formTextOnPage,
       field: TextField(
         controller: _text,
         focusNode: _focus,
         onChanged: _signing.setText,
         textCapitalization: TextCapitalization.sentences,
         onSubmitted: (_) => _signing.select(null),
-        decoration: InputDecoration(
-          labelText: l10n.formTextOnPage,
-          hintText: l10n.formTypeHere,
-          border: TypingPanel.border(context),
+        decoration: TypingPanel.decoration(
+          context,
+          label: l10n.formTextOnPage,
+          hint: l10n.formTypeHere,
         ),
       ),
       buttons: [
@@ -190,7 +204,9 @@ class _TextPanelState extends ConsumerState<_TextPanel> {
           ),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          style: onWindows
+              ? null
+              : FilledButton.styleFrom(minimumSize: const Size(64, 44)),
           onPressed: () => _signing.select(null),
           child: Text(l10n.formDone),
         ),

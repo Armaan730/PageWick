@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/theme/page_colour.dart';
 import '../../app/theme/tokens.dart';
 import '../../features/new_pdf/page_setup.dart';
+import '../platform/on_windows.dart';
 import 'tables.dart';
 
 /// Small user preferences, stored with shared_preferences.
@@ -138,8 +139,9 @@ class SettingsStore {
   static const _twoPagesKey = 'twoPagesWhenWide';
 
   /// Two pages side by side when the screen is wider than tall (landscape,
-  /// or a tablet held sideways). On by default.
-  bool get twoPagesWhenWide => _prefs.getBool(_twoPagesKey) ?? true;
+  /// or a tablet held sideways). On by default, except on Windows, where
+  /// nearly every window is wide.
+  bool get twoPagesWhenWide => _prefs.getBool(_twoPagesKey) ?? !onWindows;
 
   Future<void> setTwoPagesWhenWide(bool value) =>
       _prefs.setBool(_twoPagesKey, value);
@@ -216,6 +218,23 @@ class SettingsStore {
 
   Future<void> setAllPdfsGrid(bool grid) =>
       _prefs.setBool(_allPdfsGridKey, grid);
+
+  static const _readerSideKey = 'readerSide';
+
+  /// The list open beside the pages in the Windows reader, by its name;
+  /// empty when none is, null until one has been opened or closed.
+  String? get readerSide => _prefs.getString(_readerSideKey);
+
+  Future<void> setReaderSide(String side) =>
+      _prefs.setString(_readerSideKey, side);
+
+  static const _readerAnnotationsKey = 'readerAnnotations';
+
+  /// Whether the Windows reader's list of annotations is open.
+  bool get readerAnnotations => _prefs.getBool(_readerAnnotationsKey) ?? false;
+
+  Future<void> setReaderAnnotations(bool open) =>
+      _prefs.setBool(_readerAnnotationsKey, open);
 
   static const _folderSortKey = 'folderSort';
 

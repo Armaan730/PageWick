@@ -27,6 +27,7 @@ class ReaderState {
     this.searchOpen = false,
     this.placingNote = false,
     this.drawing = false,
+    this.marking = false,
     this.selected,
   });
 
@@ -52,6 +53,10 @@ class ReaderState {
   /// The pen is out: a finger on the page draws (or erases), two scroll.
   final bool drawing;
 
+  /// Highlight is on (the Windows toolbar): text is highlighted as soon as
+  /// it's selected.
+  final bool marking;
+
   /// The annotation tapped to change it (its id); the bottom bar holds
   /// what can be done to it.
   final int? selected;
@@ -75,6 +80,7 @@ class ReaderState {
     bool? searchOpen,
     bool? placingNote,
     bool? drawing,
+    bool? marking,
     Object? selected = _keep,
   }) => ReaderState(
     pageCount: pageCount,
@@ -87,6 +93,7 @@ class ReaderState {
     searchOpen: searchOpen ?? this.searchOpen,
     placingNote: placingNote ?? this.placingNote,
     drawing: drawing ?? this.drawing,
+    marking: marking ?? this.marking,
     selected: identical(selected, _keep) ? this.selected : selected as int?,
   );
 
@@ -150,6 +157,7 @@ class ReaderController extends Notifier<ReaderState> {
     searchOpen: false,
     placingNote: false,
     drawing: false,
+    marking: false,
     selected: null,
   );
 
@@ -161,6 +169,7 @@ class ReaderController extends Notifier<ReaderState> {
   void setPlacingNote(bool placing) => state = state.copyWith(
     placingNote: placing,
     drawing: placing ? false : null,
+    marking: placing ? false : null,
     selected: placing ? null : ReaderState._keep,
     barsVisible: placing ? true : null,
   );
@@ -171,8 +180,17 @@ class ReaderController extends Notifier<ReaderState> {
   void setDrawing(bool drawing) => state = state.copyWith(
     drawing: drawing,
     placingNote: drawing ? false : null,
+    marking: drawing ? false : null,
     selected: drawing ? null : ReaderState._keep,
     barsVisible: drawing ? true : null,
+  );
+
+  /// Turns Highlight on or off.
+  void setMarking(bool marking) => state = state.copyWith(
+    marking: marking,
+    placingNote: marking ? false : null,
+    drawing: marking ? false : null,
+    selected: marking ? null : ReaderState._keep,
   );
 
   /// Selects annotation [id] (null to let go). The bars show while one is

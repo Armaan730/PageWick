@@ -8,7 +8,7 @@ import 'pressed_shape.dart';
 
 /// Something small that floats over the page beside a dock: a title, a few
 /// buttons, a row of colours. Pale where the dock is dark, so the two read
-/// as different things.
+/// as different things. On Windows, a flyout like any other there.
 class FloatingPanel extends StatelessWidget {
   const FloatingPanel({super.key, this.radius, required this.child});
 
@@ -20,6 +20,18 @@ class FloatingPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final decor = PageWickDecor.of(context);
+    if (onWindows) {
+      return Material(
+        color: theme.colorScheme.surfaceContainerLowest,
+        elevation: 6,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: child,
+      );
+    }
     return Material(
       color: theme.brightness == Brightness.light
           ? theme.colorScheme.surface
@@ -106,7 +118,7 @@ Future<T?> showFloatingSheet<T>(
             side: dim
                 ? PageWickDecor.of(context).barEdge
                 : BorderSide(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(40),
+            borderRadius: BorderRadius.circular(onWindows ? 8 : 40),
           ),
           child: builder(context),
         ),

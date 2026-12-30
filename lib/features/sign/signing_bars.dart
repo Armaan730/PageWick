@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/parts/floating_dock.dart';
+import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
 import '../reader/floating_bars.dart';
@@ -68,7 +70,12 @@ class SigningBottomBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(signingProvider(document));
-    if (state.saving) return DockProgress(l10n.signSaving);
+    // On Windows its tools are in the toolbar (`windows_toolbar.dart`).
+    if (state.saving) {
+      return onWindows
+          ? const SizedBox.shrink()
+          : DockProgress(l10n.signSaving);
+    }
     return _dock(l10n, ref, state);
   }
 
@@ -86,7 +93,7 @@ class SigningBottomBar extends ConsumerWidget {
       children: [
         if (holding != null)
           DockHint(
-            l10n.signTapTitle,
+            onWindows ? l10n.readerSignHint : l10n.signTapTitle,
             picture: Container(
               width: 56,
               height: 32,
@@ -102,31 +109,38 @@ class SigningBottomBar extends ConsumerWidget {
                 ? null
                 : ref.read(signingProvider(document).notifier).letGo,
           ),
-        FloatingDock(
-          label: l10n.signPickTitle,
-          tools: [
-            tool(
-              SignatureKind.signature,
-              Icons.draw_outlined,
-              l10n.signSignature,
+        if (onWindows)
+          const SizedBox(height: Tokens.space4)
+        else
+          FloatingDock(
+            label: l10n.signPickTitle,
+            tools: [
+              tool(
+                SignatureKind.signature,
+                Icons.draw_outlined,
+                l10n.signSignature,
+              ),
+              tool(
+                SignatureKind.initials,
+                Icons.text_fields,
+                l10n.signInitials,
+              ),
+              DockTool(
+                icon: const Icon(Icons.today),
+                label: l10n.signDate,
+                roomy: true,
+                chosen: holding is DateStamp,
+                onPressed: onDate,
+              ),
+            ],
+            button: MainButton(
+              icon: Icons.check,
+              label: l10n.signSave,
+              name: MainButtonName.under,
+              round: true,
+              onPressed: state.placed.isEmpty ? null : onSave,
             ),
-            tool(SignatureKind.initials, Icons.text_fields, l10n.signInitials),
-            DockTool(
-              icon: const Icon(Icons.today),
-              label: l10n.signDate,
-              roomy: true,
-              chosen: holding is DateStamp,
-              onPressed: onDate,
-            ),
-          ],
-          button: MainButton(
-            icon: Icons.check,
-            label: l10n.signSave,
-            name: MainButtonName.under,
-            round: true,
-            onPressed: state.placed.isEmpty ? null : onSave,
           ),
-        ),
       ],
     );
   }

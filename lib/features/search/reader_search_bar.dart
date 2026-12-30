@@ -3,19 +3,24 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/windows_parts.dart';
+import '../../app/windows_icons.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import '../ocr/ocr_job.dart';
 import '../ocr/ocr_repository.dart';
 import '../opening/open_document.dart';
 
 /// The search box, in the reader's top bar. The matches are on a dock
-/// (`SearchDock`).
+/// (`SearchDock`). On Windows it's in the Find panel, over the matches.
 class ReaderSearchBar extends ConsumerStatefulWidget {
   const ReaderSearchBar({
     super.key,
     required this.document,
     required this.onRecogniseText,
     required this.onQuery,
+    this.focus,
+    this.onNext,
   });
 
   final OpenedDocument document;
@@ -23,6 +28,12 @@ class ReaderSearchBar extends ConsumerStatefulWidget {
   /// Starts recognising the text of a scanned PDF, so it can be searched.
   final VoidCallback onRecogniseText;
   final ValueChanged<String> onQuery;
+
+  /// The box's, when something else moves the focus there too.
+  final FocusNode? focus;
+
+  /// Enter again, with the same words: the next match (Windows).
+  final VoidCallback? onNext;
 
   @override
   ConsumerState<ReaderSearchBar> createState() => _ReaderSearchBarState();
@@ -33,8 +44,11 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
 
   /// The viewer has the focus after a scroll or a tap on the page, so the box
   /// asks for it: `autofocus` only takes it when nothing else has it.
-  final _focus = FocusNode();
+  late final _focus = widget.focus ?? FocusNode();
   Timer? _debounce;
+
+  /// What was searched for last.
+  String _asked = '';
 
   @override
   void initState() {
@@ -47,7 +61,7 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
   @override
   void dispose() {
     _debounce?.cancel();
-    _focus.dispose();
+    if (widget.focus == null) _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -56,15 +70,67 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
   /// new scan of the whole document.
   void _onChanged(String query) {
     _debounce?.cancel();
-    _debounce = Timer(
-      const Duration(milliseconds: 400),
-      () => widget.onQuery(query),
-    );
+    _debounce = Timer(const Duration(milliseconds: 400), () => _ask(query));
   }
 
   void _onSubmitted(String query) {
     _debounce?.cancel();
+    if (widget.onNext case final next? when query == _asked) return next();
+    _ask(query);
+  }
+
+  void _ask(String query) {
+    _asked = query;
     widget.onQuery(query);
+  }
+
+  /// The box in Windows' look, with what to do about a scan under it.
+  Widget _windowsBox(
+    AppLocalizations l10n, {
+    required bool searchable,
+    required bool canRecognise,
+    required bool recognising,
+  }) {
+    if (searchable) {
+      return TextField(
+        controller: _text,
+        focusNode: _focus,
+        style: const TextStyle(fontSize: 14, height: 20 / 14),
+        decoration: windowsTextBox(
+          context,
+          hint: l10n.searchHint,
+          suffix: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: Icon(WindowsIcons.search, size: 14),
+          ),
+        ),
+        onChanged: _onChanged,
+        onSubmitted: _onSubmitted,
+        // Enter goes from match to match, so the box keeps the focus.
+        onEditingComplete: () {},
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(
+            canRecognise
+                ? l10n.searchRecognise
+                : recognising
+                ? l10n.searchWaitForText
+                : l10n.searchScanned,
+          ),
+          if (canRecognise)
+            FilledButton(
+              onPressed: widget.onRecogniseText,
+              child: Text(l10n.ocrMenu),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -77,6 +143,14 @@ class _ReaderSearchBarState extends ConsumerState<ReaderSearchBar> {
         (ref.watch(recognisedPageCountProvider(document.hash)).value ?? 0) > 0;
     // With no text anywhere it's the same on every page.
     final canRecognise = !searchable && canRecogniseText(ref, document, 1);
+    if (onWindows) {
+      return _windowsBox(
+        l10n,
+        searchable: searchable,
+        canRecognise: canRecognise,
+        recognising: ref.watch(ocrJobProvider(document)) is OcrRunning,
+      );
+    }
     final text = Theme.of(context).textTheme.bodyLarge;
     final scheme = Theme.of(context).colorScheme;
     final ink = scheme.onSurface;
