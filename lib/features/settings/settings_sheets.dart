@@ -197,7 +197,7 @@ class _StylePicker extends ConsumerWidget {
   }
 }
 
-String _expressiveName(AppLocalizations l10n, ExpressiveColour colour) =>
+String expressiveColourName(AppLocalizations l10n, ExpressiveColour colour) =>
     switch (colour) {
       ExpressiveColour.green => l10n.expressiveGreen,
       ExpressiveColour.oxblood => l10n.expressiveOxblood,
@@ -217,7 +217,7 @@ String styleSummary(
 ) => style == AppStyle.expressive
     ? l10n.styleWithColour(
         appStyleName(l10n, style),
-        _expressiveName(l10n, colour).toLowerCase(),
+        expressiveColourName(l10n, colour).toLowerCase(),
       )
     : appStyleName(l10n, style);
 
@@ -248,7 +248,7 @@ class _ExpressivePicker extends ConsumerWidget {
                   width: constraints.maxWidth / columns,
                   child: _ExpressiveSwatch(
                     colours: colour.light,
-                    name: _expressiveName(l10n, colour),
+                    name: expressiveColourName(l10n, colour),
                     selected: colour == current,
                     onTap: () =>
                         ref.read(expressiveColourProvider.notifier).set(colour),

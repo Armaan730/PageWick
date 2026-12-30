@@ -108,6 +108,11 @@ flutter:
         - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
         - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
           weight: 700
+    # Windows 11's icons (Fluent UI System Icons, MIT), only those used; made
+    # by tool/make_windows_icons.py.
+    - family: WindowsIcons
+      fonts:
+        - asset: assets/fonts/WindowsIcons.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

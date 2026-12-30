@@ -15,10 +15,12 @@ import 'app/licenses.dart';
 import 'app/error_view.dart';
 import 'app/settled_frame.dart';
 import 'core/platform/windows_document_source.dart';
+import 'core/platform/windows_look.dart';
 import 'core/storage/app_storage.dart';
 import 'core/storage/leftovers.dart';
 import 'core/storage/settings_store.dart';
 import 'core/util/logger.dart';
+import 'features/settings/theme_mode_provider.dart';
 import 'features/updates/update_controller.dart';
 
 /// [args] is what Windows started PageWick with: the PDF to open, if any.
@@ -43,6 +45,10 @@ Future<void> main(List<String> args) async {
         appStorageDirProvider.overrideWithValue(supportDir),
         settingsStoreProvider.overrideWithValue(SettingsStore(prefs)),
         updaterConfigProvider.overrideWithValue(updater),
+        if (Platform.isWindows) ...[
+          systemAccentProvider.overrideWith((ref) => readWindowsAccent()),
+          paintTitleBarProvider.overrideWithValue(paintTitleBar),
+        ],
       ],
       child: const PageWickApp(),
     ),

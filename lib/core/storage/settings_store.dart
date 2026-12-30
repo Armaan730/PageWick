@@ -71,6 +71,17 @@ class SettingsStore {
   Future<void> setExpressiveColour(ExpressiveColour colour) =>
       _prefs.setString(_expressiveColourKey, colour.name);
 
+  static const _accentKey = 'accent';
+
+  /// The Windows app's accent colour; null for the one set in Windows, the
+  /// default.
+  ExpressiveColour? get accent =>
+      ExpressiveColour.values.asNameMap()[_prefs.getString(_accentKey)];
+
+  Future<void> setAccent(ExpressiveColour? colour) => colour == null
+      ? _prefs.remove(_accentKey)
+      : _prefs.setString(_accentKey, colour.name);
+
   static const _materialSchemeKey = 'materialScheme';
 
   /// How that colour becomes a palette. Tonal spot by default.

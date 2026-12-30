@@ -2079,5 +2079,22 @@
   "columnChanged": "Changed",
   "columnPage": "Page",
   "columnPageOf": "{page} of {count}",
-  "@columnPageOf": {"placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}}
+  "@columnPageOf": {"placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}},
+  "windowThemeNote": "Light, dark, or the same as Windows",
+  "windowThemeSystem": "Same as Windows",
+  "windowAccent": "Accent colour",
+  "windowAccentNote": "Buttons, links and what's chosen",
+  "windowAccentSystem": "Windows colour",
+  "windowTwoPagesNote": "In a window wider than it is tall",
+  "windowPageColourNote": "The paper behind the words",
+  "windowContinue": "Continue",
+  "windowToolSign": "Draw a signature and place it",
+  "windowToolForm": "Type into a PDF form",
+  "windowToolPhotos": "Photos to PDF",
+  "windowToolPhotosNote": "Each photo becomes a page",
+  "windowToolOrganise": "Reorder, turn or delete pages",
+  "windowToolExtract": "Take pages out into a new PDF",
+  "windowToolCombine": "Join several into one",
+  "windowToolCompress": "Make a file smaller",
+  "windowToolShare": "Send it with another app"
 }

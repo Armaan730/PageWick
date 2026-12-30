@@ -61,6 +61,10 @@ abstract final class Tokens {
   /// Regular.
   static const String font = 'Atkinson Hyperlegible';
 
+  /// The Windows app's typeface: Windows 11's own. Windows 10 hasn't got it
+  /// and shows its Segoe UI instead.
+  static const String windowsFont = 'Segoe UI Variable Text';
+
   /// The type on the little pages in the Page colour sheet, as in a book:
   /// Literata. Bundled too (SIL Open Font License; tool/make_fonts.py).
   static const String serif = 'Literata';

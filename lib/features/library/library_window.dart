@@ -8,10 +8,9 @@ import 'package:path/path.dart' as p;
 
 import '../../app/action_message.dart';
 import '../../app/error_view.dart';
-import '../../app/parts/floating_panel.dart' show roundButtons;
-import '../../app/parts/large_app_bar.dart';
-import '../../app/theme/app_theme.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/windows_document_source.dart'
     show withLibraryFolder;
@@ -53,12 +52,14 @@ class LibraryWindow extends ConsumerStatefulWidget {
 
 class _LibraryWindowState extends ConsumerState<LibraryWindow> {
   static const _home = 'home';
+  static const _settings = 'settings';
 
-  /// Home, or what's listed: one of [AllPdfsShow]'s.
+  /// Home, Settings, or what's listed: one of [AllPdfsShow]'s.
   String _place = _home;
 
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+  final _searchKey = GlobalKey();
   final _scaffold = GlobalKey<ScaffoldState>();
 
   /// Whether another screen or a menu is over the library.
@@ -99,7 +100,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
   }
 
   void _find() {
-    if (_place == _home) _go(AllPdfsShow.all);
+    if (_place == _home || _place == _settings) _go(AllPdfsShow.all);
     // Once the field is there.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _searchFocus.requestFocus();
@@ -125,9 +126,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     );
     if (path != null && mounted) await openPdfAt(context, path);
   }
-
-  void _openSettings() => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
 
   /// Takes a chosen folder out of the library. Its files stay.
   Future<void> _removeFolder(String folder) async {
@@ -211,7 +209,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
       }
     });
 
-    final listing = _place == _home
+    final listing = _place == _home || _place == _settings
         ? null
         : _listing(all: all, library: library, favourites: favourites);
     final detailsBeside = width >= LibraryWindow.detailsFrom;
@@ -236,7 +234,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
               ? null
               : Drawer(
                   width: 300,
-                  backgroundColor: scheme.surfaceContainerLowest,
+                  backgroundColor: scheme.surfaceContainerLow,
                   child: SafeArea(child: details),
                 ),
           body: Row(
@@ -255,17 +253,15 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                     )
                     .length,
                 onOpenPdf: _openPdf,
-                onSettings: _openSettings,
+                settings: _settings,
               ),
               Expanded(
                 child: _Panel(
-                  child: listing == null
-                      ? _homeView(l10n)
-                      : _list(l10n, listing, library, detailsBeside),
+                  child: _view(l10n, listing, library, detailsBeside),
                 ),
               ),
               if (detailsBeside && listing != null)
-                SizedBox(width: 288, child: _Panel(child: details)),
+                SizedBox(width: 268, child: details),
             ],
           ),
         ),
@@ -273,38 +269,40 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     );
   }
 
-  /// Home as on a phone, in a column that isn't too wide to take in.
-  Widget _homeView(AppLocalizations l10n) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = math.min(constraints.maxWidth, 1000.0);
-      return Center(
-        child: SizedBox(
-          width: width,
-          child: MediaQuery(
-            // Its lists ask how wide the screen is, to keep to the middle of a
-            // wide one. Here they fill the column.
-            data: MediaQuery.of(context).copyWith(
-              size: Size(
-                math.min(width, Tokens.readableWidth),
-                constraints.maxHeight,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-                  child: _PlaceTitle(l10n.tabHome),
-                ),
-                Expanded(
-                  child: HomeTab(onBrowseFolders: () => _go(AllPdfsShow.all)),
-                ),
-              ],
-            ),
+  /// The place's header, and what's in it.
+  Widget _view(
+    AppLocalizations l10n,
+    _Listing? listing,
+    Map<String, List<Document>> library,
+    bool detailsBeside,
+  ) => Center(
+    child: ConstrainedBox(
+      // Home and Settings don't get wider than can be taken in.
+      constraints: BoxConstraints(
+        maxWidth: listing == null ? 1160 : double.infinity,
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+            child: _header(l10n, detailsBeside),
           ),
-        ),
-      );
-    },
+          Expanded(
+            child: _place == _settings
+                ? const SettingsList(
+                    // Its groups have 16 of their own.
+                    padding: EdgeInsets.fromLTRB(8, 0, 8, Tokens.space6),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: listing != null
+                        ? _list(l10n, listing, library)
+                        : HomeTab(onBrowseFolders: () => _go(AllPdfsShow.all)),
+                  ),
+          ),
+        ],
+      ),
+    ),
   );
 
   /// What the place chosen holds, sorted, and only what's searched for.
@@ -357,7 +355,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     AppLocalizations l10n,
     _Listing listing,
     Map<String, List<Document>> library,
-    bool detailsBeside,
   ) {
     final hasAccess = ref.watch(storageAccessProvider).value ?? true;
     final query = _search.text.trim();
@@ -372,45 +369,31 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
               l10n.allPdfsAllOpenedWindows,
             _ => l10n.allPdfsEmptyWindows,
           };
-    final Widget body;
     if (!hasAccess && _place != AllPdfsShow.favourites) {
-      body = const NoAccessView();
-    } else if (listing.state.hasError) {
-      body = ErrorView(message: l10n.folderReadError);
-    } else if (!listing.state.hasValue) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (listing.folders.isEmpty && listing.pdfs.isEmpty) {
-      body = Padding(
+      return const NoAccessView();
+    }
+    if (listing.state.hasError) return ErrorView(message: l10n.folderReadError);
+    if (!listing.state.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (listing.folders.isEmpty && listing.pdfs.isEmpty) {
+      return Padding(
         padding: const EdgeInsets.all(Tokens.space8),
         child: Align(
           alignment: Alignment.topCenter,
           child: Text(empty, textAlign: TextAlign.center),
         ),
       );
-    } else if (ref.watch(allPdfsGridProvider)) {
-      body = _Grid(
-        listing: listing,
-        library: library,
-        onOpenFolder: (path) => _go(AllPdfsShow.folder(path)),
-      );
-    } else {
-      body = PdfTable(
-        folders: listing.folders,
-        pdfs: listing.pdfs,
-        library: library,
-        onOpenFolder: (path) => _go(AllPdfsShow.folder(path)),
-      );
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      child: Column(
-        children: [
-          _header(l10n, detailsBeside),
-          const SizedBox(height: Tokens.space2),
-          Expanded(child: body),
-        ],
-      ),
-    );
+    void open(String path) => _go(AllPdfsShow.folder(path));
+    return ref.watch(allPdfsGridProvider)
+        ? _Grid(listing: listing, library: library, onOpenFolder: open)
+        : PdfTable(
+            folders: listing.folders,
+            pdfs: listing.pdfs,
+            library: library,
+            onOpenFolder: open,
+          );
   }
 
   /// The place's name with Search, Sort and the view switch; for a folder
@@ -423,6 +406,8 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     final title = folder != null
         ? folderLabel(l10n, roots, folder)
         : switch (_place) {
+            _home => l10n.tabHome,
+            _settings => l10n.settingsTitle,
             AllPdfsShow.favourites => l10n.favouritesTitle,
             AllPdfsShow.notOpened => l10n.allPdfsShowNotOpened,
             _ => l10n.tabAllPdfs,
@@ -430,14 +415,56 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     final isRoot = roots.any((root) => root.path == folder);
     final picked = ref.watch(pdfSelectionProvider).isNotEmpty;
 
+    final listing = folder != null || (_place != _home && _place != _settings);
+    final icons = [
+      if (folder != null && !isRoot)
+        IconButton(
+          isSelected: pinned.contains(folder),
+          icon: const Icon(WindowsIcons.pin),
+          selectedIcon: const Icon(WindowsIcons.pinFilled),
+          tooltip: pinned.contains(folder)
+              ? l10n.foldersUnpin(title)
+              : l10n.foldersPin(title),
+          onPressed: () =>
+              ref.read(pinnedFoldersProvider.notifier).toggle(folder),
+        ),
+      if (chosen.contains(folder))
+        IconButton(
+          icon: const Icon(WindowsIcons.remove),
+          tooltip: l10n.foldersRemove(title),
+          onPressed: () => _removeFolder(folder!),
+        ),
+      if (listing) ...[
+        const AllPdfsSortButton(),
+        for (final (grid, icon, name) in [
+          (false, WindowsIcons.list, l10n.allPdfsShowAsList),
+          (true, WindowsIcons.grid, l10n.allPdfsShowAsGrid),
+        ])
+          IconButton(
+            isSelected: ref.watch(allPdfsGridProvider) == grid,
+            icon: Icon(icon),
+            tooltip: name,
+            onPressed: () {
+              if (ref.read(allPdfsGridProvider) != grid) {
+                ref.read(allPdfsGridProvider.notifier).toggle();
+              }
+            },
+          ),
+        if (!detailsBeside)
+          IconButton(
+            icon: const Icon(WindowsIcons.info),
+            tooltip: l10n.windowShowDetails,
+            onPressed: picked
+                ? () => _scaffold.currentState?.openEndDrawer()
+                : null,
+          ),
+      ],
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final search = TextField(
-          controller: _search,
-          focusNode: _searchFocus,
-          onChanged: (_) => setState(() {}),
-          decoration: _searchLook(context, l10n),
-        );
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final search = _searchBox(l10n);
         // The search box goes under the name when it doesn't fit beside it
         // and the buttons.
         final name = TextPainter(
@@ -446,30 +473,29 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: 1,
         )..layout();
-        final buttons =
-            2 +
-            (folder != null && !isRoot ? 2 : 0) +
-            (chosen.contains(folder) ? 1 : 0) +
-            (detailsBeside ? 0 : 1);
-        final room =
+        final least = 140 * scale;
+        final left =
             constraints.maxWidth -
             math.min(name.width, 220) -
-            buttons * (48 + Tokens.space2) -
-            2 * Tokens.space2;
+            (icons.length + (folder != null && !isRoot ? 1 : 0)) * (36 + _gap) -
+            6 * _gap;
         name.dispose();
-        final wide =
-            room >= 190 * MediaQuery.textScalerOf(context).scale(16) / 16;
-        return IconButtonTheme(
-          data: roundButtons(context),
-          child: Column(
-            spacing: Tokens.space2,
-            children: [
-              Row(
-                spacing: Tokens.space2,
+        // New PDF loses its name first.
+        final longButton = 110 * scale;
+        final wide = left - 36 >= least;
+        final named = left - longButton >= (wide ? least : 0);
+        final room = left - (named ? longButton : 36);
+        return Column(
+          spacing: Tokens.space2,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Row(
+                spacing: _gap,
                 children: [
                   if (folder != null && !isRoot)
                     IconButton(
-                      icon: const Icon(Icons.arrow_upward),
+                      icon: const Icon(WindowsIcons.up),
                       tooltip: l10n.windowUpTo(
                         folderLabel(l10n, roots, p.dirname(folder)),
                       ),
@@ -477,70 +503,106 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                           _go(AllPdfsShow.folder(p.dirname(folder))),
                     ),
                   Expanded(child: _PlaceTitle(title)),
-                  if (wide) SizedBox(width: math.min(room, 250), child: search),
-                  if (folder != null && !isRoot)
-                    IconButton(
-                      isSelected: pinned.contains(folder),
-                      icon: const Icon(Icons.push_pin_outlined),
-                      selectedIcon: const Icon(Icons.push_pin),
-                      tooltip: pinned.contains(folder)
-                          ? l10n.foldersUnpin(title)
-                          : l10n.foldersPin(title),
-                      onPressed: () => ref
-                          .read(pinnedFoldersProvider.notifier)
-                          .toggle(folder),
-                    ),
-                  if (chosen.contains(folder))
-                    IconButton(
-                      icon: const Icon(Icons.playlist_remove),
-                      tooltip: l10n.foldersRemove(title),
-                      onPressed: () => _removeFolder(folder!),
-                    ),
-                  const AllPdfsSortButton(),
-                  const PdfViewSwitch(),
-                  if (!detailsBeside)
-                    IconButton(
-                      icon: const Icon(Icons.info_outline),
-                      tooltip: l10n.windowShowDetails,
-                      onPressed: picked
-                          ? () => _scaffold.currentState?.openEndDrawer()
-                          : null,
-                    ),
+                  if (_place != _settings) ...[
+                    if (wide)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 2 * _gap,
+                        ),
+                        child: SizedBox(
+                          width: math.min(room, 240 * scale),
+                          child: search,
+                        ),
+                      ),
+                    ...icons,
+                    _NewPdfButton(named: named),
+                  ],
                 ],
               ),
-              if (!wide) search,
-            ],
-          ),
+            ),
+            if (!wide && _place != _settings) search,
+          ],
         );
       },
     );
   }
 
-  InputDecoration _searchLook(BuildContext context, AppLocalizations l10n) {
+  /// Between the header's buttons.
+  static const _gap = 4.0;
+
+  Widget _searchBox(AppLocalizations l10n) {
     final scheme = Theme.of(context).colorScheme;
-    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(22),
-      borderSide: BorderSide(color: color, width: width),
+    // A thin box with a stronger line under it, in the accent colour with
+    // the focus.
+    InputBorder edge(Color under, double width) =>
+        _SearchEdge(line: scheme.outlineVariant, under: under, width: width);
+    return TextField(
+      key: _searchKey,
+      controller: _search,
+      focusNode: _searchFocus,
+      onChanged: (text) => setState(() {
+        // From Home, every PDF is searched.
+        if (_place == _home && text.isNotEmpty) _place = AllPdfsShow.all;
+      }),
+      style: const TextStyle(fontSize: 14, height: 20 / 14),
+      decoration: InputDecoration(
+        hintText: l10n.windowSearchHint,
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+        suffixIconConstraints: const BoxConstraints(minWidth: 32),
+        suffixIcon: _search.text.isEmpty
+            ? Icon(
+                WindowsIcons.search,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              )
+            : IconButton(
+                icon: const Icon(WindowsIcons.clear, size: 12),
+                style: IconButton.styleFrom(minimumSize: const Size(28, 24)),
+                tooltip: l10n.allPdfsClearSearch,
+                onPressed: () => setState(_search.clear),
+              ),
+        filled: true,
+        fillColor: scheme.surfaceContainerLowest,
+        hoverColor: Colors.transparent,
+        isDense: true,
+        contentPadding: const EdgeInsets.fromLTRB(10, 7, 0, 7),
+        enabledBorder: edge(scheme.outline, 1),
+        focusedBorder: edge(scheme.primary, 2),
+      ),
     );
-    return InputDecoration(
-      hintText: l10n.windowSearchHint,
-      hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-      prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
-      suffixIcon: _search.text.isEmpty
-          ? null
-          : IconButton(
-              icon: const Icon(Icons.clear),
-              style: IconButton.styleFrom(backgroundColor: Colors.transparent),
-              tooltip: l10n.allPdfsClearSearch,
-              onPressed: () => setState(_search.clear),
-            ),
-      filled: true,
-      fillColor: scheme.surfaceContainer,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-      enabledBorder: edge(Colors.transparent, 0),
-      focusedBorder: edge(scheme.primary, 2),
-    );
+  }
+}
+
+/// The edge of Windows 11's text boxes.
+class _SearchEdge extends OutlineInputBorder {
+  _SearchEdge({required this.line, required this.under, required this.width})
+    : super(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: line),
+      );
+
+  final Color line;
+  final Color under;
+  final double width;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    super.paint(canvas, rect, textDirection: textDirection);
+    canvas
+      ..save()
+      ..clipRRect(borderRadius.toRRect(rect))
+      ..drawRect(
+        Rect.fromLTRB(rect.left, rect.bottom - width, rect.right, rect.bottom),
+        Paint()..color = under,
+      )
+      ..restore();
   }
 }
 
@@ -575,25 +637,32 @@ class _PlaceTitle extends StatelessWidget {
   );
 
   static TextStyle styleOf(BuildContext context) =>
-      largeTitleStyle(context).copyWith(fontSize: 28);
+      Theme.of(context).textTheme.headlineMedium!
+          .copyWith(fontSize: 28, height: 36 / 28);
 }
 
-/// One of the window's rounded panels.
+/// The one lighter panel on the window, with what the place holds.
 class _Panel extends StatelessWidget {
   const _Panel({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(top: 12, bottom: 12, end: 12),
-    child: Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(28),
-      clipBehavior: Clip.antiAlias,
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 8, end: 8),
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: child,
+      ),
+    );
+  }
 }
 
 /// First pages, as All PDFs' grid on a phone, with subfolders above them.
@@ -654,8 +723,8 @@ class _Grid extends StatelessWidget {
   );
 }
 
-/// The library's places down the side, with New PDF over them and Settings
-/// under them; icons alone when the window is too narrow for names.
+/// The library's places down the side, with Open a PDF and Settings under
+/// them; icons alone when the window is too narrow for names.
 class _Side extends ConsumerWidget {
   const _Side({
     required this.place,
@@ -666,18 +735,18 @@ class _Side extends ConsumerWidget {
     required this.favourites,
     required this.notOpened,
     required this.onOpenPdf,
-    required this.onSettings,
+    required this.settings,
   });
 
   final String place;
   final String home;
+  final String settings;
   final ValueChanged<String> onGo;
   final bool named;
   final List<PdfFileInfo> all;
   final int favourites;
   final int notOpened;
   final VoidCallback onOpenPdf;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -685,7 +754,7 @@ class _Side extends ConsumerWidget {
     final roots = ref.watch(storageRootsProvider).value ?? const [];
     final pinned = ref.watch(pinnedFoldersProvider);
     // As wide as the names need with large text, up to a point.
-    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final open = AllPdfsShow.folderOf(place);
 
     Widget go(
@@ -716,65 +785,48 @@ class _Side extends ConsumerWidget {
       label: l10n.libraryTabsLabel,
       explicitChildNodes: true,
       child: SizedBox(
-        width: named ? 224 * math.min(scale, 1.4) : 72,
+        width: named ? 248 * math.min(scale, 1.4) : 56,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
                 children: [
-                  _NewPdfButton(named: named),
-                  const SizedBox(height: Tokens.space3),
-                  _SideItem(
-                    icon: Icons.file_open_outlined,
-                    label: l10n.openPdf,
-                    named: named,
-                    onTap: onOpenPdf,
+                  go(
+                    home,
+                    WindowsIcons.home,
+                    WindowsIcons.homeFilled,
+                    l10n.tabHome,
                   ),
-                  go(home, Icons.home_outlined, Icons.home, l10n.tabHome),
                   go(
                     AllPdfsShow.all,
-                    Icons.picture_as_pdf_outlined,
-                    Icons.picture_as_pdf,
+                    WindowsIcons.pdf,
+                    WindowsIcons.pdfFilled,
                     l10n.tabAllPdfs,
                     all.length,
                   ),
                   go(
                     AllPdfsShow.favourites,
-                    Icons.star_border,
-                    Icons.star,
+                    WindowsIcons.star,
+                    WindowsIcons.starFilled,
                     l10n.favouritesTitle,
                     favourites,
                   ),
                   go(
                     AllPdfsShow.notOpened,
-                    Icons.bookmark_add_outlined,
-                    Icons.bookmark_add,
+                    WindowsIcons.notOpened,
+                    WindowsIcons.notOpenedFilled,
                     l10n.allPdfsShowNotOpened,
                     notOpened,
                   ),
-                  if (named)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          l10n.tabFolders,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const Divider(height: 24),
+                  const Divider(height: 13, indent: 4, endIndent: 4),
+                  const SizedBox(height: 4),
                   for (final root in roots)
                     folder(
                       root.path,
                       storageLabel(l10n, root),
-                      Icons.folder_outlined,
-                      Icons.folder,
+                      WindowsIcons.folder,
+                      WindowsIcons.folderFilled,
                     ),
                   for (final path in pinned)
                     // One with no PDFs left isn't listed, but stays pinned.
@@ -782,11 +834,11 @@ class _Side extends ConsumerWidget {
                       folder(
                         path,
                         p.basename(path),
-                        Icons.push_pin_outlined,
-                        Icons.push_pin,
+                        WindowsIcons.pin,
+                        WindowsIcons.pinFilled,
                       ),
                   _SideItem(
-                    icon: Icons.add,
+                    icon: WindowsIcons.add,
                     label: l10n.foldersAdd,
                     named: named,
                     onTap: () => unawaited(
@@ -797,12 +849,22 @@ class _Side extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: _SideItem(
-                icon: Icons.settings_outlined,
-                label: l10n.settingsTooltip,
-                named: named,
-                onTap: onSettings,
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              child: Column(
+                children: [
+                  _SideItem(
+                    icon: WindowsIcons.open,
+                    label: l10n.openPdf,
+                    named: named,
+                    onTap: onOpenPdf,
+                  ),
+                  go(
+                    settings,
+                    WindowsIcons.settings,
+                    WindowsIcons.settingsFilled,
+                    l10n.settingsTitle,
+                  ),
+                ],
               ),
             ),
           ],
@@ -838,54 +900,58 @@ class _SideItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final on = selected ?? false;
-    final colour = on ? scheme.onPrimaryContainer : scheme.onSurface;
+    final picture = Icon(
+      icon,
+      size: 20,
+      color: on ? scheme.primary : scheme.onSurface,
+      semanticLabel: named ? null : label,
+    );
     final item = Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 4),
       child: MergeSemantics(
         child: Semantics(
           button: true,
           selected: selected,
           child: Material(
             color: on ? scheme.primaryContainer : Colors.transparent,
-            shape: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(4),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: named
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          spacing: 12,
-                          children: [
-                            Icon(icon, size: 22, color: colour),
-                            Expanded(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  color: colour,
-                                  fontWeight: on
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
+              child: ChosenMark(
+                chosen: on,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: named
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            spacing: 14,
+                            children: [
+                              picture,
+                              Expanded(
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ),
-                            if (count case final count?)
-                              Text(
-                                '$count',
-                                style: TextStyle(fontSize: 13, color: colour),
-                              ),
-                          ],
-                        ),
-                      )
-                    : Icon(icon, size: 22, color: colour, semanticLabel: label),
+                              if (count case final count?)
+                                Text(
+                                  '$count',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        )
+                      : Center(heightFactor: 1, child: picture),
+                ),
               ),
             ),
           ),
@@ -902,64 +968,44 @@ class _SideItem extends StatelessWidget {
 class _NewPdfButton extends ConsumerWidget {
   const _NewPdfButton({required this.named});
 
+  /// Whether there's room for its name.
   final bool named;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
     return MenuAnchor(
       menuChildren: [
         MenuItemButton(
-          leadingIcon: const Icon(Icons.photo_library_outlined),
+          leadingIcon: const Icon(WindowsIcons.photos),
           onPressed: () => startNewPdf(context, ref, NewPdf.photos),
           child: Text(l10n.newPdfChoosePhotos),
         ),
         MenuItemButton(
-          leadingIcon: const Icon(Icons.library_add_outlined),
+          leadingIcon: const Icon(WindowsIcons.combine),
           onPressed: () => startNewPdf(context, ref, NewPdf.combine),
           child: Text(l10n.newPdfCombine),
         ),
       ],
       builder: (context, menu, _) {
         void toggle() => menu.isOpen ? menu.close() : menu.open();
-        final style = FilledButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          padding: EdgeInsets.symmetric(horizontal: named ? 18 : 0),
-          backgroundColor: decor.barMark,
-          foregroundColor: decor.onBarMark,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-        );
-        if (!named) {
-          return Tooltip(
-            message: l10n.newPdfTooltip,
-            excludeFromSemantics: true,
-            child: FilledButton(
-              style: style,
-              onPressed: toggle,
-              child: Icon(Icons.add, semanticLabel: l10n.newPdfTooltip),
-            ),
+        if (named) {
+          return FilledButton.icon(
+            onPressed: toggle,
+            icon: const Icon(WindowsIcons.add),
+            label: Text(l10n.newPdfTooltip),
           );
         }
-        return FilledButton(
-          style: style,
-          onPressed: toggle,
-          child: Row(
-            spacing: 10,
-            children: [
-              const Icon(Icons.add),
-              Expanded(
-                child: Text(
-                  l10n.newPdfTooltip,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+        return Tooltip(
+          message: l10n.newPdfTooltip,
+          excludeFromSemantics: true,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(36, 32),
+              padding: EdgeInsets.zero,
+            ),
+            onPressed: toggle,
+            child: Icon(WindowsIcons.add, semanticLabel: l10n.newPdfTooltip),
           ),
         );
       },

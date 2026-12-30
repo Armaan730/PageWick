@@ -4,7 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
@@ -86,7 +88,7 @@ class PdfTable extends ConsumerWidget {
 
   /// A row's height, which grows with the text.
   static double rowHeight(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(20) + 30;
+      MediaQuery.textScalerOf(context).scale(20) + 22;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
@@ -138,7 +140,8 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final current = ref.watch(allPdfsSortProvider);
-    final soft = Theme.of(context).colorScheme.onSurfaceVariant;
+    final scheme = Theme.of(context).colorScheme;
+    final soft = scheme.onSurfaceVariant;
 
     Widget cell(_Column column) {
       final (label, sort) = switch (column) {
@@ -161,20 +164,20 @@ class _Header extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
-                  color: soft,
-                  fontWeight: on ? FontWeight.w700 : FontWeight.w400,
+                  fontSize: 12,
+                  color: on ? scheme.onSurface : soft,
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
             ),
             // A to Z, the newest first, or the biggest first.
             if (on)
-              Icon(
-                sort == AllPdfsSort.name
-                    ? Icons.arrow_drop_up
-                    : Icons.arrow_drop_down,
-                size: 18,
-                color: soft,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 4),
+                child: RotatedBox(
+                  quarterTurns: sort == AllPdfsSort.name ? 2 : 0,
+                  child: Icon(WindowsIcons.chevronDown, size: 12, color: soft),
+                ),
               ),
           ],
         ),
@@ -184,7 +187,7 @@ class _Header extends ConsumerWidget {
         button: true,
         selected: on,
         child: InkWell(
-          borderRadius: BorderRadius.circular(Tokens.radiusSmall),
+          borderRadius: BorderRadius.circular(4),
           onTap: () => ref.read(allPdfsSortProvider.notifier).set(sort),
           child: text,
         ),
@@ -203,8 +206,8 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// What every row of the table shares: a line under it, green when it's
-/// [selected], and Enter opens it.
+/// What every row of the table shares: how it looks when it's [selected],
+/// and Enter opens it.
 class _TableRow extends StatelessWidget {
   const _TableRow({
     required this.label,
@@ -229,15 +232,9 @@ class _TableRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final on = selected ?? false;
-    final corners = BorderRadius.circular(Tokens.radiusSmall);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: .5),
-          ),
-        ),
-      ),
+    final corners = BorderRadius.circular(4);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: on ? scheme.primaryContainer : Colors.transparent,
         borderRadius: corners,
@@ -253,7 +250,10 @@ class _TableRow extends StatelessWidget {
               borderRadius: corners,
               onTap: onTap,
               onLongPress: onLongPress,
-              child: child,
+              child: ChosenMark(
+                chosen: on,
+                child: SizedBox.expand(child: child),
+              ),
             ),
           ),
         ),
@@ -282,8 +282,8 @@ class FolderTableRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 26,
-              child: Icon(Icons.folder_outlined, color: scheme.primary),
+              width: 20,
+              child: Icon(WindowsIcons.folder, size: 20, color: scheme.primary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -291,14 +291,10 @@ class FolderTableRow extends StatelessWidget {
                 folder.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
               ),
             ),
             const SizedBox(width: Tokens.space2),
-            Flexible(
+            Expanded(
               child: Text(
                 details,
                 maxLines: 1,
@@ -356,17 +352,8 @@ class _PdfTableRow extends ConsumerWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: column == _Column.name
-          ? TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
-            )
-          : TextStyle(
-              fontSize: 14,
-              color: selected
-                  ? scheme.onPrimaryContainer
-                  : scheme.onSurfaceVariant,
-            ),
+          ? null
+          : TextStyle(color: scheme.onSurfaceVariant),
     );
     void open() => openPdfAt(context, pdf.path);
     return _TableRow(
@@ -399,7 +386,7 @@ class _PdfTableRow extends ConsumerWidget {
                             saved: document?.thumbPath,
                             builder: (path) => ListThumbnail(
                               path: path,
-                              size: const Size(26, 35),
+                              size: const Size(20, 27),
                             ),
                           ),
                           Expanded(child: cell(column)),

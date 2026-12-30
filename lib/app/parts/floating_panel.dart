@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/on_windows.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'floating_dock.dart';
@@ -114,8 +115,10 @@ Future<T?> showFloatingSheet<T>(
   },
 );
 
-/// Round buttons on a card's colour, as at the top of the large screens.
+/// Round buttons on a card's colour, as at the top of the large screens; on
+/// Windows, its own plain ones.
 IconButtonThemeData roundButtons(BuildContext context) {
+  if (onWindows) return IconButtonTheme.of(context);
   final scheme = Theme.of(context).colorScheme;
   return IconButtonThemeData(
     style: IconButton.styleFrom(

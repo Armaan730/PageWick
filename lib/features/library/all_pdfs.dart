@@ -9,6 +9,7 @@ import '../../app/error_view.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
@@ -632,7 +633,7 @@ class AllPdfsSortButton extends ConsumerWidget {
         );
     return PopupMenuButton<AllPdfsSort>(
       icon: Icon(
-        Icons.sort,
+        onWindows ? WindowsIcons.sort : Icons.sort,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
       tooltip: l10n.sortTooltip,

@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-30 — Windows: the Windows 11 look
+
+The user asked for the look of ordinary Windows 11 apps ("Windows 11, redesigned" on the design canvas), after a first Windows version that looked dated and one of glass. The theme, the library, Home and Settings have it. The reader and the tool screens keep the phone's bars, in Windows' colours, until their own steps.
+
+- **Only the Windows app changes.** `buildWindowsTheme` (`lib/app/theme/windows_theme.dart`) takes the place of the two styles there. Android's look is untouched.
+- **A tinted window with one lighter panel on it,** cards with a thin line, small corners, controls 32 to 36 pixels high, and Windows' own font, Segoe UI Variable. What's chosen is grey with a short bar in the accent colour. The accent is only on what matters.
+- **The accent colour is the one set in Windows,** read from the registry at the start and whenever the window is back in front. PageWick's seven colours can be chosen instead. A colour that can't be read as text, like yellow on white, gives way to its next darker shade. Style, colour scheme and black backgrounds aren't offered on Windows; what a phone has set for them stays as it is.
+- **The title bar gets the window's tint** through Windows. The see-through "Mica" isn't used, because Flutter's view can't be seen through, so the tint is a plain colour.
+- **Windows' own icons, in a font of our own.** `tool/make_windows_icons.py` takes about fifty from Microsoft's Fluent icons (MIT) into a 12 KB font. Their Flutter package would have added about 1.4 MB to the Android app (docs/gotchas.md).
+- **Settings is a place in the window,** like the folders, and its choices are made in a list on the row instead of in a sheet.
+- **Typing in the search box on Home** goes on in All PDFs.
+
 ## 2026-12-29 — Windows: tabs and panels, the library first
 
 The user picked layout 3 on the design canvas, "Tabs and panels", in place of the side rail of the entry below. It's built in four steps, each on a branch of its own and usable after each: the library, the reader's panels, several PDFs open in tabs, and the tabs in the title bar.

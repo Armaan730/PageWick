@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/platform/on_windows.dart';
 import 'tokens.dart';
 
 /// The full theme for [style] in light or dark. Widgets read colours and
@@ -63,7 +62,7 @@ ThemeData _expressive(
         onInverseSurface: light ? p.onBar : colour.light.ink,
         inversePrimary: light ? p.honey : colour.light.primary,
       );
-  return _build(
+  return buildLook(
     scheme,
     black: black,
     backdrop: p.desk,
@@ -139,7 +138,7 @@ ThemeData _material(
       (scheme.secondaryContainer, scheme.onSecondaryContainer),
     Brightness.dark => (scheme.primaryContainer, scheme.onPrimaryContainer),
   };
-  return _build(
+  return buildLook(
     scheme,
     black: black,
     backdrop: backdrop,
@@ -166,9 +165,12 @@ ThemeData _material(
 // ---- Both --------------------------------------------------------------
 
 /// The lettering, the corners and the floating bars, which both styles
-/// share. Buttons keep Material's own round ends.
-ThemeData _build(
+/// share. Buttons keep Material's own round ends. Windows' look starts from
+/// this too, with its own [font] (`buildWindowsTheme`).
+ThemeData buildLook(
   ColorScheme colours, {
+  String font = Tokens.font,
+  FontWeight headings = FontWeight.w700,
   required bool black,
   required Color backdrop,
   required Color bar,
@@ -188,8 +190,8 @@ ThemeData _build(
 }) {
   // No wash of colour on raised surfaces; layers differ by tone instead.
   final scheme = colours.copyWith(surfaceTint: Colors.transparent);
-  final base = ThemeData(colorScheme: scheme, fontFamily: Tokens.font);
-  final text = _boldHeadings(_untracked(base.textTheme));
+  final base = ThemeData(colorScheme: scheme, fontFamily: font);
+  final text = _boldHeadings(_untracked(base.textTheme), headings);
   // On a black screen, the edge of anything raised would be lost.
   RoundedRectangleBorder round(double radius, {bool edge = false}) =>
       RoundedRectangleBorder(
@@ -224,8 +226,6 @@ ThemeData _build(
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      // Not across the whole window.
-      width: onWindows ? 480 : null,
       shape: round(Tokens.radius),
     ),
     cardTheme: CardThemeData(
@@ -289,9 +289,8 @@ TextTheme _untracked(TextTheme t) {
 }
 
 /// Bold for everything that names a screen, a group or a document.
-TextTheme _boldHeadings(TextTheme base) {
-  TextStyle bold(TextStyle? style) =>
-      style!.copyWith(fontWeight: FontWeight.w700);
+TextTheme _boldHeadings(TextTheme base, FontWeight weight) {
+  TextStyle bold(TextStyle? style) => style!.copyWith(fontWeight: weight);
   return base.copyWith(
     displayLarge: bold(base.displayLarge),
     displayMedium: bold(base.displayMedium),

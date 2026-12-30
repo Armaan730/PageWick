@@ -20,6 +20,7 @@ import '../features/updates/update_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
+import 'theme/windows_theme.dart';
 
 class PageWickApp extends ConsumerStatefulWidget {
   const PageWickApp({super.key});
@@ -45,7 +46,11 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
       onResume: () {
         ref.invalidate(storageAccessProvider);
         // A chosen folder may have come or gone (a USB stick).
-        if (onWindows) ref.invalidate(storageRootsProvider);
+        if (onWindows) {
+          ref
+            ..invalidate(storageRootsProvider)
+            ..invalidate(systemAccentProvider);
+        }
         ref.invalidate(folderContentsProvider);
         ref.invalidate(allPdfsProvider);
         ref.invalidate(recentFileExistsProvider);
@@ -121,14 +126,17 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
     final scheme = ref.watch(materialSchemeProvider);
     final expressive = ref.watch(expressiveColourProvider);
     final black = ref.watch(blackBackgroundsProvider);
-    ThemeData theme(Brightness brightness) => buildTheme(
-      style,
-      brightness,
-      colour: colour,
-      scheme: scheme,
-      expressive: expressive,
-      black: black,
-    );
+    final accent = ref.watch(windowsAccentProvider);
+    ThemeData theme(Brightness brightness) => onWindows
+        ? buildWindowsTheme(brightness, accent)
+        : buildTheme(
+            style,
+            brightness,
+            colour: colour,
+            scheme: scheme,
+            expressive: expressive,
+            black: black,
+          );
     return MaterialApp(
       navigatorKey: _navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
@@ -146,6 +154,16 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: _home(),
+      builder: onWindows
+          ? (context, child) {
+              final theme = Theme.of(context);
+              ref.read(paintTitleBarProvider)(
+                theme.colorScheme.surface,
+                dark: theme.brightness == Brightness.dark,
+              );
+              return child!;
+            }
+          : null,
     );
   }
 

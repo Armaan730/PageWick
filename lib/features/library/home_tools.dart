@@ -7,7 +7,6 @@ import '../../app/parts/tool_tiles.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/platform/on_windows.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/logger.dart';
@@ -30,7 +29,7 @@ class ToolsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    void open(ReaderStart start) => _onChosenPdf(context, ref, start);
+    void open(ReaderStart start) => openToolOnChosenPdf(context, ref, start);
     void combine() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const CombineScreen()));
     final tools = [
@@ -46,14 +45,12 @@ class ToolsPanel extends ConsumerWidget {
         () => open(ReaderStart.fillIn),
         BadgeShape.cookie,
       ),
-      // Windows has no recogniser yet.
-      if (!onWindows)
-        ToolTile(
-          Icons.text_snippet_outlined,
-          l10n.ocrMenu,
-          () => open(ReaderStart.recogniseText),
-          BadgeShape.cookie,
-        ),
+      ToolTile(
+        Icons.text_snippet_outlined,
+        l10n.ocrMenu,
+        () => open(ReaderStart.recogniseText),
+        BadgeShape.cookie,
+      ),
       ToolTile(
         Icons.dashboard_customize_outlined,
         l10n.organiseMenu,
@@ -81,7 +78,7 @@ class ToolsPanel extends ConsumerWidget {
       ToolTile(
         Icons.share_outlined,
         l10n.sharePdf,
-        () => _share(context, ref),
+        () => shareChosenPdf(context, ref),
         BadgeShape.circle,
       ),
     ];
@@ -96,7 +93,7 @@ class ToolsPanel extends ConsumerWidget {
 }
 
 /// Asks for a PDF, then opens it straight into [start]'s tool.
-Future<void> _onChosenPdf(
+Future<void> openToolOnChosenPdf(
   BuildContext context,
   WidgetRef ref,
   ReaderStart start,
@@ -121,7 +118,7 @@ Future<void> _onChosenPdf(
 }
 
 /// Share PDF needs no reader: the file goes straight to Android's sheet.
-Future<void> _share(BuildContext context, WidgetRef ref) async {
+Future<void> shareChosenPdf(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final logger = ref.read(loggerProvider);

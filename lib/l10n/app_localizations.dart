@@ -4887,6 +4887,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{page} of {count}'**
   String columnPageOf(int page, int count);
+
+  /// No description provided for @windowThemeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, dark, or the same as Windows'**
+  String get windowThemeNote;
+
+  /// No description provided for @windowThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Windows'**
+  String get windowThemeSystem;
+
+  /// No description provided for @windowAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour'**
+  String get windowAccent;
+
+  /// No description provided for @windowAccentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons, links and what\'s chosen'**
+  String get windowAccentNote;
+
+  /// No description provided for @windowAccentSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows colour'**
+  String get windowAccentSystem;
+
+  /// No description provided for @windowTwoPagesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'In a window wider than it is tall'**
+  String get windowTwoPagesNote;
+
+  /// No description provided for @windowPageColourNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The paper behind the words'**
+  String get windowPageColourNote;
+
+  /// No description provided for @windowContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get windowContinue;
+
+  /// No description provided for @windowToolSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a signature and place it'**
+  String get windowToolSign;
+
+  /// No description provided for @windowToolForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Type into a PDF form'**
+  String get windowToolForm;
+
+  /// No description provided for @windowToolPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos to PDF'**
+  String get windowToolPhotos;
+
+  /// No description provided for @windowToolPhotosNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each photo becomes a page'**
+  String get windowToolPhotosNote;
+
+  /// No description provided for @windowToolOrganise.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder, turn or delete pages'**
+  String get windowToolOrganise;
+
+  /// No description provided for @windowToolExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Take pages out into a new PDF'**
+  String get windowToolExtract;
+
+  /// No description provided for @windowToolCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'Join several into one'**
+  String get windowToolCombine;
+
+  /// No description provided for @windowToolCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a file smaller'**
+  String get windowToolCompress;
+
+  /// No description provided for @windowToolShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it with another app'**
+  String get windowToolShare;
 }
 
 class _AppLocalizationsDelegate

@@ -3053,4 +3053,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String columnPageOf(int page, int count) {
     return '$page of $count';
   }
+
+  @override
+  String get windowThemeNote => 'Light, dark, or the same as Windows';
+
+  @override
+  String get windowThemeSystem => 'Same as Windows';
+
+  @override
+  String get windowAccent => 'Accent colour';
+
+  @override
+  String get windowAccentNote => 'Buttons, links and what\'s chosen';
+
+  @override
+  String get windowAccentSystem => 'Windows colour';
+
+  @override
+  String get windowTwoPagesNote => 'In a window wider than it is tall';
+
+  @override
+  String get windowPageColourNote => 'The paper behind the words';
+
+  @override
+  String get windowContinue => 'Continue';
+
+  @override
+  String get windowToolSign => 'Draw a signature and place it';
+
+  @override
+  String get windowToolForm => 'Type into a PDF form';
+
+  @override
+  String get windowToolPhotos => 'Photos to PDF';
+
+  @override
+  String get windowToolPhotosNote => 'Each photo becomes a page';
+
+  @override
+  String get windowToolOrganise => 'Reorder, turn or delete pages';
+
+  @override
+  String get windowToolExtract => 'Take pages out into a new PDF';
+
+  @override
+  String get windowToolCombine => 'Join several into one';
+
+  @override
+  String get windowToolCompress => 'Make a file smaller';
+
+  @override
+  String get windowToolShare => 'Send it with another app';
 }
