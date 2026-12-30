@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/card_route.dart';
@@ -149,7 +151,9 @@ class CardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(this.radius ?? Tokens.radius);
+    final radius = BorderRadius.circular(
+      this.radius ?? (onWindows ? 6 : Tokens.radius),
+    );
     final placeholder = Center(
       child: Icon(Icons.picture_as_pdf_outlined, color: scheme.outline),
     );
@@ -189,7 +193,7 @@ class CardProgress extends StatelessWidget {
   final Document document;
 
   /// How thick it is.
-  static const height = 5.0;
+  static double get height => onWindows ? 3 : 5;
 
   @override
   Widget build(BuildContext context) {
@@ -256,7 +260,10 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           value: _CardAction.favourite,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(document.isFavorite ? Icons.star : Icons.star_border),
+            leading: Icon(switch (document.isFavorite) {
+              true => onWindows ? WindowsIcons.starFilled : Icons.star,
+              false => onWindows ? WindowsIcons.star : Icons.star_border,
+            }),
             title: Text(
               document.isFavorite ? l10n.favouriteRemove : l10n.favouriteAdd,
             ),
@@ -267,7 +274,9 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             value: _CardAction.remove,
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.history_toggle_off),
+              leading: Icon(
+                onWindows ? WindowsIcons.remove : Icons.history_toggle_off,
+              ),
               title: Text(l10n.missingRemove),
             ),
           ),

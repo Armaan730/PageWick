@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/app/theme/page_colour.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/app/theme/windows_accent.dart';
+import 'package:pagewick/app/theme/windows_theme.dart';
 import 'package:pagewick/features/annotations/selection.dart';
 
 double contrast(Color a, Color b) {
@@ -15,7 +17,17 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  // Expressive in every colour, and Material in every colour and scheme.
+  // The shades Windows makes of a colour, from the lightest to the darkest.
+  List<Color> shadesOf(Color colour) => [
+    for (final light in [.75, .5, .25])
+      Color.lerp(colour, const Color(0xFFFFFFFF), light)!,
+    colour,
+    for (final dark in [.2, .4, .6])
+      Color.lerp(colour, const Color(0xFF000000), dark)!,
+  ];
+
+  // Expressive in every colour, Material in every colour and scheme, and
+  // Windows with its own accents and PageWick's.
   final looks = {
     for (final colour in MaterialColour.values)
       for (final scheme in MaterialScheme.values)
@@ -30,6 +42,18 @@ void main() {
     for (final colour in ExpressiveColour.values)
       'expressive ${colour.name}': (Brightness b, bool black) =>
           buildTheme(AppStyle.expressive, b, expressive: colour, black: black),
+    for (final (name, accent) in [
+      ('blue', windowsBlue),
+      // The hardest ones to read.
+      ('yellow', windowsAccentFrom(shadesOf(const Color(0xFFFFB900)))),
+      ('grey', windowsAccentFrom(shadesOf(const Color(0xFF7A7574)))),
+      ('navy', windowsAccentFrom(shadesOf(const Color(0xFF0B1F5C)))),
+      ('white', windowsAccentFrom(shadesOf(const Color(0xFFFFFFFF)))),
+      ('black', windowsAccentFrom(shadesOf(const Color(0xFF000000)))),
+      for (final colour in ExpressiveColour.values)
+        (colour.name, (light: colour.light.primary, dark: colour.dark.primary)),
+    ])
+      'windows $name': (Brightness b, _) => buildWindowsTheme(b, accent),
   };
   for (final MapEntry(key: name, value: build) in looks.entries) {
     for (final (mode, brightness, black) in [
@@ -200,6 +224,21 @@ void main() {
       });
     }
   }
+
+  test("Windows' accent is the shade its own apps use, if it can be read", () {
+    const shades = [
+      Color(0xFF99EBFF),
+      Color(0xFF4CC2FF),
+      Color(0xFF0091F8),
+      Color(0xFF0078D4),
+      Color(0xFF0067C0),
+      Color(0xFF003E92),
+      Color(0xFF001A68),
+    ];
+    expect(windowsAccentFrom(shades), windowsBlue);
+    final yellow = windowsAccentFrom(shadesOf(const Color(0xFFFFB900)));
+    expect(contrast(yellow.light, const Color(0xFFFFFFFF)), greaterThan(4.5));
+  });
 
   for (final style in AppStyle.values) {
     test('${style.name}: black backgrounds are black, in dark mode only', () {

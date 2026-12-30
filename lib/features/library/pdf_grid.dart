@@ -178,7 +178,9 @@ class PdfGridCard extends ConsumerWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: scheme.primary,
-                        borderRadius: BorderRadius.circular(Tokens.radius + 4),
+                        borderRadius: BorderRadius.circular(
+                          onWindows ? 10 : Tokens.radius + 4,
+                        ),
                       ),
                     ),
                   ),

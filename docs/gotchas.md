@@ -32,6 +32,8 @@ Pitfalls hit so far, so they only cost time once.
 - **Dart gives a network file's real path as `\\?\UNC\server\…`,** which matches no folder. `plainWindowsPath` puts it right.
 - **`flutter create --platforms=windows .` upgrades packages in `pubspec.lock`.** Restore the file, then run `flutter pub get --enforce-lockfile`.
 - **Widget tests count as Android on a Windows PC too** (`onWindows` is false). Use `TargetPlatformVariant.only(TargetPlatform.windows)` for a Windows screen.
+- **An icon font none of whose icons are used is put in the APK whole.** Flutter's build only cuts down the fonts that some icon comes from; it warns about the others and keeps them. `fluentui_system_icons`, used by Windows screens alone, would have added about 1.4 MB to the Android app, so `tool/make_windows_icons.py` makes a font with only the icons needed.
+- **`find.byTooltip` doesn't find a `Tooltip` with `excludeFromSemantics: true`** (the side's icons and New PDF without its name). Find the icon.
 
 ## Flutter 3.50
 

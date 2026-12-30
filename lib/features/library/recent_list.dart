@@ -6,10 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
 import '../../app/error_view.dart';
+import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/pop.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/file_hash.dart';
 import '../../l10n/app_localizations.dart';
@@ -194,10 +197,11 @@ class RecentListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final title = favouritesOnly ? l10n.favouritesTitle : l10n.tabRecent;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(favouritesOnly ? l10n.favouritesTitle : l10n.tabRecent),
-      ),
+      appBar: onWindows
+          ? titleAppBar(context, title)
+          : AppBar(title: Text(title)),
       body: RecentList(
         favouritesOnly: favouritesOnly,
         onBrowseFolders: () => Navigator.of(context).pop(),
@@ -464,8 +468,11 @@ class _RecentTileState extends ConsumerState<_RecentTile> {
               key: ValueKey(document.hash),
               on: document.isFavorite,
               child: document.isFavorite
-                  ? Icon(Icons.star, color: decor.progressFill)
-                  : const Icon(Icons.star_border),
+                  ? Icon(
+                      onWindows ? WindowsIcons.starFilled : Icons.star,
+                      color: decor.progressFill,
+                    )
+                  : Icon(onWindows ? WindowsIcons.star : Icons.star_border),
             ),
             tooltip: document.isFavorite
                 ? l10n.favouriteRemove
@@ -503,13 +510,13 @@ class ListThumbnail extends StatelessWidget {
     final icon = SizedBox.fromSize(
       size: size,
       child: Icon(
-        Icons.picture_as_pdf_outlined,
+        onWindows ? WindowsIcons.pdf : Icons.picture_as_pdf_outlined,
         color: Theme.of(context).colorScheme.outline,
       ),
     );
     if (path == null) return icon;
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(Tokens.radiusSmall);
+    final radius = BorderRadius.circular(onWindows ? 3 : Tokens.radiusSmall);
     return Opacity(
       opacity: faded ? 0.4 : 1,
       child: Container(

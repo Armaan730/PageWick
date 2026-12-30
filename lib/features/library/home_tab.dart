@@ -1,17 +1,19 @@
-import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/error_view.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import 'home_cards.dart';
 import 'home_feed.dart';
 import 'recent_list.dart';
+import 'windows_home.dart';
 
 /// Home: Recent, Favourites and Tools, one under another. Gets back to
 /// what you were reading, and starts something new.
@@ -77,6 +79,15 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             ]..sort(newestFirst);
             final now = DateTime.now();
 
+            if (onWindows) {
+              return WindowsHome(
+                recent: recent,
+                now: now,
+                onRemove: _remove,
+                onSeeAll: () => _seeAll(favourites: false),
+                onBrowseFolders: widget.onBrowseFolders,
+              );
+            }
             return HomeFeed(
               recent: recent,
               favourites: favourites,
@@ -100,6 +111,27 @@ class EmptyRecent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final inside = Padding(
+      padding: const EdgeInsets.all(Tokens.space6),
+      child: Column(
+        children: [
+          Text(
+            l10n.recentEmpty,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: Tokens.space4),
+          OutlinedButton.icon(
+            onPressed: onBrowseFolders,
+            icon: Icon(
+              onWindows ? WindowsIcons.folder : Icons.folder_open_outlined,
+            ),
+            label: Text(l10n.recentBrowse),
+          ),
+        ],
+      ),
+    );
+    if (onWindows) return WindowsCard(child: inside);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
       child: CustomPaint(
@@ -107,24 +139,7 @@ class EmptyRecent extends StatelessWidget {
           color: scheme.outlineVariant,
           radius: Tokens.radius,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(Tokens.space6),
-          child: Column(
-            children: [
-              Text(
-                l10n.recentEmpty,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: Tokens.space4),
-              OutlinedButton.icon(
-                onPressed: onBrowseFolders,
-                icon: const Icon(Icons.folder_open_outlined),
-                label: Text(l10n.recentBrowse),
-              ),
-            ],
-          ),
-        ),
+        child: inside,
       ),
     );
   }
@@ -195,36 +210,9 @@ class CardRow extends StatelessWidget {
   /// Null for Favourites, which have no Remove from Recent.
   final void Function(Document)? onRemove;
 
-  /// Windows: up to two rows that stay put, as a mouse can't slide them. The
-  /// rest is behind See all.
-  Widget _rows(BuildContext context, CardMetrics metrics) => LayoutBuilder(
-    builder: (context, constraints) {
-      final room = constraints.maxWidth - 2 * start + CardMetrics.gap;
-      final perRow = math.max(1, room ~/ metrics.step);
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: start),
-        child: Wrap(
-          spacing: CardMetrics.gap,
-          runSpacing: Tokens.space4,
-          children: [
-            for (final document in documents.take(2 * perRow))
-              DocumentCard(
-                key: ValueKey(document.hash),
-                document: document,
-                metrics: metrics,
-                now: now,
-                onRemove: onRemove,
-              ),
-          ],
-        ),
-      );
-    },
-  );
-
   @override
   Widget build(BuildContext context) {
     final metrics = CardMetrics(context);
-    if (onWindows) return _rows(context, metrics);
     return SizedBox(
       height: metrics.rowHeight(context, documents),
       child: ListView.builder(

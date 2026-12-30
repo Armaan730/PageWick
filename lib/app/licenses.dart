@@ -48,4 +48,5 @@ const _names = {
 const _fontNames = {
   'literata': 'Literata (font)',
   'atkinson-hyperlegible': 'Atkinson Hyperlegible (font)',
+  'fluent-icons': 'Fluent UI System Icons',
 };

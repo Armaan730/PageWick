@@ -406,10 +406,10 @@ class UpdateSettings extends ConsumerWidget {
           : l10n.aboutTitle,
       children: [
         if (config.enabled) ...[
-          SwitchListTile(
-            secondary: const SettingsIcon(Icons.update),
-            title: Text(l10n.updatesAutoLabel),
-            subtitle: Text(l10n.updatesAutoSubtitle),
+          SettingsSwitch(
+            icon: Icons.update,
+            title: l10n.updatesAutoLabel,
+            subtitle: l10n.updatesAutoSubtitle,
             value: ref.watch(updateChecksProvider) ?? false,
             onChanged: ref.read(updateChecksProvider.notifier).set,
           ),

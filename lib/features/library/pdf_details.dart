@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/parts/wick.dart';
-import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_screen.dart' show ReaderStart;
 import 'all_pdfs.dart';
 import 'folder_view.dart' show formatBytes;
-import 'home_cards.dart' show CardPage;
+import 'home_cards.dart' show CardPage, CardProgress;
 import 'pdf_grid.dart' show PdfFirstPage;
 import 'pdf_row.dart' show toggleFavourite;
 import 'pdf_selection.dart';
@@ -82,11 +81,8 @@ class PdfDetails extends ConsumerWidget {
       text,
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-        fontSize: 19,
-        height: 23 / 19,
-        fontWeight: FontWeight.w700,
-      ),
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontSize: 16, height: 22 / 16),
     ),
   );
 
@@ -95,7 +91,8 @@ class PdfDetails extends ConsumerWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 14,
+        fontSize: 12,
+        height: 16 / 12,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
@@ -103,7 +100,7 @@ class PdfDetails extends ConsumerWidget {
 
   List<Widget> _one(BuildContext context, WidgetRef ref, PdfFileInfo pdf) {
     final l10n = AppLocalizations.of(context);
-    final decor = PageWickDecor.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final document = libraryRowFor(
       ref.watch(libraryByPathProvider).value ?? const {},
       pdf,
@@ -118,7 +115,7 @@ class PdfDetails extends ConsumerWidget {
           child: PdfFirstPage(
             pdf: pdf,
             saved: document?.thumbPath,
-            builder: (path) => CardPage(path: path, width: 150, radius: 16),
+            builder: (path) => CardPage(path: path, width: 124),
           ),
         ),
       ),
@@ -140,14 +137,8 @@ class PdfDetails extends ConsumerWidget {
           ),
           IconButton(
             isSelected: favourite,
-            icon: const Icon(Icons.star_border),
-            selectedIcon: const Icon(Icons.star),
-            style: favourite
-                ? IconButton.styleFrom(
-                    backgroundColor: decor.barMark,
-                    foregroundColor: decor.onBarMark,
-                  )
-                : null,
+            icon: const Icon(WindowsIcons.star),
+            selectedIcon: Icon(WindowsIcons.starFilled, color: scheme.primary),
             tooltip: favourite ? l10n.favouriteRemove : l10n.favouriteAdd,
             onPressed: () => toggleFavourite(ref, pdf, document),
           ),
@@ -155,17 +146,12 @@ class PdfDetails extends ConsumerWidget {
       ),
       const SizedBox(height: Tokens.space1),
       if (pages > 0) ...[
-        Wick(
-          value: page / pages,
-          colour: decor.progressFill,
-          track: decor.progressTrack,
-        ),
+        if (document != null) CardProgress(document: document),
         _line(context, l10n.recentProgress(page, pages)),
       ] else
         _line(context, l10n.allPdfsShowNotOpened),
       const SizedBox(height: Tokens.space3),
       FilledButton(
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
         onPressed: () => openPdfAt(context, pdf.path),
         child: Text(pages > 0 ? l10n.homeContinueReading : l10n.passwordOpen),
       ),
@@ -185,31 +171,27 @@ class PdfDetails extends ConsumerWidget {
     );
     return [
       if (pdfs.length == 1) ...[
-        tool(Icons.gesture, l10n.signMenu, ReaderStart.sign),
-        tool(
-          Icons.dashboard_customize_outlined,
-          l10n.windowOrganise,
-          ReaderStart.organise,
-        ),
-        tool(Icons.compress, l10n.windowCompress, ReaderStart.compress),
+        tool(WindowsIcons.sign, l10n.signMenu, ReaderStart.sign),
+        tool(WindowsIcons.organise, l10n.windowOrganise, ReaderStart.organise),
+        tool(WindowsIcons.compress, l10n.windowCompress, ReaderStart.compress),
       ] else
         _Action(
-          Icons.library_add_outlined,
+          WindowsIcons.combine,
           l10n.allPdfsCombine,
           () => combineSelected(context, ref, pdfs),
         ),
       _Action(
-        Icons.share_outlined,
+        WindowsIcons.share,
         l10n.allPdfsShare,
         () => shareSelected(context, ref, pdfs),
       ),
       _Action(
-        Icons.drive_file_move_outline,
+        WindowsIcons.move,
         l10n.allPdfsMove,
         () => moveSelected(context, ref, pdfs, onFilesGone: onFilesGone),
       ),
       _Action(
-        Icons.delete_outline,
+        WindowsIcons.delete,
         l10n.allPdfsDelete,
         () => deleteSelected(context, ref, pdfs, onFilesGone: onFilesGone),
       ),
@@ -225,51 +207,35 @@ class _Action {
   final VoidCallback onTap;
 }
 
-/// The panel's buttons, two to a row, or one with large text.
+/// What can be done, one under another.
 class _Actions extends StatelessWidget {
   const _Actions(this.actions);
 
   final List<_Action> actions;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget button(_Action action) => FilledButton(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        backgroundColor: scheme.surfaceContainer,
-        foregroundColor: scheme.onSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      onPressed: action.onTap,
-      child: Row(
-        spacing: Tokens.space2,
-        children: [
-          Icon(action.icon, size: 20),
-          Expanded(
-            child: Text(action.label, style: const TextStyle(fontSize: 14)),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 2,
+    children: [
+      const Divider(height: 16),
+      for (final action in actions)
+        TextButton(
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 34),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            alignment: AlignmentDirectional.centerStart,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
           ),
-        ],
-      ),
-    );
-    final perRow = MediaQuery.textScalerOf(context).scale(14) > 18 ? 1 : 2;
-    return Column(
-      spacing: 6,
-      children: [
-        for (var i = 0; i < actions.length; i += perRow)
-          Row(
-            spacing: 6,
+          onPressed: action.onTap,
+          child: Row(
+            spacing: 12,
             children: [
-              for (var j = i; j < i + perRow; j++)
-                Expanded(
-                  child: j < actions.length
-                      ? button(actions[j])
-                      : const SizedBox.shrink(),
-                ),
+              Icon(action.icon, size: 20),
+              Expanded(child: Text(action.label)),
             ],
           ),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }

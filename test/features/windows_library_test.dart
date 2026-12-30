@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/theme/tokens.dart';
+import 'package:pagewick/app/windows_icons.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/storage/database.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
@@ -15,6 +18,7 @@ import 'package:pagewick/features/library/pdf_grid.dart';
 import 'package:pagewick/features/library/pdf_selection.dart';
 import 'package:pagewick/features/library/pdf_table.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
+import 'package:pagewick/features/settings/theme_mode_provider.dart';
 import 'package:pagewick/l10n/app_localizations_en.dart';
 
 import '../helpers.dart';
@@ -318,12 +322,24 @@ void main() {
     ) async {
       final source = await open(tester);
       await go(tester, 'All PDFs');
-      await tester.tap(side('Settings'));
+      // Only its picture fits, beside the details.
+      await tester.tap(find.byIcon(WindowsIcons.add).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Combine PDFs'));
       await tester.pumpAndSettle();
       source.pdfsOnDevice = [pdf('/pc/Books/loose.pdf')];
-      await tester.tap(find.byType(BackButton));
+      Navigator.of(tester.element(find.byType(CombineScreen))).pop();
       await tester.pumpAndSettle();
       expect(listed(tester), ['loose']);
+    }, variant: windows);
+
+    testWidgets('Settings is a place in the window', (tester) async {
+      await open(tester);
+      await go(tester, 'Settings');
+      expect(find.text('Accent colour'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await go(tester, 'All PDFs');
+      expect(listed(tester), hasLength(3));
     }, variant: windows);
   });
 
@@ -419,6 +435,20 @@ void main() {
       expect(find.text('No PDFs match "nothing".'), findsOneWidget);
     }, variant: windows);
 
+    testWidgets('typing on Home searches every PDF', (tester) async {
+      await open(tester);
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      tester.testTextInput.enterText('lo');
+      await tester.pumpAndSettle();
+      expect(listed(tester), ['loose']);
+      // The field keeps the focus, for the next letter.
+      tester.testTextInput.enterText('loo');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'loo'), findsOneWidget);
+      expect(listed(tester), ['loose']);
+    }, variant: windows);
+
     testWidgets('the grid selects and opens the same way', (tester) async {
       await open(tester);
       await go(tester, 'All PDFs');
@@ -453,7 +483,12 @@ void main() {
       await tester.tap(inDetails('Delete'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Recycle Bin'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Delete'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(source.pdfsOnDevice, hasLength(2));
       expect(listed(tester), ['loose', 'a']);
@@ -496,7 +531,7 @@ void main() {
       await open(tester, window: const Size(700, 600));
       // The side shows icons alone.
       expect(side('All PDFs'), findsNothing);
-      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      await tester.tap(find.byIcon(WindowsIcons.pdf));
       await tester.pumpAndSettle();
       expect(find.byType(PdfDetails), findsNothing);
       await tester.tap(inTable('b'));
@@ -507,20 +542,92 @@ void main() {
     }, variant: windows);
   });
 
+  group('Settings', () {
+    Color primary(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(LibraryWindow)))
+            .colorScheme
+            .primary;
+
+    Future<void> choose(WidgetTester tester, String now, String then) async {
+      await tester.tap(find.text(now));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, then));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the theme colours the title bar too', (tester) async {
+      final painted = <(Color, bool)>[];
+      await open(
+        tester,
+        prefs: {'themeMode': 'light'},
+        overrides: [
+          paintTitleBarProvider.overrideWithValue(
+            (background, {required dark}) => painted.add((background, dark)),
+          ),
+        ],
+      );
+      await go(tester, 'Settings');
+      await choose(tester, 'Light', 'Dark');
+      final scheme = Theme.of(tester.element(find.byType(LibraryWindow)))
+          .colorScheme;
+      expect(scheme.brightness, Brightness.dark);
+      expect(painted.first.$2, false);
+      expect(painted.last, (scheme.surface, true));
+    }, variant: windows);
+
+    testWidgets("the accent is Windows' until another is chosen", (
+      tester,
+    ) async {
+      const pink = (light: Color(0xFF8E0055), dark: Color(0xFFFFB0D8));
+      await open(
+        tester,
+        prefs: {'themeMode': 'light'},
+        overrides: [systemAccentProvider.overrideWithValue(pink)],
+      );
+      expect(primary(tester), pink.light);
+      await go(tester, 'Settings');
+      await choose(tester, 'Windows colour', 'Teal');
+      expect(primary(tester), ExpressiveColour.teal.light.primary);
+      final settings = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryWindow)),
+      ).read(settingsStoreProvider);
+      expect(settings.accent, ExpressiveColour.teal);
+      await choose(tester, 'Teal', 'Windows colour');
+      expect(primary(tester), pink.light);
+      expect(settings.accent, isNull);
+    }, variant: windows);
+
+    testWidgets('reading choices are made on their rows', (tester) async {
+      await open(tester);
+      await go(tester, 'Settings');
+      // The phone's style and its colours aren't here.
+      expect(find.text('Style'), findsNothing);
+      await choose(tester, 'Normal', 'Sepia');
+      expect(find.text('Sepia'), findsOneWidget);
+      final settings = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryWindow)),
+      ).read(settingsStoreProvider);
+      final before = settings.twoPagesWhenWide;
+      await tester.tap(find.text('Two pages side by side'));
+      await tester.pumpAndSettle();
+      expect(settings.twoPagesWhenWide, !before);
+    }, variant: windows);
+  });
+
   for (final (name, window) in [
     ('first', const Size(1120, 640)),
     ('narrow', const Size(700, 500)),
     ('small', const Size(500, 400)),
     ('full screen', const Size(1920, 1000)),
   ]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('fits a $name window at ${scale * 100}% text', (
-        tester,
-      ) async {
+    for (final (scale, dark) in [(1.0, false), (1.0, true), (2.0, false)]) {
+      testWidgets('fits a $name window at ${scale * 100}% text'
+          '${dark ? ', dark' : ''}', (tester) async {
         await open(
           tester,
           window: window,
           textScale: scale,
+          prefs: {'themeMode': dark ? 'dark' : 'light'},
           recent: [
             row('/pc/Books/loose.pdf', page: 4, favourite: true),
             row('/pc/Books/A rather long name for a PDF.pdf'),
@@ -533,6 +640,9 @@ void main() {
           await expectLater(tester, meetsGuideline(textContrastGuideline));
         }
 
+        await check();
+        await tester.tap(find.byIcon(WindowsIcons.settings));
+        await tester.pumpAndSettle();
         await check();
         await press(tester, LogicalKeyboardKey.keyF, control: true);
         await check();

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/on_windows.dart';
 import '../readable_width.dart';
 import '../theme/tokens.dart';
 import 'floating_panel.dart';
@@ -74,7 +75,11 @@ AppBar titleAppBar(
 
 TextStyle largeTitleStyle(BuildContext context, {bool small = false}) {
   final theme = Theme.of(context);
-  final size = small ? 24.0 : 34.0;
+  final size = switch (small) {
+    true => 24.0,
+    false when onWindows => 28.0,
+    false => 34.0,
+  };
   return theme.textTheme.headlineLarge!.copyWith(
     fontSize: size,
     height: 1.1,
