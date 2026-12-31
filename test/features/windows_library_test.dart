@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/app/windows_icons.dart';
 import 'package:pagewick/core/platform/document_source.dart';
@@ -19,6 +20,8 @@ import 'package:pagewick/features/library/pdf_selection.dart';
 import 'package:pagewick/features/library/pdf_table.dart';
 import 'package:pagewick/features/opening/open_document_screen.dart';
 import 'package:pagewick/features/settings/theme_mode_provider.dart';
+import 'package:pagewick/features/tabs/pdf_tabs.dart';
+import 'package:pagewick/features/tabs/tabs_window.dart';
 import 'package:pagewick/l10n/app_localizations_en.dart';
 
 import '../helpers.dart';
@@ -300,7 +303,7 @@ void main() {
     testWidgets('Open a PDF takes one from anywhere', (tester) async {
       final source = await open(tester)
         ..chosenPdf = '/elsewhere/c.pdf';
-      await tester.tap(side('Open a PDF'));
+      await tester.tap(find.byTooltip('Open a PDF (Ctrl+O)'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(OpenDocumentScreen), findsOneWidget);
@@ -462,6 +465,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(OpenDocumentScreen), findsOneWidget);
+      // In a tab, not over the library.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(OpenDocumentScreen)),
+      );
+      expect(
+        container.read(pdfTabsProvider).pdfs.single.path,
+        '/pc/Downloads/b.pdf',
+      );
     }, variant: windows);
 
     testWidgets('dates are today, yesterday, or the day', (tester) async {
@@ -493,6 +504,44 @@ void main() {
       expect(source.pdfsOnDevice, hasLength(2));
       expect(listed(tester), ['loose', 'a']);
       expect(selected(tester), isEmpty);
+    }, variant: windows);
+
+    testWidgets("an open PDF's tab goes where the PDF goes", (tester) async {
+      await open(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryWindow)),
+      );
+      OpenTabs state() => container.read(pdfTabsProvider);
+      // Kept behind the library, so that nothing is read.
+      container.read(pdfTabsProvider.notifier)
+        ..open('/pc/Downloads/b.pdf')
+        ..show(state().library);
+      await tester.pumpAndSettle();
+      await go(tester, 'All PDFs');
+      await tester.tap(inTable('b'));
+      await tester.pumpAndSettle();
+      await tester.tap(inDetails('Move'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Books').last);
+      await tester.pumpAndSettle();
+      expect(state().pdfs.single.path, '/pc/Books/b.pdf');
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(state().pdfs.single.path, '/pc/Downloads/b.pdf');
+
+      await tester.tap(inTable('b'));
+      await tester.pumpAndSettle();
+      await tester.tap(inDetails('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Delete'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(state().pdfs, isEmpty);
     }, variant: windows);
 
     testWidgets('sharing keeps the PDF selected', (tester) async {
@@ -568,11 +617,11 @@ void main() {
       );
       await go(tester, 'Settings');
       await choose(tester, 'Light', 'Dark');
-      final scheme = Theme.of(tester.element(find.byType(LibraryWindow)))
-          .colorScheme;
-      expect(scheme.brightness, Brightness.dark);
+      final context = tester.element(find.byType(LibraryWindow));
+      expect(Theme.of(context).brightness, Brightness.dark);
       expect(painted.first.$2, false);
-      expect(painted.last, (scheme.surface, true));
+      // The colour of the tabs under it.
+      expect(painted.last, (PageWickDecor.of(context).readerBackdrop, true));
     }, variant: windows);
 
     testWidgets("the accent is Windows' until another is chosen", (
@@ -664,7 +713,7 @@ void main() {
     await open(tester);
     expect(find.byType(LibraryWindow), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Open a PDF'), findsNothing);
+    expect(find.byType(TabStrip), findsNothing);
     expect(find.text('Recognise text'), findsOneWidget);
     await openFoldersTab(tester);
     expect(find.text('Add a folder'), findsNothing);

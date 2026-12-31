@@ -241,12 +241,7 @@ class PdfRow extends ConsumerWidget {
             onTap: () => tapPdf(
               ref,
               pdf,
-              open: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      OpenDocumentScreen(request: OpenPath(pdf.path)),
-                ),
-              ),
+              open: () => openDocument(context, OpenPath(pdf.path)),
             ),
             // Half a second, with Android's long-press buzz.
             onLongPress: () => holdPdf(ref, pdf),

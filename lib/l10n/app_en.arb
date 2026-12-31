@@ -2041,6 +2041,8 @@
   "compressCertificateGo": "Compress anyway",
   "chooseFolder": "Choose a folder",
   "openPdf": "Open a PDF",
+  "tabsOpen": "Open a PDF (Ctrl+O)",
+  "tabsClose": "Close (Ctrl+W)",
   "onboardingBodyWindows": "Choose a folder with your PDFs, such as Documents or Downloads, and PageWick lists them all. You can add more folders later. Your files stay where they are.",
   "onboardingWithoutWindows": "You can skip this and open PDFs one at a time.",
   "noFoldersTitle": "No folders yet",

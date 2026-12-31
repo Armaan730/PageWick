@@ -104,17 +104,10 @@ Future<void> openToolOnChosenPdf(
     scannedOnly: start == ReaderStart.recogniseText,
   );
   if (chosen == null || !context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => OpenDocumentScreen(
-        request: switch (chosen) {
-          _ChosenDocument(:final document) => OpenRecent(document),
-          _ChosenPath(:final path) => OpenPath(path),
-        },
-        startWith: start,
-      ),
-    ),
-  );
+  await openDocument(context, switch (chosen) {
+    _ChosenDocument(:final document) => OpenRecent(document),
+    _ChosenPath(:final path) => OpenPath(path),
+  }, startWith: start);
 }
 
 /// Share PDF needs no reader: the file goes straight to Android's sheet.

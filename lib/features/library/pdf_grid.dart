@@ -126,15 +126,8 @@ class PdfGridCard extends ConsumerWidget {
     StrutStyle strut(TextStyle style) =>
         StrutStyle.fromTextStyle(style, forceStrutHeight: true);
     final size = formatBytes(pdf.sizeBytes);
-    void tap() => tapPdf(
-      ref,
-      pdf,
-      open: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenPath(pdf.path)),
-        ),
-      ),
-    );
+    void tap() =>
+        tapPdf(ref, pdf, open: () => openDocument(context, OpenPath(pdf.path)));
     void hold() {
       // Android's long-press buzz.
       Feedback.forLongPress(context);

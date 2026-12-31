@@ -2,11 +2,26 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-30 — Windows: PDFs in tabs
+
+Several PDFs can be open at once on Windows, each in a tab over the window, with the library in the first one (`lib/features/tabs/`). For now the strip sits under the ordinary title bar; putting it in the title bar is the next step. Android opens one PDF at a time, as before.
+
+- **A PDF is open once.** Opening it again, from anywhere in the app, goes to its tab. A tool chosen for it in the library starts there, unless a form or a signature is being worked on.
+- **The tabs come back at the next start,** with the same one in front. A PDF is only read once its tab is in front, so many tabs don't slow the start.
+- **Each tab has its own screens.** Organise pages, for example, covers its own tab alone, and the others can still be used. A copy that PageWick saves opens in a new tab beside the original; *Save* over the PDF stays in its tab.
+- **Nothing unsaved is lost quietly.** Closing a tab or the window, and deleting or restoring a PDF that's open, first asks about a form, signatures or a tool that isn't finished. The window asks through a channel of its own (`pagewick/window`), because Flutter's own question isn't reliable (docs/gotchas.md).
+- **A tab follows its file:** it goes along when the library moves the PDF, and closes when the library deletes it.
+- **Closing a tab goes back to the one that was in front before it,** not to its neighbour.
+- **+ in the strip opens a PDF from anywhere,** and takes the place of *Open a PDF* in the library's list. Back and the PDF's name are gone from the reader's toolbar, since the tab does both.
+- **Keys:** Ctrl+O opens, Ctrl+W closes, Ctrl+Tab and Ctrl+Shift+Tab go round. The middle mouse button closes a tab.
+- **Every screen opens a PDF with `openDocument`** (or `openInPlaceOf`, for a screen that made one), in `open_document_screen.dart`. They push a screen on Android and use a tab on Windows.
+- **Not done yet:** two PageWick windows at once each save their own tabs, so the last change wins. That ends when a second start goes to the window that's already open, in the installer step.
+
 ## 2026-12-30 — Windows: the reader
 
 The reader as drawn on "Windows 11, redesigned", in the look of the entry below. Android's reader is as it was.
 
-- **Every tool is in the toolbar over the pages** (`windows_toolbar.dart`), and nothing lies on them but short hints. While drawing, changing a mark, signing or filling in a form, the middle of the toolbar has the tools for that, with *Done* or *Save*. Back and the PDF's name are at its left until there are tabs.
+- **Every tool is in the toolbar over the pages** (`windows_toolbar.dart`), and nothing lies on them but short hints. While drawing, changing a mark, signing or filling in a form, the middle of the toolbar has the tools for that, with *Done* or *Save*. Back and the PDF's name were at its left until there were tabs.
 - **Lists stand beside the pages** (`windows_reader.dart`, `windows_panels.dart`): contents, bookmarks or small pages on the left, with Find in their place while searching, and the annotations on the right. They stay open, also for the next PDF. Under 1044 pixels there's room for one of them, and under 800 they lie over the pages until something in them is chosen.
 - **Zoom is in percent of the size on paper,** from 10 to 600. A PDF opens at 100%, or at its whole width if the window is narrower. *Fit width* and *Fit page* go by the page being read. Pages fitted to the window stay fitted when a list opens or the window changes size.
 - **Going to a page keeps the zoom,** also when a link or the contents ask for another. pdfrx's own jumps would change it, so the reader has its own on Windows (`_showPage`, `_showDest`).

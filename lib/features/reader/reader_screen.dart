@@ -73,6 +73,8 @@ import '../sign/signing_bars.dart';
 import '../sign/signing_layer.dart';
 import '../sign/stamps.dart';
 import '../split/extract_pages_screen.dart';
+import '../tabs/pdf_tabs.dart';
+import '../tabs/tabs_window.dart' show pdfTabOf;
 import '../thumbnails/thumbnails_screen.dart';
 import 'document_info_sheet.dart';
 import 'document_printer.dart';
@@ -206,7 +208,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // Captured up front: `ref` can't be used in dispose(), where the position
   // is saved one last time.
   late final LibraryRepository _library = ref.read(libraryRepositoryProvider);
-  late final AppLogger _logger = ref.read(loggerProvider);
+  late final AppLogger _logger;
   late final ReaderController _readerNotifier;
   late ReaderState _latest;
 
@@ -262,6 +264,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The dock that reading, drawing, a tapped mark and a search share.
   final _dock = GlobalKey();
 
+  /// Its tab on Windows, and what it does for it.
+  late final PdfTab? _tab = pdfTabOf(context);
+  late final _tabReader = TabReader(
+    document: widget.document,
+    start: _startFromTab,
+    isUnsaved: _isUnsaved,
+    mayLeave: _mayLeave,
+  );
+
   /// Read once, in initState: a change can finish after the reader has
   /// closed, when `ref` can no longer be used.
   late final AnnotationsRepository _annotations;
@@ -316,9 +327,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void initState() {
     super.initState();
+    _logger = ref.read(loggerProvider);
     // Before anything swaps pages in (view rotation, recognised text).
     _originalPages = List.of(widget.document.pdf.document.pages);
-    if (ref.read(keepScreenOnProvider)) WakelockPlus.enable();
+    // On Windows it depends on the tab in front (`tabs_window.dart`).
+    if (!onWindows && ref.read(keepScreenOnProvider)) WakelockPlus.enable();
     _zoomToRestore = widget.document.position.zoomRatio;
     // Keeps the reader state alive for this screen and saves the position a
     // second after the page or mode stops changing.
@@ -352,6 +365,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (viewer != null && viewer.isReady) viewer.invalidate();
     }, fireImmediately: true);
     _viewerController.addListener(_onViewerChanged);
+    _tab?.reader = _tabReader;
     // Recognising text (from the ⋮ menu): kept going while the reader is
     // open, and its result told when it finishes.
     ref.listenManual(ocrJobProvider(widget.document), (_, progress) {
@@ -442,7 +456,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _saveNow();
     // Leaving the reader on purpose: don't reopen this file on next start.
     _quietly(_library.clearReading());
-    WakelockPlus.disable();
+    if (!onWindows) WakelockPlus.disable();
+    if (_tab?.reader == _tabReader) _tab?.reader = null;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _viewerController.removeListener(_onViewerChanged);
     _viewerController.dispose();

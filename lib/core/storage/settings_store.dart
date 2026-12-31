@@ -262,6 +262,21 @@ class SettingsStore {
   Future<void> setLibraryFolders(List<String> paths) =>
       _prefs.setStringList(_libraryFoldersKey, paths);
 
+  static const _openTabsKey = 'openTabs';
+  static const _frontTabKey = 'frontTab';
+
+  /// Windows: the PDFs open in tabs, from the left.
+  List<String> get openTabs => _prefs.getStringList(_openTabsKey) ?? const [];
+
+  /// Which of [openTabs] is in front; -1 for the library.
+  int get frontTab => _prefs.getInt(_frontTabKey) ?? -1;
+
+  Future<void> setOpenTabs(List<String> paths, {required int front}) =>
+      Future.wait([
+        _prefs.setStringList(_openTabsKey, paths),
+        _prefs.setInt(_frontTabKey, front),
+      ]);
+
   static const _newPdfPageSizeKey = 'newPdfPageSize';
 
   /// The page size last chosen for a PDF made from photos; null until one

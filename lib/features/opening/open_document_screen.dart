@@ -13,6 +13,8 @@ import '../../core/platform/on_windows.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_screen.dart';
+import '../tabs/pdf_tabs.dart';
+import '../tabs/tabs_window.dart' show pdfTabOf;
 import 'card_route.dart';
 import 'open_document.dart';
 import 'password_dialog.dart';
@@ -110,18 +112,31 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
         null => ReaderRoute(builder: reader),
       });
     } on PasswordCancelled {
-      if (mounted) _route.close();
+      if (!mounted) return;
+      // On Windows the tab goes with it.
+      if (pdfTabOf(context) case final tab?) {
+        ref.read(pdfTabsProvider.notifier).remove(tab);
+      } else {
+        _route.close();
+      }
     } on OpenDocumentException catch (e, stack) {
       logger.error(e, stack, context: 'open');
-      if (mounted) setState(() => _failure = e.failure);
+      _fail(e.failure);
     } catch (e, stack) {
       // Every PDF is untrusted input: anything unexpected is shown as an
       // error screen, never a crash.
       logger.error(e, stack, context: 'open');
-      if (mounted) setState(() => _failure = OpenFailure.io);
+      _fail(OpenFailure.io);
     } finally {
       await _progressSub?.cancel();
     }
+  }
+
+  void _fail(OpenFailure failure) {
+    if (!mounted) return;
+    setState(() => _failure = failure);
+    // Opening it again tries again.
+    pdfTabOf(context)?.failed = true;
   }
 
   /// Called by PDFium for encrypted files: once at first, then again after
@@ -143,7 +158,8 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(_fileName)),
+      // On Windows its tab has the name.
+      appBar: onWindows ? null : AppBar(title: Text(_fileName)),
       body: _failure == null
           ? _progressView(l10n)
           : ErrorView(
@@ -176,6 +192,60 @@ class _OpenDocumentScreenState extends ConsumerState<OpenDocumentScreen> {
     );
   }
 }
+
+/// Opens [request]: over what's on screen, or on Windows in a tab.
+Future<void> openDocument(
+  BuildContext context,
+  OpenRequest request, {
+  String? password,
+  ReaderStart startWith = ReaderStart.read,
+}) async {
+  if (onWindows) {
+    return _openTab(context, request, password: password, startWith: startWith);
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OpenDocumentScreen(
+        request: request,
+        password: password,
+        startWith: startWith,
+      ),
+    ),
+  );
+}
+
+/// Opens the new PDF at [path] in the place of [screen], which made it; on
+/// Windows in a tab, and [screen] closes. Does nothing if it was closed.
+void openInPlaceOf(Route<Object?> screen, String path) {
+  if (!screen.isActive) return;
+  if (onWindows) {
+    final context = screen.navigator!.context;
+    screen.close();
+    return _openTab(context, OpenPath(path));
+  }
+  screen.replaceWith(
+    MaterialPageRoute<void>(
+      builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
+    ),
+  );
+}
+
+void _openTab(
+  BuildContext context,
+  OpenRequest request, {
+  String? password,
+  ReaderStart startWith = ReaderStart.read,
+}) => ProviderScope.containerOf(context, listen: false)
+    .read(pdfTabsProvider.notifier)
+    .open(
+      switch (request) {
+        OpenPath(:final path) => path,
+        OpenRecent(:final document) => document.path,
+        OpenIncoming(:final file) => Uri.parse(file.uri).toFilePath(),
+      },
+      password: password,
+      startWith: startWith,
+    );
 
 /// Brings the reader in the way every screen comes in, only quicker, as the
 /// PDF is what everyone is waiting for (docs/decisions.md, 2026-12-25).

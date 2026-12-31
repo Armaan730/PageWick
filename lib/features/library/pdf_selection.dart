@@ -16,6 +16,7 @@ import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../combine/combine_screen.dart';
 import '../reader/page_export.dart' show sharePdfs;
+import '../tabs/pdf_tabs.dart';
 import '../tools/floating_tool.dart';
 import 'all_pdfs.dart' show allPdfsProvider;
 import 'folder_listing.dart' show folderContentsProvider;
@@ -345,6 +346,7 @@ Future<void> moveSelected(
         wanted.length,
         (onStart) => mover.moveTo(wanted, folder, onStart: onStart),
       );
+  final tabs = container.read(pdfTabsProvider.notifier)..follow(moves);
   container.read(pdfSelectionProvider.notifier).clear();
   refreshLibrary(container);
   if (moves.isEmpty) {
@@ -360,6 +362,7 @@ Future<void> moveSelected(
     label: l10n.undo,
     onPressed: () async {
       final back = await mover.undo(moves);
+      tabs.follow(back);
       refreshLibrary(container);
       if (back.length < moves.length) {
         messenger.showSnackBar(
@@ -416,10 +419,14 @@ Future<void> deleteSelected(
   );
   // Cancelled: still selected, to do something else with them.
   if (sure != true) return;
+  // Open in a tab, one may have a form being filled in.
+  final tabs = container.read(pdfTabsProvider.notifier);
+  if (!await tabs.mayChange([for (final pdf in pdfs) pdf.path])) return;
   try {
     final trashed = await source.trashFiles([for (final pdf in pdfs) pdf.path]);
     if (trashed.isEmpty) throw StateError('none of them went');
     for (final path in trashed) {
+      tabs.gone(path);
       await library.putAway(path);
     }
     container.read(pdfSelectionProvider.notifier).clear();

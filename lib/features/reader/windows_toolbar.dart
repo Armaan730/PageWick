@@ -32,7 +32,6 @@ import 'windows_menu.dart';
 /// What the toolbar's buttons do. The reader screen does the work.
 class WindowsReaderActions {
   const WindowsReaderActions({
-    required this.onBack,
     required this.onGoToPage,
     required this.onZoom,
     required this.onFit,
@@ -54,8 +53,6 @@ class WindowsReaderActions {
     required this.menu,
   });
 
-  /// Leaves the reader.
-  final VoidCallback onBack;
   final ValueChanged<int> onGoToPage;
   final void Function({required bool up}) onZoom;
 
@@ -89,10 +86,10 @@ class WindowsReaderActions {
   final ReaderMenuActions menu;
 }
 
-/// The Windows reader's toolbar: Back, the PDF's name, the page and the zoom
-/// on the left, the tools for marking in the middle, and what's looked up on
-/// the right. While drawing, changing a mark, signing or filling in a form,
-/// the middle has the tools for that, with Done or Save.
+/// The Windows reader's toolbar: the page and the zoom on the left, the tools
+/// for marking in the middle, and what's looked up on the right. While
+/// drawing, changing a mark, signing or filling in a form, the middle has the
+/// tools for that, with Done or Save.
 class WindowsToolbar extends ConsumerWidget {
   const WindowsToolbar({
     super.key,
@@ -184,31 +181,6 @@ class WindowsToolbar extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 2,
                 children: [
-                  if (reading) ...[
-                    IconButton(
-                      icon: const Icon(WindowsIcons.back),
-                      tooltip: MaterialLocalizations.of(context)
-                          .backButtonTooltip,
-                      onPressed: actions.onBack,
-                    ),
-                    if (room >= 860)
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 260),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              _withoutPdf(document.displayName),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
                   IconButton(
                     isSelected: sideOpen,
                     icon: const Icon(WindowsIcons.sidePanel),
@@ -270,10 +242,6 @@ class WindowsToolbar extends ConsumerWidget {
       },
     );
   }
-
-  static String _withoutPdf(String name) => name.toLowerCase().endsWith('.pdf')
-      ? name.substring(0, name.length - 4)
-      : name;
 }
 
 /// [middle] in the middle of the bar if the others leave it room there, and

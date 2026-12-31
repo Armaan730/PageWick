@@ -862,7 +862,7 @@ Future<void> openTab(WidgetTester tester, String name) async {
 Future<SharedPreferences> pumpApp(
   WidgetTester tester, {
   FakeDocumentSource? source,
-  FakePdfService? pdf,
+  PdfService? pdf,
   AppDatabase? db,
   List<Document> recent = const [],
   // Recent as it changes; [recent] once if null.

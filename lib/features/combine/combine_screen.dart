@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/grouped_row.dart';
 import '../../app/readable_width.dart';
@@ -315,11 +314,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         ]),
       );
       // The new PDF takes this screen's place.
-      screen.replaceWith(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
-        ),
-      );
+      openInPlaceOf(screen, path);
     } catch (e, stack) {
       ref.read(loggerProvider).error(e, stack, context: 'combine');
       messenger.showSnackBar(
