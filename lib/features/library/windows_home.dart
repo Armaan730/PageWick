@@ -307,59 +307,60 @@ class _ContinueCardState extends ConsumerState<_ContinueCard>
     final pages = document.pageCount ?? 0;
     final page = document.lastPage.clamp(1, math.max(pages, 1)).toInt();
     final soft = TextStyle(color: theme.colorScheme.onSurfaceVariant);
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: pages > 0
-          ? l10n.homeContinueLabel(document.displayName, page, pages)
-          : describe(l10n, widget.now),
-      onTap: open,
-      onLongPress: showActions,
-      child: WindowsCard(
+    return RightClickMenu(
+      choices: menu,
+      child: Semantics(
+        button: true,
+        excludeSemantics: true,
+        label: pages > 0
+            ? l10n.homeContinueLabel(document.displayName, page, pages)
+            : describe(l10n, widget.now),
         onTap: open,
-        onSecondaryTap: showActions,
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          spacing: 20,
-          children: [
-            CardPage(path: document.thumbPath, width: 104),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.homeContinueReading,
-                    style: soft.copyWith(fontSize: 12),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    pdfTitle(document.displayName),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontSize: 20,
-                      height: 28 / 20,
+        child: WindowsCard(
+          onTap: open,
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            spacing: 20,
+            children: [
+              CardPage(path: document.thumbPath, width: 104),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.homeContinueReading,
+                      style: soft.copyWith(fontSize: 12),
                     ),
-                  ),
-                  if (pages > 0) ...[
                     const SizedBox(height: 2),
-                    Text(l10n.recentProgress(page, pages), style: soft),
+                    Text(
+                      pdfTitle(document.displayName),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 20,
+                        height: 28 / 20,
+                      ),
+                    ),
+                    if (pages > 0) ...[
+                      const SizedBox(height: 2),
+                      Text(l10n.recentProgress(page, pages), style: soft),
+                      const SizedBox(height: 14),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: CardProgress(document: document),
+                      ),
+                    ],
                     const SizedBox(height: 14),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: CardProgress(document: document),
+                    // The whole card opens it; this says so.
+                    FilledButton(
+                      onPressed: open,
+                      child: Text(l10n.windowContinue),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  // The whole card opens it; this says so.
-                  FilledButton(
-                    onPressed: open,
-                    child: Text(l10n.windowContinue),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -404,46 +405,47 @@ class _RecentCardState extends ConsumerState<_RecentCard>
         : openedAt != null
         ? openedAgo(l10n, openedAt, widget.now)
         : null;
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: describe(l10n, widget.now),
-      onTap: open,
-      onLongPress: showActions,
-      child: WindowsCard(
+    return RightClickMenu(
+      choices: menu,
+      child: Semantics(
+        button: true,
+        excludeSemantics: true,
+        label: describe(l10n, widget.now),
         onTap: open,
-        onSecondaryTap: showActions,
-        padding: const EdgeInsets.all(10),
-        child: Row(
-          spacing: 12,
-          children: [
-            CardPage(path: document.thumbPath, width: 54, faded: missing),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    pdfTitle(document.displayName),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (under != null)
+        child: WindowsCard(
+          onTap: open,
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            spacing: 12,
+            children: [
+              CardPage(path: document.thumbPath, width: 54, faded: missing),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      under,
+                      pdfTitle(document.displayName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: cardLineStyle(context, error: missing),
+                      style: theme.textTheme.titleSmall,
                     ),
-                  if (!missing && pages > 0) ...[
-                    const SizedBox(height: Tokens.space2),
-                    CardProgress(document: document),
+                    if (under != null)
+                      Text(
+                        under,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: cardLineStyle(context, error: missing),
+                      ),
+                    if (!missing && pages > 0) ...[
+                      const SizedBox(height: Tokens.space2),
+                      CardProgress(document: document),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

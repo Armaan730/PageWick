@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../app/parts/windows_parts.dart';
 import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
@@ -203,6 +204,16 @@ class _TabBodyState extends State<_TabBody> {
     super.dispose();
   }
 
+  /// Escape and Alt+Left, if nothing on the screen itself took them.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) =>
+      event is KeyDownEvent &&
+          (event.logicalKey == LogicalKeyboardKey.escape ||
+              event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+                  HardwareKeyboard.instance.isAltPressed) &&
+          widget.tab.back()
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+
   @override
   Widget build(BuildContext context) => Offstage(
     offstage: !widget.front,
@@ -212,12 +223,19 @@ class _TabBodyState extends State<_TabBody> {
         excluding: !widget.front,
         child: FocusScope(
           node: widget.tab.focus,
-          child: _InTab(
-            tab: widget.tab,
-            child: Navigator(
-              key: widget.tab.navigator,
-              onGenerateRoute: (_) =>
-                  MaterialPageRoute<void>(builder: (_) => widget.child),
+          onKeyEvent: _onKey,
+          child: Listener(
+            // The mouse's own Back button.
+            onPointerDown: (event) {
+              if (event.buttons == kBackMouseButton) widget.tab.back();
+            },
+            child: _InTab(
+              tab: widget.tab,
+              child: Navigator(
+                key: widget.tab.navigator,
+                onGenerateRoute: (_) =>
+                    MaterialPageRoute<void>(builder: (_) => widget.child),
+              ),
             ),
           ),
         ),
@@ -337,15 +355,36 @@ class _TabStripState extends ConsumerState<TabStrip> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final tab in tabs.pdfs)
-                        _Tab(
+                        RightClickMenu(
                           key: ObjectKey(tab),
-                          icon: WindowsIcons.pdf,
-                          name: pdfTitle(p.basename(tab.path)),
-                          tooltip: tab.path,
-                          width: width,
-                          front: tab == tabs.front,
-                          onTap: () => controller.show(tab),
-                          onClose: () => controller.close(tab),
+                          choices: () => [
+                            MenuChoice(
+                              WindowsIcons.clear,
+                              l10n.tabsCloseThis,
+                              () => controller.close(tab),
+                              keys: tab == tabs.front
+                                  ? const SingleActivator(
+                                      LogicalKeyboardKey.keyW,
+                                      control: true,
+                                    )
+                                  : null,
+                            ),
+                            if (tabs.pdfs.length > 1)
+                              MenuChoice(
+                                WindowsIcons.remove,
+                                l10n.tabsCloseOthers,
+                                () => controller.closeOthers(tab),
+                              ),
+                          ],
+                          child: _Tab(
+                            icon: WindowsIcons.pdf,
+                            name: pdfTitle(p.basename(tab.path)),
+                            tooltip: tab.path,
+                            width: width,
+                            front: tab == tabs.front,
+                            onTap: () => controller.show(tab),
+                            onClose: () => controller.close(tab),
+                          ),
                         ),
                     ],
                   ),
@@ -374,7 +413,6 @@ class _TabStripState extends ConsumerState<TabStrip> {
 
 class _Tab extends StatelessWidget {
   const _Tab({
-    super.key,
     required this.icon,
     required this.name,
     this.named = true,

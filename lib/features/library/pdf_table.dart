@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +19,7 @@ import 'folders_tab.dart' show folderDetails;
 import 'pdf_grid.dart' show PdfFirstPage;
 import 'pdf_selection.dart';
 import 'recent_list.dart' show ListThumbnail;
+import 'windows_list.dart' show ListItem;
 
 /// Opens the PDF at [path], straight into a tool with [startWith].
 Future<void> openPdfAt(
@@ -62,8 +62,7 @@ enum _Column {
   ];
 }
 
-/// The Windows library's list: [folders] first, then [pdfs], a row each. A
-/// click selects a PDF and a double click opens it; a folder opens at once.
+/// `WindowsList` as a table: [folders] first, then [pdfs], a row each.
 /// Clicking a column's name sorts by it.
 class PdfTable extends ConsumerWidget {
   const PdfTable({
@@ -71,7 +70,9 @@ class PdfTable extends ConsumerWidget {
     required this.folders,
     required this.pdfs,
     required this.library,
-    required this.onOpenFolder,
+    required this.scroll,
+    required this.item,
+    required this.keys,
   });
 
   final List<PdfFolder> folders;
@@ -79,7 +80,14 @@ class PdfTable extends ConsumerWidget {
 
   /// See [libraryByPathProvider].
   final Map<String, List<Document>> library;
-  final ValueChanged<String> onOpenFolder;
+  final ScrollController scroll;
+
+  /// What the row with this number does, folders and all.
+  final ListItem Function(int i) item;
+
+  /// Puts the keyboard's part round the rows. The header isn't in it: its
+  /// names are buttons of their own.
+  final Widget Function(Widget rows) keys;
 
   /// A row's height, which grows with the text.
   static double rowHeight(BuildContext context) =>
@@ -95,28 +103,28 @@ class PdfTable extends ConsumerWidget {
         children: [
           _Header(columns: columns, scale: scale),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.only(bottom: Tokens.space4),
-              itemExtent: rowHeight(context),
-              itemCount: folders.length + pdfs.length,
-              itemBuilder: (context, i) {
-                if (i < folders.length) {
-                  final folder = folders[i];
-                  return FolderTableRow(
-                    folder: folder,
-                    onTap: () => onOpenFolder(folder.path),
+            child: keys(
+              ListView.builder(
+                controller: scroll,
+                padding: const EdgeInsets.only(bottom: Tokens.space4),
+                itemExtent: rowHeight(context),
+                itemCount: folders.length + pdfs.length,
+                itemBuilder: (context, i) {
+                  if (i < folders.length) {
+                    return FolderTableRow(folder: folders[i], item: item(i));
+                  }
+                  final pdf = pdfs[i - folders.length];
+                  return _PdfTableRow(
+                    key: ValueKey(pdf.path),
+                    pdf: pdf,
+                    document: libraryRowFor(library, pdf),
+                    columns: columns,
+                    scale: scale,
+                    now: now,
+                    item: item(i),
                   );
-                }
-                final pdf = pdfs[i - folders.length];
-                return _PdfTableRow(
-                  key: ValueKey(pdf.path),
-                  pdf: pdf,
-                  document: libraryRowFor(library, pdf),
-                  columns: columns,
-                  scale: scale,
-                  now: now,
-                );
-              },
+                },
+              ),
             ),
           ),
         ],
@@ -201,15 +209,13 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// What every row of the table shares: how it looks when it's [selected],
-/// and Enter opens it.
+/// What every row of the table shares: how it looks when it's [selected] or
+/// has the focus. The focus itself is the list's.
 class _TableRow extends StatelessWidget {
   const _TableRow({
     required this.label,
     this.selected,
-    required this.onTap,
-    required this.onOpen,
-    this.onLongPress,
+    required this.item,
     required this.child,
   });
 
@@ -218,9 +224,7 @@ class _TableRow extends StatelessWidget {
 
   /// Null for a row that can't be.
   final bool? selected;
-  final VoidCallback onTap;
-  final VoidCallback onOpen;
-  final VoidCallback? onLongPress;
+  final ListItem item;
   final Widget child;
 
   @override
@@ -238,16 +242,26 @@ class _TableRow extends StatelessWidget {
           selected: selected,
           label: label,
           excludeSemantics: true,
-          onTap: onTap,
-          child: CallbackShortcuts(
-            bindings: {const SingleActivator(LogicalKeyboardKey.enter): onOpen},
-            child: InkWell(
-              borderRadius: corners,
-              onTap: onTap,
-              onLongPress: onLongPress,
-              child: ChosenMark(
-                chosen: on,
-                child: SizedBox.expand(child: child),
+          focusable: true,
+          focused: item.focused,
+          onTap: item.onTap,
+          child: InkWell(
+            borderRadius: corners,
+            canRequestFocus: false,
+            onTap: item.onTap,
+            onLongPress: item.onLongPress,
+            onSecondaryTapUp: (details) => item.onMenu(details.globalPosition),
+            child: ChosenMark(
+              chosen: on,
+              child: Container(
+                constraints: const BoxConstraints.expand(),
+                foregroundDecoration: item.focused
+                    ? BoxDecoration(
+                        border: Border.all(color: scheme.onSurface, width: 2),
+                        borderRadius: corners,
+                      )
+                    : null,
+                child: child,
               ),
             ),
           ),
@@ -259,10 +273,10 @@ class _TableRow extends StatelessWidget {
 
 /// A folder in the table, and above the grid.
 class FolderTableRow extends StatelessWidget {
-  const FolderTableRow({super.key, required this.folder, required this.onTap});
+  const FolderTableRow({super.key, required this.folder, required this.item});
 
   final PdfFolder folder;
-  final VoidCallback onTap;
+  final ListItem item;
 
   @override
   Widget build(BuildContext context) {
@@ -270,8 +284,7 @@ class FolderTableRow extends StatelessWidget {
     final details = folderDetails(context, folder);
     return _TableRow(
       label: '${folder.name}, $details',
-      onTap: onTap,
-      onOpen: onTap,
+      item: item,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
@@ -313,6 +326,7 @@ class _PdfTableRow extends ConsumerWidget {
     required this.columns,
     required this.scale,
     required this.now,
+    required this.item,
   });
 
   final PdfFileInfo pdf;
@@ -322,6 +336,7 @@ class _PdfTableRow extends ConsumerWidget {
   final List<_Column> columns;
   final double scale;
   final DateTime now;
+  final ListItem item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -350,7 +365,6 @@ class _PdfTableRow extends ConsumerWidget {
           ? null
           : TextStyle(color: scheme.onSurfaceVariant),
     );
-    void open() => openPdfAt(context, pdf.path);
     return _TableRow(
       label: [
         for (final column in _Column.values)
@@ -359,9 +373,7 @@ class _PdfTableRow extends ConsumerWidget {
               : text(column),
       ].join(', '),
       selected: selected,
-      onTap: () => tapPdf(ref, pdf, open: open),
-      onOpen: open,
-      onLongPress: () => holdPdf(ref, pdf),
+      item: item,
       child: Row(
         children: [
           for (final column in columns)

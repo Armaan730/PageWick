@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
@@ -69,7 +71,14 @@ class PdfDetails extends ConsumerWidget {
                     value: (moving.number - 1) / moving.count,
                   ),
                 ] else
-                  _Actions(_actions(context, ref, selected)),
+                  _Actions(
+                    pdfCommands(
+                      context,
+                      ref,
+                      selected,
+                      onFilesGone: onFilesGone,
+                    ),
+                  ),
               ],
             ),
     );
@@ -157,61 +166,57 @@ class PdfDetails extends ConsumerWidget {
       ),
     ];
   }
-
-  List<_Action> _actions(
-    BuildContext context,
-    WidgetRef ref,
-    List<PdfFileInfo> pdfs,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    _Action tool(IconData icon, String label, ReaderStart start) => _Action(
-      icon,
-      label,
-      () => openPdfAt(context, pdfs.single.path, startWith: start),
-    );
-    return [
-      if (pdfs.length == 1) ...[
-        tool(WindowsIcons.sign, l10n.signMenu, ReaderStart.sign),
-        tool(WindowsIcons.organise, l10n.windowOrganise, ReaderStart.organise),
-        tool(WindowsIcons.compress, l10n.windowCompress, ReaderStart.compress),
-      ] else
-        _Action(
-          WindowsIcons.combine,
-          l10n.allPdfsCombine,
-          () => combineSelected(context, ref, pdfs),
-        ),
-      _Action(
-        WindowsIcons.share,
-        l10n.allPdfsShare,
-        () => shareSelected(context, ref, pdfs),
-      ),
-      _Action(
-        WindowsIcons.move,
-        l10n.allPdfsMove,
-        () => moveSelected(context, ref, pdfs, onFilesGone: onFilesGone),
-      ),
-      _Action(
-        WindowsIcons.delete,
-        l10n.allPdfsDelete,
-        () => deleteSelected(context, ref, pdfs, onFilesGone: onFilesGone),
-      ),
-    ];
-  }
 }
 
-class _Action {
-  const _Action(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+/// What can be done with [pdfs], one or several: in the panel, and at the
+/// right mouse button.
+List<MenuChoice> pdfCommands(
+  BuildContext context,
+  WidgetRef ref,
+  List<PdfFileInfo> pdfs, {
+  required VoidCallback onFilesGone,
+}) {
+  final l10n = AppLocalizations.of(context);
+  MenuChoice tool(IconData icon, String name, ReaderStart start) => MenuChoice(
+    icon,
+    name,
+    () => openPdfAt(context, pdfs.single.path, startWith: start),
+  );
+  return [
+    if (pdfs.length == 1) ...[
+      tool(WindowsIcons.sign, l10n.signMenu, ReaderStart.sign),
+      tool(WindowsIcons.organise, l10n.windowOrganise, ReaderStart.organise),
+      tool(WindowsIcons.compress, l10n.windowCompress, ReaderStart.compress),
+    ] else
+      MenuChoice(
+        WindowsIcons.combine,
+        l10n.allPdfsCombine,
+        () => combineSelected(context, ref, pdfs),
+      ),
+    MenuChoice(
+      WindowsIcons.share,
+      l10n.allPdfsShare,
+      () => shareSelected(context, ref, pdfs),
+    ),
+    MenuChoice(
+      WindowsIcons.move,
+      l10n.allPdfsMove,
+      () => moveSelected(context, ref, pdfs, onFilesGone: onFilesGone),
+    ),
+    MenuChoice(
+      WindowsIcons.delete,
+      l10n.allPdfsDelete,
+      () => deleteSelected(context, ref, pdfs, onFilesGone: onFilesGone),
+      keys: const SingleActivator(LogicalKeyboardKey.delete),
+    ),
+  ];
 }
 
 /// What can be done, one under another.
 class _Actions extends StatelessWidget {
   const _Actions(this.actions);
 
-  final List<_Action> actions;
+  final List<MenuChoice> actions;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -232,7 +237,7 @@ class _Actions extends StatelessWidget {
             spacing: 12,
             children: [
               Icon(action.icon, size: 20),
-              Expanded(child: Text(action.label)),
+              Expanded(child: Text(action.name)),
             ],
           ),
         ),

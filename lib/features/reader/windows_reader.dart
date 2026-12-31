@@ -225,7 +225,9 @@ class _WindowsReaderState extends ConsumerState<WindowsReader> {
                         key: const ValueKey('side'),
                         width: wide(WindowsReader.sideWidth),
                         padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: sidePanel,
+                        // Tab goes through one part after another, not from
+                        // side to side.
+                        child: FocusTraversalGroup(child: sidePanel),
                       ),
                     Expanded(
                       // Keeps the viewer while the lists come and go.
@@ -235,7 +237,7 @@ class _WindowsReaderState extends ConsumerState<WindowsReader> {
                           Positioned.fill(
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: widget.pages,
+                              child: FocusTraversalGroup(child: widget.pages),
                             ),
                           ),
                           if (sidePanel != null && over)
@@ -258,7 +260,7 @@ class _WindowsReaderState extends ConsumerState<WindowsReader> {
                         key: const ValueKey('annotations'),
                         width: wide(WindowsReader.annotationsWidth),
                         padding: const EdgeInsetsDirectional.only(start: 8),
-                        child: annotations,
+                        child: FocusTraversalGroup(child: annotations),
                       ),
                   ],
                 ),

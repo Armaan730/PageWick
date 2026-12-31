@@ -2043,6 +2043,8 @@
   "openPdf": "Open a PDF",
   "tabsOpen": "Open a PDF (Ctrl+O)",
   "tabsClose": "Close (Ctrl+W)",
+  "tabsCloseThis": "Close",
+  "tabsCloseOthers": "Close other tabs",
   "windowMinimise": "Minimise",
   "windowMaximise": "Maximise",
   "windowRestore": "Restore",

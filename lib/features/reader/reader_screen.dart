@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart' show DockHint;
 import '../../app/theme/tokens.dart';
+import '../../app/typing.dart';
 import '../../core/storage/database.dart';
 import '../../core/storage/tables.dart';
 import '../../core/util/logger.dart';

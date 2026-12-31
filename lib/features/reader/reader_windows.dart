@@ -54,7 +54,13 @@ extension _Windows on _ReaderScreenState {
           onMatch: (index) => _searcher.value?.goToMatchOfIndex(index),
           onClose: _endFind,
         ),
-        pages: _windowsPages(),
+        pages: Listener(
+          // The mouse's own Back button, as Alt+Left.
+          onPointerDown: (event) {
+            if (event.buttons == kBackMouseButton) _goBack();
+          },
+          child: _windowsPages(),
+        ),
       ),
     ),
   );
@@ -285,10 +291,7 @@ extension _Windows on _ReaderScreenState {
   bool _onReaderKey(LogicalKeyboardKey key, {required bool onPages}) {
     final keyboard = HardwareKeyboard.instance;
     final control = keyboard.isControlPressed;
-    final typing =
-        FocusManager.instance.primaryFocus?.context
-            ?.findAncestorWidgetOfExactType<EditableText>() !=
-        null;
+    final typing = isTyping;
     if (control && key == LogicalKeyboardKey.keyF) {
       _find();
       return true;

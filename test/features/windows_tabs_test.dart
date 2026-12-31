@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -22,6 +23,7 @@ import 'package:pagewick/features/sign/stamps.dart';
 import 'package:pagewick/features/tabs/pdf_tabs.dart';
 import 'package:pagewick/features/tabs/tabs_window.dart';
 import 'package:pagewick/features/tabs/title_bar.dart';
+import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../helpers.dart';
@@ -400,6 +402,86 @@ void main() {
     skip: away != null,
   );
 
+  testWidgets("a tab's menu closes it, or the others", skip: away != null, (
+    tester,
+  ) async {
+    await start(tester);
+    Future<void> choose(String of, String what) async {
+      await tester.tap(tab(of), buttons: kSecondaryButton);
+      await settle(tester, 2);
+      await tester.tap(find.widgetWithText(MenuItemButton, what));
+      await settle(tester);
+    }
+
+    await open(tester, guide);
+    await tester.tap(tab('field-guide-120'), buttons: kSecondaryButton);
+    await settle(tester, 2);
+    expect(find.text('Close other tabs'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester, 2);
+    await open(tester, form);
+    await open(tester, damaged);
+    await choose('field-guide-120', 'Close other tabs');
+    expect(p.equals(state().pdfs.single.path, guide), isTrue);
+    expect(state().front, state().pdfs.single);
+    await open(tester, form);
+    // Not the one in front.
+    await choose('field-guide-120', 'Close');
+    expect(p.equals(state().pdfs.single.path, form), isTrue);
+    await end(tester);
+  }, variant: windows);
+
+  testWidgets(
+    'Escape, Alt+Left and the Back button close a screen over a tab',
+    skip: away != null,
+    (tester) async {
+      await start(tester);
+      Future<void> combine() async {
+        await tester.tap(find.text('Combine PDFs'));
+        await settle(tester);
+        expect(find.byType(CombineScreen), findsOneWidget);
+      }
+
+      Future<void> escape() async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await settle(tester);
+      }
+
+      // Its first screen stays.
+      await escape();
+      await combine();
+      await escape();
+      expect(find.byType(CombineScreen), findsNothing);
+      await combine();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await settle(tester);
+      expect(find.byType(CombineScreen), findsNothing);
+      await combine();
+      await tester.tapAt(const Offset(600, 400), buttons: kBackMouseButton);
+      await settle(tester);
+      expect(find.byType(CombineScreen), findsNothing);
+      expect(find.byType(LibraryWindow), findsOneWidget);
+
+      // One with something to lose asks first, and Escape is No there.
+      await open(tester, guide);
+      final reader = tester.element(find.byType(ReaderScreen));
+      unawaited(
+        Navigator.of(reader)
+            .push(MaterialPageRoute<void>(builder: (_) => const _Unsaved())),
+      );
+      await settle(tester);
+      await escape();
+      expect(find.text('Discard?'), findsOneWidget);
+      await escape();
+      expect(find.text('Discard?'), findsNothing);
+      expect(find.byType(_Unsaved), findsOneWidget);
+      await end(tester);
+    },
+    variant: windows,
+  );
+
   testWidgets('no tabs during the welcome', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 720);
@@ -526,4 +608,19 @@ void main() {
     expect(inStrip(find.byIcon(WindowsIcons.home)), findsOneWidget);
     expect(container.read(settingsStoreProvider).frontTab, 11);
   }, variant: windows);
+}
+
+/// A screen that asks before it closes, as the page tools do.
+class _Unsaved extends StatelessWidget {
+  const _Unsaved();
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) => showDialog<void>(
+      context: context,
+      builder: (_) => const AlertDialog(title: Text('Discard?')),
+    ),
+    child: const Scaffold(body: Text('Unsaved')),
+  );
 }

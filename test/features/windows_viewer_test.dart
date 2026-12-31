@@ -83,7 +83,9 @@ void main() {
     final context = tester.element(find.byType(Scaffold).first);
     container = ProviderScope.containerOf(context, listen: false);
     unawaited(
-      Navigator.of(context).push(
+      // Not over the library's tab, where Escape would close it: in the app
+      // a reader is the first screen of a tab of its own.
+      Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
           builder: (_) => ReaderScreen(document: document),
         ),
@@ -155,6 +157,10 @@ void main() {
         holding: LogicalKeyboardKey.altLeft,
       );
       expect(state().pageNumber, 120);
+      // As the mouse's own Back button does.
+      await tester.tap(find.byType(PdfViewer), buttons: kBackMouseButton);
+      await settle(tester);
+      expect(state().pageNumber, 1);
       await close(tester);
     },
     variant: windows,

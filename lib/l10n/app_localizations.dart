@@ -4714,6 +4714,18 @@ abstract class AppLocalizations {
   /// **'Close (Ctrl+W)'**
   String get tabsClose;
 
+  /// No description provided for @tabsCloseThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get tabsCloseThis;
+
+  /// No description provided for @tabsCloseOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other tabs'**
+  String get tabsCloseOthers;
+
   /// No description provided for @windowMinimise.
   ///
   /// In en, this message translates to:

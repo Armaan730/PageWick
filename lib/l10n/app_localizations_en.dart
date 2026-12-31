@@ -2930,6 +2930,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabsClose => 'Close (Ctrl+W)';
 
   @override
+  String get tabsCloseThis => 'Close';
+
+  @override
+  String get tabsCloseOthers => 'Close other tabs';
+
+  @override
   String get windowMinimise => 'Minimise';
 
   @override

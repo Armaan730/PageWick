@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../windows_icons.dart';
@@ -36,20 +39,139 @@ class ChosenMark extends StatelessWidget {
   );
 }
 
+/// Something to do, in a menu or a list of them.
+class MenuChoice {
+  const MenuChoice(this.icon, this.name, this.onTap, {this.keys});
+
+  final IconData icon;
+  final String name;
+  final VoidCallback onTap;
+
+  /// The keys that do it too. Said beside it, not taken.
+  final MenuSerializableShortcut? keys;
+}
+
+/// A menu of [choices] with its corner [at] a point of the window, as the
+/// right mouse button opens it. Null is a line between two. [byKey] for one
+/// opened from the keyboard, which starts on the first choice.
+Future<void> showMenuAt(
+  BuildContext context,
+  Offset at,
+  List<MenuChoice?> choices, {
+  bool byKey = false,
+}) async {
+  if (choices.isEmpty) return;
+  // Over the whole window, tabs and all.
+  final overlay =
+      Navigator.of(
+            context,
+            rootNavigator: true,
+          ).overlay!.context.findRenderObject()!
+          as RenderBox;
+  final chosen = await showMenu<MenuChoice>(
+    context: context,
+    useRootNavigator: true,
+    menuPadding: const EdgeInsets.all(4),
+    // Wide enough for large text; a folder's name can still be longer.
+    constraints: const BoxConstraints(minWidth: 112, maxWidth: 480),
+    popUpAnimationStyle: AnimationStyle.noAnimation,
+    position: RelativeRect.fromSize(
+      overlay.globalToLocal(at) & Size.zero,
+      overlay.size,
+    ),
+    items: [
+      for (final choice in choices)
+        if (choice == null)
+          const PopupMenuDivider(height: 9)
+        else
+          _MenuRow(choice, autofocus: byKey && choice == choices.first),
+    ],
+  );
+  chosen?.onTap();
+}
+
+/// A choice as `MenuAnchor`'s menus show it.
+class _MenuRow extends PopupMenuEntry<MenuChoice> {
+  const _MenuRow(this.choice, {required this.autofocus});
+
+  final MenuChoice choice;
+  final bool autofocus;
+
+  @override
+  double get height => 34;
+
+  @override
+  bool represents(MenuChoice? value) => false;
+
+  @override
+  State<_MenuRow> createState() => _MenuRowState();
+}
+
+class _MenuRowState extends State<_MenuRow> {
+  @override
+  Widget build(BuildContext context) => MenuItemButton(
+    autofocus: widget.autofocus,
+    leadingIcon: Icon(widget.choice.icon),
+    shortcut: widget.choice.keys,
+    onPressed: () => Navigator.of(context).pop(widget.choice),
+    // The name gives way, not what's beside it.
+    overflowAxis: Axis.vertical,
+    child: Text(
+      widget.choice.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+  );
+}
+
+/// [child] with a menu of [choices] at the right mouse button, or at the
+/// keyboard's Menu key while the focus is in it.
+class RightClickMenu extends StatelessWidget {
+  const RightClickMenu({super.key, required this.choices, required this.child});
+
+  final ValueGetter<List<MenuChoice?>> choices;
+  final Widget child;
+
+  void _byKey(BuildContext context) {
+    final box = context.findRenderObject()! as RenderBox;
+    unawaited(
+      showMenuAt(
+        context,
+        box.localToGlobal(Offset(24, box.size.height / 2)),
+        choices(),
+        byKey: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {for (final key in menuKeys) key: () => _byKey(context)},
+    child: GestureDetector(
+      excludeFromSemantics: true,
+      onSecondaryTapUp: (details) =>
+          showMenuAt(context, details.globalPosition, choices()),
+      child: child,
+    ),
+  );
+}
+
+/// What opens the menu of what has the focus.
+const menuKeys = [
+  SingleActivator(LogicalKeyboardKey.contextMenu, includeRepeats: false),
+  SingleActivator(LogicalKeyboardKey.f10, shift: true, includeRepeats: false),
+];
+
 /// A card with a thin line round it, that can be clicked with [onTap].
 class WindowsCard extends StatelessWidget {
   const WindowsCard({
     super.key,
     this.onTap,
-    this.onSecondaryTap,
     this.padding = EdgeInsets.zero,
     required this.child,
   });
 
   final VoidCallback? onTap;
-
-  /// The right mouse button.
-  final VoidCallback? onSecondaryTap;
   final EdgeInsetsGeometry padding;
   final Widget child;
 
@@ -64,13 +186,7 @@ class WindowsCard extends StatelessWidget {
         side: BorderSide(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: onTap == null
-          ? inside
-          : InkWell(
-              onTap: onTap,
-              onSecondaryTap: onSecondaryTap,
-              child: inside,
-            ),
+      child: onTap == null ? inside : InkWell(onTap: onTap, child: inside),
     );
   }
 }

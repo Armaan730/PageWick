@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kBackMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../app/action_message.dart';
 import '../../app/error_view.dart';
 import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/typing.dart';
 import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/windows_document_source.dart'
@@ -24,16 +26,16 @@ import 'folder_browser.dart' show folderPdfs;
 import 'folder_listing.dart';
 import 'folder_overview.dart';
 import 'folder_view.dart' show NoAccessView;
-import 'home_cards.dart' show CardProgress;
 import 'home_screen.dart' show startNewPdf;
 import 'home_tab.dart';
 import 'new_pdf_menu.dart' show NewPdf;
 import 'pdf_details.dart';
-import 'pdf_grid.dart';
+import 'pdf_row.dart' show toggleFavourite;
 import 'pdf_selection.dart';
-import 'pdf_table.dart';
+import 'pdf_table.dart' show openPdfAt;
 import 'recent_list.dart' show recentFileExistsProvider;
 import 'storage_access.dart';
+import 'windows_list.dart';
 
 /// The library on Windows: its places down the side, the PDFs of the one
 /// chosen as a table or a grid, and the selected PDF beside them. In a
@@ -62,6 +64,12 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
   final _searchFocus = FocusNode();
   final _searchKey = GlobalKey();
   final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// Another one for each place, which starts at its top.
+  var _listKey = GlobalKey<WindowsListState>();
+
+  /// The folder that was left for its parent, where the keyboard goes on.
+  String? _left;
 
   /// Whether another screen or a menu is over the library.
   bool _covered = false;
@@ -97,7 +105,20 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     if (place == _place) return;
     ref.read(pdfSelectionProvider.notifier).clear();
     _search.clear();
-    setState(() => _place = place);
+    setState(() {
+      _place = place;
+      _listKey = GlobalKey();
+      _left = null;
+    });
+  }
+
+  /// To the folder that this one is in. False where there's none.
+  bool _up() {
+    final folder = _folder;
+    if (folder == null || _isRoot(folder)) return false;
+    _go(AllPdfsShow.folder(p.dirname(folder)));
+    _left = folder;
+    return true;
   }
 
   void _find() {
@@ -108,14 +129,86 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     });
   }
 
-  /// Escape: stops selecting, then searching.
+  /// Escape: closes the details, stops selecting, then searching.
   void _escape() {
-    if (ref.read(pdfSelectionProvider).isNotEmpty) {
+    if (_scaffold.currentState case final scaffold?
+        when scaffold.isEndDrawerOpen) {
+      scaffold.closeEndDrawer();
+    } else if (ref.read(pdfSelectionProvider).isNotEmpty) {
       ref.read(pdfSelectionProvider.notifier).clear();
     } else {
       setState(_search.clear);
       _searchFocus.unfocus();
     }
+  }
+
+  /// The keys that would do something else in the search box.
+  KeyEventResult _onKey(KeyEvent event, _Listing? listing) {
+    if (event is! KeyDownEvent || isTyping) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    if (keyboard.isAltPressed
+        ? key == LogicalKeyboardKey.arrowUp ||
+              key == LogicalKeyboardKey.arrowLeft
+        : key == LogicalKeyboardKey.backspace) {
+      return _up() ? KeyEventResult.handled : KeyEventResult.ignored;
+    }
+    if (listing == null) return KeyEventResult.ignored;
+    final selected = ref.read(pdfSelectionProvider);
+    if (key == LogicalKeyboardKey.keyA && keyboard.isControlPressed) {
+      ref.read(pdfSelectionProvider.notifier).addAll(listing.pdfs);
+    } else if (key == LogicalKeyboardKey.delete &&
+        selected.isNotEmpty &&
+        ref.read(pdfsMovingProvider) == null) {
+      deleteSelected(context, ref, selected, onFilesGone: _closeIfEmpty);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// At the right mouse button on [folder], or on the PDFs selected.
+  List<MenuChoice?> _menu(PdfFolder? folder) {
+    if (folder != null) {
+      return folderMenu(
+        ref,
+        folder.path,
+        onOpen: () => _go(AllPdfsShow.folder(folder.path)),
+        onRemove: _removeFolder,
+      );
+    }
+    final l10n = AppLocalizations.of(context);
+    final pdfs = ref.read(pdfSelectionProvider);
+    // Nothing while files are being copied.
+    if (pdfs.isEmpty || ref.read(pdfsMovingProvider) != null) return const [];
+    final commands = pdfCommands(
+      context,
+      ref,
+      pdfs,
+      onFilesGone: _closeIfEmpty,
+    );
+    if (pdfs.length > 1) return commands;
+    final pdf = pdfs.single;
+    final document = libraryRowFor(
+      ref.read(libraryByPathProvider).value ?? const {},
+      pdf,
+    );
+    final favourite = document?.isFavorite ?? false;
+    return [
+      MenuChoice(
+        WindowsIcons.pdf,
+        l10n.passwordOpen,
+        () => openPdfAt(context, pdf.path),
+        keys: const SingleActivator(LogicalKeyboardKey.enter),
+      ),
+      MenuChoice(
+        favourite ? WindowsIcons.starFilled : WindowsIcons.star,
+        favourite ? l10n.favouriteRemove : l10n.favouriteAdd,
+        () => toggleFavourite(ref, pdf, document),
+      ),
+      null,
+      ...commands,
+    ];
   }
 
   /// Takes a chosen folder out of the library. Its files stay.
@@ -124,7 +217,10 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     final messenger = ScaffoldMessenger.of(context);
     final settings = ref.read(settingsStoreProvider);
     final container = ProviderScope.containerOf(context, listen: false);
-    _go(AllPdfsShow.all);
+    if (_folder case final open?
+        when open == folder || p.isWithin(folder, open)) {
+      _go(AllPdfsShow.all);
+    }
     await ref.read(storageAccessProvider.notifier).removeFolder(folder);
     showActionMessage(
       messenger,
@@ -152,9 +248,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     } catch (_) {
       return;
     }
-    if (mounted && folder == _folder && entries.isEmpty) {
-      _go(AllPdfsShow.folder(p.dirname(folder)));
-    }
+    if (mounted && folder == _folder && entries.isEmpty) _up();
   }
 
   bool _isRoot(String folder) =>
@@ -218,13 +312,11 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _find,
         const SingleActivator(LogicalKeyboardKey.f5): _refresh,
         const SingleActivator(LogicalKeyboardKey.escape): _escape,
-        if (listing != null)
-          const SingleActivator(LogicalKeyboardKey.keyA, control: true): () =>
-              ref.read(pdfSelectionProvider.notifier).addAll(listing.pdfs),
       },
       // Keeps the focus in here, so that the shortcuts work from the start.
       child: FocusScope(
         autofocus: true,
+        onKeyEvent: (_, event) => _onKey(event, listing),
         child: Scaffold(
           key: _scaffold,
           endDrawer: detailsBeside || listing == null
@@ -237,27 +329,43 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
           body: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Side(
-                place: _place,
-                home: _home,
-                onGo: _go,
-                named: width >= LibraryWindow.namesFrom,
-                all: all,
-                favourites: favourites.length,
-                notOpened: all
-                    .where(
-                      (pdf) => showsPdf(AllPdfsShow.notOpened, pdf, library),
-                    )
-                    .length,
-                settings: _settings,
+              // Tab goes through one part after another, not from side to
+              // side.
+              FocusTraversalGroup(
+                child: _Side(
+                  place: _place,
+                  home: _home,
+                  onGo: _go,
+                  named: width >= LibraryWindow.namesFrom,
+                  all: all,
+                  favourites: favourites.length,
+                  notOpened: all
+                      .where(
+                        (pdf) => showsPdf(AllPdfsShow.notOpened, pdf, library),
+                      )
+                      .length,
+                  settings: _settings,
+                  onRemove: _removeFolder,
+                ),
               ),
               Expanded(
-                child: _Panel(
-                  child: _view(l10n, listing, library, detailsBeside),
+                child: Listener(
+                  // The mouse's own Back button.
+                  onPointerDown: (event) {
+                    if (event.buttons == kBackMouseButton) _up();
+                  },
+                  child: FocusTraversalGroup(
+                    child: _Panel(
+                      child: _view(l10n, listing, library, detailsBeside),
+                    ),
+                  ),
                 ),
               ),
               if (detailsBeside && listing != null)
-                SizedBox(width: 268, child: details),
+                SizedBox(
+                  width: 268,
+                  child: FocusTraversalGroup(child: details),
+                ),
             ],
           ),
         ),
@@ -381,15 +489,16 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
         ),
       );
     }
-    void open(String path) => _go(AllPdfsShow.folder(path));
-    return ref.watch(allPdfsGridProvider)
-        ? _Grid(listing: listing, library: library, onOpenFolder: open)
-        : PdfTable(
-            folders: listing.folders,
-            pdfs: listing.pdfs,
-            library: library,
-            onOpenFolder: open,
-          );
+    return WindowsList(
+      key: _listKey,
+      folders: listing.folders,
+      pdfs: listing.pdfs,
+      library: library,
+      grid: ref.watch(allPdfsGridProvider),
+      startOn: _left,
+      onOpenFolder: (path) => _go(AllPdfsShow.folder(path)),
+      menu: _menu,
+    );
   }
 
   /// The place's name with Search, Sort and the view switch; for a folder
@@ -495,8 +604,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                       tooltip: l10n.windowUpTo(
                         folderLabel(l10n, roots, p.dirname(folder)),
                       ),
-                      onPressed: () =>
-                          _go(AllPdfsShow.folder(p.dirname(folder))),
+                      onPressed: _up,
                     ),
                   Expanded(child: _PlaceTitle(title)),
                   if (_place != _settings) ...[
@@ -528,7 +636,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
 
   Widget _searchBox(AppLocalizations l10n) {
     final scheme = Theme.of(context).colorScheme;
-    return TextField(
+    final field = TextField(
       key: _searchKey,
       controller: _search,
       focusNode: _searchFocus,
@@ -536,6 +644,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
         // From Home, every PDF is searched.
         if (_place == _home && text.isNotEmpty) _place = AllPdfsShow.all;
       }),
+      onSubmitted: (_) => _listKey.currentState?.start(),
       style: const TextStyle(fontSize: 14, height: 20 / 14),
       decoration: windowsTextBox(
         context,
@@ -553,6 +662,13 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                 onPressed: () => setState(_search.clear),
               ),
       ),
+    );
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _listKey.currentState?.start(),
+      },
+      child: field,
     );
   }
 }
@@ -616,62 +732,33 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// First pages, as All PDFs' grid on a phone, with subfolders above them.
-class _Grid extends StatelessWidget {
-  const _Grid({
-    required this.listing,
-    required this.library,
-    required this.onOpenFolder,
-  });
-
-  final _Listing listing;
-  final Map<String, List<Document>> library;
-  final ValueChanged<String> onOpenFolder;
-
-  /// Room for the frame round a selected card.
-  static const _frame = 4.0;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final metrics = GridMetrics(
-        width: constraints.maxWidth - 2 * _frame,
-        scaler: MediaQuery.textScalerOf(context),
-        progress: CardProgress.height,
-      );
-      return CustomScrollView(
-        slivers: [
-          SliverFixedExtentList.builder(
-            itemExtent: PdfTable.rowHeight(context),
-            itemCount: listing.folders.length,
-            itemBuilder: (context, i) => FolderTableRow(
-              folder: listing.folders[i],
-              onTap: () => onOpenFolder(listing.folders[i].path),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              _frame,
-              Tokens.space3,
-              _frame,
-              Tokens.space4,
-            ),
-            sliver: SliverGrid(
-              gridDelegate: metrics.delegate,
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => PdfGridCard(
-                  pdf: listing.pdfs[i],
-                  document: libraryRowFor(library, listing.pdfs[i]),
-                  metrics: metrics,
-                ),
-                childCount: listing.pdfs.length,
-              ),
-            ),
-          ),
-        ],
-      );
-    },
-  );
+/// At the right mouse button on a folder, in the list or at the side: a
+/// chosen one can be taken off the list, and any other pinned.
+List<MenuChoice?> folderMenu(
+  WidgetRef ref,
+  String path, {
+  required VoidCallback onOpen,
+  required ValueChanged<String> onRemove,
+}) {
+  final l10n = AppLocalizations.of(ref.context);
+  final roots = ref.read(storageRootsProvider).value ?? const [];
+  final name = folderLabel(l10n, roots, path);
+  final pinned = ref.read(pinnedFoldersProvider).contains(path);
+  return [
+    MenuChoice(WindowsIcons.folder, l10n.passwordOpen, onOpen),
+    if (!roots.any((root) => root.path == path))
+      MenuChoice(
+        pinned ? WindowsIcons.pinFilled : WindowsIcons.pin,
+        pinned ? l10n.foldersUnpin(name) : l10n.foldersPin(name),
+        () => ref.read(pinnedFoldersProvider.notifier).toggle(path),
+      ),
+    if (ref.read(settingsStoreProvider).libraryFolders.contains(path))
+      MenuChoice(
+        WindowsIcons.remove,
+        l10n.foldersRemove(name),
+        () => onRemove(path),
+      ),
+  ];
 }
 
 /// The library's places down the side, with Settings under them; icons alone
@@ -686,6 +773,7 @@ class _Side extends ConsumerWidget {
     required this.favourites,
     required this.notOpened,
     required this.settings,
+    required this.onRemove,
   });
 
   final String place;
@@ -696,6 +784,9 @@ class _Side extends ConsumerWidget {
   final List<PdfFileInfo> all;
   final int favourites;
   final int notOpened;
+
+  /// Takes a chosen folder off the list.
+  final ValueChanged<String> onRemove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -721,12 +812,20 @@ class _Side extends ConsumerWidget {
       onTap: () => onGo(to),
     );
     Widget folder(String path, String label, IconData icon, IconData chosen) =>
-        go(
-          AllPdfsShow.folder(path),
-          icon,
-          chosen,
-          label,
-          pdfsUnder(all, path).length,
+        RightClickMenu(
+          choices: () => folderMenu(
+            ref,
+            path,
+            onOpen: () => onGo(AllPdfsShow.folder(path)),
+            onRemove: onRemove,
+          ),
+          child: go(
+            AllPdfsShow.folder(path),
+            icon,
+            chosen,
+            label,
+            pdfsUnder(all, path).length,
+          ),
         );
 
     return Semantics(
