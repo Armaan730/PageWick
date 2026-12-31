@@ -98,7 +98,7 @@ void main() {
 
   /// Closes the reader, which stops its timers.
   Future<void> close(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Back'));
+    Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
     await settle(tester, 10);
     expect(find.byType(ReaderScreen), findsNothing);
   }

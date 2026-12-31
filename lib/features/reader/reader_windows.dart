@@ -20,7 +20,6 @@ extension _Windows on _ReaderScreenState {
         onAnnotation: _showAnnotation,
         onExport: _exportAnnotations,
         actions: WindowsReaderActions(
-          onBack: () => Navigator.of(context).pop(),
           onGoToPage: _jumpToPage,
           onZoom: _stepZoom,
           onFit: _toggleFit,
@@ -130,6 +129,36 @@ extension _Windows on _ReaderScreenState {
       ),
     ],
   );
+
+  // ---- its tab --------------------------------------------------------------
+
+  /// A tool chosen in the library for this PDF, which is already open.
+  void _startFromTab(ReaderStart start) {
+    if (_formState.active ||
+        ref.read(signingProvider(widget.document)).active) {
+      return;
+    }
+    _reader.setDrawing(false);
+    _start(start);
+  }
+
+  bool _isUnsaved() {
+    final form = _formState;
+    final signing = ref.read(signingProvider(widget.document));
+    return form.changed ||
+        form.saving ||
+        signing.placed.isNotEmpty ||
+        signing.saving;
+  }
+
+  /// Before the tab closes: asks about what isn't saved. False to stay.
+  Future<bool> _mayLeave() async {
+    if (_formState.active) await _leaveForm();
+    if (!mounted) return true;
+    SigningState signing() => ref.read(signingProvider(widget.document));
+    if (signing().active) await _leaveSigning();
+    return !mounted || !(_formState.active || signing().active);
+  }
 
   // ---- the toolbar ----------------------------------------------------------
 

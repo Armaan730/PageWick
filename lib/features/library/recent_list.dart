@@ -64,12 +64,13 @@ Future<void> openRecentDocument(
   Document document, {
   CardOrigin? from,
 }) {
-  Widget screen(BuildContext _) =>
-      OpenDocumentScreen(request: OpenRecent(document), from: from);
+  final request = OpenRecent(document);
+  if (onWindows || from?.place == null) return openDocument(context, request);
   return Navigator.of(context).push(
-    from?.place == null
-        ? MaterialPageRoute<void>(builder: screen)
-        : CardRoute(from: from!, builder: screen),
+    CardRoute(
+      from: from!,
+      builder: (_) => OpenDocumentScreen(request: request, from: from),
+    ),
   );
 }
 

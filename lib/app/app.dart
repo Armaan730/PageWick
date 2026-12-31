@@ -16,6 +16,8 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/opening/open_document.dart';
 import '../features/opening/open_document_screen.dart';
 import '../features/settings/theme_mode_provider.dart';
+import '../features/tabs/pdf_tabs.dart';
+import '../features/tabs/tabs_window.dart';
 import '../features/updates/update_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'theme/app_theme.dart';
@@ -70,7 +72,10 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
     final source = ref.read(documentSourceProvider);
     _incomingSub = source.incomingFiles.listen(_showIncoming);
     final initial = await source.takeInitialFile();
-    if (initial != null) {
+    if (onWindows) {
+      final path = initial == null ? null : await source.resolvePath(initial);
+      ref.read(pdfTabsProvider.notifier).restore(startWith: path);
+    } else if (initial != null) {
       _showIncoming(initial);
     } else {
       await _reopenAfterKill();
@@ -153,12 +158,20 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: _home(),
+      home: onWindows
+          ? TabsWindow(
+              library: const _Library(),
+              // Not during the welcome.
+              showTabs:
+                  ref.watch(onboardingDoneProvider) ||
+                  (ref.watch(storageAccessProvider).value ?? false),
+            )
+          : const _Library(),
       builder: onWindows
           ? (context, child) {
               final theme = Theme.of(context);
               ref.read(paintTitleBarProvider)(
-                theme.colorScheme.surface,
+                PageWickDecor.of(context).readerBackdrop,
                 dark: theme.brightness == Brightness.dark,
               );
               return child!;
@@ -166,8 +179,14 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
           : null,
     );
   }
+}
 
-  Widget _home() {
+/// The library, after the welcome the first time.
+class _Library extends ConsumerWidget {
+  const _Library();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final library = onWindows ? const LibraryWindow() : const HomeScreen();
     if (ref.watch(onboardingDoneProvider)) return library;
     return switch (ref.watch(storageAccessProvider).value) {

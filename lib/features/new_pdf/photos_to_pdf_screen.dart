@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
-import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
@@ -16,7 +15,6 @@ import '../../core/platform/scanner_service.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
-import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
@@ -544,11 +542,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     }
     if (path != null) {
       // The new PDF takes this screen's place, so Back goes home.
-      screen.replaceWith(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenPath(path!)),
-        ),
-      );
+      openInPlaceOf(screen, path);
     } else if (failure != null) {
       if (mounted) setState(() => _done = null);
       messenger.showSnackBar(SnackBar(content: Text(failure)));

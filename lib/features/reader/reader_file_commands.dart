@@ -137,7 +137,7 @@ extension _FileCommands on _ReaderScreenState {
     if (!mounted) return;
     switch (result) {
       case CompressOpenCopy(:final path):
-        _openSaved(OpenPath(path));
+        _openCopy(path);
       case CompressExtractPages():
         await _extract();
       case null:
@@ -202,6 +202,16 @@ extension _FileCommands on _ReaderScreenState {
     ),
   );
 
+  /// Opens a copy just saved at [path]: in the reader's place, or on Windows
+  /// in a tab beside it.
+  void _openCopy(String path) => onWindows
+      ? openDocument(
+          context,
+          OpenPath(path),
+          password: widget.document.password,
+        )
+      : _openSaved(OpenPath(path));
+
   /// Says where new PDFs went; one of them can be opened from the message.
   void _offerToOpen(List<String> paths) {
     final l10n = AppLocalizations.of(context);
@@ -217,7 +227,7 @@ extension _FileCommands on _ReaderScreenState {
       text: l10n.organiseCopySaved(p.basename(path)),
       label: l10n.organiseOpenCopy,
       onPressed: () {
-        if (mounted) _openSaved(OpenPath(path));
+        if (mounted) _openCopy(path);
       },
     );
   }

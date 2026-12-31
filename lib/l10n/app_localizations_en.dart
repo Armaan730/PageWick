@@ -2924,6 +2924,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openPdf => 'Open a PDF';
 
   @override
+  String get tabsOpen => 'Open a PDF (Ctrl+O)';
+
+  @override
+  String get tabsClose => 'Close (Ctrl+W)';
+
+  @override
   String get onboardingBodyWindows =>
       'Choose a folder with your PDFs, such as Documents or Downloads, and PageWick lists them all. You can add more folders later. Your files stay where they are.';
 

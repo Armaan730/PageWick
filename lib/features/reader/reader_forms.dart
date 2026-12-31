@@ -313,7 +313,7 @@ extension _Forms on _ReaderScreenState {
         }
       },
     );
-    if (open && mounted) _openSaved(OpenPath(saved));
+    if (open && mounted) _openCopy(saved);
   }
 
   /// Page [page] of the copy just saved at [path], small, to show it's

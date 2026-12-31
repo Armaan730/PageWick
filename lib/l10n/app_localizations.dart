@@ -4702,6 +4702,18 @@ abstract class AppLocalizations {
   /// **'Open a PDF'**
   String get openPdf;
 
+  /// No description provided for @tabsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a PDF (Ctrl+O)'**
+  String get tabsOpen;
+
+  /// No description provided for @tabsClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close (Ctrl+W)'**
+  String get tabsClose;
+
   /// No description provided for @onboardingBodyWindows.
   ///
   /// In en, this message translates to:

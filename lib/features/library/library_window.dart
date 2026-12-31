@@ -18,11 +18,12 @@ import '../../core/storage/database.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_screen.dart';
+import '../tabs/pdf_tabs.dart';
 import 'all_pdfs.dart';
 import 'folder_browser.dart' show folderPdfs;
 import 'folder_listing.dart';
 import 'folder_overview.dart';
-import 'folder_view.dart' show NoAccessView, browseForPdf;
+import 'folder_view.dart' show NoAccessView;
 import 'home_cards.dart' show CardProgress;
 import 'home_screen.dart' show startNewPdf;
 import 'home_tab.dart';
@@ -117,16 +118,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     }
   }
 
-  /// Opens a PDF from anywhere, in a chosen folder or not.
-  Future<void> _openPdf() async {
-    final path = await browseForPdf(
-      context,
-      ref,
-      title: AppLocalizations.of(context).openPdf,
-    );
-    if (path != null && mounted) await openPdfAt(context, path);
-  }
-
   /// Takes a chosen folder out of the library. Its files stay.
   Future<void> _removeFolder(String folder) async {
     final l10n = AppLocalizations.of(context);
@@ -203,6 +194,13 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     final all = ref.watch(allPdfsProvider).value ?? const <PdfFileInfo>[];
     final library = ref.watch(libraryByPathProvider).value ?? const {};
     final favourites = _favourites(all, library);
+    // Back from a PDF's tab, as from a screen over the library.
+    ref.listen(pdfTabsProvider.select((tabs) => tabs.front == tabs.library), (
+      _,
+      front,
+    ) {
+      if (front) _refresh();
+    });
     ref.listen(allPdfsProvider, (before, now) {
       if ((before?.value, now.value) case (final before?, final now?)) {
         ref.read(pdfSelectionProvider.notifier).follow(before, now);
@@ -218,7 +216,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _find,
-        const SingleActivator(LogicalKeyboardKey.keyO, control: true): _openPdf,
         const SingleActivator(LogicalKeyboardKey.f5): _refresh,
         const SingleActivator(LogicalKeyboardKey.escape): _escape,
         if (listing != null)
@@ -252,7 +249,6 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                       (pdf) => showsPdf(AllPdfsShow.notOpened, pdf, library),
                     )
                     .length,
-                onOpenPdf: _openPdf,
                 settings: _settings,
               ),
               Expanded(
@@ -678,8 +674,8 @@ class _Grid extends StatelessWidget {
   );
 }
 
-/// The library's places down the side, with Open a PDF and Settings under
-/// them; icons alone when the window is too narrow for names.
+/// The library's places down the side, with Settings under them; icons alone
+/// when the window is too narrow for names.
 class _Side extends ConsumerWidget {
   const _Side({
     required this.place,
@@ -689,7 +685,6 @@ class _Side extends ConsumerWidget {
     required this.all,
     required this.favourites,
     required this.notOpened,
-    required this.onOpenPdf,
     required this.settings,
   });
 
@@ -701,7 +696,6 @@ class _Side extends ConsumerWidget {
   final List<PdfFileInfo> all;
   final int favourites;
   final int notOpened;
-  final VoidCallback onOpenPdf;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -807,12 +801,6 @@ class _Side extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
               child: Column(
                 children: [
-                  _SideItem(
-                    icon: WindowsIcons.open,
-                    label: l10n.openPdf,
-                    named: named,
-                    onTap: onOpenPdf,
-                  ),
                   go(
                     settings,
                     WindowsIcons.settings,

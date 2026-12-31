@@ -1,5 +1,8 @@
 #include "flutter_window.h"
 
+#include <flutter/method_result_functions.h>
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +28,10 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "pagewick/window",
+          &flutter::StandardMethodCodec::GetInstance());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -39,7 +46,29 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::AskToClose() {
+  // Not at once: this is called from inside Flutter, which goes with it.
+  auto close = [this]() {
+    closing_ = true;
+    PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+  };
+  window_channel_->InvokeMethod(
+      "mayClose", nullptr,
+      std::make_unique<flutter::MethodResultFunctions<flutter::EncodableValue>>(
+          [close](const flutter::EncodableValue* may) {
+            if (may && std::holds_alternative<bool>(*may) &&
+                std::get<bool>(*may)) {
+              close();
+            }
+          },
+          // Nobody to ask, or it went wrong: the window can still be closed.
+          [close](const std::string&, const std::string&,
+                  const flutter::EncodableValue*) { close(); },
+          close));
+}
+
 void FlutterWindow::OnDestroy() {
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -51,6 +80,13 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Before Flutter: it asks the app only when the process has no other
+  // window, and counts Windows' own hidden ones (docs/gotchas.md).
+  if (message == WM_CLOSE && window_channel_ && !closing_) {
+    AskToClose();
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

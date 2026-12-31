@@ -21,6 +21,7 @@ import '../library/folder_view.dart' show formatBytes;
 import '../library/recent_list.dart' show recentFileExistsProvider;
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
+import '../tabs/pdf_tabs.dart';
 import '../settings/settings_group.dart';
 
 /// Every earlier version PageWick kept, newest first.
@@ -205,11 +206,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
       messenger,
       text: text,
       label: l10n.organiseOpenCopy,
-      onPressed: () => navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => OpenDocumentScreen(request: OpenPath(path)),
-        ),
-      ),
+      onPressed: () => openDocument(navigator.context, OpenPath(path)),
     );
   }
 
@@ -227,6 +224,11 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
       action: l10n.earlierVersionRestoreAction,
     );
     if (!confirmed) return;
+    final tabs = ref.read(pdfTabsProvider.notifier);
+    if (widget.path == null) {
+      // It may be open in a tab, with a form being filled in.
+      if (!await tabs.mayChange([backup.originalPath]) || !mounted) return;
+    }
     await _run(
       () async {
         final path = await saver.restore(backup);
@@ -235,6 +237,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
           screen.close(path);
           return;
         }
+        tabs.replaced(path);
         // The file may have been gone.
         ref.invalidate(recentFileExistsProvider);
         ref.invalidate(allPdfsProvider);

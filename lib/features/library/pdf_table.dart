@@ -26,12 +26,7 @@ Future<void> openPdfAt(
   BuildContext context,
   String path, {
   ReaderStart startWith = ReaderStart.read,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) =>
-        OpenDocumentScreen(request: OpenPath(path), startWith: startWith),
-  ),
-);
+}) => openDocument(context, OpenPath(path), startWith: startWith);
 
 /// A PDF's name without ".pdf", for where everything listed is one.
 String pdfTitle(String name) =>

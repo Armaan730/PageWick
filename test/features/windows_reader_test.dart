@@ -166,7 +166,6 @@ Future<_Reader> _open(
               tapped.add('export ${format.name} ${entries.length}'),
           pages: const _Pages(),
           actions: WindowsReaderActions(
-            onBack: log('back'),
             onGoToPage: (page) => tapped.add('go to $page'),
             onZoom: ({required up}) => tapped.add(up ? 'zoom in' : 'zoom out'),
             onFit: log('fit'),
@@ -220,18 +219,17 @@ void main() {
       tester,
     ) async {
       final reader = await _open(tester);
-      expect(find.text('field-guide'), findsOneWidget);
       expect(find.text('of 120'), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
       for (final name in ['Highlight', 'Note', 'Draw', 'Sign']) {
         await tester.tap(find.text(name));
       }
-      for (final name in ['Back', 'Zoom out', 'Zoom in', 'Find (Ctrl+F)']) {
+      for (final name in ['Zoom out', 'Zoom in', 'Find (Ctrl+F)']) {
         await tester.tap(find.byTooltip(name));
       }
       expect(reader.tapped, [
         ...['highlight', 'note', 'draw', 'sign'],
-        ...['back', 'zoom out', 'zoom in', 'find'],
+        ...['zoom out', 'zoom in', 'find'],
       ]);
     }, variant: windows);
 

@@ -329,6 +329,6 @@ extension _Signing on _ReaderScreenState {
         }
       },
     );
-    if (open && mounted) _openSaved(OpenPath(saved));
+    if (open && mounted) _openCopy(saved);
   }
 }

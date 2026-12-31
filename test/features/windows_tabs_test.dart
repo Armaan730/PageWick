@@ -1,0 +1,422 @@
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pagewick/app/windows_icons.dart';
+import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/document_source.dart';
+import 'package:pagewick/core/storage/settings_store.dart';
+import 'package:pagewick/features/annotations/annotations_repository.dart';
+import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/earlier_versions/earlier_versions_screen.dart';
+import 'package:pagewick/features/library/library_window.dart';
+import 'package:pagewick/features/ocr/ocr_repository.dart';
+import 'package:pagewick/features/organise/organise_pages_screen.dart';
+import 'package:pagewick/features/reader/reader_controller.dart';
+import 'package:pagewick/features/reader/reader_screen.dart';
+import 'package:pagewick/features/sign/signing.dart';
+import 'package:pagewick/features/sign/stamps.dart';
+import 'package:pagewick/features/tabs/pdf_tabs.dart';
+import 'package:pagewick/features/tabs/tabs_window.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import '../helpers.dart';
+
+/// The Windows app's tabs, with real PDFs and PDFium. On this PC and in CI
+/// only: the sample files aren't on a device.
+void main() {
+  final windows = TargetPlatformVariant.only(TargetPlatform.windows);
+  final guide = File('test_assets/field-guide-120.pdf').absolute.path;
+  final form = File('test_assets/form.pdf').absolute.path;
+  final damaged = File('test_assets/damaged.pdf').absolute.path;
+  final away = File(guide).existsSync() ? null : 'needs the sample files';
+
+  late ProviderContainer container;
+  late FakeDocumentSource source;
+
+  /// Whether the screen is kept on: only ever changed to the other.
+  var awake = false;
+
+  PdfTabs tabs() => container.read(pdfTabsProvider.notifier);
+  OpenTabs state() => container.read(pdfTabsProvider);
+
+  /// Gives PDFium and the files, which work outside the test's clock, time
+  /// to answer.
+  Future<void> settle(WidgetTester tester, [int rounds = 8]) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 15)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> start(
+    WidgetTester tester, {
+    Size window = const Size(1280, 720),
+    double textScale = 1,
+    Map<String, Object> prefs = const {},
+    bool settles = true,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = window;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    // Keeping the screen on is the system's work.
+    awake = false;
+    tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+      'dev.flutter.pigeon.wakelock_plus_platform_interface.'
+      'WakelockPlusApi.toggle',
+      (_) async {
+        awake = !awake;
+        return const StandardMessageCodec().encodeMessage(<Object?>[null]);
+      },
+    );
+    await tester.runAsync(pdfrxInitialize);
+    source = FakeDocumentSource()
+      ..roots = const [StorageRoot('/pc/Books', StorageKind.folder)];
+    await pumpApp(
+      tester,
+      source: source,
+      pdf: PdfrxPdfService(),
+      startOnFolders: false,
+      settle: settles,
+      prefsValues: {'onboardingDone': true, ...prefs},
+      overrides: [
+        // drift's live queries never close on the test clock.
+        annotationsProvider.overrideWith((ref, hash) => Stream.value(const [])),
+        recognisedPageCountProvider.overrideWith((_, _) => Stream.value(0)),
+        recognisedTextCountProvider.overrideWith((_, _) => Stream.value(0)),
+        hasEarlierVersionsProvider.overrideWith((_, _) async => false),
+      ],
+    );
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryWindow, skipOffstage: false)),
+    );
+  }
+
+  Future<void> open(WidgetTester tester, String path) async {
+    tabs().open(path);
+    await tester.pump();
+    for (var i = 0; i < 20 && state().pdfs.last.reader == null; i++) {
+      await settle(tester, 2);
+    }
+    await settle(tester);
+  }
+
+  /// Closes every tab, which stops the readers' timers.
+  Future<void> end(WidgetTester tester) async {
+    for (final tab in state().pdfs) {
+      tabs().remove(tab);
+    }
+    await settle(tester);
+  }
+
+  Finder inStrip(Finder what) =>
+      find.descendant(of: find.byType(TabStrip), matching: what);
+  Finder tab(String name) => inStrip(find.text(name));
+
+  Future<void> press(
+    WidgetTester tester,
+    LogicalKeyboardKey key, {
+    bool shift = false,
+  }) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(tester);
+  }
+
+  /// What the window's ✕ does, and whether the window may close.
+  Future<bool> askToClose(WidgetTester tester) async {
+    const codec = StandardMethodCodec();
+    final answer = await tester.binding.defaultBinaryMessenger
+        .handlePlatformMessage(
+          'pagewick/window',
+          codec.encodeMethodCall(const MethodCall('mayClose')),
+          (_) {},
+        );
+    return codec.decodeEnvelope(answer!) as bool;
+  }
+
+  testWidgets(
+    'each PDF stays as it was behind another',
+    (tester) async {
+      await start(tester);
+      await open(tester, guide);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(find.byType(LibraryWindow), findsNothing);
+      expect(awake, isTrue);
+      final document = state().pdfs.single.reader!.document;
+      container.read(readerProvider(document).notifier).setSearchOpen(true);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, 'owl');
+      await open(tester, form);
+      expect(find.text('owl'), findsNothing);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(find.byType(ReaderScreen, skipOffstage: false), findsNWidgets(2));
+      await tester.tap(tab('field-guide-120'));
+      await settle(tester);
+      expect(find.text('owl'), findsOneWidget);
+      await tester.tap(tab('Library'));
+      await settle(tester);
+      expect(find.byType(LibraryWindow), findsOneWidget);
+      expect(awake, isFalse);
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'keys switch and close them, wherever the keyboard was',
+    (tester) async {
+      await start(tester);
+      await open(tester, guide);
+      await open(tester, form);
+      final (first, second) = (state().pdfs.first, state().pdfs.last);
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(state().front, state().library);
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(state().front, first);
+      // The keys are the reader's again.
+      await press(tester, LogicalKeyboardKey.keyF);
+      final document = first.reader!.document;
+      expect(container.read(readerProvider(document)).searchOpen, isTrue);
+      await press(tester, LogicalKeyboardKey.tab, shift: true);
+      await press(tester, LogicalKeyboardKey.tab, shift: true);
+      expect(state().front, second);
+      await press(tester, LogicalKeyboardKey.keyW);
+      expect(state().pdfs, [first]);
+      expect(state().front, state().library);
+      // The library has no way to be closed.
+      await press(tester, LogicalKeyboardKey.keyW);
+      expect(state().pdfs, [first]);
+      source.chosenPdf = form;
+      await press(tester, LogicalKeyboardKey.keyO);
+      expect(state().pdfs, hasLength(2));
+      await settle(tester);
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'the cross, the middle button and + work',
+    (tester) async {
+      await start(tester);
+      source.chosenPdf = guide;
+      await tester.tap(find.byTooltip('Open a PDF (Ctrl+O)'));
+      await settle(tester, 20);
+      await open(tester, form);
+      expect(state().pdfs, hasLength(2));
+      await tester.tap(
+        tab('field-guide-120'),
+        buttons: kMiddleMouseButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await settle(tester);
+      expect(tab('field-guide-120'), findsNothing);
+      await tester.tap(find.byTooltip('Close (Ctrl+W)'));
+      await settle(tester);
+      expect(state().pdfs, isEmpty);
+      expect(find.byType(LibraryWindow), findsOneWidget);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'a tool covers its own tab alone',
+    (tester) async {
+      await start(tester);
+      await open(tester, guide);
+      tabs().open(guide, startWith: ReaderStart.organise);
+      await settle(tester, 12);
+      expect(find.byType(OrganisePagesScreen), findsOneWidget);
+      expect(tab('field-guide-120'), findsOneWidget);
+      await tester.tap(tab('Library'));
+      await settle(tester);
+      expect(find.byType(OrganisePagesScreen), findsNothing);
+      // Not a second one over it.
+      tabs().open(guide, startWith: ReaderStart.organise);
+      await settle(tester);
+      expect(find.byType(OrganisePagesScreen), findsOneWidget);
+      // Nothing was changed in it, so it closes with its tab.
+      await tester.tap(find.byTooltip('Close (Ctrl+W)'));
+      await settle(tester, 12);
+      expect(state().pdfs, isEmpty);
+      expect(find.byType(OrganisePagesScreen), findsNothing);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    "a password that isn't given closes the tab again",
+    (tester) async {
+      await start(tester);
+      await open(tester, guide);
+      tabs().open(File('test_assets/locked-xpdf123.pdf').absolute.path);
+      await settle(tester, 20);
+      expect(state().pdfs, hasLength(2));
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(state().front, state().pdfs.single);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'signatures that were placed are asked about',
+    (tester) async {
+      await start(tester);
+      await open(tester, form);
+      await open(tester, guide);
+      final document = state().pdfs.first.reader!.document;
+      final signing = container.read(signingProvider(document).notifier);
+      signing.startTyping();
+      signing.put(
+        1,
+        const Size(595, 842),
+        const Offset(200, 200),
+        const TickStamp(),
+      );
+      await settle(tester);
+
+      Future<bool> quit() async {
+        bool? answer;
+        askToClose(tester).then((value) => answer = value);
+        await settle(tester);
+        if (answer != null) return answer!;
+        await tester.tap(find.text('Keep filling in'));
+        await settle(tester);
+        return answer!;
+      }
+
+      // Its tab comes in front to ask, and the window stays.
+      expect(await quit(), false);
+      expect(state().front, state().pdfs.first);
+      expect(container.read(signingProvider(document)).placed, hasLength(1));
+
+      await tester.tap(find.byTooltip('Close (Ctrl+W)').first);
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await settle(tester);
+      expect(state().pdfs, hasLength(1));
+      expect(await quit(), true);
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'a screen over the library is asked about before quitting',
+    (tester) async {
+      await start(tester);
+      state().library.navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => CombineScreen(paths: [guide, form]),
+        ),
+      );
+      await settle(tester, 20);
+      // One taken out: that would be lost.
+      await tester.tap(find.byTooltip('Remove field-guide-120.pdf'));
+      await settle(tester);
+      await open(tester, guide);
+      final answers = <bool>[];
+      askToClose(tester).then(answers.add);
+      await settle(tester);
+      expect(find.byType(CombineScreen), findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await settle(tester, 12);
+      expect(answers, [true]);
+      expect(state().front, isA<PdfTab>());
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'the tabs come back, and only the one in front is read',
+    (tester) async {
+      await start(
+        tester,
+        settles: false,
+        prefs: {
+          'openTabs': [guide, damaged],
+          'frontTab': 1,
+        },
+      );
+      await settle(tester, 20);
+      expect(tab('field-guide-120'), findsOneWidget);
+      expect(find.text("Can't open this file"), findsOneWidget);
+      expect(state().pdfs.first.navigator.currentState, isNull);
+      await tester.tap(tab('field-guide-120'));
+      await settle(tester, 20);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await end(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets('no tabs during the welcome', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 720);
+    addTearDown(tester.view.reset);
+    await pumpApp(
+      tester,
+      source: FakeDocumentSource(access: false),
+      startOnFolders: false,
+      prefsValues: const {},
+    );
+    expect(find.text('Choose a folder'), findsOneWidget);
+    expect(find.byType(TabStrip), findsNothing);
+  }, variant: windows);
+
+  testWidgets('many tabs scroll, with the one in front in sight', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      window: const Size(700, 600),
+      textScale: 1.5,
+      settles: false,
+      prefs: {
+        'openTabs': [for (var i = 1; i <= 12; i++) '/pc/none $i.pdf'],
+        'frontTab': 11,
+      },
+    );
+    await settle(tester);
+    Rect strip() => tester.getRect(find.byType(TabStrip));
+    bool inSight(String name) {
+      final place = tester.getRect(tab(name));
+      return place.left >= strip().left && place.right <= strip().right - 40;
+    }
+
+    expect(inSight('none 12'), isTrue);
+    expect(inSight('none 1'), isFalse);
+    final pointer = TestPointer(9, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(tab('none 12')));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, -3000)));
+    await tester.pump();
+    expect(inSight('none 1'), isTrue);
+    // The library's shows its icon alone, always there.
+    expect(inStrip(find.byIcon(WindowsIcons.home)), findsOneWidget);
+    expect(container.read(settingsStoreProvider).frontTab, 11);
+  }, variant: windows);
+}

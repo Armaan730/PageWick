@@ -207,12 +207,7 @@ class _PdfTile extends StatelessWidget {
       subtitle: Text('${formatBytes(entry.sizeBytes)}, $date'),
       onTap: onPick != null
           ? () => onPick!(entry.path)
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    OpenDocumentScreen(request: OpenPath(entry.path)),
-              ),
-            ),
+          : () => openDocument(context, OpenPath(entry.path)),
     );
   }
 }

@@ -64,10 +64,10 @@ class OpenDocumentException implements Exception {
 
 /// A document ready for the reader.
 class OpenedDocument {
-  const OpenedDocument({
+  OpenedDocument({
     required this.hash,
-    required this.path,
-    required this.displayName,
+    required this._path,
+    required this._displayName,
     required this.pdf,
     this.sourceKind = SourceKind.path,
     this.position = ReadingPosition.start,
@@ -75,9 +75,19 @@ class OpenedDocument {
   });
 
   final String hash;
-  final String path;
-  final String displayName;
   final OpenedPdf pdf;
+
+  String get path => _path;
+  String _path;
+
+  String get displayName => _displayName;
+  String _displayName;
+
+  /// Its file was moved while it's open, which only Windows' library can do.
+  void movedTo(String path) {
+    _path = path;
+    _displayName = p.basename(path);
+  }
 
   /// Opened in place, or a copy imported from another app.
   final SourceKind sourceKind;
