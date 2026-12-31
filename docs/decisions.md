@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-31 — Windows: the mouse and the keyboard
+
+The library's list, menus and Back work as in Explorer. Android isn't touched.
+
+- **The list has the keyboard as a whole** (`WindowsList` in `windows_list.dart`), for the table and the grid both. The arrows, Page Up, Page Down, Home and End select, with Shift they add, and with Ctrl they only move. Space selects and Ctrl+Space adds. Enter opens, Delete asks and then deletes, and Tab goes on to the next part of the window. Focus on each row, as before, meant one Tab for every PDF, and lost its place when the row scrolled away.
+- **A frame shows where the keyboard is,** from the first key until the next click. A screen reader is told that the row has the focus.
+- **Folders are gone through too, but never selected,** since nothing can be done with several of them. One click still opens a folder.
+- **Shift+click** selects from the last click to this one.
+- **Down or Enter in the search box** goes to the first PDF found.
+- **Alt+Up, Alt+Left and Backspace** go up a folder, and so does the mouse's Back button. The keyboard is then on the folder that was left.
+- **The right button opens a menu,** as do the Menu key and Shift+F10: for the selected PDFs (the same commands as the panel at the right, from `pdfCommands`), a folder, Home's cards, and a tab, which can also close all the others. Right-clicking a PDF that isn't selected selects it first.
+- **Escape closes a screen that lies over a tab,** such as Organise pages, and so do Alt+Left and the Back button. Each is the same as Back, so a screen with something unsaved asks first. In the reader the Back button goes back after a jump, as Alt+Left does.
+- **Tab goes through one part of a window after another:** the side, the middle, the details; in the reader the list, the pages, the annotations.
+- **Not done:** keys and right-click menus inside the tool screens (selecting pages in Organise, for example) come with those screens' Windows look.
+
 ## 2026-12-31 — Windows: the tabs in the title bar
 
 The last of the four steps of "Tabs and panels". The tabs are now in the window's title bar, with Windows' three buttons at their right, so a PDF gets 32 pixels more height.

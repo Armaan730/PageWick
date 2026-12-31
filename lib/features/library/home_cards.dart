@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/parts/windows_parts.dart' show MenuChoice;
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/windows_icons.dart';
@@ -241,6 +242,26 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
+  /// What the right mouse button offers on Windows.
+  List<MenuChoice> menu() {
+    final l10n = AppLocalizations.of(context);
+    return [
+      MenuChoice(WindowsIcons.pdf, l10n.passwordOpen, open),
+      MenuChoice(
+        document.isFavorite ? WindowsIcons.starFilled : WindowsIcons.star,
+        document.isFavorite ? l10n.favouriteRemove : l10n.favouriteAdd,
+        () => ref
+            .read(libraryRepositoryProvider)
+            .setFavorite(document.hash, !document.isFavorite),
+      ),
+      MenuChoice(
+        WindowsIcons.remove,
+        l10n.missingRemove,
+        () => onRemove?.call(document),
+      ),
+    ];
+  }
+
   /// Holding a card offers Add to (or Remove from) favourites and, in
   /// Recent, Remove from Recent.
   Future<void> showActions() async {
@@ -260,10 +281,7 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           value: _CardAction.favourite,
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(switch (document.isFavorite) {
-              true => onWindows ? WindowsIcons.starFilled : Icons.star,
-              false => onWindows ? WindowsIcons.star : Icons.star_border,
-            }),
+            leading: Icon(document.isFavorite ? Icons.star : Icons.star_border),
             title: Text(
               document.isFavorite ? l10n.favouriteRemove : l10n.favouriteAdd,
             ),
@@ -274,9 +292,7 @@ mixin CardActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             value: _CardAction.remove,
             child: ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                onWindows ? WindowsIcons.remove : Icons.history_toggle_off,
-              ),
+              leading: const Icon(Icons.history_toggle_off),
               title: Text(l10n.missingRemove),
             ),
           ),

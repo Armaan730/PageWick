@@ -15,6 +15,7 @@ import 'folder_view.dart' show formatBytes;
 import 'home_cards.dart';
 import 'pdf_selection.dart';
 import 'pdf_thumbnails.dart';
+import 'windows_list.dart' show ListItem;
 
 /// The first page of a PDF on the phone: the one saved when it was opened
 /// ([saved]), or one drawn for All PDFs and Folders. Drawn only while its
@@ -98,6 +99,7 @@ class PdfGridCard extends ConsumerWidget {
     required this.pdf,
     required this.document,
     required this.metrics,
+    this.item,
   });
 
   final PdfFileInfo pdf;
@@ -105,6 +107,10 @@ class PdfGridCard extends ConsumerWidget {
   /// The library's row for this file, if it has been opened or starred.
   final Document? document;
   final GridMetrics metrics;
+
+  /// What it does in the Windows library. Elsewhere a tap opens it, or
+  /// selects it while selecting.
+  final ListItem? item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,13 +132,21 @@ class PdfGridCard extends ConsumerWidget {
     StrutStyle strut(TextStyle style) =>
         StrutStyle.fromTextStyle(style, forceStrutHeight: true);
     final size = formatBytes(pdf.sizeBytes);
-    void tap() =>
-        tapPdf(ref, pdf, open: () => openDocument(context, OpenPath(pdf.path)));
-    void hold() {
-      // Android's long-press buzz.
-      Feedback.forLongPress(context);
-      holdPdf(ref, pdf);
-    }
+    final item = this.item;
+    final tap =
+        item?.onTap ??
+        () => tapPdf(
+          ref,
+          pdf,
+          open: () => openDocument(context, OpenPath(pdf.path)),
+        );
+    final hold =
+        item?.onLongPress ??
+        () {
+          // Android's long-press buzz.
+          Feedback.forLongPress(context);
+          holdPdf(ref, pdf);
+        };
 
     return Semantics(
       button: true,
@@ -145,6 +159,8 @@ class PdfGridCard extends ConsumerWidget {
         size,
       ].join(', '),
       selected: selecting || onWindows ? selected : null,
+      focusable: item == null ? null : true,
+      focused: item?.focused,
       onTap: tap,
       onTapHint: selecting
           ? (selected ? l10n.allPdfsUnselectHint : l10n.allPdfsSelectHint)
@@ -154,6 +170,9 @@ class PdfGridCard extends ConsumerWidget {
       child: GestureDetector(
         onTap: tap,
         onLongPress: hold,
+        onSecondaryTapUp: item == null
+            ? null
+            : (details) => item.onMenu(details.globalPosition),
         behavior: HitTestBehavior.opaque,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,6 +208,19 @@ class PdfGridCard extends ConsumerWidget {
                     selected: selected && !onWindows,
                   ),
                 ),
+                if (item?.focused ?? false)
+                  Positioned.fill(
+                    left: -4,
+                    top: -4,
+                    right: -4,
+                    bottom: -4,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: scheme.onSurface, width: 2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
                 // Stars hide while selecting.
                 if (favourite && !selecting)
                   PositionedDirectional(

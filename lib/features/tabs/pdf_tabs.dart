@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -21,6 +23,15 @@ class WindowTab {
 
   /// Whether closing it would lose something, or stop something being saved.
   bool get _unsaved => _top?.popDisposition == RoutePopDisposition.doNotPop;
+
+  /// Closes the screen over the first one, which may ask before it goes.
+  /// False if there's none, or a menu or sheet that closes in its own way.
+  bool back() {
+    final top = _top;
+    if (top == null || top.isFirst || top is! PageRoute) return false;
+    unawaited(navigator.currentState!.maybePop());
+    return true;
+  }
 }
 
 Route<Object?>? _topOf(NavigatorState? navigator) {
@@ -169,6 +180,18 @@ class PdfTabs extends Notifier<OpenTabs> {
   /// Closes [tab], asking first if something in it isn't saved.
   Future<void> close(PdfTab tab) async {
     if (await _mayLeave(tab)) remove(tab);
+  }
+
+  /// Closes all but [tab], asking first as [close] does. If one stays, they
+  /// all do.
+  Future<void> closeOthers(PdfTab tab) async {
+    final others = [
+      for (final pdf in state.pdfs)
+        if (pdf != tab) pdf,
+    ];
+    if (!await _askAbout(others)) return;
+    others.forEach(remove);
+    show(tab);
   }
 
   /// Takes [tab] away as it is.

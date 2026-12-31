@@ -45,7 +45,10 @@ class PdfSelection extends Notifier<List<PdfFileInfo>> {
   void addAll(Iterable<PdfFileInfo> pdfs) =>
       state = {...state, ...pdfs}.toList();
 
-  void clear() => state = const [];
+  /// Picks [pdfs] and nothing else.
+  void only(List<PdfFileInfo> pdfs) => state = pdfs;
+
+  void clear() => only(const []);
 
   /// The last click on Windows, to tell a double one.
   (PdfFileInfo, DateTime)? _clicked;
@@ -136,11 +139,8 @@ final shareFilesProvider =
     );
 
 /// What a tap on a PDF in All PDFs does: open it, or while selecting, add
-/// or remove it. On Windows a click selects it, for the panel beside it.
+/// or remove it. On Windows see `WindowsList`.
 void tapPdf(WidgetRef ref, PdfFileInfo pdf, {required VoidCallback open}) {
-  if (onWindows) {
-    return ref.read(pdfSelectionProvider.notifier).click(pdf, open: open);
-  }
   if (ref.read(pdfSelectionProvider).isEmpty) return open();
   ref.read(pdfSelectionProvider.notifier).toggle(pdf);
 }

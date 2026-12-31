@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -154,12 +155,53 @@ void main() {
     WidgetTester tester,
     LogicalKeyboardKey key, {
     bool control = false,
+    bool shift = false,
+    bool alt = false,
   }) async {
-    if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final held = [
+      if (control) LogicalKeyboardKey.controlLeft,
+      if (shift) LogicalKeyboardKey.shiftLeft,
+      if (alt) LogicalKeyboardKey.altLeft,
+    ];
+    for (final key in held) {
+      await tester.sendKeyDownEvent(key);
+    }
     await tester.sendKeyEvent(key);
-    if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    for (final key in held) {
+      await tester.sendKeyUpEvent(key);
+    }
     await tester.pumpAndSettle();
   }
+
+  Future<void> rightClick(WidgetTester tester, Finder what) async {
+    await tester.tap(what, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+  }
+
+  /// The menu that's open, from the top.
+  List<String> inMenu(WidgetTester tester) => [
+    for (final item in tester.widgetList<MenuItemButton>(
+      find.byType(MenuItemButton),
+    ))
+      (item.child! as Text).data!,
+  ];
+
+  /// The row or card with the frame round it.
+  String? framed(WidgetTester tester) {
+    final on = find.byWidgetPredicate(
+      (w) =>
+          w is Semantics &&
+          w.properties.label != null &&
+          (w.properties.focused ?? false),
+    );
+    return on.evaluate().isEmpty
+        ? null
+        : tester.widget<Semantics>(on.first).properties.label!.split(',').first;
+  }
+
+  int openTabs(WidgetTester tester) => ProviderScope.containerOf(
+    tester.element(find.byType(LibraryWindow, skipOffstage: false)),
+  ).read(pdfTabsProvider).pdfs.length;
 
   group('places', () {
     testWidgets('first asks for a folder', (tester) async {
@@ -407,17 +449,6 @@ void main() {
       expect(selected(tester), isEmpty);
     }, variant: windows);
 
-    testWidgets('Enter opens the row with the focus', (tester) async {
-      await open(tester);
-      await go(tester, 'All PDFs');
-      Focus.of(tester.element(inTable('b'))).requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(OpenDocumentScreen), findsOneWidget);
-    }, variant: windows);
-
     testWidgets('Ctrl+F searches from anywhere, in subfolders too', (
       tester,
     ) async {
@@ -482,6 +513,397 @@ void main() {
       expect(changedOn(l10n, DateTime(2026, 2, 27), now), 'Feb 27');
       expect(changedOn(l10n, DateTime(2025, 12, 31), now), 'Dec 31, 2025');
     });
+  });
+
+  group('the keyboard', () {
+    /// 0.pdf to 39.pdf, with names that sort in that order.
+    List<PdfFileInfo> many() => [
+      for (var i = 10; i < 50; i++) pdf('/pc/Downloads/$i.pdf'),
+    ];
+
+    testWidgets('the arrows select, Shift adds and Ctrl only moves', (
+      tester,
+    ) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      expect(framed(tester), isNull);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selected(tester), ['b']);
+      expect(framed(tester), 'b');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selected(tester), ['loose']);
+      await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
+      expect(selected(tester), ['loose', 'a']);
+      // The end stays the end, and the other way it starts from the same.
+      await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
+      await press(tester, LogicalKeyboardKey.home, shift: true);
+      expect(selected(tester), ['b', 'loose']);
+      await press(tester, LogicalKeyboardKey.end, control: true);
+      expect(selected(tester), ['b', 'loose']);
+      expect(framed(tester), 'a');
+      await press(tester, LogicalKeyboardKey.space, control: true);
+      expect(selected(tester), ['b', 'loose', 'a']);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(selected(tester), ['a']);
+      // Sideways there's nowhere to go.
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(selected(tester), ['loose']);
+      // A click takes the frame away, and the keys go on from there.
+      await tester.tap(inTable('b'));
+      await tester.pumpAndSettle();
+      expect(framed(tester), isNull);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selected(tester), ['loose']);
+    }, variant: windows);
+
+    testWidgets('Enter opens the one with the frame', (tester) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      // None yet.
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(openTabs(tester), 0);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(OpenDocumentScreen), findsOneWidget);
+    }, variant: windows);
+
+    testWidgets('Tab comes to the list as a whole, and leaves it', (
+      tester,
+    ) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      Focus.of(
+        tester.element(
+          find.descendant(
+            of: find.byType(PdfTable),
+            matching: find.text('Changed'),
+          ),
+        ),
+      ).requestFocus();
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(framed(tester), 'b');
+      expect(selected(tester), isEmpty);
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(framed(tester), isNull);
+    }, variant: windows);
+
+    testWidgets('folders are gone through too, and up again', (tester) async {
+      await open(tester);
+      await go(tester, 'Books');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(framed(tester), 'Novels');
+      expect(selected(tester), isEmpty);
+      await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
+      expect(selected(tester), ['loose']);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(listed(tester), ['a']);
+      for (final (key, alt) in [
+        (LogicalKeyboardKey.backspace, false),
+        (LogicalKeyboardKey.arrowUp, true),
+        (LogicalKeyboardKey.arrowLeft, true),
+      ]) {
+        await press(tester, key, alt: alt);
+        expect(listed(tester), ['Novels', 'loose'], reason: '$key');
+        // On the folder that was left.
+        expect(framed(tester), 'Novels');
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(listed(tester), ['a']);
+      }
+      await tester.tap(inTable('a'), buttons: kBackMouseButton);
+      await tester.pumpAndSettle();
+      expect(listed(tester), ['Novels', 'loose']);
+      // Not out of a chosen folder.
+      await press(tester, LogicalKeyboardKey.backspace);
+      expect(listed(tester), ['Novels', 'loose']);
+    }, variant: windows);
+
+    testWidgets('a long list scrolls along', (tester) async {
+      await open(tester, pdfs: many());
+      await go(tester, 'All PDFs');
+      await tester.tap(inTable('Name'));
+      await tester.pumpAndSettle();
+      final list = find.descendant(
+        of: find.byType(PdfTable),
+        matching: find.byType(ListView),
+      );
+      void inSight(String name) {
+        final place = tester.getRect(list);
+        final row = tester.getRect(inTable(name));
+        expect(row.top, greaterThanOrEqualTo(place.top), reason: name);
+        expect(row.bottom, lessThanOrEqualTo(place.bottom), reason: name);
+        expect(selected(tester), [name]);
+      }
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.end);
+      inSight('49');
+      await press(tester, LogicalKeyboardKey.home);
+      inSight('10');
+      await press(tester, LogicalKeyboardKey.pageDown);
+      final page = int.parse(selected(tester).single) - 10;
+      expect(page, greaterThan(5));
+      inSight('${10 + page}');
+      await press(tester, LogicalKeyboardKey.pageDown);
+      inSight('${10 + 2 * page}');
+      await press(tester, LogicalKeyboardKey.pageUp);
+      inSight('${10 + page}');
+      await press(tester, LogicalKeyboardKey.pageUp);
+      inSight('10');
+    }, variant: windows);
+
+    testWidgets('the grid goes in every direction', (tester) async {
+      await open(
+        tester,
+        pdfs: many(),
+        prefs: {'allPdfsGrid': true, 'allPdfsSort': 'name'},
+      );
+      await go(tester, 'All PDFs');
+      final top = tester.getTopLeft(find.byType(PdfGridCard).first).dy;
+      final columns = tester
+          .widgetList(find.byType(PdfGridCard))
+          .indexed
+          .where(
+            (card) =>
+                tester.getTopLeft(find.byType(PdfGridCard).at(card.$1)).dy ==
+                top,
+          )
+          .length;
+      expect(columns, greaterThan(2));
+      Future<void> goes(LogicalKeyboardKey key, int to) async {
+        await press(tester, key);
+        expect(selected(tester), ['${10 + to}'], reason: '$key');
+        expect(framed(tester), '${10 + to}.pdf');
+      }
+
+      await goes(LogicalKeyboardKey.arrowDown, 0);
+      await goes(LogicalKeyboardKey.arrowRight, 1);
+      await goes(LogicalKeyboardKey.arrowDown, 1 + columns);
+      await goes(LogicalKeyboardKey.arrowLeft, columns);
+      await goes(LogicalKeyboardKey.arrowUp, 0);
+      await goes(LogicalKeyboardKey.arrowUp, 0);
+      await goes(LogicalKeyboardKey.arrowLeft, 0);
+      await goes(LogicalKeyboardKey.end, 39);
+      await goes(LogicalKeyboardKey.arrowRight, 39);
+      await goes(LogicalKeyboardKey.arrowDown, 39);
+      final card = tester.getRect(find.byType(PdfGridCard).last);
+      expect(
+        card.bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(CustomScrollView)).bottom),
+      );
+      await goes(LogicalKeyboardKey.home, 0);
+    }, variant: windows);
+
+    testWidgets('from the search box to what it found', (tester) async {
+      await open(tester);
+      for (final key in [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.enter,
+      ]) {
+        await go(tester, 'All PDFs');
+        await tester.enterText(find.byType(TextField), 'lo');
+        await tester.pumpAndSettle();
+        // These are the box's own while typing.
+        await press(tester, LogicalKeyboardKey.keyA, control: true);
+        await press(tester, LogicalKeyboardKey.delete);
+        await press(tester, LogicalKeyboardKey.backspace);
+        expect(selected(tester), isEmpty);
+        expect(find.byType(AlertDialog), findsNothing);
+        if (key == LogicalKeyboardKey.enter) {
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          await tester.pumpAndSettle();
+        } else {
+          await press(tester, key);
+        }
+        expect(selected(tester), [listed(tester).first]);
+        expect(framed(tester), listed(tester).first);
+        await go(tester, 'Home');
+      }
+    }, variant: windows);
+
+    testWidgets('Delete asks, and the next one is there after it', (
+      tester,
+    ) async {
+      final source = await open(tester);
+      await go(tester, 'All PDFs');
+      // Nothing selected, nothing asked.
+      await press(tester, LogicalKeyboardKey.delete);
+      expect(find.byType(AlertDialog), findsNothing);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.delete);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      source.pdfsOnDevice = [
+        for (final pdf in source.pdfsOnDevice)
+          if (pdf.name != 'b.pdf') pdf,
+      ];
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Delete'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(source.trashRequests.single, ['/pc/Downloads/b.pdf']);
+      expect(listed(tester), ['loose', 'a']);
+      await press(tester, LogicalKeyboardKey.space);
+      expect(selected(tester), ['loose']);
+    }, variant: windows);
+  });
+
+  group('the mouse', () {
+    testWidgets('Shift selects as far as the click', (tester) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      Future<void> shiftClick(String name) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.tap(inTable(name));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+      }
+
+      // From nowhere it's only that one.
+      await shiftClick('loose');
+      expect(selected(tester), ['loose']);
+      await shiftClick('a');
+      expect(selected(tester), ['loose', 'a']);
+      // Still from the first.
+      await shiftClick('b');
+      expect(selected(tester), ['b', 'loose']);
+    }, variant: windows);
+
+    testWidgets('the right button has a menu for a PDF', (tester) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      await rightClick(tester, inTable('loose'));
+      expect(selected(tester), ['loose']);
+      expect(inMenu(tester), [
+        'Open',
+        'Add to favourites',
+        'Sign',
+        'Organise',
+        'Compress',
+        'Share',
+        'Move',
+        'Delete',
+      ]);
+      // At the pointer.
+      expect(
+        tester.getTopLeft(find.byType(MenuItemButton).first).dy -
+            tester.getCenter(inTable('loose')).dy,
+        inInclusiveRange(0, 12),
+      );
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(MenuItemButton), findsNothing);
+      expect(selected(tester), ['loose']);
+      await rightClick(tester, inTable('loose'));
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    }, variant: windows);
+
+    testWidgets('and for several, or another one', (tester) async {
+      await open(tester);
+      await go(tester, 'All PDFs');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown, shift: true);
+      await rightClick(tester, inTable('loose'));
+      expect(selected(tester), ['b', 'loose']);
+      expect(inMenu(tester), ['Combine', 'Share', 'Move', 'Delete']);
+      await press(tester, LogicalKeyboardKey.escape);
+      await rightClick(tester, inTable('a'));
+      expect(selected(tester), ['a']);
+      expect(inMenu(tester).first, 'Open');
+    }, variant: windows);
+
+    testWidgets("a folder's menu pins it, or takes it off the list", (
+      tester,
+    ) async {
+      await open(tester);
+      await go(tester, 'Books');
+      await rightClick(tester, inTable('Novels'));
+      expect(inMenu(tester), ['Open', 'Pin Novels']);
+      await tester.tap(find.text('Pin Novels'));
+      await tester.pumpAndSettle();
+      expect(side('Novels'), findsOneWidget);
+      await rightClick(tester, side('Novels'));
+      expect(inMenu(tester), ['Open', 'Unpin Novels']);
+      await tester.tap(find.text('Open').last);
+      await tester.pumpAndSettle();
+      expect(listed(tester), ['a']);
+      await rightClick(tester, side('Books'));
+      expect(inMenu(tester), ['Open', 'Take Books off the list']);
+    }, variant: windows);
+
+    testWidgets('taking a folder off the list leaves the place alone, unless '
+        'it was in there', (tester) async {
+      final source = await open(tester);
+      await go(tester, 'Books');
+      await tester.tap(inTable('Novels'));
+      await tester.pumpAndSettle();
+      final all = source.roots;
+      source.roots = [all.first];
+      await rightClick(tester, side('Downloads'));
+      await tester.tap(find.text('Take Downloads off the list'));
+      await tester.pumpAndSettle();
+      expect(side('Downloads'), findsNothing);
+      expect(listed(tester), ['a']);
+      expect(find.byTooltip('Up to Books'), findsOneWidget);
+      source.roots = [all.last];
+      await rightClick(tester, side('Books'));
+      await tester.tap(find.text('Take Books off the list'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Up to Books'), findsNothing);
+      expect(find.byType(PdfTable), findsOneWidget);
+    }, variant: windows);
+
+    testWidgets('the Menu key opens it where the keyboard is', (tester) async {
+      await open(tester);
+      await go(tester, 'Books');
+      await press(tester, LogicalKeyboardKey.end);
+      await press(tester, LogicalKeyboardKey.contextMenu);
+      expect(inMenu(tester), contains('Add to favourites'));
+      expect(
+        tester.getTopLeft(find.byType(MenuItemButton).first).dy,
+        greaterThan(tester.getTopLeft(inTable('loose')).dy),
+      );
+      await press(tester, LogicalKeyboardKey.escape);
+      // The first choice has the focus, and the keyboard comes back after.
+      await press(tester, LogicalKeyboardKey.home);
+      await press(tester, LogicalKeyboardKey.f10, shift: true);
+      expect(inMenu(tester), ['Open', 'Pin Novels']);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(side('Novels'), findsOneWidget);
+      await press(tester, LogicalKeyboardKey.end);
+      expect(selected(tester), ['loose']);
+    }, variant: windows);
+
+    testWidgets("Home's cards have one too", (tester) async {
+      await open(
+        tester,
+        recent: [
+          row('/pc/Books/loose.pdf', page: 4),
+          row('/pc/Downloads/b.pdf', page: 2),
+        ],
+      );
+      for (final name in ['loose', 'b']) {
+        await rightClick(tester, find.text(name));
+        expect(inMenu(tester), [
+          'Open',
+          'Add to favourites',
+          'Remove from Recent',
+        ]);
+        await press(tester, LogicalKeyboardKey.escape);
+      }
+      await rightClick(tester, find.text('b'));
+      await tester.tap(find.text('Remove from Recent'));
+      await tester.pumpAndSettle();
+      expect(find.text('b'), findsNothing);
+    }, variant: windows);
   });
 
   group('details', () {
