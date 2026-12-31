@@ -530,6 +530,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(state().pdfs.single.path, '/pc/Downloads/b.pdf');
 
+      // Another one first: on a fast PC, b's two clicks would be a double one.
+      await tester.tap(inTable('a'));
+      await tester.pumpAndSettle();
       await tester.tap(inTable('b'));
       await tester.pumpAndSettle();
       await tester.tap(inDetails('Delete'));
