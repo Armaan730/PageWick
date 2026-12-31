@@ -7,8 +7,7 @@ import 'package:win32/win32.dart';
 
 import '../../app/theme/windows_accent.dart';
 
-/// How Windows itself looks, and the window's title bar. Only call these on
-/// Windows.
+/// How Windows itself looks, and PageWick's window. Only call these on Windows.
 
 /// The accent colour chosen in Windows' Settings, or its blue if that can't
 /// be read.
@@ -45,29 +44,23 @@ WindowsAccent readWindowsAccent() {
   }
 }
 
-/// Gives the window's title bar the app's own [background], so the two look
-/// like one. Windows 10 can't, and keeps its own colour.
-void paintTitleBar(Color background, {required bool dark}) {
+/// Whether Windows draws the window's edge and its menu [dark].
+void setWindowDark(bool dark) {
   final window = _window;
   if (window == null) return;
-  final value = calloc<Uint32>();
-  void set(DWMWINDOWATTRIBUTE attribute, int to) {
-    value.value = to;
-    try {
-      DwmSetWindowAttribute(window, attribute, value, sizeOf<Uint32>());
-    } on WindowsException {
-      // Not in this Windows.
-    }
+  final value = calloc<Uint32>()..value = dark ? 1 : 0;
+  try {
+    DwmSetWindowAttribute(
+      window,
+      DWMWA_USE_IMMERSIVE_DARK_MODE,
+      value,
+      sizeOf<Uint32>(),
+    );
+  } on WindowsException {
+    // Not in this Windows.
+  } finally {
+    calloc.free(value);
   }
-
-  // The buttons, then the bar behind them (blue, green, red).
-  set(DWMWA_USE_IMMERSIVE_DARK_MODE, dark ? 1 : 0);
-  final rgb = background.toARGB32();
-  set(
-    DWMWA_CAPTION_COLOR,
-    (rgb & 0xFF) << 16 | rgb & 0xFF00 | rgb >> 16 & 0xFF,
-  );
-  calloc.free(value);
 }
 
 /// PageWick's window, found once: the one of the runner's kind that belongs

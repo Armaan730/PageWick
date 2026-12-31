@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "title_bar.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -25,6 +26,11 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // What the app asks of the window (title_bar.dart).
+  void HandleCall(
+      const flutter::MethodCall<flutter::EncodableValue>& call,
+      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+
   // Asks the app whether the window can close, and closes it if so.
   void AskToClose();
 
@@ -34,7 +40,9 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // The window's own messages with the app (tabs_window.dart).
+  TitleBar title_bar_;
+
+  // The window's own messages with the app (title_bar.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
 

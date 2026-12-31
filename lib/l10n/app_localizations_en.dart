@@ -2930,6 +2930,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabsClose => 'Close (Ctrl+W)';
 
   @override
+  String get windowMinimise => 'Minimise';
+
+  @override
+  String get windowMaximise => 'Maximise';
+
+  @override
+  String get windowRestore => 'Restore';
+
+  @override
+  String get windowClose => 'Close the window';
+
+  @override
   String get onboardingBodyWindows =>
       'Choose a folder with your PDFs, such as Documents or Downloads, and PageWick lists them all. You can add more folders later. Your files stay where they are.';
 

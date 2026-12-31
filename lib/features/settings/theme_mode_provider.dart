@@ -128,8 +128,7 @@ final windowsAccentProvider = Provider<WindowsAccent>(
   },
 );
 
-/// Gives the window's title bar the app's colour. Does nothing in tests.
-final paintTitleBarProvider =
-    Provider<void Function(Color background, {required bool dark})>(
-      (ref) => (_, {required dark}) {},
-    );
+/// Makes what Windows draws of the window dark or light. Does nothing in tests.
+final setWindowDarkProvider = Provider<void Function(bool dark)>(
+  (ref) => (_) {},
+);

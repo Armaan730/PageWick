@@ -2,9 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-31 — Windows: the tabs in the title bar
+
+The last of the four steps of "Tabs and panels". The tabs are now in the window's title bar, with Windows' three buttons at their right, so a PDF gets 32 pixels more height.
+
+- **The app draws the title bar, and Windows still runs it.** The runner (`windows/runner/title_bar.cpp`) tells Windows which part is a place to move the window by and which are the buttons. Moving, a double click, the window's menu and the layouts at the maximise button are therefore Windows' own. Drawing buttons that only call "maximise" would have lost those layouts.
+- **No package for it.** `window_manager` and `bitsdojo_window` do more than this and don't show the layouts at the maximise button. The app only sends three numbers: the bar's height, where the tabs end, and how wide a button is (`AppWindow` in `title_bar.dart`).
+- **There's always 48 pixels to move the window by,** however many tabs are open. The rest scroll, as before.
+- **The window can't be made smaller than 640 × 400,** so the reader's toolbar always fits at the usual text size.
+- **During the welcome** the bar shows PageWick's name in place of the tabs.
+
 ## 2026-12-30 — Windows: PDFs in tabs
 
-Several PDFs can be open at once on Windows, each in a tab over the window, with the library in the first one (`lib/features/tabs/`). For now the strip sits under the ordinary title bar; putting it in the title bar is the next step. Android opens one PDF at a time, as before.
+Several PDFs can be open at once on Windows, each in a tab over the window, with the library in the first one (`lib/features/tabs/`). At first the strip sat under the ordinary title bar (see the entry above). Android opens one PDF at a time, as before.
 
 - **A PDF is open once.** Opening it again, from anywhere in the app, goes to its tab. A tool chosen for it in the library starts there, unless a form or a signature is being worked on.
 - **The tabs come back at the next start,** with the same one in front. A PDF is only read once its tab is in front, so many tabs don't slow the start.

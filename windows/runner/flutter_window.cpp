@@ -32,7 +32,21 @@ bool FlutterWindow::OnCreate() {
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(), "pagewick/window",
           &flutter::StandardMethodCodec::GetInstance());
-  SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  window_channel_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        HandleCall(call, std::move(result));
+      });
+  title_bar_.on_change = [this](const TitleBar::State& state) {
+    if (!window_channel_) return;
+    window_channel_->InvokeMethod(
+        "state", std::make_unique<flutter::EncodableValue>(
+                     flutter::EncodableList{
+                         state.maximised, static_cast<int32_t>(state.hovered),
+                         static_cast<int32_t>(state.pressed)}));
+  };
+  HWND view = flutter_controller_->view()->GetNativeWindow();
+  title_bar_.Attach(view);
+  SetChildContent(view);
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -44,6 +58,22 @@ bool FlutterWindow::OnCreate() {
   flutter_controller_->ForceRedraw();
 
   return true;
+}
+
+void FlutterWindow::HandleCall(
+    const flutter::MethodCall<flutter::EncodableValue>& call,
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  if (call.method_name() == "layout") {
+    const auto& sizes = std::get<std::vector<int32_t>>(*call.arguments());
+    title_bar_.SetLayout(sizes.at(0), sizes.at(1), sizes.at(2));
+  } else if (call.method_name() == "press") {
+    title_bar_.Press(GetHandle(), static_cast<TitleBar::Button>(
+                                      std::get<int32_t>(*call.arguments())));
+  } else {
+    result->NotImplemented();
+    return;
+  }
+  result->Success();
 }
 
 void FlutterWindow::AskToClose() {
@@ -85,6 +115,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_CLOSE && window_channel_ && !closing_) {
     AskToClose();
     return 0;
+  }
+
+  if (auto result = title_bar_.HandleMessage(hwnd, message, wparam, lparam)) {
+    return *result;
   }
 
   // Give Flutter, including plugins, an opportunity to handle window messages.

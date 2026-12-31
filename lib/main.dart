@@ -47,7 +47,7 @@ Future<void> main(List<String> args) async {
         updaterConfigProvider.overrideWithValue(updater),
         if (Platform.isWindows) ...[
           systemAccentProvider.overrideWith((ref) => readWindowsAccent()),
-          paintTitleBarProvider.overrideWithValue(paintTitleBar),
+          setWindowDarkProvider.overrideWithValue(setWindowDark),
         ],
       ],
       child: const PageWickApp(),
