@@ -330,6 +330,8 @@ extension _Windows on _ReaderScreenState {
         _undoKey(redo: shift);
       case LogicalKeyboardKey.keyY:
         _undoKey(redo: true);
+      case LogicalKeyboardKey.keyP:
+        _printKey();
       case LogicalKeyboardKey.equal ||
           LogicalKeyboardKey.add ||
           LogicalKeyboardKey.numpadAdd:
@@ -342,6 +344,16 @@ extension _Windows on _ReaderScreenState {
         return false;
     }
     return true;
+  }
+
+  /// Not while a form or a signature has the toolbar: what's being filled in
+  /// isn't in the file yet.
+  void _printKey() {
+    if (_formState.active ||
+        ref.read(signingProvider(widget.document)).active) {
+      return;
+    }
+    unawaited(_print());
   }
 
   void _undoKey({required bool redo}) {

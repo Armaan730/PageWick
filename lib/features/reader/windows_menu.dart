@@ -135,6 +135,15 @@ class WindowsReaderMenu extends ConsumerWidget {
               actions.onEarlierVersions,
             ),
           line,
+          item(
+            WindowsIcons.print,
+            l10n.printDocument,
+            actions.onPrint,
+            shortcut: const SingleActivator(
+              LogicalKeyboardKey.keyP,
+              control: true,
+            ),
+          ),
           item(WindowsIcons.share, l10n.sharePdf, actions.onShare),
           item(
             WindowsIcons.photos,

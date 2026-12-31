@@ -8,10 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pagewick/app/parts/floating_panel.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
+import 'package:pagewick/core/platform/print_job.dart';
 import 'package:pagewick/features/annotations/annotations_repository.dart';
 import 'package:pagewick/features/earlier_versions/earlier_versions_screen.dart';
 import 'package:pagewick/features/ocr/ocr_repository.dart';
 import 'package:pagewick/features/opening/open_document.dart';
+import 'package:pagewick/features/reader/printing_dialog.dart';
 import 'package:pagewick/features/reader/reader_controller.dart';
 import 'package:pagewick/features/reader/reader_screen.dart';
 import 'package:pagewick/features/reader/selection_menu.dart';
@@ -48,6 +50,7 @@ void main() {
   Future<PdfViewerController> open(
     WidgetTester tester, {
     Size window = const Size(1280, 720),
+    FakeDocumentSource? source,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = window;
@@ -71,6 +74,7 @@ void main() {
     await pumpApp(
       tester,
       startOnFolders: false,
+      source: source,
       prefsValues: {'onboardingDone': true},
       overrides: [
         // drift's live queries never close on the test clock.
@@ -493,6 +497,63 @@ void main() {
       expect(await marks(), 3);
       await tester.tap(find.text('Done'));
       await settle(tester);
+      await close(tester);
+    },
+    variant: windows,
+    skip: away != null,
+  );
+
+  testWidgets(
+    'Ctrl+P prints, and shows how far it is until it is done',
+    (tester) async {
+      final source = FakeDocumentSource();
+      final viewer = await open(tester, source: source);
+      await press(tester, LogicalKeyboardKey.end);
+      Future<void> print() => press(
+        tester,
+        LogicalKeyboardKey.keyP,
+        holding: LogicalKeyboardKey.controlLeft,
+      );
+      final dialog = find.byType(PrintingDialog);
+
+      // The user changed their mind in Windows' own dialog.
+      await print();
+      expect(source.printed, hasLength(1));
+      expect(source.printedFrom, 120);
+      expect(dialog, findsNothing);
+
+      final job = source.printJob = PrintJob(12);
+      final work = Completer<void>();
+      unawaited(job.run(() => work.future));
+      await print();
+      expect(find.text('Page 1 of 12'), findsOneWidget);
+      job.printed.value = 7;
+      await settle(tester);
+      expect(find.text('Page 8 of 12'), findsOneWidget);
+      // Escape doesn't hide it, and one print at a time.
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(dialog, findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(job.cancelled, isTrue);
+      expect(dialog, findsOneWidget);
+      work.complete();
+      await settle(tester);
+      expect(dialog, findsNothing);
+
+      final failing = source.printJob = PrintJob(2);
+      final out = Completer<void>();
+      unawaited(failing.run(() => out.future));
+      await print();
+      expect(dialog, findsOneWidget);
+      out.completeError(Exception('no paper'));
+      await settle(tester);
+      expect(dialog, findsNothing);
+      expect(
+        find.text("Printing stopped: the printer didn't take it."),
+        findsOneWidget,
+      );
+      expect(viewer.isReady, isTrue);
       await close(tester);
     },
     variant: windows,

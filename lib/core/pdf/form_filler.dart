@@ -382,8 +382,8 @@ PdfFormKind _kindOf(int type) => switch (type) {
 };
 
 /// The form-filling environment PDFium needs for its form calls, with no
-/// callbacks: PDFium checks each before calling it.
-T _withForm<T>(
+/// callbacks: PDFium checks each before calling it. For this folder only.
+T withPdfForm<T>(
   pdfium_bindings.PDFium pdfium,
   pdfium_bindings.FPDF_DOCUMENT document,
   T Function(pdfium_bindings.FPDF_FORMHANDLE form) use,
@@ -442,7 +442,7 @@ Pointer<pdfium_bindings.FPDF_WCHAR> _toWide(String text, Arena arena) {
       }
       final count = pdfium.FPDF_GetPageCount(document);
       final last = math.min(job.last ?? count, count);
-      final widgets = _withForm(pdfium, document, (form) {
+      final widgets = withPdfForm(pdfium, document, (form) {
         final found = <PdfFormWidget>[];
         for (var number = math.max(1, job.first); number <= last; number++) {
           final page = pdfium.FPDF_LoadPage(document, number - 1);
@@ -690,7 +690,7 @@ List<PdfFormWidget> _widgetsOf(
       if (numbers.any((number) => number < 1 || number > count)) {
         return ('pages', count);
       }
-      final filled = _withForm<(String, int)?>(pdfium, document, (form) {
+      final filled = withPdfForm<(String, int)?>(pdfium, document, (form) {
         if (form == nullptr) return ('form', 0);
         // All open at once: a field repeated on several pages is redrawn
         // only where its page is open.

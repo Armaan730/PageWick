@@ -26,7 +26,7 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-  // What the app asks of the window (title_bar.dart).
+  // What the app asks of the window (title_bar.dart, windows_printer.dart).
   void HandleCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
@@ -42,7 +42,7 @@ class FlutterWindow : public Win32Window {
 
   TitleBar title_bar_;
 
-  // The window's own messages with the app (title_bar.dart).
+  // The window's own messages with the app.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
 

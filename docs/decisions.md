@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-31 — Windows: printing
+
+*Print* is in the reader's ⋯ menu on Windows, with Ctrl+P. Android isn't touched.
+
+- **Windows' own print dialog** (`PrintDlgEx`, in `windows/runner/printing.cpp`): the printer, the pages, copies, both sides and the printer's own settings. On Windows 11 it's the new one. It says "This app doesn't support print preview": Windows only shows one for apps that print through its newer system (`PrintManager` with Direct2D), which is a much bigger job. The reader shows the same pages anyway.
+- **PDFium draws the pages into the printer** (`FPDF_RenderPage`, in `lib/core/pdf/page_printer.dart`), not as pictures. Text and lines are as sharp as the printer can make them, and only see-through parts of a page become pictures. No package: `printing` brings a second PDFium.
+- **Form fields and annotations become part of the page first,** in memory only, because PDFium leaves form fields out when it draws for a printer. Chrome does the same.
+- **A page is made as large as the printer can print it,** in the middle of the paper, and turned a quarter if it lies the other way. The dialog starts with the paper on its side if the first page is wide. The paper isn't changed from page to page, because some printers then start a new sheet in the middle of printing on both sides.
+- **The printer makes the copies.** If PageWick did, the second copy of a PDF with an odd number of pages would start on the back of the first.
+- **A dialog shows the page being printed, with Cancel** (`printing_dialog.dart`). On Android the system prints without the app; here PageWick does the work, so the PDF's tab and the window can't close until it's done. The other tabs can be used meanwhile, since the pages are drawn one at a time.
+- **It prints the file, as on Android:** annotations made in PageWick aren't on the paper unless you print a *Copy with annotations*.
+
 ## 2026-12-31 — Windows: the page tools
 
 Organise pages, Extract or split, Combine PDFs, New PDF from photos, Crop photo, Compress PDF, Earlier versions, Move to and drawing a signature have the plain Windows 11 look, as on "Windows 11 tools" on the design canvas. The user saw samples in frosted glass too and chose the plain one. Android isn't touched.

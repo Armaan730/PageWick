@@ -349,6 +349,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printFailed => 'Couldn\'t start printing this file.';
 
   @override
+  String get printStopped => 'Printing stopped: the printer didn\'t take it.';
+
+  @override
+  String get printingTitle => 'Printing';
+
+  @override
+  String printingPage(int page, int count) {
+    return 'Page $page of $count';
+  }
+
+  @override
   String get infoName => 'Name';
 
   @override

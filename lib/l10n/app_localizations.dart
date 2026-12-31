@@ -694,6 +694,24 @@ abstract class AppLocalizations {
   /// **'Couldn\'t start printing this file.'**
   String get printFailed;
 
+  /// No description provided for @printStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Printing stopped: the printer didn\'t take it.'**
+  String get printStopped;
+
+  /// No description provided for @printingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printing'**
+  String get printingTitle;
+
+  /// No description provided for @printingPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String printingPage(int page, int count);
+
   /// No description provided for @infoName.
   ///
   /// In en, this message translates to:

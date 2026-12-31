@@ -5,14 +5,16 @@ import 'package:path/path.dart' as p;
 
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/print_job.dart';
 import '../../core/storage/app_storage.dart';
 import '../opening/open_document.dart';
 
 /// Prints a document as it's shown in the reader (PLAN.md, Phase 8).
 ///
-/// Android's print system reads the file itself. A file with a password
-/// can't be read that way, and a rotated view isn't in the file, so those
-/// print from a copy PDFium writes, which is deleted when printing is done.
+/// Android's print system reads the file itself, and on Windows PageWick
+/// draws its pages for the printer. A file with a password can't be read that
+/// way, and a rotated view isn't in the file, so those print from a copy
+/// PDFium writes, which is deleted when printing is done.
 class DocumentPrinter {
   DocumentPrinter({
     required this.pdf,
@@ -24,8 +26,8 @@ class DocumentPrinter {
   final DocumentSource source;
 
   /// Holds the copies while they're printed. Each print job gets its own
-  /// file, which Android's print system deletes when it's done with it, so a
-  /// second job can't overwrite or delete a first one still being read.
+  /// file, which is deleted when the job is done with it, so a second job
+  /// can't overwrite or delete a first one still being read.
   final Directory workDir;
 
   /// A copy older than this was left by a print the app never saw finish
@@ -33,10 +35,12 @@ class DocumentPrinter {
   static const staleAfter = Duration(hours: 1);
 
   /// Opens the print dialog. [quarterTurns] is how far the view is turned
-  /// clockwise, so the pages print as they're shown.
-  Future<void> print(
+  /// clockwise, so the pages print as they're shown. Returns the job if
+  /// PageWick prints it itself ([DocumentSource.printPdf]).
+  Future<PrintJob?> print(
     OpenedDocument document, {
     required int quarterTurns,
+    int currentPage = 1,
   }) async {
     final opened = document.pdf;
     if (!opened.isEncrypted && quarterTurns % 4 == 0) {
@@ -44,6 +48,7 @@ class DocumentPrinter {
         document.path,
         jobName: document.displayName,
         pageCount: opened.pageCount,
+        currentPage: currentPage,
       );
     }
     await workDir.create(recursive: true);
@@ -61,10 +66,11 @@ class DocumentPrinter {
         password: document.password,
         quarterTurns: quarterTurns,
       );
-      await source.printPdf(
+      return await source.printPdf(
         copy.path,
         jobName: document.displayName,
         pageCount: opened.pageCount,
+        currentPage: currentPage,
         deleteAfter: true,
       );
     } catch (_) {

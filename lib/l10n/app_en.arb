@@ -202,6 +202,19 @@
   "twoPagesMenu": "Two pages side by side",
   "printNotAllowed": "This PDF's author has turned off printing.",
   "printFailed": "Couldn't start printing this file.",
+  "printStopped": "Printing stopped: the printer didn't take it.",
+  "printingTitle": "Printing",
+  "printingPage": "Page {page} of {count}",
+  "@printingPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "infoName": "Name",
   "infoPages": "Pages",
   "infoSize": "File size",

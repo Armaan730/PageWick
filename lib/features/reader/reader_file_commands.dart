@@ -53,18 +53,26 @@ extension _FileCommands on _ReaderScreenState {
     }
     if (_printing) return;
     _printing = true;
+    PrintJob? job;
     try {
-      await ref
+      final reader = ref.read(readerProvider(widget.document));
+      job = await ref
           .read(documentPrinterProvider)
           .print(
             widget.document,
-            quarterTurns: ref
-                .read(readerProvider(widget.document))
-                .rotationTurns,
+            quarterTurns: reader.rotationTurns,
+            currentPage: reader.pageNumber,
           );
+      if (job == null) return;
+      if (mounted) unawaited(showPrintingDialog(context, job));
+      await job.done;
     } on Object catch (e, stack) {
       _logger.error(e, stack, context: 'print');
-      messenger.showSnackBar(SnackBar(content: Text(l10n.printFailed)));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(job == null ? l10n.printFailed : l10n.printStopped),
+        ),
+      );
     } finally {
       _printing = false;
     }

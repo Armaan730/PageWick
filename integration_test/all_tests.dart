@@ -27,6 +27,7 @@ import '../test/core/stamp_writer_test.dart' as stamp_writer;
 import '../test/core/form_filler_test.dart' as form_filler;
 import '../test/core/image_shrinker_test.dart' as image_shrinker;
 import '../test/core/text_layer_writer_test.dart' as text_layer_writer;
+import '../test/core/windows_print_test.dart' as windows_print;
 import '../test/core/windows_test.dart' as windows;
 import '../test/features/accessibility_test.dart' as accessibility;
 import '../test/features/all_pdfs_test.dart' as all_pdfs;
@@ -120,6 +121,7 @@ void main() {
   group('image_shrinker', image_shrinker.main);
   group('text_layer_writer', text_layer_writer.main);
   group('windows', windows.main);
+  group('windows print', windows_print.main);
   group('windows_library', windows_library.main);
   group('windows_reader', windows_reader.main);
   group('windows_tabs', windows_tabs.main);

@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:file_selector_windows/file_selector_windows.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../storage/settings_store.dart';
 import '../util/file_problem.dart';
 import 'document_source.dart';
+import 'print_job.dart';
 import 'windows_files.dart';
+import 'windows_printer.dart';
 
 /// Windows: plain paths, no permission to ask for. PDFs are looked for in
 /// the folders the user chose, and in Documents\PageWick, where new PDFs go.
@@ -217,14 +221,41 @@ class WindowsDocumentSource implements DocumentSource {
     }
   }
 
-  /// Not on Windows yet: the reader doesn't offer Print there.
   @override
-  Future<void> printPdf(
+  Future<PrintJob?> printPdf(
     String path, {
     required String jobName,
     required int pageCount,
+    required int currentPage,
     bool deleteAfter = false,
-  }) => throw const DocumentAccessException(DocumentAccessFailure.io);
+  }) async {
+    final PrintJob? job;
+    try {
+      job = await startWindowsPrint(
+        path,
+        jobName: jobName,
+        currentPage: currentPage,
+      );
+    } on PlatformException catch (e) {
+      throw DocumentAccessException(DocumentAccessFailure.io, '$e');
+    }
+    if (deleteAfter) {
+      Future<void> delete() async {
+        try {
+          await File(path).delete();
+        } on FileSystemException {
+          // `DocumentPrinter` clears what's left.
+        }
+      }
+
+      if (job == null) {
+        await delete();
+      } else {
+        unawaited(job.done.then((_) => delete(), onError: (_) => delete()));
+      }
+    }
+    return job;
+  }
 
   /// To the Recycle Bin.
   @override

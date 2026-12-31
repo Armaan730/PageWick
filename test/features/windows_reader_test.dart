@@ -330,10 +330,8 @@ void main() {
       expect(state().mode, ScrollMode.paged);
       await choose('One page at a time');
       expect(state().mode, ScrollMode.continuous);
-      // Not on Windows yet.
-      await tester.tap(find.byIcon(WindowsIcons.more));
-      await tester.pumpAndSettle();
-      expect(find.text('Print'), findsNothing);
+      await choose('Print');
+      expect(reader.tapped.last, 'print');
     }, variant: windows);
   });
 

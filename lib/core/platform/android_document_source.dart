@@ -3,6 +3,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'document_source.dart';
+import 'print_job.dart';
 
 /// Talks to `FileBridge.kt` over platform channels. The channel names must
 /// match the ones in FileBridge.
@@ -132,17 +133,21 @@ class AndroidDocumentSource implements DocumentSource {
       throw UnsupportedError('PageWick browses the folders itself');
 
   @override
-  Future<void> printPdf(
+  Future<PrintJob?> printPdf(
     String path, {
     required String jobName,
     required int pageCount,
+    required int currentPage,
     bool deleteAfter = false,
-  }) => _call<void>('printPdf', {
-    'path': path,
-    'jobName': jobName,
-    'pageCount': pageCount,
-    'deleteAfter': deleteAfter,
-  });
+  }) async {
+    await _call<void>('printPdf', {
+      'path': path,
+      'jobName': jobName,
+      'pageCount': pageCount,
+      'deleteAfter': deleteAfter,
+    });
+    return null;
+  }
 
   @override
   Future<List<String>> trashFiles(List<String> paths) async =>
