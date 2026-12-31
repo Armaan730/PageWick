@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../../app/parts/floating_panel.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
@@ -30,8 +33,9 @@ class BrowseForPdf extends PdfsToAdd {}
 
 /// Combine → Add PDFs: every PDF on the phone, in All PDFs' order, to
 /// search and tick. Null when the user leaves it.
-Future<PdfsToAdd?> askPdfsToAdd(BuildContext context) =>
-    showFloatingSheet<PdfsToAdd>(context, builder: (_) => const _AddPdfs());
+Future<PdfsToAdd?> askPdfsToAdd(BuildContext context) => onWindows
+    ? showDialog<PdfsToAdd>(context: context, builder: (_) => const _AddPdfs())
+    : showFloatingSheet<PdfsToAdd>(context, builder: (_) => const _AddPdfs());
 
 class _AddPdfs extends ConsumerStatefulWidget {
   const _AddPdfs();
@@ -58,6 +62,7 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     const sides = EdgeInsets.symmetric(horizontal: Tokens.space6);
@@ -150,6 +155,62 @@ class _AddPdfsState extends ConsumerState<_AddPdfs> {
     );
   }
 
+  Widget _buildWindows(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return WindowsDialog(
+      title: l10n.combineAddPdfs,
+      width: 560,
+      start: OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).pop(BrowseForPdf()),
+        icon: const Icon(WindowsIcons.open),
+        label: Text(l10n.combineBrowse),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: _ticked.isEmpty
+              ? null
+              : () => Navigator.of(context).pop(AddPaths(_ticked)),
+          child: Text(
+            _ticked.isEmpty
+                ? l10n.combineAddNone
+                : l10n.combineAddCount(_ticked.length),
+          ),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
+      // One height, so it doesn't jump while searching.
+      child: SizedBox(
+        height: 380,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: TextField(
+                controller: _search,
+                autofocus: true,
+                style: Theme.of(context).textTheme.bodyMedium,
+                decoration: windowsTextBox(
+                  context,
+                  hint: l10n.windowSearchHint,
+                  suffix: Icon(
+                    WindowsIcons.search,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            Expanded(child: CustomScrollView(slivers: [_list(l10n)])),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _list(AppLocalizations l10n) {
     Widget message(String text) => SliverFillRemaining(
       hasScrollBody: false,
@@ -225,6 +286,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final pages = document?.pageCount ?? 0;
@@ -276,6 +338,70 @@ class _Row extends StatelessWidget {
                       : theme.colorScheme.outline,
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One line, as the library's table has them.
+  Widget _buildWindows(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final corners = BorderRadius.circular(4);
+    final soft = TextStyle(color: scheme.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 1),
+      child: MergeSemantics(
+        child: Semantics(
+          checked: ticked,
+          child: Material(
+            color: ticked ? scheme.primaryContainer : Colors.transparent,
+            borderRadius: corners,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: corners,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    WindowsTick(on: ticked),
+                    PdfFirstPage(
+                      pdf: pdf,
+                      saved: document?.thumbPath,
+                      builder: (path) =>
+                          ListThumbnail(path: path, size: const Size(20, 27)),
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Text(
+                        p.basenameWithoutExtension(pdf.name),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        p.basename(p.dirname(pdf.path)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: soft,
+                      ),
+                    ),
+                    // As wide in every row, so the folders line up.
+                    SizedBox(
+                      width: MediaQuery.textScalerOf(context).scale(64),
+                      child: Text(
+                        formatBytes(pdf.sizeBytes),
+                        textAlign: TextAlign.end,
+                        style: soft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

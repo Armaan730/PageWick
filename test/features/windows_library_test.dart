@@ -945,6 +945,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Books').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+      await tester.pumpAndSettle();
       expect(state().pdfs.single.path, '/pc/Books/b.pdf');
 
       await tester.tap(find.text('Undo'));

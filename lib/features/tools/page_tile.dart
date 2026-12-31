@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Pages side by side, as many as fit: each at most [maxPageWidth] wide, as
@@ -21,8 +22,13 @@ class PageGridDelegate extends SliverGridDelegate {
   final double _label;
 
   @override
-  SliverGridLayout getLayout(SliverConstraints constraints) {
-    final width = constraints.crossAxisExtent;
+  SliverGridLayout getLayout(SliverConstraints constraints) => layoutFor(
+    constraints.crossAxisExtent,
+    reverse: axisDirectionIsReversed(constraints.crossAxisDirection),
+  );
+
+  /// Where the pages are in a grid this wide.
+  SliverGridRegularTileLayout layoutFor(double width, {bool reverse = false}) {
     final columns = math.max(1, ((width + gap) / (maxPageWidth + gap)).ceil());
     final tile = math.max(0.0, (width - (columns - 1) * gap) / columns);
     final page = math.max(0.0, tile - 2 * PageTile.cardMargin);
@@ -33,7 +39,7 @@ class PageGridDelegate extends SliverGridDelegate {
       crossAxisStride: tile + gap,
       childMainAxisExtent: height,
       childCrossAxisExtent: tile,
-      reverseCrossAxis: axisDirectionIsReversed(constraints.crossAxisDirection),
+      reverseCrossAxis: reverse,
     );
   }
 
@@ -51,12 +57,25 @@ class PageSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(Tokens.space2);
+    final radius = BorderRadius.circular(onWindows ? 3 : Tokens.space2);
     return Center(
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: radius),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: radius,
+            boxShadow: onWindows
+                ? const [
+                    BoxShadow(color: Color(0x33000000), spreadRadius: 1),
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
           child: ClipRRect(borderRadius: radius, child: child),
         ),
       ),

@@ -9,8 +9,10 @@ import '../../app/action_message.dart';
 import '../../app/own_screen.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/parts/shape_badge.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
@@ -23,6 +25,9 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../tabs/pdf_tabs.dart';
 import '../settings/settings_group.dart';
+import '../tools/windows_tool.dart';
+
+part 'earlier_versions_windows.dart';
 
 /// Every earlier version PageWick kept, newest first.
 final earlierVersionsProvider =
@@ -333,6 +338,7 @@ class _EarlierVersionsScreenState extends ConsumerState<EarlierVersionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final appStorage = ref.watch(appStorageDirProvider).path;

@@ -355,8 +355,14 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
                     if (event.buttons == kBackMouseButton) _up();
                   },
                   child: FocusTraversalGroup(
-                    child: _Panel(
-                      child: _view(l10n, listing, library, detailsBeside),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        bottom: 8,
+                        end: 8,
+                      ),
+                      child: WindowsPanel(
+                        child: _view(l10n, listing, library, detailsBeside),
+                      ),
                     ),
                   ),
                 ),
@@ -573,7 +579,7 @@ class _LibraryWindowState extends ConsumerState<LibraryWindow> {
         // The search box goes under the name when it doesn't fit beside it
         // and the buttons.
         final name = TextPainter(
-          text: TextSpan(text: title, style: _PlaceTitle.styleOf(context)),
+          text: TextSpan(text: title, style: windowsTitleStyle(context)),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: 1,
@@ -699,37 +705,9 @@ class _PlaceTitle extends StatelessWidget {
       name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: styleOf(context),
+      style: windowsTitleStyle(context),
     ),
   );
-
-  static TextStyle styleOf(BuildContext context) =>
-      Theme.of(context).textTheme.headlineMedium!
-          .copyWith(fontSize: 28, height: 36 / 28);
-}
-
-/// The one lighter panel on the window, with what the place holds.
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(bottom: 8, end: 8),
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: scheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: child,
-      ),
-    );
-  }
 }
 
 /// At the right mouse button on a folder, in the list or at the side: a

@@ -1,16 +1,20 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui show Image;
-import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/action_message.dart';
 import '../../app/parts/floating_dock.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/util/logger.dart';
@@ -20,9 +24,13 @@ import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
 import '../tools/page_tile.dart';
 import '../tools/tool_sheets.dart';
+import '../tools/windows_page_grid.dart';
+import '../tools/windows_tool.dart';
 import 'crop_screen.dart';
 import 'page_setup.dart';
 import 'photo_pdf_maker.dart';
+
+part 'photos_windows.dart';
 
 /// Home → New PDF: lets the user pick photos, or with [scan] scan pages
 /// with the camera, then opens [PhotosToPdfScreen] with them. Does nothing
@@ -192,8 +200,14 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
 
   /// Crops the one page selected.
   Future<void> _crop() async {
-    final page = _pages.firstWhere(_isSelected);
-    final crop = await cropPhoto(context, page);
+    final index = _pages.indexWhere(_isSelected);
+    final page = _pages[index];
+    final crop = await cropPhoto(
+      context,
+      page,
+      number: index + 1,
+      total: _pages.length,
+    );
     if (crop == null || crop == page.crop || !mounted) return;
     _change(
       () => _pages = [
@@ -212,9 +226,24 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     if (after == null || !mounted) return;
     _change(() {
       _pages = movedAfter(_pages, _pages.where(_isSelected).toSet(), after);
-      _selected.clear();
+      // On Windows they stay selected, as when they're dragged.
+      if (!onWindows) _selected.clear();
     });
   }
+
+  /// Puts the pages at [paths] before the one at [before], and keeps them
+  /// selected.
+  void _drop(Set<String> paths, int before) {
+    final group = _pages.where((page) => paths.contains(page.path)).toSet();
+    final moved = movedAfter(_pages, group, before);
+    if (!listEquals(moved, _pages)) _change(() => _pages = moved);
+  }
+
+  void _selectOnly(Set<String> paths) => setState(
+    () => _selected
+      ..clear()
+      ..addAll(paths),
+  );
 
   /// While dragging page [path] over page [over]: it takes that page's
   /// place, along with the selected pages.
@@ -269,6 +298,19 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
     });
   }
 
+  /// Windows: the name typed at the side, null while it can't be one.
+  void _typeName(String? name) => _change(() => _name = name ?? '');
+
+  void _setSize(PageSize size) {
+    setState(() => _size = size);
+    _settings.setNewPdfPageSize(size);
+  }
+
+  void _setQuality(PhotoQuality quality) {
+    setState(() => _quality = quality);
+    _settings.setNewPdfQuality(quality);
+  }
+
   Future<void> _options() => showToolSheet<void>(
     context,
     title: AppLocalizations.of(context).newPdfOptions,
@@ -276,14 +318,8 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
       _PageOptions(
         size: _size,
         quality: _quality,
-        onSize: (size) {
-          setState(() => _size = size);
-          _settings.setNewPdfPageSize(size);
-        },
-        onQuality: (quality) {
-          setState(() => _quality = quality);
-          _settings.setNewPdfQuality(quality);
-        },
+        onSize: _setSize,
+        onQuality: _setQuality,
       ),
     ],
   );
@@ -320,7 +356,8 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
   /// away pages the user has worked on.
   Future<void> _back() async {
     if (_done != null) return;
-    if (_selected.isNotEmpty) {
+    // On Windows, Escape does that.
+    if (_selected.isNotEmpty && !onWindows) {
       _unselect();
       return;
     }
@@ -348,6 +385,7 @@ class _PhotosToPdfScreenState extends ConsumerState<PhotosToPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final creating = _done != null;
     return PopScope(

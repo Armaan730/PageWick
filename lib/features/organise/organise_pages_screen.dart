@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -7,8 +9,10 @@ import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/grouped_row.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
@@ -20,6 +24,10 @@ import '../tools/floating_tool.dart';
 import '../tools/page_order.dart';
 import '../tools/page_tile.dart';
 import '../tools/tool_sheets.dart';
+import '../tools/windows_page_grid.dart';
+import '../tools/windows_tool.dart';
+
+part 'organise_windows.dart';
 
 /// What became of the pages once [OrganisePagesScreen] closed.
 sealed class OrganiseResult {
@@ -180,18 +188,27 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   }
 
   /// "1 deleted, 2 rotated": what Save would do.
-  String _summary(AppLocalizations l10n) {
-    if (!_changed) return l10n.organiseNoChanges;
+  String _summary(AppLocalizations l10n) => _changed
+      ? _changes(l10n).map((change) => change.$2).join(', ')
+      : l10n.organiseNoChanges;
+
+  /// Each kind of change with its icon on Windows.
+  List<(IconData, String)> _changes(AppLocalizations l10n) {
     final kept = {for (final slot in _slots) slot.source}.length;
     final rotated = _slots.where((slot) => slot.turns != 0).length;
     final moved = _slots.indexed.where((s) => _wasMoved(s.$1, s.$2)).length;
     return [
-      if (kept < _pageCount) l10n.organiseDeletedCount(_pageCount - kept),
-      if (rotated > 0) l10n.organiseRotatedCount(rotated),
-      if (moved > 0) l10n.organiseMovedCount(moved),
+      if (kept < _pageCount)
+        (WindowsIcons.delete, l10n.organiseDeletedCount(_pageCount - kept)),
+      if (rotated > 0)
+        (WindowsIcons.rotate, l10n.organiseRotatedCount(rotated)),
+      if (moved > 0) (WindowsIcons.sort, l10n.organiseMovedCount(moved)),
       if (_slots.length > kept)
-        l10n.organiseDuplicatedCount(_slots.length - kept),
-    ].join(', ');
+        (
+          WindowsIcons.copies,
+          l10n.organiseDuplicatedCount(_slots.length - kept),
+        ),
+    ];
   }
 
   /// Moved by the user, and not put back where it was.
@@ -222,6 +239,12 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     if (!_selected.remove(id)) _selected.add(id);
   });
 
+  void _selectOnly(Set<int> ids) => setState(
+    () => _selected
+      ..clear()
+      ..addAll(ids),
+  );
+
   void _selectAll() =>
       setState(() => _selected.addAll([for (final slot in _slots) slot.id]));
 
@@ -246,7 +269,22 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     );
     if (after == null || !mounted) return;
     final group = _slots.where(_isSelected).toSet();
-    _change(_marked(movedAfter(_slots, group, after), group), unselect: true);
+    // On Windows they stay selected, as when they're dragged.
+    _change(
+      _marked(movedAfter(_slots, group, after), group),
+      unselect: !onWindows,
+    );
+  }
+
+  /// Puts the pages of [ids] before the one at [before], and keeps them
+  /// selected.
+  void _drop(Set<int> ids, int before) {
+    final group = {
+      for (final slot in _slots)
+        if (ids.contains(slot.id)) slot,
+    };
+    final moved = movedAfter(_slots, group, before);
+    if (!listEquals(moved, _slots)) _change(_marked(moved, group));
   }
 
   /// While dragging page [id] over page [over]: it takes that page's place,
@@ -293,7 +331,8 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
   /// away changes.
   Future<void> _back() async {
     if (_saving) return;
-    if (_selected.isNotEmpty) {
+    // On Windows, Escape does that.
+    if (_selected.isNotEmpty && !onWindows) {
       _unselect();
       return;
     }
@@ -451,6 +490,7 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final count = _slots.length;
     final changed = _changed;
@@ -534,6 +574,31 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
     );
   }
 
+  /// The page at [index] as its tile shows it.
+  GridPage _page(
+    AppLocalizations l10n,
+    OpenedPdf pdf,
+    PageThumbnail thumbnail,
+    int index,
+  ) {
+    final slot = _slots[index];
+    final page = pdf.document.pages[slot.source - 1];
+    final rotation =
+        PdfPageRotation.values[(page.rotation.index + slot.turns) % 4];
+    final copy = slot.copy ? l10n.organiseCopy : null;
+    final moved = _wasMoved(index, slot);
+    return (
+      sheet: PageSheet(
+        aspectRatio: slot.turns.isOdd
+            ? page.height / page.width
+            : page.width / page.height,
+        child: thumbnail(pdf.document, slot.source, rotation),
+      ),
+      note: moved ? l10n.organiseWas(slot.source) : copy,
+      noteLabel: moved ? l10n.organiseWasLabel(slot.source) : copy,
+    );
+  }
+
   Widget _body(AppLocalizations l10n) {
     if (_loadFailed) {
       return Center(
@@ -599,33 +664,17 @@ class _OrganisePagesScreenState extends ConsumerState<OrganisePagesScreen> {
               },
               itemBuilder: (context, index) {
                 final slot = _slots[index];
-                final page = pdf.document.pages[slot.source - 1];
-                final rotation = PdfPageRotation
-                    .values[(page.rotation.index + slot.turns) % 4];
                 final selected = _isSelected(slot);
-                final moved = _wasMoved(index, slot);
+                final page = _page(l10n, pdf, thumbnail, index);
                 return PageTile<int>(
                   key: ValueKey(slot.id),
                   id: slot.id,
-                  page: PageSheet(
-                    aspectRatio: slot.turns.isOdd
-                        ? page.height / page.width
-                        : page.width / page.height,
-                    child: thumbnail(pdf.document, slot.source, rotation),
-                  ),
+                  page: page.sheet,
                   number: index + 1,
                   pageCount: count,
                   selected: selected,
-                  note: moved
-                      ? l10n.organiseWas(slot.source)
-                      : slot.copy
-                      ? l10n.organiseCopy
-                      : null,
-                  noteLabel: moved
-                      ? l10n.organiseWasLabel(slot.source)
-                      : slot.copy
-                      ? l10n.organiseCopy
-                      : null,
+                  note: page.note,
+                  noteLabel: page.noteLabel,
                   dragged: _selected.length + (selected ? 0 : 1),
                   onTap: () => _select(slot.id),
                   onDragStarted: () => _dragKept = false,

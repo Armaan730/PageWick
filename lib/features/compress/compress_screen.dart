@@ -9,10 +9,13 @@ import '../../app/parts/floating_dock.dart';
 import '../../app/parts/grouped_row.dart';
 import '../../app/parts/pop.dart';
 import '../../app/parts/shape_badge.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/saving/page_map.dart';
 import '../../core/util/logger.dart';
@@ -21,9 +24,12 @@ import '../opening/open_document.dart';
 import '../outline/page_picture.dart';
 import '../reader/page_export.dart' show sharePdf;
 import '../tools/floating_tool.dart';
+import '../tools/windows_tool.dart';
 import 'compare_box.dart';
 import 'compress_sizes.dart';
 import 'limit_sheet.dart';
+
+part 'compress_windows.dart';
 
 /// What to do after [CompressScreen] closes.
 sealed class CompressResult {
@@ -135,6 +141,8 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
     CompressChoice.limit => shrinker.levelsUnder(_limit!),
   };
 
+  void _choose(CompressChoice choice) => setState(() => _choice = choice);
+
   Future<void> _chooseLimit(PdfShrinker shrinker) async {
     final limit = await showLimitSheet(
       context,
@@ -223,6 +231,7 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final saved = _saved;
     final title = saved == null ? l10n.compressMenu : l10n.compressSavedTitle;
@@ -339,7 +348,7 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
         note: helps ? note : l10n.compressHardlySmaller,
         size: helps ? sizeLabel(shrinker.sizeAt(level)) : null,
         chosen: _choice == choice,
-        onTap: helps ? () => setState(() => _choice = choice) : null,
+        onTap: helps ? () => _choose(choice) : null,
       );
     }
 
@@ -379,9 +388,7 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            widget.document.pdf.isEncrypted
-                ? '${l10n.compressKeeps} ${l10n.compressNoPassword}'
-                : l10n.compressKeeps,
+            _keeps(l10n),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -399,26 +406,42 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
     );
   }
 
+  String _keeps(AppLocalizations l10n) => widget.document.pdf.isEncrypted
+      ? '${l10n.compressKeeps} ${l10n.compressNoPassword}'
+      : l10n.compressKeeps;
+
+  /// Fewer pages is the other way to a smaller PDF.
+  bool _canExtract(_Problem problem) =>
+      problem == _Problem.alreadySmall && _pageCount > 1;
+
+  void _extract() =>
+      ModalRoute.of(context)!.close(const CompressExtractPages());
+
+  void _open(String path) =>
+      ModalRoute.of(context)!.close(CompressOpenCopy(path));
+
+  /// What [problem] is, and what to do about it.
+  (String, String) _problemText(AppLocalizations l10n, _Problem problem) =>
+      switch (problem) {
+        _Problem.alreadySmall => (
+          l10n.compressNoneTitle,
+          _canExtract(problem)
+              ? '${l10n.compressNoneBody} ${l10n.compressNoneExtract}'
+              : l10n.compressNoneBody,
+        ),
+        _Problem.forbidden => (
+          l10n.compressForbiddenTitle,
+          l10n.compressForbiddenBody,
+        ),
+        _Problem.failed => (l10n.compressFailedTitle, l10n.compressFailedBody),
+      };
+
   (List<Widget>, List<Widget>) _nothing(
     AppLocalizations l10n,
     _Problem problem,
   ) {
     final theme = Theme.of(context);
-    // Fewer pages is the other way to a smaller PDF.
-    final canExtract = problem == _Problem.alreadySmall && _pageCount > 1;
-    final (title, text) = switch (problem) {
-      _Problem.alreadySmall => (
-        l10n.compressNoneTitle,
-        canExtract
-            ? '${l10n.compressNoneBody} ${l10n.compressNoneExtract}'
-            : l10n.compressNoneBody,
-      ),
-      _Problem.forbidden => (
-        l10n.compressForbiddenTitle,
-        l10n.compressForbiddenBody,
-      ),
-      _Problem.failed => (l10n.compressFailedTitle, l10n.compressFailedBody),
-    };
+    final (title, text) = _problemText(l10n, problem);
     return (
       [
         const SizedBox(height: Tokens.space6),
@@ -458,13 +481,12 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
         ),
       ],
       [
-        if (canExtract)
+        if (_canExtract(problem))
           MainButton(
             icon: Icons.call_split,
             label: l10n.compressExtract,
             name: MainButtonName.beside,
-            onPressed: () =>
-                ModalRoute.of(context)!.close(const CompressExtractPages()),
+            onPressed: _extract,
           ),
       ],
     );
@@ -548,8 +570,7 @@ class _CompressScreenState extends ConsumerState<CompressScreen> {
           name: MainButtonName.beside,
           round: true,
           quiet: true,
-          onPressed: () =>
-              ModalRoute.of(context)!.close(CompressOpenCopy(saved.path)),
+          onPressed: () => _open(saved.path),
         ),
         MainButton(
           icon: Icons.share_outlined,

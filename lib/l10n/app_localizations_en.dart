@@ -3206,4 +3206,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String readerAnnotationWhere(String kind, int page) {
     return '$kind, page $page';
   }
+
+  @override
+  String toolSelectedOf(int count, int total) {
+    return '$count of $total selected';
+  }
+
+  @override
+  String toolWherePages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0, in Documents\\PageWick';
+  }
+
+  @override
+  String get toolWhereKept =>
+      'In Documents\\PageWick. This PDF stays as it is.';
+
+  @override
+  String toolLess(String name) {
+    return '$name, less';
+  }
+
+  @override
+  String toolMore(String name) {
+    return '$name, more';
+  }
+
+  @override
+  String get organiseChanges => 'Changes';
+
+  @override
+  String get organiseHintWindows =>
+      'Click a page to select it. Shift+click selects every page between. Drag to change the order.';
+
+  @override
+  String get extractNote => 'The pages you pick, in one new PDF';
+
+  @override
+  String get splitEveryNote => 'Cut into equal parts';
+
+  @override
+  String get splitRangesNote => 'You say where each part ends';
+
+  @override
+  String get extractHintWindows =>
+      'Click pages, or type their numbers. Shift+click selects every page between.';
+
+  @override
+  String combineMoveUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String combineMoveDown(String name) {
+    return 'Move $name down';
+  }
+
+  @override
+  String cropPhotoOf(int number, int total) {
+    return 'Photo $number of $total';
+  }
+
+  @override
+  String get cropCutOff => 'Cut off';
+
+  @override
+  String get cropHintWindows =>
+      'Drag the corners or the edges, or drag the middle to move it.';
+
+  @override
+  String get compressHowSmall => 'How small';
+
+  @override
+  String compressCopySize(String size) {
+    return 'Copy $size';
+  }
+
+  @override
+  String compressCopyWhere(String size) {
+    return '$size, in Documents\\PageWick';
+  }
+
+  @override
+  String get signPadWindows => 'Draw with the mouse, a pen or your finger';
+
+  @override
+  String earlierVersionReplacedWhen(String date) {
+    return 'Replaced $date';
+  }
 }

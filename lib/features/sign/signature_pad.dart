@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import 'signature.dart';
 
 /// White paper with a line to sign on. The strokes are measured from the
@@ -107,7 +108,7 @@ class _SignaturePadState extends State<SignaturePad> {
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
-    final radius = BorderRadius.circular(28);
+    final radius = BorderRadius.circular(onWindows ? 8 : 28);
     return Semantics(
       container: true,
       image: true,
