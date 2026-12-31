@@ -21,6 +21,7 @@ import 'package:pagewick/features/sign/signing.dart';
 import 'package:pagewick/features/sign/stamps.dart';
 import 'package:pagewick/features/tabs/pdf_tabs.dart';
 import 'package:pagewick/features/tabs/tabs_window.dart';
+import 'package:pagewick/features/tabs/title_bar.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../helpers.dart';
@@ -133,16 +134,41 @@ void main() {
     await settle(tester);
   }
 
-  /// What the window's ✕ does, and whether the window may close.
-  Future<bool> askToClose(WidgetTester tester) async {
+  /// The window tells the app something, or asks.
+  Future<Object?> fromWindow(
+    WidgetTester tester,
+    String method, [
+    Object? arguments,
+  ]) async {
     const codec = StandardMethodCodec();
     final answer = await tester.binding.defaultBinaryMessenger
         .handlePlatformMessage(
           'pagewick/window',
-          codec.encodeMethodCall(const MethodCall('mayClose')),
+          codec.encodeMethodCall(MethodCall(method, arguments)),
           (_) {},
         );
-    return codec.decodeEnvelope(answer!) as bool;
+    return codec.decodeEnvelope(answer!);
+  }
+
+  /// What the window's ✕ does, and whether the window may close.
+  Future<bool> askToClose(WidgetTester tester) async =>
+      await fromWindow(tester, 'mayClose') as bool;
+
+  Finder windowButton(String name) => find.byWidgetPredicate(
+    (widget) => widget is Semantics && widget.properties.label == name,
+  );
+
+  /// What the app tells the window.
+  List<MethodCall> toWindow(WidgetTester tester) {
+    final calls = <MethodCall>[];
+    const channel = MethodChannel('pagewick/window');
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    return calls;
   }
 
   testWidgets(
@@ -386,6 +412,83 @@ void main() {
     );
     expect(find.text('Choose a folder'), findsOneWidget);
     expect(find.byType(TabStrip), findsNothing);
+    // The window can still be closed.
+    expect(
+      find.descendant(
+        of: find.byType(TitleBar),
+        matching: find.text('PageWick'),
+      ),
+      findsOneWidget,
+    );
+    expect(windowButton('Close the window'), findsOneWidget);
+  }, variant: windows);
+
+  testWidgets('the window is told where the tabs end', (tester) async {
+    final calls = toWindow(tester);
+    await start(tester, settles: false);
+    await settle(tester);
+    List<int> last() => calls.last.arguments as List<int>;
+    final plus = find.byTooltip('Open a PDF (Ctrl+O)');
+    expect(calls.single.method, 'layout');
+    expect(last(), [40, tester.getRect(plus).right.ceil(), 46]);
+    final before = last()[1];
+    for (var i = 1; i <= 12; i++) {
+      tabs().open('/pc/none $i.pdf');
+    }
+    await settle(tester);
+    expect(last()[1], greaterThan(before));
+    expect(last()[1], tester.getRect(plus).right.ceil());
+    // Each tab reaches what's under it.
+    final bar = tester.getRect(find.byType(TitleBar));
+    for (final name in ['Library', 'none 12']) {
+      final whole = find.ancestor(
+        of: tab(name),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getRect(whole).bottom, bar.bottom);
+    }
+    // There's always some left to move the window by.
+    expect(last()[1], lessThanOrEqualTo(1280 - 3 * 46 - 48));
+    // The screen's pixels, and larger text.
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.25;
+    await settle(tester);
+    expect(last(), [100, (tester.getRect(plus).right * 2).ceil(), 92]);
+    await end(tester);
+  }, variant: windows);
+
+  testWidgets("the window's buttons", (tester) async {
+    final calls = toWindow(tester);
+    await start(tester, settles: false);
+    await settle(tester);
+    Color back(String name) => tester
+        .widget<ColoredBox>(
+          find
+              .descendant(
+                of: windowButton(name),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        )
+        .color;
+    expect(windowButton('Restore'), findsNothing);
+    expect(back('Maximise').a, 0);
+    // Maximised, with the mouse on the middle one.
+    await fromWindow(tester, 'state', [true, 1, -1]);
+    await tester.pump();
+    expect(windowButton('Maximise'), findsNothing);
+    expect(back('Restore').a, greaterThan(0));
+    await fromWindow(tester, 'state', [true, 2, -1]);
+    await tester.pump();
+    expect(back('Restore').a, 0);
+    expect(back('Close the window'), const Color(0xFFC42B1C));
+    // As a screen reader does it.
+    calls.clear();
+    for (final name in ['Minimise', 'Restore', 'Close the window']) {
+      await tester.tap(windowButton(name));
+    }
+    expect([for (final call in calls) call.method], everyElement('press'));
+    expect([for (final call in calls) call.arguments], [0, 1, 2]);
   }, variant: windows);
 
   testWidgets('many tabs scroll, with the one in front in sight', (
@@ -415,6 +518,10 @@ void main() {
     await tester.sendEventToBinding(pointer.scroll(const Offset(0, -3000)));
     await tester.pump();
     expect(inSight('none 1'), isTrue);
+    // Back in sight in another window size.
+    tester.view.physicalSize = const Size(660, 600);
+    await settle(tester);
+    expect(inSight('none 12'), isTrue);
     // The library's shows its icon alone, always there.
     expect(inStrip(find.byIcon(WindowsIcons.home)), findsOneWidget);
     expect(container.read(settingsStoreProvider).frontTab, 11);

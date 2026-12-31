@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/app/windows_icons.dart';
 import 'package:pagewick/core/platform/document_source.dart';
@@ -607,24 +606,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the theme colours the title bar too', (tester) async {
-      final painted = <(Color, bool)>[];
+    testWidgets('Windows is told about the theme too', (tester) async {
+      final told = <bool>[];
       await open(
         tester,
         prefs: {'themeMode': 'light'},
-        overrides: [
-          paintTitleBarProvider.overrideWithValue(
-            (background, {required dark}) => painted.add((background, dark)),
-          ),
-        ],
+        overrides: [setWindowDarkProvider.overrideWithValue(told.add)],
       );
       await go(tester, 'Settings');
       await choose(tester, 'Light', 'Dark');
       final context = tester.element(find.byType(LibraryWindow));
       expect(Theme.of(context).brightness, Brightness.dark);
-      expect(painted.first.$2, false);
-      // The colour of the tabs under it.
-      expect(painted.last, (PageWickDecor.of(context).readerBackdrop, true));
+      expect((told.first, told.last), (false, true));
     }, variant: windows);
 
     testWidgets("the accent is Windows' until another is chosen", (

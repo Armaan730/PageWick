@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../app/theme/app_theme.dart';
 import '../../app/windows_icons.dart';
 import '../../core/platform/document_source.dart';
 import '../../core/util/logger.dart';
@@ -18,6 +17,7 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../settings/keep_screen_on_provider.dart';
 import 'pdf_tabs.dart';
+import 'title_bar.dart';
 
 /// The Windows app's window: the library in the first tab and each open PDF
 /// in one of its own.
@@ -34,8 +34,7 @@ class TabsWindow extends ConsumerStatefulWidget {
 }
 
 class _TabsWindowState extends ConsumerState<TabsWindow> {
-  /// The window asks before it closes (`flutter_window.cpp`).
-  static const _window = MethodChannel('pagewick/window');
+  late final AppWindow _window;
 
   bool _awake = false;
 
@@ -44,9 +43,7 @@ class _TabsWindowState extends ConsumerState<TabsWindow> {
   @override
   void initState() {
     super.initState();
-    _window.setMethodCallHandler(
-      (call) async => call.method == 'mayClose' ? await _tabs.mayQuit() : null,
-    );
+    _window = AppWindow(mayClose: () => _tabs.mayQuit());
     ref.listenManual(pdfTabsProvider.select((tabs) => tabs.front), (_, front) {
       _keepAwake();
       // Once it's on screen: until then it can't have the keyboard.
@@ -61,7 +58,7 @@ class _TabsWindowState extends ConsumerState<TabsWindow> {
 
   @override
   void dispose() {
-    _window.setMethodCallHandler(null);
+    _window.dispose();
     super.dispose();
   }
 
@@ -120,8 +117,12 @@ class _TabsWindowState extends ConsumerState<TabsWindow> {
       child: FocusScope(
         child: Column(
           children: [
-            if (widget.showTabs || tabs.pdfs.isNotEmpty)
-              TabStrip(tabs: tabs, onOpen: _choose),
+            TitleBar(
+              window: _window,
+              child: widget.showTabs || tabs.pdfs.isNotEmpty
+                  ? TabStrip(tabs: tabs, onOpen: _choose)
+                  : const _AppName(),
+            ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) => MediaQuery(
@@ -156,6 +157,23 @@ class _TabsWindowState extends ConsumerState<TabsWindow> {
       ),
     );
   }
+}
+
+/// In the title bar while there are no tabs.
+class _AppName extends StatelessWidget {
+  const _AppName();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 8, bottom: 4),
+    child: Center(
+      widthFactor: 1,
+      child: Text(
+        AppLocalizations.of(context).appTitle,
+        style: const TextStyle(fontSize: 13, height: 18 / 13),
+      ),
+    ),
+  );
 }
 
 /// What a tab holds. Behind another one it's kept as it is, but not drawn,
@@ -232,8 +250,6 @@ class TabStrip extends ConsumerStatefulWidget {
   final OpenTabs tabs;
   final VoidCallback onOpen;
 
-  static const height = 40.0;
-
   /// A PDF's tab.
   static const widest = 236.0;
   static const narrowest = 112.0;
@@ -245,8 +261,8 @@ class TabStrip extends ConsumerStatefulWidget {
 class _TabStripState extends ConsumerState<TabStrip> {
   final _scroll = ScrollController();
 
-  /// The tab brought into sight last.
-  WindowTab? _inSight;
+  /// The tab brought into sight last, and the room there was.
+  (WindowTab, double)? _inSight;
 
   @override
   void dispose() {
@@ -278,92 +294,80 @@ class _TabStripState extends ConsumerState<TabStrip> {
     final l10n = AppLocalizations.of(context);
     final tabs = widget.tabs;
     final controller = ref.read(pdfTabsProvider.notifier);
-    final scale = (MediaQuery.textScalerOf(context).scale(13) / 13).clamp(
-      1.0,
-      1.4,
-    );
-    return Material(
-      color: PageWickDecor.of(context).readerBackdrop,
-      child: SizedBox(
-        height: TabStrip.height * scale,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final named = constraints.maxWidth >= 480 * scale;
-              final library = (named ? 104.0 : 44.0) * scale;
-              final add = 40 * scale;
-              final width =
-                  ((constraints.maxWidth - library - add) /
-                          math.max(1, tabs.pdfs.length))
-                      .clamp(
-                        TabStrip.narrowest * scale,
-                        TabStrip.widest * scale,
-                      );
-              if (_inSight != tabs.front) {
-                _inSight = tabs.front;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
-                  _bringIntoSight(
-                    widget.tabs.pdfs.indexWhere((tab) => tab == _inSight),
-                    width,
-                  );
-                });
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Tab(
-                    icon: WindowsIcons.home,
-                    name: l10n.libraryTabsLabel,
-                    named: named,
-                    width: library,
-                    front: tabs.front == tabs.library,
-                    onTap: () => controller.show(tabs.library),
-                  ),
-                  Flexible(
-                    child: Listener(
-                      onPointerSignal: _onWheel,
-                      child: SingleChildScrollView(
-                        controller: _scroll,
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final tab in tabs.pdfs)
-                              _Tab(
-                                key: ObjectKey(tab),
-                                icon: WindowsIcons.pdf,
-                                name: pdfTitle(p.basename(tab.path)),
-                                tooltip: tab.path,
-                                width: width,
-                                front: tab == tabs.front,
-                                onTap: () => controller.show(tab),
-                                onClose: () => controller.close(tab),
-                              ),
-                          ],
+    final scale = titleBarScale(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final named = constraints.maxWidth >= 480 * scale;
+        final library = (named ? 104.0 : 44.0) * scale;
+        final add = 40 * scale;
+        final width =
+            ((constraints.maxWidth - library - add) /
+                    math.max(1, tabs.pdfs.length))
+                .clamp(TabStrip.narrowest * scale, TabStrip.widest * scale);
+        final inSight = (tabs.front, constraints.maxWidth);
+        if (_inSight != inSight) {
+          _inSight = inSight;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _bringIntoSight(
+              widget.tabs.pdfs.indexWhere((tab) => tab == inSight.$1),
+              width,
+            );
+          });
+        }
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Tab(
+              icon: WindowsIcons.home,
+              name: l10n.libraryTabsLabel,
+              named: named,
+              width: library,
+              front: tabs.front == tabs.library,
+              onTap: () => controller.show(tabs.library),
+            ),
+            Flexible(
+              child: Listener(
+                onPointerSignal: _onWheel,
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final tab in tabs.pdfs)
+                        _Tab(
+                          key: ObjectKey(tab),
+                          icon: WindowsIcons.pdf,
+                          name: pdfTitle(p.basename(tab.path)),
+                          tooltip: tab.path,
+                          width: width,
+                          front: tab == tabs.front,
+                          onTap: () => controller.show(tab),
+                          onClose: () => controller.close(tab),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 4),
-                    child: Center(
-                      child: IconButton(
-                        icon: const Icon(WindowsIcons.add, size: 16),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size.square(32),
-                        ),
-                        tooltip: l10n.tabsOpen,
-                        onPressed: widget.onOpen,
-                      ),
-                    ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4),
+              child: Center(
+                child: IconButton(
+                  icon: const Icon(WindowsIcons.add, size: 16),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(32),
                   ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
+                  tooltip: l10n.tabsOpen,
+                  onPressed: widget.onOpen,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

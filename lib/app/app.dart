@@ -169,10 +169,8 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
           : const _Library(),
       builder: onWindows
           ? (context, child) {
-              final theme = Theme.of(context);
-              ref.read(paintTitleBarProvider)(
-                PageWickDecor.of(context).readerBackdrop,
-                dark: theme.brightness == Brightness.dark,
+              ref.read(setWindowDarkProvider)(
+                Theme.of(context).brightness == Brightness.dark,
               );
               return child!;
             }

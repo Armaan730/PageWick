@@ -4714,6 +4714,30 @@ abstract class AppLocalizations {
   /// **'Close (Ctrl+W)'**
   String get tabsClose;
 
+  /// No description provided for @windowMinimise.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimise'**
+  String get windowMinimise;
+
+  /// No description provided for @windowMaximise.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximise'**
+  String get windowMaximise;
+
+  /// No description provided for @windowRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get windowRestore;
+
+  /// No description provided for @windowClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the window'**
+  String get windowClose;
+
   /// No description provided for @onboardingBodyWindows.
   ///
   /// In en, this message translates to:
