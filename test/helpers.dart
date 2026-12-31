@@ -15,6 +15,7 @@ import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/app_installer.dart';
 import 'package:pagewick/core/platform/document_source.dart';
 import 'package:pagewick/core/platform/ocr_service.dart';
+import 'package:pagewick/core/platform/print_job.dart';
 import 'package:pagewick/core/platform/scanner_service.dart';
 import 'package:pagewick/core/storage/app_storage.dart';
 import 'package:pagewick/core/storage/database.dart';
@@ -326,12 +327,23 @@ class FakeDocumentSource implements DocumentSource {
   final printed = <(String, String, bool)>[];
 
   @override
-  Future<void> printPdf(
+  Future<PrintJob?> printPdf(
     String path, {
     required String jobName,
     required int pageCount,
+    required int currentPage,
     bool deleteAfter = false,
-  }) async => printed.add((path, jobName, deleteAfter));
+  }) async {
+    printed.add((path, jobName, deleteAfter));
+    printedFrom = currentPage;
+    return printJob;
+  }
+
+  /// The page that was being read when [printed] was last added to.
+  int? printedFrom;
+
+  /// The job the app prints itself, as on Windows.
+  PrintJob? printJob;
 
   /// What was asked to go to the trash, one list per request.
   final trashRequests = <List<String>>[];

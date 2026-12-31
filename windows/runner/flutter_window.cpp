@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "printing.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -69,6 +70,29 @@ void FlutterWindow::HandleCall(
   } else if (call.method_name() == "press") {
     title_bar_.Press(GetHandle(), static_cast<TitleBar::Button>(
                                       std::get<int32_t>(*call.arguments())));
+  } else if (call.method_name() == "startPrint") {
+    const auto& asked = std::get<flutter::EncodableList>(*call.arguments());
+    PrintStart start;
+    HRESULT started = StartPrint(
+        GetHandle(), std::get<std::string>(asked.at(0)),
+        std::get<int32_t>(asked.at(1)), std::get<int32_t>(asked.at(2)),
+        std::get<bool>(asked.at(3)), &start);
+    if (started == S_OK) {
+      result->Success(flutter::EncodableList{
+          reinterpret_cast<int64_t>(start.printer), start.ranges});
+    } else if (started == S_FALSE) {
+      result->Success();
+    } else {
+      result->Error("print", "Error " + std::to_string(started));
+    }
+    return;
+  } else if (call.method_name() == "endPrint") {
+    const auto& asked = std::get<flutter::EncodableList>(*call.arguments());
+    if (!EndPrint(reinterpret_cast<HDC>(asked.at(0).LongValue()),
+                  std::get<bool>(asked.at(1)))) {
+      result->Error("print", "The job wasn't taken");
+      return;
+    }
   } else {
     result->NotImplemented();
     return;

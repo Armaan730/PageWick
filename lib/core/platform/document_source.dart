@@ -4,6 +4,7 @@ import '../storage/app_storage.dart';
 import '../storage/settings_store.dart';
 import 'android_document_source.dart';
 import 'on_windows.dart';
+import 'print_job.dart';
 import 'windows_document_source.dart';
 
 /// Everything the app needs from the operating system to find and open
@@ -88,13 +89,18 @@ abstract interface class DocumentSource {
   Future<String?> choosePdf();
 
   /// Opens the system's print dialog for the PDF at [path], named [jobName].
-  /// Returns once the dialog is up; printing goes on without the app. With
-  /// [deleteAfter], the file is deleted when the print job is done with it.
-  /// Throws [DocumentAccessException] if the dialog can't be shown.
-  Future<void> printPdf(
+  /// With [deleteAfter], the file is deleted when the print job is done with
+  /// it. Throws [DocumentAccessException] if the dialog can't be shown.
+  ///
+  /// On Android it returns null once the dialog is up, and printing goes on
+  /// without the app. Windows leaves the printing to the app: it returns the
+  /// job, or null if the user changed their mind. Its dialog can print the
+  /// [currentPage] alone.
+  Future<PrintJob?> printPdf(
     String path, {
     required String jobName,
     required int pageCount,
+    required int currentPage,
     bool deleteAfter = false,
   });
 

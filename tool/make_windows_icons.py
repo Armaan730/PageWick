@@ -43,7 +43,7 @@ ICONS = dict(
     notOpenedFilled='mail_unread_f', onePage='document_one_page', open='folder_open',
     organise='slide_grid', pageColour='color', pdf='document_pdf',
     pdfFilled='document_pdf_f', pen='edit', photos='image', pin='pin',
-    pinFilled='pin_f', privacy='shield', recognise='scan_text', redo='arrow_redo',
+    pinFilled='pin_f', print='print', privacy='shield', recognise='scan_text', redo='arrow_redo',
     remove='subtract_circle', restore='arrow_reset', rotate='arrow_rotate_clockwise',
     search='search', selectAll='select_all_on', settings='settings',
     settingsFilled='settings_f', share='share', sidePanel='panel_left',

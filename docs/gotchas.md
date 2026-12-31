@@ -24,6 +24,9 @@ Pitfalls hit so far, so they only cost time once.
 
 ## The Windows app
 
+- **PDFium leaves form fields out when it draws a page for a printer,** even with `FPDF_ANNOT`. `page_printer.dart` flattens the page first and loads it again. Without `FORM_OnAfterLoadPage` before that, fields that came without a look of their own are still missing.
+- **A printer's device context belongs to the thread that made it** and is gone when that thread ends, and Dart's isolates move between threads that come and go. So the runner makes it, on the window's thread, and Dart only draws with it.
+- **"Microsoft Print to PDF" asks for the file's name in `StartDoc`,** over whichever window is in front. `test/core/windows_print_test.dart` gives the name itself, so it prints without a dialog.
 - **A file that's open can't be replaced, moved or deleted** (error 5 or 32). Never keep one open: `PdfService.open` reads PDFs into memory there.
 - **`DocumentSource.pickFile` and `pickImages` must return copies.** Restore and New PDF delete what they get, which on Android is always a copy. `choosePdf` returns the file itself.
 - **The temporary folder is shared by every program** (`%TEMP%`), unlike Android's cache. Never clear it; PageWick's own files go in app storage, with the folder in `leftovers.dart`.
