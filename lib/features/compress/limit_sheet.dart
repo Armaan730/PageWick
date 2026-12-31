@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/typing_dialog.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 import 'compress_sizes.dart';
 
@@ -13,10 +15,13 @@ Future<int?> showLimitSheet(
   BuildContext context, {
   required PdfShrinker shrinker,
   int? chosen,
-}) => showFloatingSheet<int>(
-  context,
-  builder: (_) => _LimitSheet(shrinker: shrinker, chosen: chosen),
-);
+}) {
+  Widget sheet(BuildContext _) =>
+      _LimitSheet(shrinker: shrinker, chosen: chosen);
+  return onWindows
+      ? showDialog<int>(context: context, builder: sheet)
+      : showFloatingSheet<int>(context, builder: sheet);
+}
 
 class _LimitSheet extends StatefulWidget {
   const _LimitSheet({required this.shrinker, required this.chosen});
@@ -52,6 +57,56 @@ class _LimitSheetState extends State<_LimitSheet> {
           selected: on,
           onSelected: onTap == null ? null : (_) => onTap(),
         );
+    final limits = [
+      Wrap(
+        spacing: Tokens.space2,
+        runSpacing: onWindows ? Tokens.space2 : 0,
+        children: [
+          if (tooSmall != null) chip(sizeLabel(tooSmall)),
+          for (final limit in possible)
+            chip(
+              sizeLabel(limit),
+              on: limit == chosen,
+              onTap: () => setState(() => _chosen = limit),
+            ),
+          chip(
+            other ? sizeLabel(chosen) : l10n.compressLimitOther,
+            on: other,
+            onTap: _typeOther,
+          ),
+        ],
+      ),
+      if (tooSmall != null)
+        Text(
+          l10n.compressLimitBlurred(sizeLabel(tooSmall)),
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+    ];
+    final keep = chosen == null
+        ? l10n.compressLimitChoose
+        : l10n.compressLimitKeep(sizeLabel(chosen));
+    final done = chosen == null ? null : () => Navigator.pop(context, chosen);
+    if (onWindows) {
+      return WindowsDialog(
+        title: l10n.compressLimitTitle,
+        width: 460,
+        actions: [
+          FilledButton(onPressed: done, child: Text(keep)),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+        ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Tokens.space4,
+            children: limits,
+          ),
+        ),
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -66,39 +121,14 @@ class _LimitSheetState extends State<_LimitSheet> {
               style: theme.textTheme.headlineSmall,
             ),
           ),
-          Wrap(
-            spacing: Tokens.space2,
-            children: [
-              if (tooSmall != null) chip(sizeLabel(tooSmall)),
-              for (final limit in possible)
-                chip(
-                  sizeLabel(limit),
-                  on: limit == chosen,
-                  onTap: () => setState(() => _chosen = limit),
-                ),
-              chip(
-                other ? sizeLabel(chosen) : l10n.compressLimitOther,
-                on: other,
-                onTap: _typeOther,
-              ),
-            ],
-          ),
-          if (tooSmall != null)
-            Text(
-              l10n.compressLimitBlurred(sizeLabel(tooSmall)),
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
+          ...limits,
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: MainButton(
               icon: Icons.check,
-              label: chosen == null
-                  ? l10n.compressLimitChoose
-                  : l10n.compressLimitKeep(sizeLabel(chosen)),
+              label: keep,
               name: MainButtonName.beside,
-              onPressed: chosen == null
-                  ? null
-                  : () => Navigator.pop(context, chosen),
+              onPressed: done,
             ),
           ),
         ],

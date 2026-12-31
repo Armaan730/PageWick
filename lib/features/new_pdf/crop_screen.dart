@@ -8,22 +8,41 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/large_app_bar.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
+import '../tools/windows_tool.dart';
 import 'page_setup.dart';
+
+part 'crop_windows.dart';
 
 /// Opens [CropScreen] for [page]. Returns the crop chosen (see
 /// [PhotoPage.crop]), or null if the user went back without choosing one.
-Future<Rect?> cropPhoto(BuildContext context, PhotoPage page) =>
-    Navigator.of(context)
-        .push<Rect>(MaterialPageRoute(builder: (_) => CropScreen(page: page)));
+/// It's photo [number] of [total].
+Future<Rect?> cropPhoto(
+  BuildContext context,
+  PhotoPage page, {
+  required int number,
+  required int total,
+}) => Navigator.of(context).push<Rect>(
+  MaterialPageRoute(
+    builder: (_) => CropScreen(page: page, number: number, total: total),
+  ),
+);
 
 /// Shows a photo as it will stand on its page (turned as the user chose)
 /// with a frame to drag: its corners and edges resize it, and dragging
 /// inside it moves it. With TalkBack, each edge is a control to adjust.
 class CropScreen extends StatefulWidget {
-  const CropScreen({super.key, required this.page});
+  const CropScreen({
+    super.key,
+    required this.page,
+    this.number = 1,
+    this.total = 1,
+  });
 
   final PhotoPage page;
+  final int number;
+  final int total;
 
   /// The longest side the photo is decoded at: sharp on a tablet, without
   /// holding a 50-megapixel photo in memory.
@@ -239,80 +258,20 @@ class _CropScreenState extends State<CropScreen> {
     };
   }
 
+  void _set(Rect crop) => setState(() => _crop = crop);
+
+  void _done() => Navigator.of(context).pop(turnPart(_crop, 4 - _turns));
+
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
-    final image = _image?.image;
     final reset = _crop == PhotoPage.fullCrop
         ? null
-        : () => setState(() => _crop = PhotoPage.fullCrop);
-    final done = image == null
-        ? null
-        : () => Navigator.of(context).pop(turnPart(_crop, 4 - _turns));
+        : () => _set(PhotoPage.fullCrop);
     return Scaffold(
       appBar: titleAppBar(context, l10n.cropTitle),
-      body: _failed
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Tokens.space6),
-                child: Text(l10n.cropUnreadable, textAlign: TextAlign.center),
-              ),
-            )
-          : image == null
-          ? const SizedBox.expand()
-          : LayoutBuilder(
-              builder: (context, box) {
-                final upright = Size(
-                  image.width.toDouble(),
-                  image.height.toDouble(),
-                );
-                final shown = _turns.isOdd ? upright.flipped : upright;
-                final room = (Offset.zero & box.biggest).deflate(
-                  math.min(CropScreen.margin, box.biggest.shortestSide / 4),
-                );
-                final fitted = applyBoxFit(
-                  BoxFit.contain,
-                  shown,
-                  room.size,
-                ).destination;
-                _photo = Alignment.center.inscribe(fitted, room);
-                final frame = _onScreen(_crop);
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  // From where the finger landed, not where it had moved
-                  // far enough to count as a drag: that picks the handle,
-                  // and the frame keeps up with the finger.
-                  dragStartBehavior: DragStartBehavior.down,
-                  onPanStart: _startDrag,
-                  onPanUpdate: _drag,
-                  onPanEnd: (_) => _endDrag(),
-                  onPanCancel: _endDrag,
-                  child: Stack(
-                    children: [
-                      Positioned.fromRect(
-                        rect: _photo,
-                        child: RotatedBox(
-                          quarterTurns: _turns,
-                          child: RawImage(image: image, fit: BoxFit.fill),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _FramePainter(
-                            photo: _photo,
-                            frame: frame,
-                            dragging: _grip != null,
-                            handles: _handleColour(context),
-                          ),
-                        ),
-                      ),
-                      for (final edge in _Edge.values)
-                        _edgeControl(l10n, edge, frame),
-                    ],
-                  ),
-                );
-              },
-            ),
+      body: _photoArea(l10n),
       bottomNavigationBar: FloatingDock(
         label: l10n.cropTitle,
         tools: [
@@ -328,10 +287,79 @@ class _CropScreenState extends State<CropScreen> {
           label: l10n.selectionDone,
           name: MainButtonName.under,
           round: true,
-          onPressed: done,
+          onPressed: _image == null ? null : _done,
         ),
       ),
     );
+  }
+
+  /// The photo with the frame on it.
+  Widget _photoArea(AppLocalizations l10n) {
+    final image = _image?.image;
+    return _failed
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(Tokens.space6),
+              child: Text(l10n.cropUnreadable, textAlign: TextAlign.center),
+            ),
+          )
+        : image == null
+        ? const SizedBox.expand()
+        : LayoutBuilder(
+            builder: (context, box) {
+              final upright = Size(
+                image.width.toDouble(),
+                image.height.toDouble(),
+              );
+              final shown = _turns.isOdd ? upright.flipped : upright;
+              final room = (Offset.zero & box.biggest).deflate(
+                math.min(CropScreen.margin, box.biggest.shortestSide / 4),
+              );
+              final fitted = applyBoxFit(
+                BoxFit.contain,
+                shown,
+                room.size,
+              ).destination;
+              _photo = Alignment.center.inscribe(fitted, room);
+              final frame = _onScreen(_crop);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // From where the finger landed, not where it had moved
+                // far enough to count as a drag: that picks the handle,
+                // and the frame keeps up with the finger.
+                dragStartBehavior: DragStartBehavior.down,
+                onPanStart: _startDrag,
+                onPanUpdate: _drag,
+                onPanEnd: (_) => _endDrag(),
+                onPanCancel: _endDrag,
+                child: Stack(
+                  children: [
+                    Positioned.fromRect(
+                      rect: _photo,
+                      child: RotatedBox(
+                        quarterTurns: _turns,
+                        child: RawImage(image: image, fit: BoxFit.fill),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _FramePainter(
+                          photo: _photo,
+                          frame: frame,
+                          dragging: _grip != null || onWindows,
+                          handles: _handleColour(context),
+                        ),
+                      ),
+                    ),
+                    // On Windows there are boxes for them at the side.
+                    if (!onWindows)
+                      for (final edge in _Edge.values)
+                        _edgeControl(l10n, edge, frame),
+                  ],
+                ),
+              );
+            },
+          );
   }
 
   /// A colour that stands out on white paper: the dark themes' primary is
@@ -342,6 +370,13 @@ class _CropScreenState extends State<CropScreen> {
         ? colours.inversePrimary
         : colours.primary;
   }
+
+  static String _edgeName(AppLocalizations l10n, _Edge edge) => switch (edge) {
+    _Edge.top => l10n.cropTopEdge,
+    _Edge.right => l10n.cropRightEdge,
+    _Edge.bottom => l10n.cropBottomEdge,
+    _Edge.left => l10n.cropLeftEdge,
+  };
 
   /// A TalkBack control on the middle of [edge]: "Top edge, 10% cut off";
   /// swiping up or down moves it in or out. Fingers drag it as before: it
@@ -356,12 +391,7 @@ class _CropScreenState extends State<CropScreen> {
     String percent(Rect crop) =>
         l10n.cropEdgeValue((_cut(edge, crop) * 100).round());
 
-    final label = switch (edge) {
-      _Edge.top => l10n.cropTopEdge,
-      _Edge.right => l10n.cropRightEdge,
-      _Edge.bottom => l10n.cropBottomEdge,
-      _Edge.left => l10n.cropLeftEdge,
-    };
+    final label = _edgeName(l10n, edge);
     final more = _cutBy(edge, CropScreen.step);
     final less = _cutBy(edge, -CropScreen.step);
     return Positioned.fromRect(
@@ -434,6 +464,7 @@ class _FramePainter extends CustomPainter {
           ..strokeWidth = width,
       );
     }
+    if (onWindows) return _paintWindowsHandles(canvas);
     final h = math.min(handle, frame.shortestSide / 3);
     final grips = Path();
     for (final (corner, sx, sy) in [
@@ -469,6 +500,33 @@ class _FramePainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.miter
           ..strokeWidth = width,
       );
+    }
+  }
+
+  /// A ring on each corner, and a short bar on each edge.
+  void _paintWindowsHandles(Canvas canvas) {
+    final fill = Paint()..color = Colors.white;
+    final line = Paint()
+      ..color = handles
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    for (final (centre, size) in [
+      (frame.topCenter, const Size(26, 8)),
+      (frame.bottomCenter, const Size(26, 8)),
+      (frame.centerLeft, const Size(8, 26)),
+      (frame.centerRight, const Size(8, 26)),
+      (frame.topLeft, const Size.square(16)),
+      (frame.topRight, const Size.square(16)),
+      (frame.bottomLeft, const Size.square(16)),
+      (frame.bottomRight, const Size.square(16)),
+    ]) {
+      final shape = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: centre, width: size.width, height: size.height),
+        Radius.circular(size.shortestSide / 2),
+      );
+      canvas
+        ..drawRRect(shape, fill)
+        ..drawRRect(shape, line);
     }
   }
 

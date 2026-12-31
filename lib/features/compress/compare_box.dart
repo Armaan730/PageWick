@@ -5,7 +5,9 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
 
 /// A piece of a page as it is now on the left and at [level] on the right,
@@ -73,6 +75,8 @@ class _CompareBoxState extends State<CompareBox> {
   @override
   Widget build(BuildContext context) {
     final decor = PageWickDecor.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final handle = onWindows ? 32.0 : 44.0;
     String percent(double at) => '${(at.clamp(0, 1) * 100).round()}%';
     return Semantics(
       container: true,
@@ -92,7 +96,7 @@ class _CompareBoxState extends State<CompareBox> {
             onHorizontalDragUpdate: (drag) =>
                 _moveTo(drag.localPosition.dx / width),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(36),
+              borderRadius: BorderRadius.circular(onWindows ? 6 : 36),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -102,22 +106,33 @@ class _CompareBoxState extends State<CompareBox> {
                       after: _after,
                       sample: widget.sample,
                       at: _at,
-                      line: decor.barBackground,
+                      line: onWindows ? scheme.primary : decor.barBackground,
                     ),
                   ),
                   Positioned(
-                    left: width * _at - 22,
+                    left: width * _at - handle / 2,
                     // Below the sizes at the top.
                     top: constraints.maxHeight / 2 - 8,
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: handle,
+                      height: handle,
                       decoration: BoxDecoration(
-                        color: decor.barBackground,
+                        color: onWindows
+                            ? scheme.surfaceContainerLowest
+                            : decor.barBackground,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(
+                          color: onWindows ? scheme.primary : Colors.white,
+                          width: 2,
+                        ),
                       ),
-                      child: Icon(Icons.swap_horiz, color: decor.onBar),
+                      child: onWindows
+                          ? Icon(
+                              WindowsIcons.compare,
+                              size: 16,
+                              color: scheme.primary,
+                            )
+                          : Icon(Icons.swap_horiz, color: decor.onBar),
                     ),
                   ),
                 ],
@@ -180,7 +195,9 @@ class _ComparePainter extends CustomPainter {
       canvas.restore();
     }
     canvas.drawRect(
-      Rect.fromLTWH(middle - 2, 0, 4, size.height),
+      onWindows
+          ? Rect.fromLTWH(middle - 1, 0, 2, size.height)
+          : Rect.fromLTWH(middle - 2, 0, 4, size.height),
       Paint()..color = line,
     );
   }

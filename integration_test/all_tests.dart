@@ -93,6 +93,7 @@ import '../test/features/update_ui_test.dart' as update_ui;
 import '../test/features/windows_library_test.dart' as windows_library;
 import '../test/features/windows_reader_test.dart' as windows_reader;
 import '../test/features/windows_tabs_test.dart' as windows_tabs;
+import '../test/features/windows_tools_test.dart' as windows_tools;
 import '../test/features/windows_viewer_test.dart' as windows_viewer;
 import '../test/widget_test.dart' as widgets;
 
@@ -122,6 +123,7 @@ void main() {
   group('windows_library', windows_library.main);
   group('windows_reader', windows_reader.main);
   group('windows_tabs', windows_tabs.main);
+  group('windows_tools', windows_tools.main);
   group('windows_viewer', windows_viewer.main);
   group('accessibility', accessibility.main);
   group('all_pdfs', all_pdfs.main);

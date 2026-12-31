@@ -151,6 +151,7 @@ ThemeData buildWindowsTheme(Brightness brightness, WindowsAccent accent) {
       backButtonIconBuilder: (_) => const Icon(WindowsIcons.back),
       closeButtonIconBuilder: (_) => const Icon(WindowsIcons.clear),
     ),
+    chipTheme: base.chipTheme.copyWith(shape: small),
     popupMenuTheme: base.popupMenuTheme.copyWith(shape: flyout),
     dialogTheme: base.dialogTheme.copyWith(
       shape: flyout,

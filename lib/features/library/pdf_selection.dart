@@ -323,13 +323,10 @@ Future<void> moveSelected(
   // the app's container outlives both.
   final container = ProviderScope.containerOf(context, listen: false);
   final folders = {for (final pdf in pdfs) p.dirname(pdf.path)};
-  final folder = await Navigator.of(context).push<String>(
-    MaterialPageRoute(
-      builder: (_) => MoveToScreen(
-        count: pdfs.length,
-        current: folders.length == 1 ? folders.first : null,
-      ),
-    ),
+  final folder = await askWhereToMovePdfs(
+    context,
+    count: pdfs.length,
+    current: folders.length == 1 ? folders.first : null,
   );
   // Backed out: still selected, to do something else with them.
   if (folder == null) return;

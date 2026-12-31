@@ -9,20 +9,28 @@ import '../../app/own_screen.dart';
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/joined_buttons.dart';
 import '../../app/parts/shape_badge.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/saving/page_map.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
 import '../opening/open_document.dart';
-import '../organise/organise_pages_screen.dart' show pageThumbnailProvider;
+import '../organise/organise_pages_screen.dart'
+    show PageThumbnail, pageThumbnailProvider;
 import '../tools/floating_tool.dart';
 import '../tools/page_tile.dart';
+import '../tools/windows_page_grid.dart';
+import '../tools/windows_tool.dart';
 import 'page_ranges.dart';
 import 'picked_pages.dart';
+
+part 'extract_windows.dart';
 
 /// Extract some pages into one new PDF, or split all of them into several.
 enum ExtractMode { extract, split }
@@ -223,11 +231,23 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
     _lastTapped = page;
   }
 
+  void _pickOnly(Set<int> pages) => _pick(pickOnly(_picked, pages));
+
   /// Split: [by] more (or fewer) pages in each PDF.
   void _step(int by) {
     final size = int.tryParse(_size.text.trim()) ?? _defaultSize(_pageCount);
     setState(() => _size.text = '${(size + by).clamp(1, _pageCount)}');
   }
+
+  void _choose((ExtractMode, SplitBy) way) => setState(() {
+    _mode = way.$1;
+    _splitBy = way.$2;
+  });
+
+  void _cancel() => setState(() => _cancelled = true);
+
+  /// What's typed for Split has changed.
+  void _retyped() => setState(() {});
 
   void _submit() {
     if (_groups.isNotEmpty && _progress == null) _save();
@@ -235,6 +255,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final saving = _progress != null;
     return PopScope(
@@ -280,24 +301,25 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
             l10n.extractProgress(done, total),
             value: done / total,
             canCancel: total > 1,
-            onCancel: _cancelled
-                ? null
-                : () => setState(() => _cancelled = true),
+            onCancel: _cancelled ? null : _cancel,
           ),
         },
       ),
     );
   }
 
+  static const _ways = [
+    (ExtractMode.extract, SplitBy.everyN),
+    (ExtractMode.split, SplitBy.everyN),
+    (ExtractMode.split, SplitBy.ranges),
+  ];
+
+  (ExtractMode, SplitBy) get _way =>
+      _mode == ExtractMode.extract ? _ways.first : (_mode, _splitBy);
+
   /// The top of the list: the three ways side by side, then
   /// the pages to type, or how many go in each PDF.
   List<Widget> _controls(AppLocalizations l10n) {
-    const ways = [
-      (ExtractMode.extract, SplitBy.everyN),
-      (ExtractMode.split, SplitBy.everyN),
-      (ExtractMode.split, SplitBy.ranges),
-    ];
-    final way = _mode == ExtractMode.extract ? ways.first : (_mode, _splitBy);
     final groups = _groups;
     return [
       ToolHeader(
@@ -308,15 +330,12 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
       JoinedButtons(
         fill: true,
         choices: [
-          (ways[0], l10n.extractModeExtract),
-          (ways[1], l10n.splitEveryN),
-          (ways[2], l10n.splitByRanges),
+          (_ways[0], l10n.extractModeExtract),
+          (_ways[1], l10n.splitEveryN),
+          (_ways[2], l10n.splitByRanges),
         ],
-        chosen: way,
-        onChosen: (way) => setState(() {
-          _mode = way.$1;
-          _splitBy = way.$2;
-        }),
+        chosen: _way,
+        onChosen: _choose,
       ),
       const SizedBox(height: Tokens.space6),
       if (_mode == ExtractMode.extract)
@@ -336,7 +355,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
         _BigPagesEach(
           controller: _size,
           error: _sizeError(l10n),
-          onChanged: () => setState(() {}),
+          onChanged: _retyped,
           onSubmitted: _submit,
           onStep: _step,
         )
@@ -347,7 +366,7 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
           label: l10n.splitRangesLabel,
           example: l10n.splitRangesExample,
           hint: l10n.splitRangesHint,
-          onChanged: () => setState(() {}),
+          onChanged: _retyped,
         ),
     ];
   }
@@ -411,14 +430,10 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
       itemCount: _pageCount,
       itemBuilder: (context, index) {
         final number = index + 1;
-        final page = pdf.document.pages[index];
         final selected = picked.contains(number);
         return PageTile<int>(
           id: number,
-          page: PageSheet(
-            aspectRatio: page.width / page.height,
-            child: thumbnail(pdf.document, number, page.rotation),
-          ),
+          page: _sheet(pdf, thumbnail, number),
           number: number,
           pageCount: _pageCount,
           selected: selected,
@@ -426,6 +441,14 @@ class _ExtractPagesScreenState extends ConsumerState<ExtractPagesScreen> {
           onHold: () => _holdPage(number),
         );
       },
+    );
+  }
+
+  static PageSheet _sheet(OpenedPdf pdf, PageThumbnail thumbnail, int number) {
+    final page = pdf.document.pages[number - 1];
+    return PageSheet(
+      aspectRatio: page.width / page.height,
+      child: thumbnail(pdf.document, number, page.rotation),
     );
   }
 

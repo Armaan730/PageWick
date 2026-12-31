@@ -84,48 +84,65 @@ Future<T?> showAboveDock<T>(
 
 /// A sheet from the bottom that keeps clear of the screen's edges, as tall
 /// as what's in it. Without [dim] the screen behind it stays as bright, to
-/// see a choice on it.
+/// see a choice on it. On Windows, a dialog.
 Future<T?> showFloatingSheet<T>(
   BuildContext context, {
   bool dim = true,
   required WidgetBuilder builder,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  barrierColor: dim ? null : Colors.transparent,
-  elevation: 0,
-  backgroundColor: Colors.transparent,
-  // Without the theme's outline, which would go round the margins.
-  shape: const RoundedRectangleBorder(),
-  builder: (context) {
-    final theme = Theme.of(context);
-    return Padding(
-      // Above the keyboard.
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.all(Tokens.space3),
-        child: Material(
-          color:
-              theme.bottomSheetTheme.backgroundColor ??
-              theme.colorScheme.surfaceContainerLow,
-          clipBehavior: Clip.antiAlias,
-          elevation: dim ? 0 : 8,
-          shape: RoundedRectangleBorder(
-            // In light mode it's the colour of the screen behind it, which
-            // isn't dimmed to set it off.
-            side: dim
-                ? PageWickDecor.of(context).barEdge
-                : BorderSide(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(onWindows ? 8 : 40),
-          ),
-          child: builder(context),
-        ),
+}) {
+  if (onWindows) {
+    return showDialog<T>(
+      context: context,
+      barrierColor: dim ? null : Colors.transparent,
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(Tokens.space4),
+        clipBehavior: Clip.antiAlias,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: builder(context),
       ),
     );
-  },
-);
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    barrierColor: dim ? null : Colors.transparent,
+    elevation: 0,
+    backgroundColor: Colors.transparent,
+    // Without the theme's outline, which would go round the margins.
+    shape: const RoundedRectangleBorder(),
+    builder: (context) {
+      final theme = Theme.of(context);
+      return Padding(
+        // Above the keyboard.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.all(Tokens.space3),
+          child: Material(
+            color:
+                theme.bottomSheetTheme.backgroundColor ??
+                theme.colorScheme.surfaceContainerLow,
+            clipBehavior: Clip.antiAlias,
+            elevation: dim ? 0 : 8,
+            shape: RoundedRectangleBorder(
+              // In light mode it's the colour of the screen behind it, which
+              // isn't dimmed to set it off.
+              side: dim
+                  ? PageWickDecor.of(context).barEdge
+                  : BorderSide(color: theme.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(40),
+            ),
+            child: builder(context),
+          ),
+        ),
+      );
+    },
+  );
+}
 
 /// Round buttons on a card's colour, as at the top of the large screens; on
 /// Windows, its own plain ones.

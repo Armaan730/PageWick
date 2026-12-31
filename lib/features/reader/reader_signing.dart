@@ -117,11 +117,9 @@ extension _Signing on _ReaderScreenState {
   /// while this document is open. Null when drawing was given up.
   Future<Signature?> _drawNewSignature([SignatureKind? kind]) async {
     final l10n = AppLocalizations.of(context);
-    final drawn = await Navigator.of(context).push<DrawnSignature>(
-      MaterialPageRoute(
-        builder: (_) =>
-            DrawSignatureScreen(kind: kind ?? SignatureKind.signature),
-      ),
+    final drawn = await askToDrawSignature(
+      context,
+      kind ?? SignatureKind.signature,
     );
     if (drawn == null || !mounted) return null;
     final signature = drawn.signature;

@@ -9,21 +9,28 @@ import 'package:path/path.dart' as p;
 
 import '../../app/parts/floating_dock.dart';
 import '../../app/parts/grouped_row.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../app/windows_icons.dart';
 import '../../core/pdf/pdf_service.dart';
 import '../../core/platform/document_source.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/saving/document_saver.dart';
 import '../../core/storage/app_storage.dart';
 import '../../core/util/logger.dart';
 import '../../l10n/app_localizations.dart';
+import '../library/folder_view.dart' show formatBytes;
 import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../opening/password_dialog.dart';
 import '../tools/floating_tool.dart';
 import '../tools/tool_sheets.dart';
+import '../tools/windows_tool.dart';
 import 'add_pdfs_sheet.dart';
+
+part 'combine_windows.dart';
 
 /// "Combined 2026-12-07 11.30.pdf". Not translated, like New PDF's names.
 String combinedPdfName(DateTime time) =>
@@ -40,6 +47,7 @@ class CombineItem {
     this.password,
     this.ownCopy = false,
     this.firstPage,
+    this.bytes,
   });
 
   /// Tells two items of the same file apart.
@@ -55,6 +63,9 @@ class CombineItem {
   /// A picture of its first page (PNG), drawn while it was open.
   final Uint8List? firstPage;
 
+  /// How large the file is; null when that isn't known.
+  final int? bytes;
+
   CombineItem withFirstPage(Uint8List? picture) => CombineItem(
     id: id,
     path: path,
@@ -63,6 +74,7 @@ class CombineItem {
     password: password,
     ownCopy: ownCopy,
     firstPage: picture,
+    bytes: bytes,
   );
 }
 
@@ -92,9 +104,15 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         name: first.displayName,
         pageCount: first.pdf.pageCount,
         password: first.password,
+        bytes: _bytesOf(first.path),
       ),
   ];
   int _nextId = 1;
+
+  static int? _bytesOf(String path) {
+    final stat = FileStat.statSync(path);
+    return stat.type == FileSystemEntityType.notFound ? null : stat.size;
+  }
 
   /// The PDFs it started with, by id, in order.
   late final _startedWith = [for (final item in _items) item.id];
@@ -232,6 +250,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
         password: opened.isEncrypted ? password : null,
         ownCopy: ownCopy,
         firstPage: firstPage,
+        bytes: _bytesOf(path),
       );
     } on PasswordCancelled {
       // They chose not to add it.
@@ -294,6 +313,26 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
       _name = name;
       _renamed = true;
     });
+  }
+
+  /// Windows: the name typed at the side, null while it can't be one.
+  void _typeName(String? name) => setState(() {
+    _name = name ?? '';
+    _renamed = true;
+  });
+
+  void _reorder(int from, int to) =>
+      setState(() => _items.insert(to, _items.removeAt(from)));
+
+  /// Each PDF's first page in the new one.
+  List<int> get _starts {
+    final starts = <int>[];
+    var next = 1;
+    for (final item in _items) {
+      starts.add(next);
+      next += item.pageCount;
+    }
+    return starts;
   }
 
   Future<void> _combine() async {
@@ -360,6 +399,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (onWindows) return _buildWindows(context);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final pages = _items.fold(0, (sum, item) => sum + item.pageCount);
@@ -371,13 +411,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
     final summary = _items.isEmpty
         ? l10n.combineSubtitleEmpty
         : l10n.combineSummary(_items.length, pages);
-    // Each PDF's first page in the new one.
-    final starts = <int>[];
-    var next = 1;
-    for (final item in _items) {
-      starts.add(next);
-      next += item.pageCount;
-    }
+    final starts = _starts;
     return PopScope(
       canPop: !_edited && !_saving,
       onPopInvokedWithResult: (didPop, _) {
@@ -428,8 +462,7 @@ class _CombineScreenState extends ConsumerState<CombineScreen> {
                     borderRadius: BorderRadius.circular(28),
                     child: child,
                   ),
-                  onReorderItem: (from, to) =>
-                      setState(() => _items.insert(to, _items.removeAt(from))),
+                  onReorderItem: _reorder,
                   itemBuilder: (context, index) => Material(
                     key: ValueKey(_items[index].id),
                     type: MaterialType.transparency,

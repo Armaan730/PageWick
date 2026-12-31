@@ -5,8 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../app/parts/floating_panel.dart';
+import '../../app/parts/windows_parts.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../l10n/app_localizations.dart';
+import 'windows_tool.dart';
 
 /// A tool's sheet: [title], then [children], scrolling if they don't fit and
 /// staying above the keyboard. See [showFloatingSheet] for [dim].
@@ -79,6 +82,12 @@ Future<int?> askWhereToMove(
   required int count,
   required int pageCount,
 }) {
+  if (onWindows) {
+    return showDialog<int>(
+      context: context,
+      builder: (_) => _MoveDialog(count: count, pageCount: pageCount),
+    );
+  }
   final l10n = AppLocalizations.of(context);
   return showToolSheet<int>(
     context,
@@ -98,6 +107,93 @@ Future<int?> askWhereToMove(
       _AfterPage(pageCount: pageCount),
     ],
   );
+}
+
+/// The same question on Windows.
+class _MoveDialog extends StatefulWidget {
+  const _MoveDialog({required this.count, required this.pageCount});
+
+  final int count;
+  final int pageCount;
+
+  @override
+  State<_MoveDialog> createState() => _MoveDialogState();
+}
+
+class _MoveDialogState extends State<_MoveDialog> {
+  final _page = TextEditingController();
+
+  /// The first or the last page; null for the one typed.
+  int? _end;
+
+  @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  int? get _after {
+    if (_end case final end?) return end;
+    final page = int.tryParse(_page.text);
+    return page == null || page < 1 || page > widget.pageCount ? null : page;
+  }
+
+  void _step(int by) => setState(() {
+    final page = (int.tryParse(_page.text) ?? 0) + by;
+    _page.text = '${page.clamp(1, widget.pageCount)}';
+    _end = null;
+  });
+
+  void _done() {
+    if (_after case final after?) Navigator.of(context).pop(after);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return WindowsDialog(
+      title: l10n.movePagesTitle(widget.count),
+      width: 420,
+      actions: [
+        FilledButton(
+          onPressed: _after == null ? null : _done,
+          child: Text(l10n.allPdfsMove),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            WindowsRadios<int?>(
+              choices: [
+                WindowsRadio(0, l10n.moveToStart),
+                WindowsRadio(widget.pageCount, l10n.moveToEnd),
+                WindowsRadio(null, l10n.moveAfterPage),
+              ],
+              chosen: _end,
+              onChosen: (end) => setState(() => _end = end),
+            ),
+            ToolNumberBox(
+              label: l10n.moveAfterPage,
+              controller: _page,
+              autofocus: true,
+              onChanged: (_) => setState(() => _end = null),
+              onDone: _done,
+              onLess: () => _step(-1),
+              onMore: () => _step(1),
+            ),
+            ToolNote(l10n.pageRangesOutOfRange(widget.pageCount)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _SheetRow extends StatelessWidget {
@@ -205,6 +301,59 @@ String? pdfFileName(String typed) {
     stem = stem.characters.skipLast(1).toString().trimRight();
   }
   return stem.isEmpty ? null : '$stem.pdf';
+}
+
+/// The new PDF's name on Windows, typed at the side without its ending.
+class ToolNameBox extends StatefulWidget {
+  const ToolNameBox({
+    super.key,
+    required this.name,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  /// The name it starts with.
+  final String name;
+  final bool enabled;
+
+  /// The file name for what's typed; null when nothing usable is.
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<ToolNameBox> createState() => _ToolNameBoxState();
+}
+
+class _ToolNameBoxState extends State<ToolNameBox> {
+  late final _name = TextEditingController(
+    text: p.basenameWithoutExtension(widget.name),
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppLocalizations.of(context).nameLabel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ToolHeading(label),
+        Semantics(
+          label: label,
+          child: TextField(
+            controller: _name,
+            enabled: widget.enabled,
+            style: Theme.of(context).textTheme.bodyMedium,
+            decoration: windowsTextBox(context),
+            onChanged: (typed) => widget.onChanged(pdfFileName(typed)),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Asks for the new PDF's name, starting from [name]. Null when the user

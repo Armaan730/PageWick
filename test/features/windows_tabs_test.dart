@@ -361,7 +361,7 @@ void main() {
       );
       await settle(tester, 20);
       // One taken out: that would be lost.
-      await tester.tap(find.byTooltip('Remove field-guide-120.pdf'));
+      await tester.tap(find.byTooltip('Remove field-guide-120'));
       await settle(tester);
       await open(tester, guide);
       final answers = <bool>[];

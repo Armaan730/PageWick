@@ -35,3 +35,13 @@ bool _ascending(List<int> pages) {
   }
   return true;
 }
+
+/// The pages of [picked] that are in [chosen], and the rest of [chosen]
+/// after them or in their place, as [togglePage] adds one.
+List<int> pickOnly(List<int> picked, Set<int> chosen) {
+  final kept = [
+    for (final page in picked)
+      if (chosen.contains(page)) page,
+  ];
+  return _added(kept, chosen.difference(kept.toSet()).toList());
+}

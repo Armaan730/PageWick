@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2026-12-31 — Windows: the page tools
+
+Organise pages, Extract or split, Combine PDFs, New PDF from photos, Crop photo, Compress PDF, Earlier versions, Move to and drawing a signature have the plain Windows 11 look, as on "Windows 11 tools" on the design canvas. The user saw samples in frosted glass too and chose the plain one. Android isn't touched.
+
+- **A tool is two parts** (`WindowsTool` in `lib/features/tools/windows_tool.dart`): the pages in the lighter panel on the left, under the tool's name and its commands, and the choices on the right with the main button always in sight at the bottom. On the phone the same choices come in sheets, one after another.
+- **Small jobs are dialogs** (`WindowsDialog`): where to move pages or PDFs, adding PDFs, a size limit, a signature. Every other sheet from the bottom is a dialog on Windows too (`showFloatingSheet`).
+- **Pages are selected as in Explorer** (`WindowsPageGrid` in `windows_page_grid.dart`), with the same keys as the library's list. A click selects one page, Ctrl adds and Shift takes every page between; the tick box adds without a key, and so does a finger. In *Extract*, where picking many pages is the whole job, every click adds a page or takes it off.
+- **A dragged page moves when it's dropped,** with a line where it will go. On the phone the pages make room while dragging, which with a mouse and many small pages is restless.
+- **Escape first unselects, then closes.** A selection alone never keeps a tool, a tab or the window open: only real changes are asked about.
+- **The choices stay beside the pages in a narrow window,** 240 pixels wide instead of 300. The drawing had them below the pages, but the smallest window is only 400 high.
+- **Earlier versions has the whole tab,** without the library's list that the drawing had beside it, since it opens from the reader too.
+- **Names for new PDFs are typed at the side** instead of in a dialog, and Crop has a box for each edge, which also serves a screen reader.
+
 ## 2026-12-31 — Windows: the mouse and the keyboard
 
 The library's list, menus and Back work as in Explorer. Android isn't touched.

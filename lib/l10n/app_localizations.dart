@@ -5175,6 +5175,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind}, page {page}'**
   String readerAnnotationWhere(String kind, int page);
+
+  /// No description provided for @toolSelectedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} selected'**
+  String toolSelectedOf(int count, int total);
+
+  /// On Windows, over the button that saves the new PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}, in Documents\\PageWick'**
+  String toolWherePages(int count);
+
+  /// No description provided for @toolWhereKept.
+  ///
+  /// In en, this message translates to:
+  /// **'In Documents\\PageWick. This PDF stays as it is.'**
+  String get toolWhereKept;
+
+  /// No description provided for @toolLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, less'**
+  String toolLess(String name);
+
+  /// No description provided for @toolMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, more'**
+  String toolMore(String name);
+
+  /// No description provided for @organiseChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get organiseChanges;
+
+  /// No description provided for @organiseHintWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a page to select it. Shift+click selects every page between. Drag to change the order.'**
+  String get organiseHintWindows;
+
+  /// No description provided for @extractNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The pages you pick, in one new PDF'**
+  String get extractNote;
+
+  /// No description provided for @splitEveryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut into equal parts'**
+  String get splitEveryNote;
+
+  /// No description provided for @splitRangesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You say where each part ends'**
+  String get splitRangesNote;
+
+  /// No description provided for @extractHintWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Click pages, or type their numbers. Shift+click selects every page between.'**
+  String get extractHintWindows;
+
+  /// No description provided for @combineMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} up'**
+  String combineMoveUp(String name);
+
+  /// No description provided for @combineMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} down'**
+  String combineMoveDown(String name);
+
+  /// No description provided for @cropPhotoOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number} of {total}'**
+  String cropPhotoOf(int number, int total);
+
+  /// No description provided for @cropCutOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut off'**
+  String get cropCutOff;
+
+  /// No description provided for @cropHintWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the corners or the edges, or drag the middle to move it.'**
+  String get cropHintWindows;
+
+  /// No description provided for @compressHowSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'How small'**
+  String get compressHowSmall;
+
+  /// No description provided for @compressCopySize.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {size}'**
+  String compressCopySize(String size);
+
+  /// No description provided for @compressCopyWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, in Documents\\PageWick'**
+  String compressCopyWhere(String size);
+
+  /// No description provided for @signPadWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw with the mouse, a pen or your finger'**
+  String get signPadWindows;
+
+  /// No description provided for @earlierVersionReplacedWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced {date}'**
+  String earlierVersionReplacedWhen(String date);
 }
 
 class _AppLocalizationsDelegate
