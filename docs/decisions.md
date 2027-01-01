@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2027-01-01 — Windows: a beta with a version of its own
+
+One project and one `main`, but the two apps are released separately: Android stays stable while Windows is a beta. The user agreed to this instead of splitting the code, most of which is shared.
+
+- **Windows starts at 0.1.0-beta.1 and keeps its own numbers,** also once it's stable (1.0.0). Calling it 1.9.0 would say it's as tried as the Android app, and a fix for one would leave gaps in the other's numbers. This replaces "the same number for both".
+- **The number is given to the build** (`--build-name`); `pubspec.yaml` stays Android's. Settings → What's new looks for `## Windows <version>` in CHANGELOG.md.
+- **Tags are `windows-vX.Y.Z`,** and a release for Windows is never GitHub's "Latest", where phones look for their update.
+- **An urgent fix for Android** can start from its last tag, without the work on Windows since.
+- **PRIVACY.md has a part on Windows:** the library stays after uninstalling, and other programs can read it there.
+
 ## 2027-01-01 — Windows: choosing a PDF for a tool
 
 A tool on Home that needs a PDF (Sign, Fill in form, Organise pages, Extract or split, Compress PDF, Share PDF) asked for it in the phone's sheet, with recent PDFs only. On Windows it's a dialog now, `ChoosePdfDialog` in `choose_pdf_windows.dart`, made of the same parts as Combine's *Add PDFs*. Android keeps its sheet.

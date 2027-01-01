@@ -15,10 +15,11 @@ You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50.1, the And
 
 ```bash
 flutter pub get
-flutter run          # with a phone or emulator connected
+flutter run               # with a phone or emulator connected
+flutter run -d windows    # the Windows app, on a Windows PC
 ```
 
-Debug builds install as **PageWick debug** (`com.armaan730.pagewick.debug`), so they sit beside the released app without touching its library.
+Debug builds install as **PageWick debug** (`com.armaan730.pagewick.debug`), so they sit beside the released app without touching its library. On Windows they're **PageWick Debug**, also with a library of their own.
 
 `flutter test` compiles a small native library for PDFium first, so it needs a C compiler: Visual Studio Build Tools with "Desktop development with C++" on Windows, or the usual build tools on Linux and macOS.
 

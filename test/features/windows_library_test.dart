@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pagewick/app/theme/tokens.dart';
 import 'package:pagewick/app/windows_icons.dart';
 import 'package:pagewick/core/platform/document_source.dart';
@@ -376,6 +377,28 @@ void main() {
       Navigator.of(tester.element(find.byType(CombineScreen))).pop();
       await tester.pumpAndSettle();
       expect(listed(tester), ['loose']);
+    }, variant: windows);
+
+    testWidgets("What's new has the notes for Windows", (tester) async {
+      PackageInfo.setMockInitialValues(
+        appName: 'PageWick',
+        packageName: 'pagewick',
+        version: '0.1.0-beta.1',
+        buildNumber: '1',
+        buildSignature: '',
+      );
+      await open(tester);
+      await go(tester, 'Settings');
+      // At the end of the list, and the changelog is read from a real file.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+      final row = find.text('0.1.0-beta.1', skipOffstage: false);
+      await pumpUntilFound(tester, row);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text("What's new in 0.1.0-beta.1"), findsOneWidget);
+      expect(find.text('Made for Windows'), findsOneWidget);
     }, variant: windows);
 
     testWidgets('Settings is a place in the window', (tester) async {
