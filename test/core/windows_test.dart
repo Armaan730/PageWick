@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pagewick/core/pdf/pdf_service.dart';
 import 'package:pagewick/core/platform/document_source.dart';
@@ -173,11 +174,43 @@ void main() {
   group('files', () {
     test('the PDF Windows started PageWick with, once', () async {
       final path = p.join(dir.path, 'हिन्दी 100% #1.pdf');
-      WindowsDocumentSource.startFile = path;
+      WindowsDocumentSource.startFiles = [path];
       final started = (await source.takeInitialFile())!;
       expect(await source.resolvePath(started), path);
       expect(started.displayName, 'हिन्दी 100% #1.pdf');
       expect(await source.takeInitialFile(), isNull);
+    });
+
+    test('PDFs opened while it runs, and those that came before', () async {
+      final window =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+      const channel = MethodChannel('pagewick/files');
+      window.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'ready');
+        return [r'C:\early.pdf'];
+      });
+      addTearDown(() => window.setMockMethodCallHandler(channel, null));
+      WindowsDocumentSource.startFiles = [r'C:\first.pdf', r'C:\second.pdf'];
+      final first = (await source.takeInitialFile())!;
+      expect(await source.resolvePath(first), r'C:\first.pdf');
+
+      final opened = <String>[];
+      final listening = source.incomingFiles.listen(
+        (file) => opened.add(file.displayName!),
+      );
+      addTearDown(listening.cancel);
+      await pumpEventQueue();
+      expect(opened, ['second.pdf', 'early.pdf']);
+
+      await window.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          const MethodCall('open', [r'C:\बाद.pdf', r'C:\last.pdf']),
+        ),
+        null,
+      );
+      await pumpEventQueue();
+      expect(opened.skip(2), ['बाद.pdf', 'last.pdf']);
     });
 
     test('a taken name gets a number, and odd letters go', () async {

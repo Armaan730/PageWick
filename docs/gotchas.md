@@ -24,6 +24,8 @@ Pitfalls hit so far, so they only cost time once.
 
 ## The Windows app
 
+- **`flutter run -d windows` ends at once when a debug or profile PageWick is already open:** the new one hands over to that window (`single_instance.cpp`). Close it first.
+- **No Flutter app draws anything while the display is off,** so a picture of the window taken by a script is white (an empty Flutter app's too), while other programs' windows still come out. This PC turns its display off after 5 minutes without input. Check that before looking for a fault in the app.
 - **PDFium leaves form fields out when it draws a page for a printer,** even with `FPDF_ANNOT`. `page_printer.dart` flattens the page first and loads it again. Without `FORM_OnAfterLoadPage` before that, fields that came without a look of their own are still missing.
 - **A printer's device context belongs to the thread that made it** and is gone when that thread ends, and Dart's isolates move between threads that come and go. So the runner makes it, on the window's thread, and Dart only draws with it.
 - **"Microsoft Print to PDF" asks for the file's name in `StartDoc`,** over whichever window is in front. `test/core/windows_print_test.dart` gives the name itself, so it prints without a dialog.

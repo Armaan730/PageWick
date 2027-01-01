@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:file_selector_windows/file_selector_windows.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -37,8 +37,11 @@ class WindowsDocumentSource implements DocumentSource {
   final Future<Directory> Function() _documents;
   final Future<Directory?> Function() _downloads;
 
-  /// The file PageWick was started with, set by `main()`.
-  static String? startFile;
+  /// The files PageWick was started with, set by `main()`.
+  static List<String> startFiles = const [];
+
+  // Tests have no window to answer.
+  static const _files = OptionalMethodChannel('pagewick/files');
 
   /// Whether there is a folder to look for PDFs in.
   @override
@@ -77,18 +80,32 @@ class WindowsDocumentSource implements DocumentSource {
 
   @override
   Future<IncomingFile?> takeInitialFile() async {
-    final path = startFile;
-    startFile = null;
-    if (path == null) return null;
-    return IncomingFile(
-      uri: Uri.file(p.absolute(path)).toString(),
-      displayName: p.basename(path),
-    );
+    if (startFiles.isEmpty) return null;
+    final path = startFiles.first;
+    startFiles = startFiles.sublist(1);
+    return _fileAt(path);
   }
 
-  /// None yet: a second PDF opens a second window.
+  static IncomingFile _fileAt(String path) => IncomingFile(
+    uri: Uri.file(p.absolute(path)).toString(),
+    displayName: p.basename(path),
+  );
+
+  /// Windows starts PageWick again for each PDF opened with it, and that one
+  /// hands its PDF to the window that's already there (`single_instance.cpp`).
   @override
-  Stream<IncomingFile> get incomingFiles => const Stream.empty();
+  Stream<IncomingFile> get incomingFiles => _incoming.stream;
+  late final _incoming = StreamController<IncomingFile>(onListen: _listen);
+
+  Future<void> _listen() async {
+    void add(List<Object?>? paths) =>
+        paths?.cast<String>().map(_fileAt).forEach(_incoming.add);
+    _files.setMethodCallHandler((call) async => add(call.arguments as List));
+    // Any others PageWick was started with, then those that came since.
+    add(startFiles);
+    startFiles = const [];
+    add(await _files.invokeListMethod<Object?>('ready'));
+  }
 
   @override
   Future<String?> resolvePath(IncomingFile file) async =>

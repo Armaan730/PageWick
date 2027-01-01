@@ -402,6 +402,36 @@ void main() {
     skip: away != null,
   );
 
+  testWidgets(
+    'a PDF opened from Explorer gets a tab, after those that come back',
+    skip: away != null,
+    (tester) async {
+      await start(
+        tester,
+        prefs: {
+          'openTabs': [guide],
+          'frontTab': -1,
+        },
+      );
+      Future<void> fromExplorer(String path) async {
+        source
+          ..resolvedPath = path
+          ..incoming.add(IncomingFile(uri: Uri.file(path).toString()));
+        await settle(tester);
+      }
+
+      await fromExplorer(form);
+      expect([for (final tab in state().pdfs) tab.path], [guide, form]);
+      expect(state().front, state().pdfs.last);
+      // One that's open already is shown.
+      await fromExplorer(guide);
+      expect(state().pdfs, hasLength(2));
+      expect(state().front, state().pdfs.first);
+      await end(tester);
+    },
+    variant: windows,
+  );
+
   testWidgets("a tab's menu closes it, or the others", skip: away != null, (
     tester,
   ) async {

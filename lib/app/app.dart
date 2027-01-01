@@ -70,16 +70,27 @@ class _PageWickAppState extends ConsumerState<PageWickApp> {
   /// start-up file, so nothing that arrives in between is missed.
   Future<void> _listenForIncomingFiles() async {
     final source = ref.read(documentSourceProvider);
+    if (onWindows) return _listenOnWindows(source);
     _incomingSub = source.incomingFiles.listen(_showIncoming);
     final initial = await source.takeInitialFile();
-    if (onWindows) {
-      final path = initial == null ? null : await source.resolvePath(initial);
-      ref.read(pdfTabsProvider.notifier).restore(startWith: path);
-    } else if (initial != null) {
+    if (initial != null) {
       _showIncoming(initial);
     } else {
       await _reopenAfterKill();
     }
+  }
+
+  /// The other way round here: a PDF opened before the last time's tabs are
+  /// back would be lost. Windows keeps those that come early.
+  Future<void> _listenOnWindows(DocumentSource source) async {
+    final tabs = ref.read(pdfTabsProvider.notifier);
+    final initial = await source.takeInitialFile();
+    tabs.restore(
+      startWith: initial == null ? null : await source.resolvePath(initial),
+    );
+    _incomingSub = source.incomingFiles.listen((file) async {
+      if (await source.resolvePath(file) case final path?) tabs.open(path);
+    });
   }
 
   /// If Android killed the app while a document was open, open it again

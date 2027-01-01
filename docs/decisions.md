@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2027-01-01 — Windows: one window
+
+Windows starts a program again for every file opened with it. The second PageWick now hands its PDF to the window that's already open, where it gets a tab, and ends (about 0.3 s). Two windows would each save their own tabs, and the last one closed would win. Android isn't touched.
+
+- **No package** (PLAN.md expected one). `windows/runner/single_instance.cpp` is about 100 lines on Windows' own means: a named lock that the running PageWick holds, a mark on its window, and a message (`WM_COPYDATA`) with the paths. Nothing is listening on a port or a pipe.
+- **The window comes to the front,** also from minimised, and so does a dialog that's over it. Starting PageWick again without a file does just that.
+- **The last time's tabs come back first,** then the PDFs that were opened. Those that arrive while the app is still starting wait in the runner until it asks for them (`pagewick/files`). Several files on one command line all open; it used to be only the first.
+- **A start while the window is closing waits for the end** and then opens a window of its own.
+- **If the running PageWick hangs, or runs as administrator, a second window opens** after some seconds. That's better than a PDF that doesn't open.
+- **Debug and profile builds have a window of their own,** as they have a library of their own.
+- **Not done:** PageWick isn't in Explorer's *Open with* by itself yet. The installer adds that.
+
 ## 2026-12-31 — Windows: printing
 
 *Print* is in the reader's ⋯ menu on Windows, with Ctrl+P. Android isn't touched.
@@ -65,7 +77,7 @@ Several PDFs can be open at once on Windows, each in a tab over the window, with
 - **+ in the strip opens a PDF from anywhere,** and takes the place of *Open a PDF* in the library's list. Back and the PDF's name are gone from the reader's toolbar, since the tab does both.
 - **Keys:** Ctrl+O opens, Ctrl+W closes, Ctrl+Tab and Ctrl+Shift+Tab go round. The middle mouse button closes a tab.
 - **Every screen opens a PDF with `openDocument`** (or `openInPlaceOf`, for a screen that made one), in `open_document_screen.dart`. They push a screen on Android and use a tab on Windows.
-- **Not done yet:** two PageWick windows at once each save their own tabs, so the last change wins. That ends when a second start goes to the window that's already open, in the installer step.
+- **Two PageWick windows at once** each saved their own tabs, so the last change won. Since 2027-01-01 there's only one window (see the entry above).
 
 ## 2026-12-30 — Windows: the reader
 
