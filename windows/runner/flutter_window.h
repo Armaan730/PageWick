@@ -7,6 +7,8 @@
 #include <flutter/method_channel.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "title_bar.h"
 #include "win32_window.h"
@@ -34,6 +36,12 @@ class FlutterWindow : public Win32Window {
   // Asks the app whether the window can close, and closes it if so.
   void AskToClose();
 
+  // Opens |files| and comes to the front.
+  void OpenFiles(const std::vector<std::string>& files);
+
+  // Brings the window to the front, or the dialog that's over it.
+  void ComeForward();
+
   // The project to run.
   flutter::DartProject project_;
 
@@ -45,6 +53,14 @@ class FlutterWindow : public Win32Window {
   // The window's own messages with the app.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
+
+  // Files opened while PageWick runs (windows_document_source.dart).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      files_channel_;
+
+  // Those that came before the app was ready for them.
+  flutter::EncodableList waiting_files_;
+  bool ready_for_files_ = false;
 
   // The app has said that the window can close.
   bool closing_ = false;

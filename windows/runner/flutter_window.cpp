@@ -7,6 +7,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "printing.h"
+#include "single_instance.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -37,6 +38,20 @@ bool FlutterWindow::OnCreate() {
       [this](const auto& call, auto result) {
         HandleCall(call, std::move(result));
       });
+  files_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "pagewick/files",
+          &flutter::StandardMethodCodec::GetInstance());
+  files_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "ready") {
+      result->NotImplemented();
+      return;
+    }
+    ready_for_files_ = true;
+    result->Success(std::move(waiting_files_));
+    waiting_files_.clear();
+  });
+  TakeHandOvers(GetHandle());
   title_bar_.on_change = [this](const TitleBar::State& state) {
     if (!window_channel_) return;
     window_channel_->InvokeMethod(
@@ -121,8 +136,28 @@ void FlutterWindow::AskToClose() {
           close));
 }
 
+void FlutterWindow::OpenFiles(const std::vector<std::string>& files) {
+  flutter::EncodableList paths(files.begin(), files.end());
+  if (!ready_for_files_) {
+    waiting_files_.insert(waiting_files_.end(), paths.begin(), paths.end());
+  } else if (!paths.empty()) {
+    files_channel_->InvokeMethod(
+        "open", std::make_unique<flutter::EncodableValue>(std::move(paths)));
+  }
+  ComeForward();
+}
+
+void FlutterWindow::ComeForward() {
+  HWND window = GetHandle();
+  // Not shown until there's something to see.
+  if (!IsWindowVisible(window)) return;
+  if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+  SetForegroundWindow(GetLastActivePopup(window));
+}
+
 void FlutterWindow::OnDestroy() {
   window_channel_ = nullptr;
+  files_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -139,6 +174,16 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_CLOSE && window_channel_ && !closing_) {
     AskToClose();
     return 0;
+  }
+
+  if (message == WM_COPYDATA) {
+    if (auto files = HandedOver(lparam)) {
+      // Not taken while closing: the other process then waits for the end of
+      // this one and opens a window of its own.
+      if (closing_ || !flutter_controller_) return FALSE;
+      OpenFiles(*files);
+      return TRUE;
+    }
   }
 
   if (auto result = title_bar_.HandleMessage(hwnd, message, wparam, lparam)) {

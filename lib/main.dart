@@ -23,11 +23,11 @@ import 'core/util/logger.dart';
 import 'features/settings/theme_mode_provider.dart';
 import 'features/updates/update_controller.dart';
 
-/// [args] is what Windows started PageWick with: the PDF to open, if any.
+/// [args] is what Windows started PageWick with: the PDFs to open, if any.
 Future<void> main(List<String> args) async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isAndroid) SettledFrame.install(binding);
-  if (Platform.isWindows) WindowsDocumentSource.startFile = args.firstOrNull;
+  if (Platform.isWindows) WindowsDocumentSource.startFiles = args;
 
   final supportDir = await getApplicationSupportDirectory();
   final logger = AppLogger(Directory(p.join(supportDir.path, 'logs')));
