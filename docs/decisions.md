@@ -2,6 +2,16 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2027-01-01 — Windows: choosing a PDF for a tool
+
+A tool on Home that needs a PDF (Sign, Fill in form, Organise pages, Extract or split, Compress PDF, Share PDF) asked for it in the phone's sheet, with recent PDFs only. On Windows it's a dialog now, `ChoosePdfDialog` in `choose_pdf_windows.dart`, made of the same parts as Combine's *Add PDFs*. Android keeps its sheet.
+
+- **The title says what for:** "Choose a PDF to sign".
+- **The five opened last come first,** then every other PDF in the library, in All PDFs' order, each listed once. One opened from outside the library's folders is there too.
+- **A click chooses, a second one takes it,** as in the library. The keyboard stays in the search box: typing finds, the arrows choose and Enter takes.
+- **Browse folders opens Windows' own dialog** over this one, so cancelling it goes back to the list.
+- **Text boxes show the accent colour when they have the focus.** They were meant to all along, but the two edges counted as equal, so Flutter never drew the second.
+
 ## 2027-01-01 — Windows: an icon of its own
 
 The Windows app's icon is a blue page with a honey bookmark and white lines. The user chose it from 19 drawings, "2. Teal page", and asked for Windows' blue. Android's icon stays sea teal.

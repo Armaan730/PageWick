@@ -11,6 +11,7 @@ import 'package:pagewick/core/storage/database.dart';
 import 'package:pagewick/core/storage/settings_store.dart';
 import 'package:pagewick/core/storage/tables.dart';
 import 'package:pagewick/features/combine/combine_screen.dart';
+import 'package:pagewick/features/library/choose_pdf_windows.dart';
 import 'package:pagewick/features/library/folder_listing.dart';
 import 'package:pagewick/features/library/home_screen.dart';
 import 'package:pagewick/features/library/library_window.dart';
@@ -513,6 +514,182 @@ void main() {
       expect(changedOn(l10n, DateTime(2026, 2, 27), now), 'Feb 27');
       expect(changedOn(l10n, DateTime(2025, 12, 31), now), 'Dec 31, 2025');
     });
+  });
+
+  group('a tool on Home asks for a PDF', () {
+    final dialog = find.byType(ChoosePdfDialog);
+
+    Future<FakeDocumentSource> ask(
+      WidgetTester tester, {
+      String tool = 'Organise pages',
+      List<Document> recent = const [],
+      List<PdfFileInfo>? pdfs,
+      List<StorageRoot>? roots,
+    }) async {
+      final source = roots == null
+          ? await open(tester, recent: recent, pdfs: pdfs)
+          : await open(tester, recent: recent, pdfs: pdfs, roots: roots);
+      await tester.scrollUntilVisible(
+        find.text(tool),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(tool));
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      return source;
+    }
+
+    List<String> names(WidgetTester tester) => [
+      for (final row in tester.widgetList<PdfChoiceRow>(
+        find.byType(PdfChoiceRow),
+      ))
+        row.pdf.name,
+    ];
+    List<String> chosen(WidgetTester tester) => [
+      for (final row in tester.widgetList<PdfChoiceRow>(
+        find.byType(PdfChoiceRow),
+      ))
+        if (row.chosen) row.pdf.name,
+    ];
+    String opened(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(OpenDocumentScreen)),
+    ).read(pdfTabsProvider).pdfs.single.path;
+
+    Future<void> opens(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(dialog, findsNothing);
+      expect(find.byType(OpenDocumentScreen), findsOneWidget);
+    }
+
+    testWidgets('recent ones first, then the others, each once', (
+      tester,
+    ) async {
+      await ask(
+        tester,
+        recent: [row('/pc/Books/loose.pdf'), row('/elsewhere/c.pdf')],
+      );
+      expect(find.text('Choose a PDF to organise'), findsOneWidget);
+      expect(names(tester).take(2).toSet(), {'loose.pdf', 'c.pdf'});
+      expect(names(tester).skip(2), ['b.pdf', 'a.pdf']);
+      expect(find.text('Other PDFs'), findsOneWidget);
+      expect(chosen(tester), isEmpty);
+    }, variant: windows);
+
+    testWidgets('a click chooses, and the button takes it', (tester) async {
+      await ask(tester);
+      final button = find.widgetWithText(FilledButton, 'Choose');
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      await tester.tap(find.byType(PdfChoiceRow).at(1));
+      await tester.pumpAndSettle();
+      expect(chosen(tester), ['loose.pdf']);
+      await tester.tap(button);
+      await opens(tester);
+      expect(opened(tester), '/pc/Books/loose.pdf');
+    }, variant: windows);
+
+    testWidgets('two clicks take it', (tester) async {
+      await ask(tester);
+      await tester.tap(find.byType(PdfChoiceRow).first);
+      await tester.pump();
+      await tester.tap(find.byType(PdfChoiceRow).first);
+      await opens(tester);
+      expect(opened(tester), '/pc/Downloads/b.pdf');
+    }, variant: windows);
+
+    testWidgets('typing finds one, and Enter takes it', (tester) async {
+      await ask(tester);
+      tester.testTextInput.enterText('LOO');
+      await tester.pumpAndSettle();
+      expect(names(tester), ['loose.pdf']);
+      expect(chosen(tester), ['loose.pdf']);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await opens(tester);
+      expect(opened(tester), '/pc/Books/loose.pdf');
+    }, variant: windows);
+
+    testWidgets('nothing found, so nothing to take', (tester) async {
+      await ask(tester);
+      tester.testTextInput.enterText('nothing');
+      await tester.pumpAndSettle();
+      expect(find.text('No PDFs match "nothing".'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+    }, variant: windows);
+
+    testWidgets('the arrows choose, after a click too, and the list follows', (
+      tester,
+    ) async {
+      await ask(
+        tester,
+        pdfs: [for (var i = 1; i <= 28; i++) pdf('/pc/Books/$i.pdf', day: i)],
+      );
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(chosen(tester), ['28.pdf']);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(chosen(tester), ['28.pdf']);
+      await tester.tap(find.byType(PdfChoiceRow).at(2));
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(chosen(tester), ['25.pdf']);
+      for (var i = 0; i < 4; i++) {
+        await press(tester, LogicalKeyboardKey.pageDown);
+      }
+      expect(chosen(tester), ['1.pdf']);
+      final last = tester.getRect(
+        find.byWidgetPredicate((w) => w is PdfChoiceRow && w.chosen),
+      );
+      final list = tester.getRect(
+        find.descendant(of: dialog, matching: find.byType(ListView)),
+      );
+      expect(last.bottom, lessThanOrEqualTo(list.bottom + 0.5));
+      expect(last.top, greaterThanOrEqualTo(list.top));
+    }, variant: windows);
+
+    testWidgets('one from anywhere; cancelling goes back to the list', (
+      tester,
+    ) async {
+      final source = await ask(tester);
+      final browse = find.descendant(
+        of: dialog,
+        matching: find.text('Browse folders'),
+      );
+      await tester.tap(browse);
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      source.chosenPdf = '/elsewhere/c.pdf';
+      await tester.tap(browse);
+      await opens(tester);
+      expect(opened(tester), '/elsewhere/c.pdf');
+    }, variant: windows);
+
+    testWidgets('each tool says what for, and Escape leaves it', (
+      tester,
+    ) async {
+      for (final (tool, title) in [
+        ('Sign', 'Choose a PDF to sign'),
+        ('Fill in form', 'Choose a form to fill in'),
+        ('Extract or split', 'Choose a PDF to extract from or split'),
+        ('Compress PDF', 'Choose a PDF to compress'),
+        ('Share PDF', 'Choose a PDF to share'),
+      ]) {
+        await ask(tester, tool: tool);
+        expect(find.text(title), findsOneWidget);
+        await press(tester, LogicalKeyboardKey.escape);
+        expect(dialog, findsNothing);
+      }
+    }, variant: windows);
+
+    testWidgets('without folders, it offers to choose one', (tester) async {
+      await ask(tester, roots: const [], pdfs: const []);
+      expect(
+        find.descendant(of: dialog, matching: find.text('Choose a folder')),
+        findsOneWidget,
+      );
+    }, variant: windows);
   });
 
   group('the keyboard', () {

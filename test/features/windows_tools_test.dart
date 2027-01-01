@@ -15,6 +15,7 @@ import 'package:pagewick/features/combine/combine_screen.dart';
 import 'package:pagewick/features/compress/compress_screen.dart';
 import 'package:pagewick/features/earlier_versions/earlier_versions_screen.dart';
 import 'package:pagewick/features/library/library_repository.dart';
+import 'package:pagewick/features/library/choose_pdf_windows.dart';
 import 'package:pagewick/features/library/library_window.dart';
 import 'package:pagewick/features/library/move_to_screen.dart';
 import 'package:pagewick/features/new_pdf/crop_screen.dart';
@@ -852,6 +853,11 @@ void main() {
     'Move to': (tester) async {
       dialog(tester, const MoveToScreen(count: 2));
       await tester.pumpAndSettle();
+    },
+    'Choose a PDF': (tester) async {
+      dialog(tester, const ChoosePdfDialog(title: 'Choose a PDF to sign'));
+      await tester.pumpAndSettle();
+      await _press(tester, LogicalKeyboardKey.arrowDown);
     },
     'Draw your signature': (tester) async {
       dialog(tester, const DrawSignatureScreen());

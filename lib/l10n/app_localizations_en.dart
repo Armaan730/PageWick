@@ -2935,6 +2935,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openPdf => 'Open a PDF';
 
   @override
+  String pickPdfFor(String tool) {
+    String _temp0 = intl.Intl.selectLogic(tool, {
+      'sign': 'Choose a PDF to sign',
+      'fillIn': 'Choose a form to fill in',
+      'organise': 'Choose a PDF to organise',
+      'extract': 'Choose a PDF to extract from or split',
+      'compress': 'Choose a PDF to compress',
+      'share': 'Choose a PDF to share',
+      'other': 'Choose a PDF',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get pickOtherPdfs => 'Other PDFs';
+
+  @override
+  String get pickChoose => 'Choose';
+
+  @override
   String get tabsOpen => 'Open a PDF (Ctrl+O)';
 
   @override

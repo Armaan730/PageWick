@@ -8,6 +8,7 @@ import 'package:pagewick/app/parts/grouped_row.dart';
 import 'package:pagewick/app/parts/joined_buttons.dart';
 import 'package:pagewick/app/parts/large_app_bar.dart';
 import 'package:pagewick/app/parts/tool_tiles.dart';
+import 'package:pagewick/app/parts/windows_parts.dart';
 import 'package:pagewick/app/readable_width.dart';
 import 'package:pagewick/app/theme/app_theme.dart';
 import 'package:pagewick/app/theme/tokens.dart';
@@ -251,6 +252,31 @@ void main() {
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Print'), top('Sign'));
     expect(top('Share'), greaterThan(top('Sign')), reason: 'two to a row');
+  });
+
+  testWidgets("Windows' text box has an accent line with the focus", (
+    tester,
+  ) async {
+    const accent = Color(0xFF0067C0);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(colorScheme: const ColorScheme.light(primary: accent)),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) =>
+                TextField(decoration: windowsTextBox(context)),
+          ),
+        ),
+      ),
+    );
+    final box = find.descendant(
+      of: find.byType(InputDecorator),
+      matching: find.byType(CustomPaint),
+    );
+    expect(box.first, isNot(paints..rect(color: accent)));
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(box.first, paints..rect(color: accent));
   });
 
   testWidgets('joined buttons shrink a long name onto one line', (
