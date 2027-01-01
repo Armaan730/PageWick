@@ -24,6 +24,8 @@ Pitfalls hit so far, so they only cost time once.
 
 ## The Windows app
 
+- **Every PC that builds Flutter has Microsoft's C++ runtime, and a user's may not.** A missing `msvcp140.dll` or `vcruntime140_1.dll` therefore never shows here. `InstallRequiredSystemLibraries` in `windows/CMakeLists.txt` puts them in the build folder: check that they're there after changing that file.
+- **In Inno Setup, `ValueType: none` writes no value at all.** An empty one is `ValueType: string` without `ValueData`. And in dark mode the installer shows Inno's own pictures unless the `...DynamicDark` ones are set too.
 - **`flutter run -d windows` ends at once when a debug or profile PageWick is already open:** the new one hands over to that window (`single_instance.cpp`). Close it first.
 - **No Flutter app draws anything while the display is off,** so a picture of the window taken by a script is white (an empty Flutter app's too), while other programs' windows still come out. This PC turns its display off after 5 minutes without input. Check that before looking for a fault in the app.
 - **PDFium leaves form fields out when it draws a page for a printer,** even with `FPDF_ANNOT`. `page_printer.dart` flattens the page first and loads it again. Without `FORM_OnAfterLoadPage` before that, fields that came without a look of their own are still missing.
