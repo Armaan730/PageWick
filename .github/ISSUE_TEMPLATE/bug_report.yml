@@ -35,15 +35,15 @@ body:
   - type: input
     id: device
     attributes:
-      label: Phone or tablet
-      placeholder: Pixel 8, Redmi Note 12…
+      label: Phone, tablet or PC
+      placeholder: Pixel 8, Redmi Note 12, a Windows laptop…
     validations:
       required: true
   - type: input
     id: android-version
     attributes:
-      label: Android version
-      placeholder: "14"
+      label: Android or Windows version
+      placeholder: Android 14, Windows 11
     validations:
       required: true
   - type: textarea

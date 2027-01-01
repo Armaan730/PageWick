@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/parts/floating_panel.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/storage/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/folder_view.dart' show formatBytes;
@@ -359,7 +360,8 @@ String _failureText(AppLocalizations l10n, UpdateFailure? failure) =>
     };
 
 /// The installed version's notes, from the CHANGELOG.md built into the app,
-/// so they show offline and in every build. Null when it has none.
+/// so they show offline and in every build. Null when it has none. Windows has
+/// versions of its own, under "## Windows 0.1.0 (…)".
 final whatsNewProvider = FutureProvider<({String version, String notes})?>((
   ref,
 ) async {
@@ -367,7 +369,7 @@ final whatsNewProvider = FutureProvider<({String version, String notes})?>((
   final notes = changelogSection(
     // Not rootBundle's cache: the provider keeps the result anyway.
     await rootBundle.loadString('CHANGELOG.md', cache: false),
-    version,
+    onWindows ? 'Windows $version' : version,
   );
   return notes == null ? null : (version: version, notes: notes);
 });

@@ -1,4 +1,4 @@
-; Makes PageWick-Setup.exe from the built app, with Inno Setup 6.7 or newer.
+; Makes PageWick-Setup-<version>.exe from the built app, with Inno Setup 6.7 or newer.
 ; Steps in docs/releasing.md.
 ;
 ;   ISCC.exe windows\installer.iss             the release build
@@ -16,7 +16,9 @@
   #define Build "..\build\windows\x64\runner\Release"
 #endif
 #define Exe Build + "\pagewick.exe"
-#define Version GetStringFileInfo(Exe, "ProductVersion")
+; Without the build number, which is after the "+".
+#define FullVersion GetStringFileInfo(Exe, "ProductVersion")
+#define Version Copy(FullVersion, 1, Pos("+", FullVersion) - 1)
 ; What Windows calls a PDF that opens in PageWick.
 #define FileType StringChange(Name, " ", "") + ".pdf"
 
@@ -29,7 +31,7 @@
 ; Never change AppId: an update finds the installed PageWick by it.
 AppId={#Id}
 AppName={#Name}
-AppVersion={#Copy(Version, 1, Pos("+", Version) - 1)}
+AppVersion={#Version}
 AppVerName={#Name}
 AppPublisher=Armaan730
 AppPublisherURL=https://github.com/Armaan730/PageWick
@@ -59,7 +61,7 @@ WizardSmallImageFileDynamicDark=runner\resources\setup_small.png
 Compression=lzma2/max
 SolidCompression=yes
 OutputDir=..\build\windows
-OutputBaseFilename={#StringChange(Name, " ", "-")}-Setup
+OutputBaseFilename={#StringChange(Name, " ", "-")}-Setup-{#Version}
 
 [Tasks]
 Name: desktop; Description: "Put PageWick on the desktop"; Flags: unchecked

@@ -44,16 +44,22 @@ How to publish a new version of PageWick. Releases are built and signed on this 
 
 ## The Windows installer
 
-Needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer (`winget install JRSoftware.InnoSetup --scope user`). The version comes from `pubspec.yaml`, the same as Android's.
+Needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer (`winget install JRSoftware.InnoSetup --scope user`). Windows has a version number of its own (docs/decisions.md, 2027-01-01), given to the build: `--build-name` is the version, and `--build-number` goes up by one with every release for Windows. `version:` in `pubspec.yaml` is Android's.
 
-1. **Build** the app, then the installer, into `build\windows\PageWick-Setup.exe`:
+1. **Changelog.** Head the new section `## Windows <version> (<date>)`, before building: What's new in Settings looks for exactly that.
+2. **Build** the app, then the installer, into `build\windows\PageWick-Setup-<version>.exe`:
    ```powershell
-   flutter build windows --release
+   flutter build windows --release --build-name=0.1.0-beta.1 --build-number=1
    & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" windows\installer.iss
    ```
-2. **Try it** as "PageWick Debug", which has its own folder and library: `flutter build windows --profile`, then ISCC with `/DTrial`, which makes `PageWick-Debug-Setup.exe`. Install it, open a PDF from Explorer with *Open with*, install it again over itself, and uninstall it.
-3. **Checksum:** `(Get-FileHash build\windows\PageWick-Setup.exe -Algorithm SHA256).Hash.ToLower()`, for the release notes.
-4. **Publish** it with the APK in the same release. A release with the installer alone must be a pre-release (`gh release create … --prerelease`): phones look for the APK in the latest release, and wouldn't find one.
+3. **Try it** as "PageWick Debug", which has its own folder and library: `flutter build windows --profile` with the same version, then ISCC with `/DTrial`, which makes `PageWick-Debug-Setup-<version>.exe`. Install it over the last release's, open a PDF from Explorer with *Open with*, install it again over itself, and uninstall it.
+4. **Checksum:** `(Get-FileHash build\windows\PageWick-Setup-<version>.exe -Algorithm SHA256).Hash.ToLower()`, for the release notes.
+5. **Publish** it from `main`, as a release of its own:
+   ```powershell
+   gh release create windows-v0.1.0-beta.1 build\windows\PageWick-Setup-0.1.0-beta.1.exe --target main --prerelease --latest=false --title "PageWick for Windows 0.1.0 beta 1" --notes-file notes.md
+   ```
+   **Never let a release for Windows be GitHub's "Latest",** not even a stable one (then without `--prerelease`, but still with `--latest=false`): phones look for the APK in the latest release, and wouldn't find one.
+6. **Check** that `gh release list` still has the Android release as Latest, and download the installer once as a new user would.
 
 Never change `AppId` in `windows/installer.iss`: an update wouldn't find the installed version.
 

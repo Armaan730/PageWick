@@ -1,5 +1,7 @@
 # Privacy
 
+This page is about the Android app. The Windows app differs in a few ways: see *PageWick for Windows* below.
+
 PageWick is a PDF reader that works entirely on your phone. It collects nothing. The only time it goes online is to check for updates, and only if you agree. Android itself may keep a copy of your library in your Google account, if its backup is on: see *Android's own backup* below.
 
 ## Update checks
@@ -65,6 +67,17 @@ In a document's Annotations tab, *Save as Markdown* writes your highlights and n
 - **All files access** (optional): lets PageWick list and open the PDFs on your phone where they are, without copying them. You can say no and still open PDFs shared from other apps.
 - **Internet:** used only for the update checks and downloads described above.
 - **Install unknown apps** (asked for the first time you install an update): lets PageWick hand a downloaded update to Android's installer. Android still asks you to confirm every update.
+
+## PageWick for Windows
+
+The Windows app, which is a beta, does the same as above with these differences:
+
+- **It never goes online.** It has no update check and no scanner. A web link in a PDF opens in your browser, after PageWick asks. A PDF that OneDrive keeps online only is downloaded by OneDrive when you open it.
+- **Where your library is:** `%APPDATA%\com.armaan730\PageWick`, in your Windows account. That holds the library, bookmarks, annotations, signatures, settings, earlier versions and logs. Windows doesn't keep a folder like this private to one app: other programs you run can read it.
+- **Uninstalling leaves it there,** so that installing PageWick again brings your library back. To remove everything, delete that folder after uninstalling.
+- **It lists PDFs only in the folders you choose.** You can open any other PDF yourself.
+- **Files you save** go to Documents\PageWick or Downloads, and printing goes through Windows to the printer you choose.
+- **Android's own backup** and the permissions above don't apply.
 
 ## Sharing logs
 

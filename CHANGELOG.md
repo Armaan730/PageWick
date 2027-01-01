@@ -1,11 +1,33 @@
 # Changelog
 
-What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/).
+What changed in each release of PageWick. Versions follow [semantic versioning](https://semver.org/). Android and Windows each have a version number of their own; releases for Windows say so.
 
 ## Not released yet
 
 ### Fixes
 - After *Save* in *Organise pages*, the reader could go on showing the old pages until you opened the PDF again. The saved file itself was right.
+
+## Windows 0.1.0-beta.1 (2027-01-01)
+
+The first PageWick for Windows. It's a beta: it does most of what the Android app does, but fewer people have tried it, so keep copies of PDFs that matter to you.
+
+### Made for Windows
+- PDFs open in tabs, in the window's title bar. One opened from Explorer goes to the window that's already open.
+- The library has your folders on the left, a table or a grid in the middle and details of the chosen PDF on the right. You choose which folders it lists.
+- The reader has a toolbar at the top, with contents, pages, bookmarks and annotations beside the page.
+- The mouse and keyboard work as in Explorer: right-click menus, Ctrl and Shift to choose several, arrow keys, and Escape to go back.
+- It follows Windows' light or dark theme and its accent colour, or ones you choose.
+- *Print* opens Windows' own print dialog.
+
+### The same as on Android
+- Highlights, notes, drawing, bookmarks, search and page colours.
+- *Sign*, *Fill in form*, *Organise pages*, *Extract or split*, *Combine PDFs*, *Compress PDF* and photos to PDF.
+- Your PDFs stay where they are, and nothing is sent anywhere.
+
+### Not in it yet
+- Updates inside the app. Until then, download new versions from GitHub.
+- *Recognise text*, and scanning with a camera.
+- *Print* leaves out highlights, notes and drawings made in PageWick. *Save a copy with annotations* and print that to have them on paper.
 
 ## 1.9.0 (2026-12-26)
 

@@ -15,9 +15,10 @@ PageWick is maintained by one person in their spare time. Expect a first reply w
 
 - The PageWick app and the code in this repository.
 - The released APKs: for example, an APK on the Releases page whose signing certificate doesn't match the fingerprint in the [README](README.md#install).
+- The released Windows installers: for example, one that doesn't match the checksum in its release. They aren't signed.
 
 Problems in PDFium itself are best reported to the [PDFium project](https://pdfium.googlesource.com/pdfium/); problems in pdfrx to [pdfrx](https://github.com/espresso3389/pdfrx). Tell us too, so the app can be updated once they're fixed.
 
 ## Supported versions
 
-Only the latest release gets fixes.
+Only the latest release gets fixes, for Android and for Windows each.

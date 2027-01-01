@@ -7,12 +7,13 @@
   </picture>
 </h1>
 
-**A calm, private PDF reader for Android.**<br>
+**A calm, private PDF reader for Android, with a beta for Windows.**<br>
 Read, mark up, sign, scan and shrink your PDFs, all on your phone.
 
 [![Latest release](https://img.shields.io/github/v/release/Armaan730/PageWick?style=flat-square&color=0D696F&labelColor=0A3F43)](https://github.com/Armaan730/PageWick/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/Armaan730/PageWick?style=flat-square&color=0D696F&labelColor=0A3F43)](LICENSE)
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-0D696F?style=flat-square&logo=android&logoColor=FFCF5C&labelColor=0A3F43)
+[![Windows beta](https://img.shields.io/badge/Windows-beta-0D696F?style=flat-square&labelColor=0A3F43)](#windows-beta)
 [![CI](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml/badge.svg)](https://github.com/Armaan730/PageWick/actions/workflows/ci.yml)
 
 <br>
@@ -83,6 +84,10 @@ Full details are documented in [PRIVACY.md](PRIVACY.md).
 
 ## Install
 
+On a PC? See [Windows (beta)](#windows-beta).
+
+### Android
+
 > [!NOTE]
 > PageWick isn't on Google Play: Play limits the *All files access* permission it uses to browse your PDFs. Signed APKs are published on GitHub instead.
 
@@ -90,7 +95,7 @@ Full details are documented in [PRIVACY.md](PRIVACY.md).
 2. Open it on your phone. Android asks you to allow installs from your browser or file manager the first time.
 3. Open PageWick and choose whether to allow *All files access*. Without it you can still open PDFs from other apps with "Open with" or Share.
 
-### Updates
+#### Updates
 
 The first time you open PageWick, it asks whether to check for updates. If you say yes, it asks GitHub about once a day whether there's a newer release, and shows a bar when there is one. One tap downloads it, checks it against the checksum GitHub publishes, and hands it to Android, which asks you to confirm the update. You can turn this off, or check by hand, in **Settings**.
 
@@ -109,9 +114,40 @@ Check a download with `apksigner verify --print-certs PageWick-<version>.apk` (f
 
 </details>
 
+### Windows (beta)
+
+PageWick for Windows is new. It has its own layout, with PDFs in tabs, a library beside your folders and a toolbar in the reader, and does most of what the Android app does. Keep copies of PDFs that matter to you, and please [report what goes wrong](https://github.com/Armaan730/PageWick/issues/new/choose).
+
+It needs 64-bit Windows 11, or Windows 10 version 1809 or newer. So far it has been tried on Windows 11 only.
+
+1. Download `PageWick-Setup-<version>.exe` from the newest release [marked for Windows](https://github.com/Armaan730/PageWick/releases?q=windows&expanded=true).
+2. Open it. Windows may say that it protected your PC: the installer isn't signed, because a certificate costs money every year. Choose **More info**, then **Run anyway**. To be sure of the file first, see below.
+3. Open PageWick and choose the folders that have your PDFs.
+
+It installs for your account only and doesn't need an administrator. If Windows' *Smart App Control* is on, it blocks every unsigned app, and PageWick can't be installed.
+
+**Open PDFs with PageWick by default:** right-click a PDF, choose **Open with → Choose another app**, pick PageWick, then **Always**.
+
+**Updates:** the Windows app never goes online, so it can't tell you about a new version. Download it from the same page and install it over the old one. Your library stays, also when you uninstall PageWick.
+
+**Not on Windows yet:** *Recognise text*, scanning with a camera, and updates inside the app.
+
+<details>
+<summary><b>Check the installer (SHA-256)</b></summary>
+
+Each release lists the installer's checksum. In PowerShell, in the folder you downloaded it to, this shows the one you have:
+
+```powershell
+(Get-FileHash PageWick-Setup-<version>.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+If the two differ, don't open the file.
+
+</details>
+
 ## Known limitations
 
-- **Android 11 or newer only.** Windows is planned.
+- **Android 11 or newer.** The Windows app is a beta, and [some things aren't in it yet](#windows-beta).
 - **Text recognition reads Latin script only** (English, French, Spanish, German and similar languages). A scanned page that has a little text of its own, such as a stamp or page number added by software, counts as typed and isn't read.
 - **Arabic text sometimes copies wrongly:** some words come out with their letters reversed, and words with vowel marks can lose letters ([pdfrx #431](https://github.com/espresso3389/pdfrx/issues/431)). Both come from the PDF engine's text extraction; the pages themselves display correctly. Hindi copies correctly.
 - **No text menu on PDFs that forbid printing.** When a PDF's author turned printing off, holding a word selects it but shows no menu, so it can't be copied or highlighted. The PDF engine's text selection checks the printing setting where it should check the copying one; the rest of the PDF works normally.
@@ -131,6 +167,8 @@ flutter run                  # with a phone or emulator connected
 flutter build apk --debug    # installs as "PageWick debug", beside a release install
 ```
 
+On Windows, with Visual Studio's *Desktop development with C++*, `flutter run -d windows` starts the Windows app. It calls itself PageWick Debug and keeps a library of its own.
+
 `flutter build apk --release` also works without the signing key: it's signed with your debug key, so it can't update the official app.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and what to know before sending a change.
@@ -149,7 +187,7 @@ flutter build apk --debug    # installs as "PageWick debug", beside a release in
 | **v1.7** | Fill in forms, sign PDFs, and recognise text in PDFs that mix typed and scanned pages | ✅ Released |
 | **v1.8** | A new look: the *Expressive* style in seven colours, floating bars in the library and the reader, and new layouts throughout | ✅ Released |
 | **v1.9** | Smaller PDFs, a new table of contents with search, a livelier Home and a new icon | ✅ Released |
-| **Later** | A Windows version | 🗓️ Planned |
+| **Windows** | PageWick for Windows, with tabs and a layout of its own | 🧪 Beta |
 
 The full plan, phase by phase, is in [PLAN.md](PLAN.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
