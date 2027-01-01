@@ -586,6 +586,22 @@ class _TextBoxEdge extends OutlineInputBorder {
   final Color under;
   final double width;
 
+  // Without these, the edge with the focus is equal to the one without, and
+  // Flutter doesn't draw it.
+  @override
+  bool operator ==(Object other) =>
+      other is _TextBoxEdge &&
+      other.line == line &&
+      other.under == under &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(line, under, width);
+
+  /// Changes at once: halfway it would be an edge without the line.
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => this;
+
   @override
   void paint(
     Canvas canvas,

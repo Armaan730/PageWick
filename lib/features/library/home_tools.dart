@@ -7,6 +7,7 @@ import '../../app/parts/tool_tiles.dart';
 import '../../app/readable_width.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/tokens.dart';
+import '../../core/platform/on_windows.dart';
 import '../../core/platform/scanner_service.dart';
 import '../../core/storage/database.dart';
 import '../../core/util/logger.dart';
@@ -17,6 +18,7 @@ import '../opening/open_document.dart';
 import '../opening/open_document_screen.dart';
 import '../reader/page_export.dart' show sharePdf;
 import '../reader/reader_screen.dart' show ReaderStart;
+import 'choose_pdf_windows.dart';
 import 'folder_view.dart' show browseForPdf;
 import 'recent_list.dart';
 
@@ -98,11 +100,7 @@ Future<void> openToolOnChosenPdf(
   WidgetRef ref,
   ReaderStart start,
 ) async {
-  final chosen = await _choosePdf(
-    context,
-    ref,
-    scannedOnly: start == ReaderStart.recogniseText,
-  );
+  final chosen = await _choosePdf(context, ref, start: start);
   if (chosen == null || !context.mounted) return;
   await openDocument(context, switch (chosen) {
     _ChosenDocument(:final document) => OpenRecent(document),
@@ -115,7 +113,7 @@ Future<void> shareChosenPdf(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final logger = ref.read(loggerProvider);
-  final chosen = await _choosePdf(context, ref, scannedOnly: false);
+  final chosen = await _choosePdf(context, ref);
   if (chosen == null) return;
   final (path, name) = switch (chosen) {
     _ChosenDocument(:final document) => (document.path, document.displayName),
@@ -162,14 +160,22 @@ class _Scan extends _SheetChoice {
 }
 
 /// A sheet of recent PDFs to work on, then Browse folders. For Recognise
-/// text ([scannedOnly]) only PDFs with pages that have no text of their
-/// own are listed.
+/// text only PDFs with pages that have no text of their own are listed. On
+/// Windows a dialog instead, which says what [start] does (null: share).
 Future<_Chosen?> _choosePdf(
   BuildContext context,
   WidgetRef ref, {
-  required bool scannedOnly,
+  ReaderStart? start,
 }) async {
   final l10n = AppLocalizations.of(context);
+  if (onWindows) {
+    final path = await choosePdfOnWindows(
+      context,
+      title: l10n.pickPdfFor(start?.name ?? 'share'),
+    );
+    return path == null ? null : _ChosenPath(path);
+  }
+  final scannedOnly = start == ReaderStart.recogniseText;
   final choice = await showModalBottomSheet<_SheetChoice>(
     context: context,
     isScrollControlled: true,

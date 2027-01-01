@@ -4720,6 +4720,24 @@ abstract class AppLocalizations {
   /// **'Open a PDF'**
   String get openPdf;
 
+  /// Windows: title of the dialog that asks for a PDF when a Home tool needs one.
+  ///
+  /// In en, this message translates to:
+  /// **'{tool, select, sign{Choose a PDF to sign} fillIn{Choose a form to fill in} organise{Choose a PDF to organise} extract{Choose a PDF to extract from or split} compress{Choose a PDF to compress} share{Choose a PDF to share} other{Choose a PDF}}'**
+  String pickPdfFor(String tool);
+
+  /// No description provided for @pickOtherPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Other PDFs'**
+  String get pickOtherPdfs;
+
+  /// No description provided for @pickChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get pickChoose;
+
   /// No description provided for @tabsOpen.
   ///
   /// In en, this message translates to:

@@ -2054,6 +2054,13 @@
   "compressCertificateGo": "Compress anyway",
   "chooseFolder": "Choose a folder",
   "openPdf": "Open a PDF",
+  "pickPdfFor": "{tool, select, sign{Choose a PDF to sign} fillIn{Choose a form to fill in} organise{Choose a PDF to organise} extract{Choose a PDF to extract from or split} compress{Choose a PDF to compress} share{Choose a PDF to share} other{Choose a PDF}}",
+  "@pickPdfFor": {
+    "description": "Windows: title of the dialog that asks for a PDF when a Home tool needs one.",
+    "placeholders": {"tool": {"type": "String"}}
+  },
+  "pickOtherPdfs": "Other PDFs",
+  "pickChoose": "Choose",
   "tabsOpen": "Open a PDF (Ctrl+O)",
   "tabsClose": "Close (Ctrl+W)",
   "tabsCloseThis": "Close",

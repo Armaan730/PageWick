@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 import '../../app/parts/floating_panel.dart';
 import '../../app/parts/windows_parts.dart';
@@ -12,6 +11,7 @@ import '../../core/platform/on_windows.dart';
 import '../../core/storage/database.dart';
 import '../../l10n/app_localizations.dart';
 import '../library/all_pdfs.dart';
+import '../library/choose_pdf_windows.dart' show PdfChoiceRow;
 import '../library/folder_view.dart' show NoAccessView, formatBytes;
 import '../library/pdf_grid.dart' show PdfFirstPage;
 import '../library/recent_list.dart' show ListThumbnail;
@@ -286,7 +286,15 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onWindows) return _buildWindows(context);
+    if (onWindows) {
+      return PdfChoiceRow(
+        pdf: pdf,
+        document: document,
+        chosen: ticked,
+        tick: true,
+        onTap: onTap,
+      );
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final pages = document?.pageCount ?? 0;
@@ -338,70 +346,6 @@ class _Row extends StatelessWidget {
                       : theme.colorScheme.outline,
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// One line, as the library's table has them.
-  Widget _buildWindows(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final corners = BorderRadius.circular(4);
-    final soft = TextStyle(color: scheme.onSurfaceVariant);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 1),
-      child: MergeSemantics(
-        child: Semantics(
-          checked: ticked,
-          child: Material(
-            color: ticked ? scheme.primaryContainer : Colors.transparent,
-            borderRadius: corners,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: corners,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    WindowsTick(on: ticked),
-                    PdfFirstPage(
-                      pdf: pdf,
-                      saved: document?.thumbPath,
-                      builder: (path) =>
-                          ListThumbnail(path: path, size: const Size(20, 27)),
-                    ),
-                    Expanded(
-                      flex: 5,
-                      child: Text(
-                        p.basenameWithoutExtension(pdf.name),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        p.basename(p.dirname(pdf.path)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: soft,
-                      ),
-                    ),
-                    // As wide in every row, so the folders line up.
-                    SizedBox(
-                      width: MediaQuery.textScalerOf(context).scale(64),
-                      child: Text(
-                        formatBytes(pdf.sizeBytes),
-                        textAlign: TextAlign.end,
-                        style: soft,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),
