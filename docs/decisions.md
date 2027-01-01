@@ -2,6 +2,30 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 2027-01-01 — Windows: an icon of its own
+
+The Windows app's icon is a blue page with a honey bookmark and white lines. The user chose it from 19 drawings, "2. Teal page", and asked for Windows' blue. Android's icon stays sea teal.
+
+- **No tile behind it.** Windows 11's own icons have a shape of their own, and the page is larger that way: in the taskbar an icon is only 24 pixels.
+- **The blue is light at the top left and dark at the bottom right** (`#38A3F3` to `#0062BA`), with Windows' own blue, `#0078D4`, near the middle.
+- **Up to 24 pixels it's a simpler drawing,** with two lines instead of four and its edges on whole pixels.
+- **Still drawn by `tool/make_icon.py --windows`,** which also writes the installer's two pictures: the large one at the side (`setup.png`) and the small one (`setup_small.png`).
+- **PDFs that open in PageWick get the same icon.**
+
+## 2027-01-01 — Windows: the installer
+
+`PageWick-Setup.exe` (17 MB, 56 MB installed), made by Inno Setup from `windows/installer.iss`. Steps in docs/releasing.md.
+
+- **For this user only,** in `%LOCALAPPDATA%\Programs\PageWick`, so Windows doesn't ask for an administrator. It adds PageWick to the Start menu, and to the desktop if asked.
+- **PageWick is in *Open with* for PDFs and in Windows' Default apps,** but doesn't become the default: Windows lets only the user choose that.
+- **An update is the new installer, run over the old version.** It finds the old one by `AppId` (`com.armaan730.PageWick`), which must never change. What the new version no longer has is removed.
+- **PageWick has to be closed first.** Setup asks for it, by the lock that keeps PageWick to one window, rather than closing it: a form or a signature may not be saved.
+- **Uninstalling leaves the library** (`%APPDATA%\com.armaan730\PageWick`), so installing again brings everything back.
+- **Microsoft's C++ runtime comes along,** beside the app (`windows/CMakeLists.txt`). PageWick doesn't start without it, and a clean Windows may not have it.
+- **Not signed,** so Windows' SmartScreen warns about it. A certificate costs money every year; the README will explain the warning when the beta is out.
+- **The profile build has an installer of its own** (`/DTrial`, "PageWick Debug"), to try installing without touching the real one.
+- **Not done:** a Windows version for Arm (the 64-bit one runs there, translated), and `winget`.
+
 ## 2027-01-01 — Windows: one window
 
 Windows starts a program again for every file opened with it. The second PageWick now hands its PDF to the window that's already open, where it gets a tab, and ends (about 0.3 s). Two windows would each save their own tabs, and the last one closed would win. Android isn't touched.
@@ -12,7 +36,7 @@ Windows starts a program again for every file opened with it. The second PageWic
 - **A start while the window is closing waits for the end** and then opens a window of its own.
 - **If the running PageWick hangs, or runs as administrator, a second window opens** after some seconds. That's better than a PDF that doesn't open.
 - **Debug and profile builds have a window of their own,** as they have a library of their own.
-- **Not done:** PageWick isn't in Explorer's *Open with* by itself yet. The installer adds that.
+- **Not done:** PageWick isn't in Explorer's *Open with* by itself. The installer adds that (see the entry above).
 
 ## 2026-12-31 — Windows: printing
 

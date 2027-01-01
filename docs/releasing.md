@@ -42,6 +42,21 @@ How to publish a new version of PageWick. Releases are built and signed on this 
    **The APK must be named `PageWick-x.y.z.apk` and the tag `vx.y.z`:** the in-app updater looks for exactly that asset on the latest release and compares the tag with its own version. Don't mark the release as a pre-release or draft, or `releases/latest` won't return it (that's also how to publish a test release nobody gets offered).
 8. **Check the release page:** download the APK on the phone from GitHub and install it once, as a new user would. On a phone with the previous release and update checks on, Settings → Check for updates should offer the new version and install it over the old one.
 
+## The Windows installer
+
+Needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer (`winget install JRSoftware.InnoSetup --scope user`). The version comes from `pubspec.yaml`, the same as Android's.
+
+1. **Build** the app, then the installer, into `build\windows\PageWick-Setup.exe`:
+   ```powershell
+   flutter build windows --release
+   & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" windows\installer.iss
+   ```
+2. **Try it** as "PageWick Debug", which has its own folder and library: `flutter build windows --profile`, then ISCC with `/DTrial`, which makes `PageWick-Debug-Setup.exe`. Install it, open a PDF from Explorer with *Open with*, install it again over itself, and uninstall it.
+3. **Checksum:** `(Get-FileHash build\windows\PageWick-Setup.exe -Algorithm SHA256).Hash.ToLower()`, for the release notes.
+4. **Publish** it with the APK in the same release. A release with the installer alone must be a pre-release (`gh release create … --prerelease`): phones look for the APK in the latest release, and wouldn't find one.
+
+Never change `AppId` in `windows/installer.iss`: an update wouldn't find the installed version.
+
 ## README pictures
 
 The four showcase pictures in `docs/images/` show the real app, drawn on this PC by `flutter test`, with no phone or emulator. Redo them when a release changes how the screens look (about two minutes):

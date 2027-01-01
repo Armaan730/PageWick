@@ -1,12 +1,12 @@
 """Draws the PageWick launcher icon: a page with a bookmark ribbon.
 
-One set of shapes, written out these ways:
+One set of shapes, written out these ways (Windows has a drawing of its own):
 
   * Android adaptive-icon vector drawables (foreground, monochrome for
     themed icons, and the mipmap XML that joins them to the background),
   * a PNG preview of the masked icon, for checking by eye,
   * the README's logo: the icon with the name beside it,
-  * the Windows app's icon.
+  * the Windows app's icon, and the two pictures in its installer.
 
 Usage:
     python tool/make_icon.py                     # writes the Android files
@@ -28,6 +28,8 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
 ICO = ROOT / "windows/runner/resources/app_icon.ico"
+SETUP = ROOT / "windows/runner/resources/setup.png"
+SETUP_SMALL = ROOT / "windows/runner/resources/setup_small.png"
 
 # Colours: sea teal and honey, a white page.
 TEAL = "#0D696F"
@@ -259,21 +261,118 @@ def write_preview(out: pathlib.Path) -> None:
     print("wrote", out)
 
 
-def write_windows() -> None:
-    """Windows shows icons as they are, so the corners are cut here."""
-    from PIL import Image, ImageDraw
+# ---------------------------------------------------------------- Windows
 
-    size = 256
-    big = _render(FOREGROUND, size * 3 // 2, TEAL)
-    cut = size // 4  # the middle 72 of the 108 dp, as launchers show it
-    icon = big.crop((cut, cut, cut + size, cut + size))
-    mask = Image.new("L", (size * 4, size * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, size * 4 - 1, size * 4 - 1), radius=size * 4 * 0.22, fill=255
+# Windows 11's icons have a shape of their own instead of a tile, and colours
+# that go from light at the top left to dark. So here the page itself is blue.
+# Each pair is light to dark.
+BLUE = ("#38A3F3", "#0062BA")
+RIBBON_HONEY = ("#FFDE82", "#F7B52C")
+SHADOW = "#002850"
+SETUP_BACK = ("#12365C", "#081A2E")
+
+
+def _windows_shapes(size: int) -> tuple:
+    """The page, the bookmark and the lines, 48 units wide.
+
+    Up to 24 pixels there are only two lines, all of it a little bolder and
+    with its edges on whole pixels, or it would be a blur in the taskbar.
+    """
+    if size > 24:
+        lines = ((13.5, 15, 7.5), (13.5, 21.5, 7.5), (13.5, 28, 21), (13.5, 34.5, 13))
+        return (
+            (7.5, 5.5, 33, 40, 7.5),
+            (25, 2, 9.5, 21.5),
+            [(x, y, w, 3.1) for x, y, w in lines],
+        )
+    px = 48 / size
+
+    def snap(x: float, y: float, w: float, h: float) -> tuple:
+        left, top = round(x / px) * px, round(y / px) * px
+        return left, top, round(w / px) * px, max(1, round(h / px)) * px
+
+    return (
+        (*snap(7.5, 5.5, 33, 40), 7),
+        snap(24, 1.5, 11.5, 23),
+        [snap(13, 28, 22, 4), snap(13, 35, 14, 4)],
     )
-    icon.putalpha(mask.resize((size, size), Image.LANCZOS))
-    icon.save(ICO, sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+
+
+def _bookmark(x: float, y: float, w: float, h: float) -> str:
+    right, bottom, middle = x + w, y + h, x + w / 2
+    return (
+        f"M{x + 1:.5g},{y:.5g} L{right - 1:.5g},{y:.5g} Q{right:.5g},{y:.5g} {right:.5g},{y + 1:.5g} "
+        f"L{right:.5g},{bottom - 1:.5g} Q{right:.5g},{bottom + 0.3:.5g} {right - 1.2:.5g},{bottom - 0.4:.5g} "
+        f"L{middle:.5g},{bottom - w * 0.42:.5g} "
+        f"L{x + 1.2:.5g},{bottom - 0.4:.5g} Q{x:.5g},{bottom + 0.3:.5g} {x:.5g},{bottom - 1:.5g} "
+        f"L{x:.5g},{y + 1:.5g} Q{x:.5g},{y:.5g} {x + 1:.5g},{y:.5g} Z"
+    )
+
+
+def _gradient(size: tuple, box: tuple, colours: tuple, across: float):
+    """Light to dark over the box: [across] of the way sideways, all the way down."""
+    from PIL import Image, ImageColor
+
+    # Worked out small and made larger: a gradient has no detail to lose.
+    small = Image.new("RGB", (64, 64))
+    light, dark = (ImageColor.getrgb(c) for c in colours)
+    for v in range(64):
+        for u in range(64):
+            t = min(1, (u * across + v) / 63 / (across * across + 1))
+            small.putpixel((u, v), tuple(round(a + (b - a) * t) for a, b in zip(light, dark)))
+    left, top, right, bottom = (round(n) for n in box)
+    full = Image.new("RGB", size, colours[1])
+    full.paste(small.resize((right - left, bottom - top), Image.BICUBIC), (left, top))
+    return full
+
+
+def _render_windows(size: int):
+    from PIL import Image, ImageChops, ImageDraw
+
+    page, ribbon, lines = _windows_shapes(size)
+    big = size * 8
+    k = big / 48
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+
+    def mask(data: str, dx: float = 0, dy: float = 0):
+        layer = Image.new("L", (big, big), 0)
+        for poly in _polygons(data):
+            ImageDraw.Draw(layer).polygon([((x + dx) * k, (y + dy) * k) for x, y in poly], fill=255)
+        # Pillow fills one pixel too many to the right and below: take it off,
+        # or small icons get a faint line there.
+        return ImageChops.darker(layer, ImageChops.offset(layer, -1, -1))
+
+    def fill(shape: tuple, data: str, colours: tuple, across: float) -> None:
+        x, y, w, h = (n * k for n in shape[:4])
+        img.paste(_gradient((big, big), (x, y, x + w, y + h), colours, across), (0, 0), mask(data))
+
+    on_page = mask(_rounded(*page))
+    fill(page, _rounded(*page), BLUE, 0.75)
+    # The bookmark's shadow, only where it lies on the page.
+    for far in (1, 1.8, 2.6):
+        shadow = ImageChops.multiply(mask(_bookmark(*ribbon), far * 0.5, far), on_page)
+        img.paste(SHADOW, (0, 0), shadow.point(lambda a: a * 9 // 100))
+    fill(ribbon, _bookmark(*ribbon), RIBBON_HONEY, 0.4)
+    for x, y, w, h in lines:
+        img.paste("#FFFFFF", (0, 0), mask(_rounded(x, y, w, h, h / 2)).point(lambda a: a * 95 // 100))
+    return img.resize((size, size), Image.BOX)
+
+
+def write_windows() -> None:
+    from PIL import Image
+
+    icons = [_render_windows(n) for n in (256, 128, 64, 48, 40, 32, 24, 20, 16)]
+    icons[0].save(ICO, sizes=[i.size for i in icons], append_images=icons[1:])
     print("wrote", ICO)
+
+    side = (656, 1256)  # Inno Setup wants 164:314
+    back = _gradient(side, (0, 0, *side), SETUP_BACK, 0.5)
+    icon = _render_windows(400)
+    back.paste(icon, ((side[0] - 400) // 2, (side[1] - 400) // 2), icon)
+    back.save(SETUP, optimize=True)
+    print("wrote", SETUP)
+    _render_windows(220).save(SETUP_SMALL, optimize=True)
+    print("wrote", SETUP_SMALL)
 
 
 def write_logo(folder: pathlib.Path) -> None:
@@ -315,7 +414,7 @@ if __name__ == "__main__":
         "--logo", type=pathlib.Path, help="also write the README's logo (needs fontTools)"
     )
     parser.add_argument(
-        "--windows", action="store_true", help="also write the Windows icon (needs Pillow)"
+        "--windows", action="store_true", help="also write the Windows pictures (needs Pillow)"
     )
     args = parser.parse_args()
     write_android()
